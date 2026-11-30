@@ -38,7 +38,7 @@ To hide the panels in your own browser only, untick **Travel Rules beside the Re
 
 ## When the Company moves
 
-One Token stands for the whole Company, and every player can move it. While it is dragged, Foundry's ruler names the pace beside the distance (**Trek**, **Gallop**, **Cruise**, or too far for one Phase) and tints the path to match. Each move that stops in a new hex whispers the Referees a **Where the Company Came** card. It counts the hexes travelled this Phase, has an **End the** (Phase) button, since travelling takes the whole Phase, and offers what the hex calls for:
+One Token stands for the whole Company, and every player can move it. While it is dragged, Foundry's ruler names the pace beside the distance (**Trek**, **Gallop**, **Cruise**, or too far for one Phase) and tints the path to match. Each move that stops in a new hex whispers the Referees a **Where the Company Came** card. It counts the hexes travelled this Phase, has an **End the** (Phase) button, since travelling takes the whole Phase, and says that any Wilderness Roll comes as it ends. It also offers what the hex calls for:
 
 - **A Myth's hex**: entering it shows the Myth's next Omen. **Reveal its next Omen** does it.
 - **A Holding**: **Local Mood** rolls how things stand there.
@@ -64,6 +64,17 @@ Each Barrier met is noted in the hex the Token was turned back into, and shows o
 
 ## The Wilderness Roll
 
+The roll is made **as a Phase ends** in the Wilderness, in the hex where the Company ends it, and it belongs to **the Phase that is ending**. For a Company that travels through the Morning:
+
+1. It wakes in one hex and spends the Morning moving to the next.
+2. Once it stops, the Morning's roll is made in the new hex.
+3. What the roll brings is played out. It's still the Morning.
+4. The calendar moves on to the Afternoon.
+
+Camping works the same way: the Night's roll is the Night's, so a hostile Omen keeps the camp from sleep before the Morning comes. The one thing met on coming *into* a hex is the Omen of a Myth that lives there, which the card for the move offers.
+
+To play step 3 before step 4, press **Roll and Stay in the Morning** in the Phase's end window (see [Next Phase](Time-Phases-and-Seasons#next-phase-and-the-phases-end-window)), or make the roll by hand before you press Next Phase. Either way the window remembers that this Phase's roll has been made.
+
 Make it from:
 
 - **Wilderness Roll** in the Realm tools (the crown), for the hex the Company stands in;
@@ -71,7 +82,7 @@ Make it from:
 - **Wilderness Roll here** in a hex's Lay of the Land, in Places;
 - the end of a Phase, in the Phase's end window.
 
-It asks whether the Company ended the Phase **Travelling** or **Camping outdoors**, then rolls and whispers the Referees a card with what came of it: all clear, an Omen from the nearest Myth or a random one, the Myth's own next Omen in its hex, or the hex's Landmark. A Holding isn't Wilderness, so there is no roll there.
+Made by hand, it asks whether the Company ended the Phase **Travelling** or **Camping outdoors**. It then rolls and whispers the Referees a card with what came of it, which says so when the roll was made as a Phase ends: all clear, an Omen from the nearest Myth or a random one, the Myth's own next Omen in its hex, or the hex's Landmark. A Holding isn't Wilderness, so there is no roll there.
 
 - **A Landmark found** is revealed on the map, and named from the prompt a random page of your book prints for its kind if it had no name. A Sanctum names the Seer who lives there.
 - **An Omen** is counted on its Myth.
@@ -89,6 +100,8 @@ The Wilderness card, and the Landmark tab of a hex in Places, carry what each ki
 | Hazard | **Go Back** | Sends the Company Token back to the hex it came from. |
 | Ruin | **Echo a Myth** | Rolls a Myth the Realm isn't playing out now, a resolved one included, and whispers it to the Referees, to hint at. |
 | Curse | | Throws the Company off course: travel in the next Phase is travelling blind. |
+
+A Landmark found by a roll that stayed in its Phase is met as that Phase ends, so a Monument's rest and a Hazard's **Go Back** end that Phase first, then take the next.
 
 While a Curse holds, the Referee Toolkit's Time page shows **Thrown Off Course**, with **Roll Travelling Blind** and **They Hold Their Course** to let the blight go. During the cursed Phase, each move of the Company Token is rolled for already.
 

@@ -776,6 +776,17 @@
 	letter-spacing: 0.03em;
 }
 
+/* The Phase's end: rolling first and moving on, one over the other, each label on one line.
+   In a column a button's basis would be its height, so it takes none. */
+.bastionland-phase-end-window .form-footer {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.bastionland-phase-end-window .form-footer button {
+	flex: none;
+}
+
 /* New Realm's three ways of making it stay on one row, each as wide as its label. */
 .realm-making-dialog .form-footer {
 	flex-wrap: nowrap;

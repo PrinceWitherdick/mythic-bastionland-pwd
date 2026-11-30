@@ -43,12 +43,14 @@ From the top, the page holds:
 
 - **Where the Company stands**, read from the Company's Token on the Realm map.
 - **How did the Company spend the Phase?** Pick **Travelling or exploring**, **Camping outdoors** or **Indoors, as guests**. The window guesses for you: indoors in a Holding, camping for a Night spent still, travelling otherwise. Hover each choice for what it costs.
-- **Wilderness Roll**: a **Make the Wilderness Roll** tick, ticked when the hex calls for one. In a Myth's hex it offers that Myth's next Omen instead. In a Holding there is no roll. Spending the Phase indoors cancels the roll whatever is ticked.
-- **As Morning Comes** (only as the Night ends): a row for every Knight, ticked if a player owns them, with **No sleep** and **Deprived** ticks. The rules above the rows say what the Night already costs for the way it was spent, for Winter, and for dire weather. Tick **No sleep** for anyone else kept from proper sleep, and **Deprived** for anyone without food, water or fire. Last Morning's Deprived ticks come back ticked, so you only change what changed.
+- **The Morning's Wilderness Roll** (or the Afternoon's, or the Night's): the roll is the ending Phase's own, so what it brings comes before the next Phase begins. A **Make the Wilderness Roll** tick, ticked when the hex calls for one. If you already made it this Phase, a line says so and it starts unticked. In a Myth's hex it offers that Myth's next Omen instead. In a Holding there is no roll. Spending the Phase indoors cancels the roll whatever is ticked.
+- **As Morning Comes** (only as the Night ends): a row for every Knight, ticked if a player owns them, with **No sleep** and **Deprived** ticks. Their steed and followers are listed under them, with **No sleep** alone, since they lose only what Winter's cold and lost sleep cost. The rules above the rows say what the Night already costs for the way it was spent, for Winter, and for dire weather. Tick **No sleep** for anyone else kept from proper sleep, and **Deprived** for anyone without food, water or fire. Last Morning's Deprived ticks come back ticked, so you only change what changed.
 - **Breaking Camp** (only as the Night ends, once your rulebook is imported): **Roll the day's sky and weather**, ticked.
 - **Dying Untended**: anyone still Mortally Wounded, ticked, since nobody survives a Phase of that untended. **Untick anyone who was cared for.**
 
 **Click Move On to the Morning** (or Afternoon, or Night) to carry it out. Closing the window instead leaves the Phase where it was.
+
+**Click Roll and Stay in the Morning** (or Afternoon, or Night) to make the roll now and leave the calendar where it is, so you can play out what it brings. The window closes. When you're done, press **Next Phase** again: it remembers how the Company spent the Phase and that the roll is made, and as the Night ends it's then that you're asked whether a camp's Omen was hostile. Nothing else in the window is kept, so leave **No sleep**, **Deprived**, **Dying Untended** and the day's sky and weather until then. In a Myth's hex the button reads **Show It and Stay in the Morning**, except in [solo play](Solo-Play) while that Myth is still hidden from you. It isn't offered at a Barrier, in a Holding, or once the roll is made, and it can't be pressed for a Phase spent indoors.
 
 What follows, in order:
 
@@ -59,9 +61,11 @@ What follows, in order:
 5. The day's sky and weather are rolled and whispered to the Referee, and the map's weather follows (see [Weather](#weather)).
 6. Dire Weather is rolled, where the land is at its mercy.
 
+With one click of Move On, the Omen's card reaches you just before the new Phase's. Its first line says which Phase it ends.
+
 The window doesn't open at all when no Realm shows the Company, no Night is ending and nobody is dying; the Phase just moves on. Only one Phase can end at a time: a second Next Phase while the window is open just says so.
 
-![The Night Ends window, with Camping outdoors picked, the Make the Wilderness Roll tick, the As Morning Comes rows for the Company with No sleep and Deprived boxes, and Roll the day's sky and weather](images/time-phases-and-seasons-night-ends.webp)
+![The Night Ends window, with Camping outdoors picked, the Night's Wilderness Roll ticked, the As Morning Comes rows for each Knight and their steed with No sleep and Deprived boxes, Roll the day's sky and weather, and at the foot Roll and Stay in the Night above Move On to the Morning](images/time-phases-and-seasons-night-ends.webp)
 
 > **Did you know?**
 > - Other things that take a whole Phase open the same window: wasting a Phase at a Barrier (its button reads **Waste the Morning**), a search that takes the Phase, and a Remedy. See [Exploring the Wilderness](Exploring-the-Wilderness).
@@ -130,13 +134,14 @@ A window first says what goes back, then **Turn Time Back** takes back everythin
 - Virtues lost or restored, Guard, Glory and aging;
 - deaths, Scars settled, and items restocked or sigils faded;
 - Domains fallen into misrule;
-- Omens and Landmarks the Wilderness Roll found;
+- Omens and Landmarks found by the Wilderness Roll the advance made;
 - the weather and who went Deprived;
 - the Season's record, and its rows on the Timeline.
 
 The cards it posted are deleted, and one short card tells the table time was turned back.
 
 - **Changes made since are kept.** If a Knight spent Guard after Next Phase, that Guard stays spent, and the window lists what it's keeping.
+- **A roll made before the Phase ended stays.** Undo takes back only what Next Phase did itself, so an Omen or Landmark found by **Roll and Stay**, or by a roll made by hand, isn't undone.
 - **What a card's buttons did stays.** If you pressed a button on one of its cards, such as rolling a new Myth or choosing a new Knight, the window names that card, and what the button did isn't undone.
 - **Newest first, up to five.** Each Undo takes back the most recent advance, so pressing it twice goes back two. The last five are kept, even across a reload.
 - **Only while time stands where the advance left it.** Once you set the calendar by hand or move time on again, the older advance can't be undone until the newer one is.

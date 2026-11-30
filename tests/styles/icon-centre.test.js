@@ -291,6 +291,16 @@ describe("centring the letters", () => {
 	});
 
 	/*
+	 * The Phase's end stacks its two buttons. In a column a button's flex basis
+	 * is its height, and Foundry's would draw it at that whatever its label
+	 * needs. Measured offline (probe-phase-end.mjs): 0 findings.
+	 */
+	it("stacks the Phase's end's buttons without one taking its basis as its height", () => {
+		expect(rule("chat.css", ".bastionland-phase-end-window .form-footer")["flex-direction"]).toBe("column");
+		expect(rule("chat.css", ".bastionland-phase-end-window .form-footer button").flex).toBe("none");
+	});
+
+	/*
 	 * A pill centres its letters by trimming its line box to them, which only
 	 * a block can do. A button pill left as Foundry's flex box (the Chart's
 	 * filters) kept the trim's padding without the trim, and its words rode

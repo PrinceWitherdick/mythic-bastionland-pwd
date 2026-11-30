@@ -16,13 +16,13 @@
 
 	{{#if wilderness}}
 	<fieldset>
-		<legend>{{localize "bastionland.realm.wilderness.title"}}</legend>
+		<legend>{{wilderness.legend}}</legend>
 		{{#if wilderness.offered}}
 		<label class="bastionland-check">
 			<input type="checkbox" name="wilderness" {{checked wilderness.checked}}>
 			<span class="bastionland-check__label">{{wilderness.line}}</span>
 		</label>
-		<p class="hint">{{localize "bastionland.phaseEnd.wilderness.indoors"}}</p>
+		<p class="hint">{{wilderness.when}} {{localize "bastionland.phaseEnd.wilderness.indoors"}}</p>
 		{{else}}
 		<p class="hint">{{wilderness.line}}</p>
 		{{/if}}

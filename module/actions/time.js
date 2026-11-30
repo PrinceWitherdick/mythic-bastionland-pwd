@@ -447,9 +447,10 @@ function takeAgeGlory(actor, update, lines) {
  * Move on to the next Phase and post it (p18). The Referee first says how the
  * Phase that ends was spent, in one window: the Wilderness Roll follows from
  * it, and as the Night ends, what the Night cost each of the Company. Then the
- * new Phase begins, with its weather where the lands are at its mercy. GMs only.
+ * new Phase begins, with its weather where the lands are at its mercy. The roll
+ * can be made first, the Phase standing till what it brings is played out. GMs only.
  * @param {object} [known] What's already known of the Phase's end, for askPhaseEnd.
- * @returns {Promise<import("../rules/time.js").Calendar|null>} Null when the window was closed.
+ * @returns {Promise<import("../rules/time.js").Calendar|null>} Null when the window was closed, or the Phase still stands.
  */
 export async function advancePhase(known = {}) {
 	if (!game.user.isGM) return null;
@@ -464,6 +465,15 @@ export async function advancePhase(known = {}) {
 const endingPhase = oncePerKey();
 
 /**
+ * The Wilderness Roll of the Phase ending, whether the calendar moves on after it or not.
+ * @param {import("../rules/time.js").Calendar} ending
+ * @param {{scene: Scene|null, mode: string|null}} answers From askPhaseEnd.
+ * @param {object} more What else wildernessRoll is told.
+ * @returns {Promise<object|null>} The outcome.
+ */
+const rollAtPhaseEnd = (ending, { scene, mode }, more) => wildernessRoll({ scene, phase: ending.phase, mode: mode === "camp" ? "camp" : "travel", ...more });
+
+/**
  * The work of advancePhase, once it's sure no other Phase is ending.
  * @param {object} known
  * @returns {Promise<import("../rules/time.js").Calendar|null>}
@@ -472,6 +482,11 @@ async function endPhase(known) {
 	const ending = getCalendar();
 	const answers = await askPhaseEnd(ending, known);
 	if (!answers) return null;
+	// Rolled first, the Phase stands till what it brought is played out, so there's no advance to take back.
+	if (answers.rollFirst) {
+		await rollAtPhaseEnd(ending, answers, { stay: true });
+		return null;
+	}
 	// From here on, all it writes is noted, so the Referee can take it back.
 	return captureAdvance("phase", () => phaseEnds(ending, answers, known));
 }
@@ -487,7 +502,7 @@ async function endPhase(known) {
 async function phaseEnds(ending, answers, known) {
 	// Rolled while the Phase it ends is still the Phase, so a Curse it finds blinds the one after.
 	const met = answers.wilderness
-		? await wildernessRoll({ scene: answers.scene, phase: ending.phase, mode: answers.mode === "camp" ? "camp" : "travel", atBarrier: Boolean(known.atBarrier) })
+		? await rollAtPhaseEnd(ending, answers, { atBarrier: Boolean(known.atBarrier) })
 		: null;
 	// A hostile Omen in the night keeps those camping from proper sleep (p18), met as the Phase ends or
 	// on a roll made for the camp's hex earlier in the Night.

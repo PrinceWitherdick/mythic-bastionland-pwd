@@ -12,7 +12,11 @@ import { realmGeometry } from "../../module/rules/realm-geometry.js";
 
 const g = realmGeometry();
 let realm;
+/** The calendar, and the roll already made for this Phase. */
+let calendar;
+let phaseRoll;
 
+vi.mock("../../module/actions/calendar.js", () => ({ getCalendar: () => ({ ...calendar }) }));
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(), t: (key) => key }));
 vi.mock("../../module/actions/realm.js", () => ({
 	editRealm: vi.fn(async (_scene, edit) => {
@@ -37,7 +41,7 @@ vi.mock("../../module/apps/ui.js", () => ({ inputDialog: vi.fn() }));
 
 const { echoRuin, pushThroughHazard, restoreAtMonument, takeLandmarkOffer } = await import("../../module/actions/landmarks.js");
 const { rollFreeMyth } = await import("../../module/actions/gm-toolkit.js");
-const { chooseCompany, virtueLoss } = await import("../../module/actions/time.js");
+const { advancePhase, chooseCompany, virtueLoss } = await import("../../module/actions/time.js");
 const { restoreVirtueOfEach } = await import("../../module/actions/recovery.js");
 const { inputDialog } = await import("../../module/apps/ui.js");
 
@@ -54,7 +58,9 @@ beforeEach(() => {
 	realm.myths = [{ id: "m1", number: 1, hex: { col: 1, row: 1 }, d6: 2, d12: 3, omen: 1 }];
 	vi.clearAllMocks();
 	vi.mocked(chooseCompany).mockResolvedValue([{ actor: knight }, { actor: steed }]);
-	globalThis.game = { user: { isGM: true } };
+	calendar = { age: 1, year: 1, season: "spring", day: 1, phase: "morning" };
+	phaseRoll = null;
+	globalThis.game = { user: { isGM: true }, settings: { get: () => phaseRoll } };
 	globalThis.ui = { notifications: { warn, info: vi.fn() } };
 });
 
@@ -63,6 +69,35 @@ describe("a Monument", () => {
 		await restoreAtMonument();
 		expect(vi.mocked(chooseCompany).mock.calls[0][0]).toMatchObject({ companions: true });
 		expect(restoreVirtueOfEach).toHaveBeenCalledWith([knight, steed], "spi", "landmark");
+	});
+
+	it("takes one Phase, the one it was found in or not yet ended by hand", async () => {
+		await restoreAtMonument(scene, at);
+		expect(advancePhase).toHaveBeenCalledTimes(1);
+		vi.mocked(advancePhase).mockClear();
+		phaseRoll = { when: { ...calendar }, scene: "s", hex: at, omen: false, mode: "travel" };
+		await restoreAtMonument(scene, at);
+		expect(advancePhase).toHaveBeenCalledTimes(1);
+	});
+
+	it("ends the Phase it was found at the end of before taking the next (p18)", async () => {
+		phaseRoll = { when: { ...calendar }, scene: "s", hex: at, omen: false, ended: true };
+		vi.mocked(advancePhase).mockImplementationOnce(async () => {
+			expect(restoreVirtueOfEach).not.toHaveBeenCalled();
+			return { ...calendar, phase: "afternoon" };
+		});
+		realm.landmarks = [landmark("monument")];
+		await takeLandmarkOffer("restoreSpirit", { scene, hex: at });
+		expect(advancePhase).toHaveBeenCalledTimes(2);
+		expect(vi.mocked(advancePhase).mock.calls[0][0]).toEqual({ scene, note: "realm.landmarks.phaseOverFirst" });
+		expect(restoreVirtueOfEach).toHaveBeenCalledOnce();
+	});
+
+	it("restores nothing where the Referee leaves that Phase standing", async () => {
+		phaseRoll = { when: { ...calendar }, scene: "s", hex: at, omen: false, ended: true };
+		vi.mocked(advancePhase).mockResolvedValueOnce(null);
+		expect(await restoreAtMonument(scene, at)).toBeNull();
+		expect(restoreVirtueOfEach).not.toHaveBeenCalled();
 	});
 });
 

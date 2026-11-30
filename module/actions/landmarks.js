@@ -8,12 +8,14 @@ import { LANDMARK_EFFECTS, hasBookPrompt, landmarkEffect, landmarkOffers, landma
 import { cameFrom } from "../rules/journey.js";
 import { BLOG_LANDMARKS_URL, GUARDED_LANDMARK, featureAt, isBlogLandmark, isLandmarkVariant } from "../rules/realm.js";
 import { editFeature } from "../rules/realm-edits.js";
+import { nextPhase } from "../rules/time.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { throwSpread } from "./book-flip.js";
 import { getCalendar } from "./calendar.js";
 import { companyTokenHex, setCompanyHex } from "./company.js";
 import { rollFreeMyth } from "./gm-toolkit.js";
 import { getJourney } from "./journey.js";
+import { phaseRollAt } from "./phase-roll.js";
 import { liveRealm } from "./myth-notes.js";
 import { mythRollTaken } from "../rules/gm-toolkit.js";
 import { editRealm, editRealmByHand, getRealm, isRealmScene, sceneGeometry } from "./realm.js";
@@ -84,12 +86,29 @@ export async function rollTravellingBlind() {
 }
 
 /**
+ * A Landmark found by a Phase's Wilderness Roll is met as that Phase ends (p18).
+ * Where the roll was made and the Phase still stands, what takes a Phase to do
+ * takes the next one, so the Phase is ended first. GMs only.
+ * @param {Scene|null} scene
+ * @param {{col: number, row: number}|null} hex Where the Company met it.
+ * @returns {Promise<boolean>} False where the Phase was left standing, so nothing is done yet.
+ */
+async function phaseOverFirst(scene, hex) {
+	const now = getCalendar();
+	if (!phaseRollAt(scene, hex, now)?.ended) return true;
+	const [phase, next] = [now, nextPhase(now)].map((each) => t(`time.phases.${each.phase}`));
+	return Boolean(await advancePhase({ scene, note: t("realm.landmarks.phaseOverFirst", { phase, next }) }));
+}
+
+/**
  * A Monument's Sacrament (p14): a Phase spent there restores SPI just as a
  * Sacrament would, so the Phase's end is offered once it's done, as a Remedy's
  * is (p9). Closing that window lets the Phase stand. GMs only.
+ * @param {Scene|null} [scene] The Realm, and where on it the Monument is, where that's known.
+ * @param {{col: number, row: number}|null} [hex]
  * @returns {Promise<object[]|null>} The card's entries, or null if nobody took part.
  */
-export async function restoreAtMonument() {
+export async function restoreAtMonument(scene = null, hex = null) {
 	if (!game.user.isGM) return null;
 	const virtue = LANDMARK_EFFECTS.monument.virtue;
 	const abbr = t(`virtues.${virtue}.abbr`);
@@ -101,7 +120,7 @@ export async function restoreAtMonument() {
 		// Every traveller there, steeds and followers too, as a Remedy reaches the whole Company (p9).
 		companions: true
 	});
-	if (!company) return null;
+	if (!company || !(await phaseOverFirst(scene, hex))) return null;
 
 	const entries = await restoreVirtueOfEach(company, virtue, "landmark");
 	await postCard(null, "report", {
@@ -166,6 +185,7 @@ export async function goBackTheWayYouCame(scene) {
 		ui.notifications.warn(t("realm.landmarks.goBack.unknown"));
 		return null;
 	}
+	if (!(await phaseOverFirst(scene, here))) return null;
 	await setCompanyHex(scene, back);
 	ui.notifications.info(t("realm.landmarks.goBack.done", { hex: hexLabel(back, scene) }));
 	return back;
@@ -313,7 +333,7 @@ export function takeLandmarkOffer(offer, { scene = canvas.scene, hex = null } = 
 
 /** What each of LANDMARK_OFFERS does when it's taken up. */
 const OFFER_ACTIONS = Object.freeze({
-	restoreSpirit: () => restoreAtMonument(),
+	restoreSpirit: (scene, hex) => restoreAtMonument(scene, hex),
 	pushThrough: () => pushThroughHazard(),
 	echoMyth: (scene, hex) => echoRuin(scene, hex),
 	goBack: (scene) => goBackTheWayYouCame(scene)

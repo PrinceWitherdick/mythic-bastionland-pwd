@@ -1459,7 +1459,7 @@
       "mood": "Local Mood",
       "realmGone": "That Realm is no longer in this world.",
       "movedOn": "The Company has moved since, so that choice no longer applies.",
-      "travelled": "Hexes travelled this {phase}: {count}. Travelling takes the whole Phase, so end it once the Company stops.",
+      "travelled": "Hexes travelled this {phase}: {count}. Travelling takes the whole Phase, so end it once the Company stops. Any Wilderness Roll comes as it ends.",
       "endPhase": "End the {phase}",
       "phaseGone": "That Phase has already ended."
     },
@@ -1469,6 +1469,10 @@
       "nowhere": "No Realm shows where the Company stands, so no Wilderness Roll is made.",
       "spent": "How did the Company spend the {phase}?",
       "ok": "Move On to the {next}",
+      "rollFirst": {
+        "roll": "Roll and Stay in the {phase}",
+        "omen": "Show It and Stay in the {phase}"
+      },
       "alreadyOpen": "The Phase is already ending. Finish that window first.",
       "hostileOmen": {
         "title": "An Omen in the Night",
@@ -1491,10 +1495,14 @@
         }
       },
       "wilderness": {
+        "legend": "The {phase}’s Wilderness Roll",
         "roll": "Make the Wilderness Roll",
         "omen": "Show the next Omen of the Myth in this hex, with no roll",
         "none": "A Holding isn’t Wilderness, so there’s no Wilderness Roll.",
         "barrier": "Make the Wilderness Roll, which an attempt on a Barrier still causes",
+        "when": "What it brings comes before the {phase} is over and the {next} begins.",
+        "made": "Already made this {phase}, so it starts unticked.",
+        "omenMade": "It already showed this {phase}, so this starts unticked.",
         "indoors": "Spent indoors, there’s no roll whatever is ticked."
       },
       "morning": {
@@ -5242,6 +5250,7 @@
         "noToken": "Select the Company’s Tokens first.",
         "split": "The Company is spread over more than one hex, so the roll is for {hex}, where most of them stand.",
         "heldBack": "Dire weather may be keeping the Company out of {hex}. Keep them where they were or let them go on, on their arrival card, first.",
+        "ends": "As the {phase} ends",
         "chooseMode": "How does the Company end this Phase at {hex}?",
         "modes": {
           "travel": "Travelling",
@@ -5456,6 +5465,7 @@
       },
       "nobody": "Nobody was ticked, so nothing happens here.",
       "monumentIntro": "A Phase spent at the Monument restores {virtue} in full, as a Sacrament would. Tick everybody who takes part.",
+      "phaseOverFirst": "The Company met this as the {phase} ended, so the {phase} ends first and the {next} is what it takes.",
       "monumentHint": "The Phase is spent here, so its end comes next.",
       "hazardWhich": "Pushing through costs d6 of a Virtue, most often VIG. Which does this Hazard take?",
       "hazardPick": "Choose who pushes through",

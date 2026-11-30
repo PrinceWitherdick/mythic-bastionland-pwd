@@ -19,7 +19,7 @@ import { landmarkLabelKey, throwsOffCourse } from "../rules/landmarks.js";
 import { cityOmenReplaces, cityQuestWorthy } from "../rules/city-quest.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
-import { samePhase } from "../rules/time.js";
+import { markOmenOnEntering, phaseRoll } from "./phase-roll.js";
 import { cityOmensSeen, cityQuestSetWorthy, rollCityOmen } from "./city-quest.js";
 import { findCompanyToken } from "./company.js";
 import { heldBackFrom } from "./journey.js";
@@ -132,43 +132,6 @@ export function companySituation(scene = null) {
 }
 
 /**
- * The hex whose Wilderness Roll was made before its Phase ended: a Myth's Omen
- * shown as the Company came in (p27), or a roll the Referee made by hand for
- * the Company's hex. {when, scene, hex}, or null.
- */
-export const OMEN_ENTERED_SETTING = "omenEntered";
-
-/**
- * @param {{scene?: string, hex?: {col: number, row: number}, when?: object}|null} said As OMEN_ENTERED_SETTING holds it.
- * @param {Scene|null} scene
- * @param {{col: number, row: number}} hex
- * @param {import("../rules/time.js").Calendar} when
- * @returns {boolean} Whether it was kept for this hex, in this Phase.
- */
-const enteredHere = (said, scene, hex, when) => Boolean(said && said.scene === scene?.id && samePhase(said.when, when) && sameHex(said.hex, hex));
-
-/** Register where a Myth's Omen showed on entering. Called during init. */
-export function registerOmenEntered() {
-	game.settings.register(SYSTEM_ID, OMEN_ENTERED_SETTING, { scope: "world", config: false, type: Object, default: null });
-}
-
-/**
- * Keep that this Phase's Wilderness Roll was made for the Company's hex before
- * the Phase ended, and whether it showed an Omen. GMs only.
- * @param {Scene} scene
- * @param {{col: number, row: number}} hex
- * @param {import("../rules/time.js").Calendar} [when] The Phase they came in, this one by default.
- * @param {boolean} [omen] It showed an Omen, which may keep a camp from sleeping (p18). An Omen already
- *   met in this Phase and hex stays met, whatever a later roll there shows.
- * @returns {Promise<unknown>}
- */
-export function markOmenOnEntering(scene, hex, when = getCalendar(), omen = false) {
-	const said = game.settings.get(SYSTEM_ID, OMEN_ENTERED_SETTING);
-	const metHere = Boolean(said?.omen) && enteredHere(said, scene, hex, when);
-	return game.settings.set(SYSTEM_ID, OMEN_ENTERED_SETTING, { when: { ...when }, scene: scene.id, hex: { col: hex.col, row: hex.row }, omen: omen || metHere });
-}
-
-/**
  * Whether the roll made this Phase before it ended, where the Company stands,
  * showed an Omen: a Night's camp that met one is asked whether it slept (p18),
  * though the Phase's end rolls nothing more.
@@ -176,22 +139,10 @@ export function markOmenOnEntering(scene, hex, when = getCalendar(), omen = fals
  * @returns {boolean}
  */
 export function omenMetThisPhase(now = getCalendar()) {
-	const said = game.settings.get(SYSTEM_ID, OMEN_ENTERED_SETTING);
-	if (!said?.omen || !samePhase(said.when, now)) return false;
+	const said = phaseRoll(now);
+	if (!said?.omen) return false;
 	const standing = companySituation(game.scenes.get(said.scene) ?? null);
 	return Boolean(standing && sameHex(said.hex, standing.situation.hex));
-}
-
-/**
- * Whether the Omen of the Myth in this hex has already shown this Phase, as the
- * Company came in, so ending the Phase there doesn't show another.
- * @param {Scene|null} scene
- * @param {{col: number, row: number}} hex
- * @param {import("../rules/time.js").Calendar} [now]
- * @returns {boolean}
- */
-export function omenShownOnEntering(scene, hex, now = getCalendar()) {
-	return enteredHere(game.settings.get(SYSTEM_ID, OMEN_ENTERED_SETTING), scene, hex, now);
 }
 
 /**
@@ -226,9 +177,11 @@ async function chooseMode(scene, hex) {
  * @param {boolean} [options.atBarrier] The Phase was wasted trying to cross a Barrier.
  * @param {import("../rules/time.js").Calendar|null} [options.enteredAt] The Phase the Company came into
  *   the hex, when it's the Omen shown as they came in (p27): kept as that Phase's roll.
+ * @param {boolean} [options.stay] The Phase's end made the roll and the Phase stands, for what it brings to be
+ *   played out before the calendar moves: kept as that Phase's roll.
  * @returns {Promise<object|null>} The outcome, or null when nothing was rolled.
  */
-export async function wildernessRoll({ scene = canvas.scene, hex = null, phase = null, mode: known = null, atBarrier = false, enteredAt = null } = {}) {
+export async function wildernessRoll({ scene = canvas.scene, hex = null, phase = null, mode: known = null, atBarrier = false, enteredAt = null, stay = false } = {}) {
 	if (!game.user.isGM) return null;
 	const place = realmAndCompany(scene, hex);
 	if (!place) return null;
@@ -296,20 +249,25 @@ export async function wildernessRoll({ scene = canvas.scene, hex = null, phase =
 
 	const winter = calendar.season === "winter";
 	await Promise.all([
-		postCard(null, "wilderness", cardContext({ index: await index, realm, g, where, mode, outcome, revealLandmark, winter, scene, city, named, phaseEnded: Boolean(phase) }), { rolls, mode: "gm" }),
+		postCard(null, "wilderness", cardContext({ index: await index, realm, g, where, mode, outcome, revealLandmark, winter, scene, city, named, phase }), { rolls, mode: "gm" }),
 		recorded
 	]);
 	if (city) await rollCityOmen();
-	// Made for the Company's hex before the Phase ends, as they came in or from the rules beside the map or the
-	// hex's own page: it is this Phase's roll, so the Phase's end doesn't start with another ticked.
-	if (!phase && (enteredAt || companyMayBeAt(scene, g, where))) await markOmenOnEntering(scene, where, enteredAt ?? calendar, showedOmen(outcome));
+	// Made for the Company's hex before the Phase ends, as they came in, from the rules beside the map or the
+	// hex's own page, or by a Phase's end that stayed: it is this Phase's roll, so the Phase's end doesn't
+	// start with another ticked.
+	if (stay || (!phase && (enteredAt || companyMayBeAt(scene, g, where)))) {
+		// How the Phase was spent, where the Referee said: merely coming into a hex says nothing of it.
+		const spent = calls === "roll" ? mode : known;
+		await markOmenOnEntering(scene, where, { when: enteredAt ?? calendar, omen: showedOmen(outcome), mode: enteredAt ? null : spent, ended: stay });
+	}
 	return outcome;
 }
 
 /**
  * @returns {object} What the Wilderness card shows.
  */
-function cardContext({ index, realm, g, where, mode, outcome, revealLandmark, winter, scene, city, named, phaseEnded }) {
+function cardContext({ index, realm, g, where, mode, outcome, revealLandmark, winter, scene, city, named, phase }) {
 	const terrain = terrainAt(realm, g, where);
 
 	let myth = null;
@@ -357,13 +315,15 @@ function cardContext({ index, realm, g, where, mode, outcome, revealLandmark, wi
 		hex: hexTarget(where, scene),
 		terrain: terrain ? t(`realm.terrain.${TERRAIN[terrain - 1]}`) : null,
 		mode: outcome.d6 === null ? null : t(`realm.wilderness.modes.${mode}`),
+		// Rolled as a Phase ends, it says whose roll it is: the calendar may read the next by the time it's read out.
+		ends: phase ? t("realm.wilderness.ends", { phase: t(`time.phases.${phase}`) }) : null,
 		d6: outcome.d6,
 		result: t(`realm.wilderness.results.${outcome.result}`),
 		myth,
 		tied: outcome.tied ? tiedHint(outcome.tied) : null,
 		landmark,
 		// A Phase ended in a Myth's own hex finds the Knights ready for its Omen (p18). Merely coming in doesn't.
-		drop: phaseEnded && outcome.result === "mythHex" && !outcome.complete ? t("realm.wilderness.drop") : null,
+		drop: phase && outcome.result === "mythHex" && !outcome.complete ? t("realm.wilderness.drop") : null,
 		// Once the Company is worthy of the City Quest, an Omen of the City comes in place of a random Myth's (p172).
 		cityQuest: city ? t("cityQuest.wildernessHint") : null,
 		winter: winter ? t("time.winterReminder") : null

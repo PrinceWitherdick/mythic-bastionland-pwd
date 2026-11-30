@@ -55,7 +55,8 @@ import { registerPossessionEffects } from "./module/actions/possession-effects.j
 import { registerLastingQueries } from "./module/actions/lasting-dice.js";
 import { TEST_WORLD_MACRO_STEP, seedTestWorldMacro, syncTestWorldMacro, populateTestWorld } from "./module/actions/test-world-macro.js";
 import { REFEREE_NAME_STEP, TOOLKIT_MACRO_STEP, ensureToolkitHotbar, renameOldToolkit, seedToolkitMacro } from "./module/actions/toolkit-macro.js";
-import { registerOmenEntered, wildernessRoll } from "./module/actions/wilderness.js";
+import { registerOmenEntered } from "./module/actions/phase-roll.js";
+import { wildernessRoll } from "./module/actions/wilderness.js";
 import { registerArrivals } from "./module/actions/arrivals.js";
 import { registerCompanyButton } from "./module/apps/CompanyButton.js";
 import { openKnightChooser } from "./module/apps/KnightChooser.js";
