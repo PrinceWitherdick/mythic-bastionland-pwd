@@ -2523,11 +2523,11 @@
       "told": {
         "current": "The Company was told this in {when}.",
         "currentUndated": "The Company was told this.",
-        "stale": "Out of date: this note has changed since the Company was told of the hex in {when}.",
-        "staleUndated": "Out of date: this note has changed since the Company was told of the hex.",
+        "stale": "Out of date: these notes have changed since the Company was told of the hex in {when}.",
+        "staleUndated": "Out of date: these notes have changed since the Company was told of the hex.",
         "unsaid": "The Company hasn’t been told this yet.",
-        "kept": "This note is empty, but the Company still holds what they were told in {when}.",
-        "keptUndated": "This note is empty, but the Company still holds what they were told.",
+        "kept": "These notes are empty, but the Company still holds what they were told in {when}.",
+        "keptUndated": "These notes are empty, but the Company still holds what they were told.",
         "tellAgain": "Update the players"
       }
     },
@@ -2537,8 +2537,8 @@
       "edit": "Edit this hex",
       "editShort": "Edit hex",
       "editHint": "Change the hex itself, such as its terrain or the Myth or Holding in it, in a window of its own.",
-      "note": "What’s here",
-      "notePlaceholder": "The cliffs, the streams, the clearings and the caves.",
+      "note": "Referee’s Notes",
+      "notePlaceholder": "Your own notes on this place, kept from the players until you tell them.",
       "rollSet": "Roll the Land",
       "setMissing": "Import PDF hasn’t read enough of the Nature Spark Tables to roll a wilderness hex.",
       "wildHex": {
@@ -2558,7 +2558,7 @@
       },
       "noRolls": "Nothing rolled here yet.",
       "tell": "Tell the players",
-      "nothingToTell": "Write what’s in the hex before telling the players about it.",
+      "nothingToTell": "Write your notes on the hex before telling the players about it.",
       "told": "Told the players about the hex at {hex}.",
       "when": "rolled in {when}",
       "exploreHint": "What the Company can learn of this Hex by asking, searching, and looking about (p19).",
@@ -2581,18 +2581,19 @@
       "folder": "{realm}: Hexes",
       "pages": {
         "known": "What the Company Knows",
-        "notes": "What’s Here",
+        "notes": "Referee’s Notes",
+        "hereWas": "What’s Here",
         "notesWas": "Notes",
         "gmNotesWas": "GM Notes"
       },
       "met": "Barriers Met",
-      "writtenOver": "This page is written again whenever the hex changes, so edits made here will be lost. Write what’s here in the hex’s Lay of the Land in Places, and change the hex itself with Edit hex in the title bar of Places.",
+      "writtenOver": "This page is written again whenever the hex changes, so edits made here will be lost. Write in the hex’s Referee’s Notes in Places, and change the hex itself with Edit hex in the title bar of Places.",
       "open": "Journal",
       "openHint": "Open this hex’s Journal entry, making it if it has none: what the Company knows, and your own notes.",
       "none": "This hex has no Journal entry yet. The Referee whose browser keeps the Journals can make it from the hex in Places.",
       "setting": {
         "name": "Journal Entries for Hexes",
-        "hint": "Each hex of a Realm that something is rolled, written or named for gets a Journal entry, kept up to date as you roll; any other hex gets one when you click Journal on it in Places. Players can read its What the Company Knows page once they could open the hex in their Places. Its What’s Here page, for you alone, copies what you write in the hex’s What’s here. What was rolled in a hex shows in its Lay of the Land in Places."
+        "hint": "Each hex of a Realm that something is rolled, written or named for gets a Journal entry, kept up to date as you roll; any other hex gets one when you click Journal on it in Places. Players can read its What the Company Knows page once they could open the hex in their Places. Its Referee’s Notes page, for you alone, copies what you write in the hex’s Referee’s Notes in Places. What was rolled in a hex shows in its Lay of the Land in Places."
       }
     },
     "siteJournal": {
@@ -3090,7 +3091,7 @@
         }
       },
       "places": {
-        "hint": "Every place in the Realm and every hex the Company has come into, each once (p19). Click a place to open it in Places, where you read and change everything kept for it. A hex counts as visited once the Company’s Token walks into it, or when you count a visit by hand. For your eyes only.",
+        "hint": "Every place in the Realm and every hex the Company has come into, each once (p19). Click a place to open it in Places, where you read and change everything kept for it, your own notes included. A hex counts as visited once the Company’s Token walks into it, or when you count a visit by hand. For your eyes only.",
         "openHex": "Open in Places",
         "summary": "{count} of {total} hexes visited.",
         "order": "List the places",

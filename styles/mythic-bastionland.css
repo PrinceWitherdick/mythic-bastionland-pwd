@@ -6805,7 +6805,7 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	color: var(--bastionland-ink-soft);
 }
 
-/* The note is a paragraph, not a field, so its label sits above it and the box
+/* The note is a paragraph, not a field, so its heading sits above it and the box
    takes the whole width instead of Foundry's label/field split. */
 .bastionland-hex-lore__note {
 	display: flex;
@@ -6814,11 +6814,6 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	gap: 0.15rem;
 	margin: 0;
 	padding: 0;
-}
-
-.bastionland-hex-lore__note > label {
-	flex: 0 0 auto;
-	width: auto;
 }
 
 .bastionland-hex-lore__note > .form-fields {

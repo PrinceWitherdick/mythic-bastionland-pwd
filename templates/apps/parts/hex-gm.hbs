@@ -5,6 +5,26 @@
 	<h3 class="bastionland-heading">{{localize "bastionland.hexGm.heading"}}</h3>
 	<p class="bastionland-hint">{{localize "bastionland.hexGm.hint"}}</p>
 
+	{{!-- First, under a heading of their own, so a Referee looking for where to write finds it. --}}
+	<h4 class="bastionland-heading bastionland-heading--small" id="{{@root.partId}}-note-heading">{{localize "bastionland.hexLore.note"}}</h4>
+	<div class="form-group bastionland-hex-lore__note">
+		<div class="form-fields">
+			<textarea id="{{@root.partId}}-note" name="note" aria-labelledby="{{@root.partId}}-note-heading" rows="4" placeholder="{{localize "bastionland.hexLore.notePlaceholder"}}">{{note}}</textarea>
+		</div>
+	</div>
+	{{!-- Whether the players hold the note as it reads, against the last telling. Where they don't, Tell the players
+	      ends the line. wireHexGmPart shows the line that fits as the note is typed. --}}
+	{{#with told}}
+	<div class="bastionland-hex-lore__told" data-told-latest="{{latest}}">
+		{{#each says}}
+		<p class="bastionland-hex-lore__told-state is-{{key}}" data-told-say="{{key}}" {{#unless (eq key ../state)}}hidden{{/unless}}>
+			<i class="{{icon}}" inert></i>
+			<span>{{text}}{{#if tell}} <button type="button" class="bastionland-hex-lore__told-tell" data-action="tellHex">{{tell}}</button>{{#if ../liftFog}} <label class="bastionland-hex-lore__told-lift"><input type="checkbox" name="tellLiftsFog"> <span>{{localize "bastionland.realmFog.tellLifts"}}</span></label>{{/if}}{{/if}}</span>
+		</p>
+		{{/each}}
+	</div>
+	{{/with}}
+
 	{{#if (or terrain features.length)}}
 	<div class="bastionland-hex-lore__here">
 		{{#if terrain}}<span class="bastionland-hex-lore__terrain bastionland-pill bastionland-pill--small-caps">{{terrain}}</span>{{/if}}
@@ -29,25 +49,6 @@
 			<span>{{#unless threads.length}}{{localize "bastionland.threads.noneHere"}} {{/unless}}<button type="button" class="bastionland-hex-lore__told-tell" data-action="leaveOpenHere">{{localize "bastionland.threads.addHere"}}</button></span>
 		</p>
 	</div>
-
-	<div class="form-group bastionland-hex-lore__note">
-		<label for="{{@root.partId}}-note">{{localize "bastionland.hexLore.note"}}</label>
-		<div class="form-fields">
-			<textarea id="{{@root.partId}}-note" name="note" rows="4" placeholder="{{localize "bastionland.hexLore.notePlaceholder"}}">{{note}}</textarea>
-		</div>
-	</div>
-	{{!-- Whether the players hold the note as it reads, against the last telling. Where they don't, Tell the players
-	      ends the line. wireHexGmPart shows the line that fits as the note is typed. --}}
-	{{#with told}}
-	<div class="bastionland-hex-lore__told" data-told-latest="{{latest}}">
-		{{#each says}}
-		<p class="bastionland-hex-lore__told-state is-{{key}}" data-told-say="{{key}}" {{#unless (eq key ../state)}}hidden{{/unless}}>
-			<i class="{{icon}}" inert></i>
-			<span>{{text}}{{#if tell}} <button type="button" class="bastionland-hex-lore__told-tell" data-action="tellHex">{{tell}}</button>{{#if ../liftFog}} <label class="bastionland-hex-lore__told-lift"><input type="checkbox" name="tellLiftsFog"> <span>{{localize "bastionland.realmFog.tellLifts"}}</span></label>{{/if}}{{/if}}</span>
-		</p>
-		{{/each}}
-	</div>
-	{{/with}}
 
 	{{!-- A tab for each kind of roll here: the people met, the land itself, and the Landmark and Holding where the hex has one.
 	      wireHexGmPart switches them without drawing the hex again, and remembers the one chosen. --}}

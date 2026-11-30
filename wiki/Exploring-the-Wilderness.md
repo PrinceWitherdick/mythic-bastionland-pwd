@@ -92,7 +92,7 @@ The Wilderness card, and the Landmark tab of a hex in Places, carry what each ki
 
 While a Curse holds, the Referee Toolkit's Time page shows **Thrown Off Course**, with **Roll Travelling Blind** and **They Hold Their Course** to let the blight go. During the cursed Phase, each move of the Company Token is rolled for already.
 
-An **Other** Landmark is one of your own. It has no button: give it a name in Places, and keep what it holds in the hex's note.
+An **Other** Landmark is one of your own. It has no button: give it a name in Places, and keep what it holds in the hex's **Referee's Notes**.
 
 ### More Landmarks from the blog
 

@@ -1,6 +1,6 @@
 # Places and the Lay of the Land
 
-The **Places** window is the record of where the Company has been on a Realm: the same pages the players see, with nothing they haven't found. For the Referee it is also the one place to look at any hex of the Realm. Under a chosen hex sits its **Lay of the Land**, which only you see: your note on the hex, everything rolled there, and every roll and action the hex offers.
+The **Places** window is the record of where the Company has been on a Realm: the same pages the players see, with nothing they haven't found. For the Referee it is also the one place to look at any hex of the Realm. Under a chosen hex sits its **Lay of the Land**, which only you see: your notes on the hex, everything rolled there, and every roll and action the hex offers.
 
 This page is the Referee's side. What players see is on [Travels and Places](Travels-and-Places).
 
@@ -15,7 +15,7 @@ This page is the Referee's side. What players see is on [Travels and Places](Tra
 
 The window is the same one players have, wider for a Referee. A hint at the top reminds you that players see these same pages, and that only the Lay of the Land is yours alone.
 
-![The Places window on Gravenmoor, the Places page on the left with a count on each Show only pill, By Kind, and the Places of Note gathered under folding Holdings, Landmarks and Other Finds headings, and on the right Merrow Tower with the Company's Note and the Lay of the Land open on its Holding tab](images/places-and-the-lay-of-the-land-window.webp)
+![The Places window on Gravenmoor, the Places page on the left with a count on each Show only pill, By Kind, and the Places of Note gathered under folding Holdings, Landmarks and Other Finds headings, and on the right Merrow Tower with the Company's Note, then the Lay of the Land with the Referee's Notes first, open on its Holding tab](images/places-and-the-lay-of-the-land-window.webp)
 
 ## The three pages
 
@@ -69,23 +69,23 @@ The eraser on the visits line opens a window with a tick box for each kind of th
 
 ## The Lay of the Land
 
-Under the players' part, **The Lay of the Land** is yours alone. It opens with the hex's terrain and what stands in it, including what players haven't found, and for a hex near a Holding, whose rule it lies under.
+Under the players' part, **The Lay of the Land** is yours alone. It opens with your own notes, then the hex's terrain and what stands in it, including what players haven't found, and for a hex near a Holding, whose rule it lies under.
 
-### What's here, and telling the players
+### Referee's Notes, and telling the players
 
-**What's here** is your note on the hex. It saves as you leave the box.
+**Referee's Notes** is where to write your own notes on a place. Any hex of the Realm can hold them, visited or not: **double-click it** on the map (or open it any other way), and the box is first under The Lay of the Land. It saves as you leave the box, and only you see it. **The Company's Note** above it is the players' own, and everyone at the table reads that one.
 
 A line under it says where the players stand:
 
 - **The Company hasn't been told this yet**, ending in **Tell the players**.
-- **Out of date**, when your note has changed since they were told, ending in **Update the players**.
-- **The Company was told this**, when what they hold matches your note.
+- **Out of date**, when your notes have changed since they were told, ending in **Update the players**.
+- **The Company was told this**, when what they hold matches your notes.
 
-**Tell the players** sends the note as it stands. Players find it in their Places under **What the Referee Told You**, with when they were told. Each telling is kept, so emptying your note later doesn't take back what they already hold.
+**Tell the players** sends your notes as they stand. Players find it in their Places under **What the Referee Told You**, with when they were told. Each telling is kept, so emptying your notes later doesn't take back what they already hold.
 
 ### The tabs
 
-Under the note, a tab for each kind of thing that can be rolled in the hex. A tab shows only where the hex has one. Each tab shows its count, kept rolls come first, and its buttons sit at the foot. The tab you choose is kept as you move from hex to hex. While that's **The Land**, a hex with a Myth, Holding or Landmark opens on that tab instead, in that order. A hex drawn again after a roll stays on the tab it's on. The **arrow keys**, **Home** and **End** move between tabs.
+Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows only where the hex has one. Each tab shows its count, kept rolls come first, and its buttons sit at the foot. The tab you choose is kept as you move from hex to hex. While that's **The Land**, a hex with a Myth, Holding or Landmark opens on that tab instead, in that order. A hex drawn again after a roll stays on the tab it's on. The **arrow keys**, **Home** and **End** move between tabs.
 
 | Tab | What it holds |
 | --- | --- |
@@ -97,7 +97,7 @@ Under the note, a tab for each kind of thing that can be rolled in the hex. A ta
 
 **Roll a Person**, **Roll the Land** and **Roll Up This Holding** appear once Import PDF has read the Spark Tables from your book; until then a line says so.
 
-![Places on a visited wilderness hex, its The Land tab with one go of kept rolls (Feature, Weather and Land) and its pencil, and Roll the Land, Wilderness Roll here, Ask Somebody, Search the Hex and Look from a Vantage Point](images/places-and-the-lay-of-the-land-tabs.webp)
+![Places on a visited wilderness hex, with the Referee's Notes at the top of its Lay of the Land, and its The Land tab with one go of kept rolls (Feature, Weather and Land) and its pencil, and Roll the Land, Wilderness Roll here, Ask Somebody, Search the Hex and Look from a Vantage Point](images/places-and-the-lay-of-the-land-tabs.webp)
 
 #### Changing what was rolled
 
@@ -154,7 +154,7 @@ Each hex that has something rolled, written or named for it gets a Journal entry
 | Page | Who sees it |
 | --- | --- |
 | **What the Company Knows** | Players can read it once the hex is in their Places. |
-| **What's Here** | You alone. A copy of your **What's here** note. |
+| **Referee's Notes** | You alone. A copy of your **Referee's Notes** on the hex, in Places. |
 
 The entries are written one way: edits made in the journal are lost the next time the hex changes. A notice at the top of each page says so, for its editors only, with a **Lay of the Land** button that opens the hex in Places. Turn the entries off with the world setting **Journal Entries for Hexes**.
 

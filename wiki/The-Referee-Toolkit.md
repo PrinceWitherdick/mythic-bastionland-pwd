@@ -67,7 +67,7 @@ Everything on this page, from the Omens to the Cast and Myths you write yourself
 
 The Places page is an index of the Realm on show: every Holding and Landmark, found or not, every hex the Company has walked into, and any other hex you have written about, rolled for, or told the players about. Each hex is listed once, on one row. A line at the top counts how many of the Realm's hexes have been visited.
 
-**Click a row** to open that hex in Places, where everything kept for it is read and changed. The Toolkit's rows are for finding a hex; Places is where you work on it. See [Places and the Lay of the Land](Places-and-the-Lay-of-the-Land).
+**Click a row** to open that hex in Places, where everything kept for it is read and changed, your **Referee's Notes** on it among them. The Toolkit's rows are for finding a hex; Places is where you work on it. See [Places and the Lay of the Land](Places-and-the-Lay-of-the-Land).
 
 ### What a row shows
 

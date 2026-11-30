@@ -27,7 +27,7 @@ import { barrierMetLines, toldLines, travelsSources, visitsText } from "./travel
  * Each hex something is rolled, written or named for gets a Journal entry, and
  * any other the GM asks for one, kept up to date as the hex changes: a page of what the Company knows that players can
  * read once they could open the hex in their Places, and a page for the GM
- * alone copying the hex's What's here. What was rolled there the GM reads in Places. The pages' words are made in
+ * alone copying the Referee's Notes on the hex. What was rolled there the GM reads in Places. The pages' words are made in
  * rules/hex-journal.js. The active GM's browser does the writing, so two GMs
  * don't each make an entry for the same hex.
  */
@@ -118,7 +118,7 @@ function wantedEntry(scene, sources, hex) {
 const carried = new WeakSet();
 
 /**
- * Before a Realm's notes pages become copies of the hexes' What's here, fold
+ * Before a Realm's notes pages become copies of the Referee's Notes on its hexes, fold
  * what the GM wrote by hand on each older one into its hex's note, and mark the
  * page a copy. A page still called by an older name takes the new one; one the
  * GM renamed keeps theirs.
@@ -127,7 +127,7 @@ const carried = new WeakSet();
  * @returns {Promise<void>}
  */
 async function carryOldNotes(scene, existing) {
-	const oldNames = new Set([t("hexJournal.pages.notesWas"), t("hexJournal.pages.gmNotesWas")]);
+	const oldNames = new Set(["notesWas", "gmNotesWas", "hereWas"].map((key) => t(`hexJournal.pages.${key}`)));
 	const notes = [];
 	const marked = [];
 	for (const [key, entry] of existing) {

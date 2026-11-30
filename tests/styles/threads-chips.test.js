@@ -39,7 +39,7 @@ describe("the Left Open list's chips and words", () => {
 
 	it("says what's left open in a hex as lines of the Lay of the Land, with words for buttons and no new chip", () => {
 		const pane = read("templates/apps/parts/hex-gm.hbs");
-		const block = pane.slice(pane.indexOf("bastionland-hex-lore__open"), pane.indexOf("form-group bastionland-hex-lore__note"));
+		const block = pane.slice(pane.indexOf("bastionland-hex-lore__open"), pane.indexOf("bastionland-hex-lore__tabs"));
 		expect(block).not.toMatch(/bastionland-pill|__chip/);
 		expect(block.match(/class="bastionland-hex-lore__told-tell"/g)).toHaveLength(2);
 	});

@@ -772,9 +772,11 @@ const WORLD_SETUP = Object.freeze([
 	// number, and for Scenes drawn when a river through a Valley had a picture of its own, now that
 	// it is the river laid over the Valley's own picture. One pass redraws a Scene for both.
 	{ key: "realmValleyRivers", run: moveRealmPictures },
-	// Hex and Site entries older versions made: a hex's Rolled page goes, its Notes are the GM Notes by
-	// name, and pages the server left with nothing to show get their HTML.
+	// Hex and Site entries older versions made: a hex's Rolled page goes, its Notes are the Referee's Notes
+	// by name, and pages the server left with nothing to show get their HTML.
 	{ key: "keptJournalPages", run: tidyKeptJournals },
+	// Again, for hex entries from before the Referee's Notes were called that, when their page was What's Here.
+	{ key: "hexNotesPages", run: tidyKeptJournals, repeats: "keptJournalPages" },
 	// Worlds from before the toolkit was the Referee's, whose toolkit and macro are still called GM Toolkit.
 	{ key: REFEREE_NAME_STEP, run: renameOldToolkit },
 	// Last, so every step before it still finds the Referee's Knights as Knights: worlds from before NPC
