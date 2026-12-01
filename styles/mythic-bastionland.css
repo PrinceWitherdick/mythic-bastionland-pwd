@@ -42,9 +42,13 @@
  *
  * IM Fell SC, the Caps face of every button, draws its lowercase as small
  * capitals only 0.4375em tall, and a label such as "Start from a book Knight"
- * is mostly those. Its line box is centred on them instead: 0.853em above and
- * 0.415em below, the same height again. A label all in capitals then sits
- * 0.125em high, which is why none should be (2026-11-15, the user's call).
+ * is mostly those. Centred on its capitals such a label read low; centred on
+ * its small capitals exactly, half the time rounded a half pixel over, it read
+ * high (the user, 2026-11-15 and 2026-11-30). So its line box centres 0.022em
+ * above the small capitals' middle: 0.88em above the baseline and 0.398em
+ * below. At 16px those round to 14px and 6px, an even 20px, which in an even box
+ * of whole pixels always stands the small capitals half a pixel under the
+ * middle. A label all in capitals sits 0.1em high, which is why none should be.
  */
 @font-face {
 	font-family: "Bastionland Body";
@@ -68,8 +72,8 @@
 	font-family: "Bastionland Caps";
 	src: url("../assets/fonts/IMFellEnglishSC-Regular.ttf") format("truetype");
 	font-display: swap;
-	ascent-override: 85.3%;
-	descent-override: 41.5%;
+	ascent-override: 88%;
+	descent-override: 39.8%;
 }
 
 /*
@@ -152,6 +156,8 @@
 	--bastionland-font-floor: 14px;
 	/* The size a page, a dialog and a chat card set their own words in. */
 	--bastionland-font-text: 15px;
+	/* A solid button, and whatever stands beside one as tall: an even 34px, for the Caps face's even line. */
+	--bastionland-button-height: 2.125rem;
 	/*
 	 * The shadow under what floats: a panel or a button held over the map, and
 	 * a list or a preview that drops over a window. Nothing lying on a page
@@ -532,9 +538,10 @@ a.button:focus:not(:focus-visible) {
 	opacity: 0.4;
 }
 
-/* A heading is all capitals, but the Caps face's line box centres on its small
-   capitals, so the line beside it rises to the capitals' middle: half of
-   0.6875em less 0.4375em. Moved, not laid out again, so the heading keeps its height. */
+/* A heading is all capitals, but the Caps face's line box centres near its small
+   capitals, so the line beside it rises to the capitals' middle: 0.125em, measured
+   at a heading's line height of 1, where 0.1em leaves it low at 1x. Moved, not laid out again,
+   so the heading keeps its height. */
 .bastionland-heading::after,
 .bastionland-oath .bastionland-heading::before {
 	position: relative;
@@ -1429,7 +1436,7 @@ a.button:focus:not(:focus-visible) {
 	align-items: center;
 	justify-content: center;
 	gap: 0.4rem;
-	height: 2.1rem;
+	height: var(--bastionland-button-height);
 	padding: 0 0.75rem;
 	border: 1px solid var(--bastionland-ink);
 	border-radius: 3px;
@@ -1459,7 +1466,7 @@ a.button:focus:not(:focus-visible) {
 	flex: none;
 	width: 100%;
 	height: auto;
-	padding: 0.15rem 16px;
+	padding: 0.125rem 16px;
 	border: 1px dashed var(--bastionland-rule);
 	background: transparent;
 	color: var(--bastionland-ink-soft);
@@ -1478,7 +1485,7 @@ a.button:focus:not(:focus-visible) {
 .bastionland-toolbar--actions {
 	justify-content: center;
 	gap: 0 1.5rem;
-	padding: 0.3rem 0;
+	padding: 0.3125rem 0;
 }
 
 /* The lozenges sit in the gap, outside each button, so a focus ring round a
@@ -1489,7 +1496,7 @@ a.button:focus:not(:focus-visible) {
 	min-width: 0;
 	height: auto;
 	min-height: 0;
-	padding: 0.2rem 0.4rem;
+	padding: 0.1875rem 0.4rem;
 	border: none;
 	background: none;
 	font-size: 1.05rem;
@@ -1863,9 +1870,10 @@ a.button:focus:not(:focus-visible) {
 	:where(.bastionland-pill, .bastionland-page section.secret > button.reveal, .bastionland-page .bastionland-site__chip) {
 		--pill-dp: calc(1px / var(--bastionland-text-size, 1));
 		--pill-edge: 1cap;
+		--pill-drop: 0px;
 		--pill-border: max(var(--pill-dp), round(down, var(--pill-border-width, 1px), var(--pill-dp)));
 		--pill-height: round(up, calc(2 * var(--pill-border) + 1cap + 2 * var(--pill-pad, 0.3em)), var(--pill-dp));
-		--pill-baseline: round(calc((var(--pill-height) + var(--pill-edge)) / 2), var(--pill-dp));
+		--pill-baseline: round(calc((var(--pill-height) + var(--pill-edge)) / 2 + var(--pill-drop)), var(--pill-dp));
 	}
 
 	@media (resolution: 1.25dppx) {
@@ -1893,9 +1901,13 @@ a.button:focus:not(:focus-visible) {
 
 	/* Small capitals stand an x-height tall, so a small-caps pill's are centred
 	   on that and its one full capital rises above them, in a pill the same
-	   height. */
+	   height. That capital makes the words read high when they stand even a half
+	   pixel above the middle, so they drop by an eighth of what it rises, half a
+	   pixel at these sizes, and round to the low side (the user saw Forest high
+	   in Places, 2026-11-30). */
 	.bastionland-pill--small-caps {
 		--pill-edge: 1ex;
+		--pill-drop: calc((1cap - 1ex) / 8);
 		text-box: trim-both ex alphabetic;
 	}
 
@@ -5025,8 +5037,8 @@ a.button:focus:not(:focus-visible) {
 
 /* Tucked against the name box it rolls for, and held apart from Apply. */
 .bastionland-page .bastionland-chooser__roll-name {
-	width: 2.1rem;
-	height: 2.1rem;
+	width: var(--bastionland-button-height);
+	height: var(--bastionland-button-height);
 	margin: 0 0.6rem 0 -0.4rem;
 	font-size: 1rem;
 }
@@ -5034,7 +5046,7 @@ a.button:focus:not(:focus-visible) {
 .bastionland-page .bastionland-chooser__name-input {
 	flex: 0 1 16rem;
 	min-width: 8rem;
-	height: 2.1rem;
+	height: var(--bastionland-button-height);
 	padding: 0 0.5rem;
 	border: 1px solid var(--bastionland-ink);
 	border-radius: 3px;
@@ -5505,7 +5517,7 @@ button.bastionland-dice:focus-visible {
 	min-height: 0;
 	height: auto;
 	margin-top: 0.2rem;
-	padding: 0.15rem 0.4rem;
+	padding: 0.1875rem 0.4rem;
 	border-radius: 3px;
 	font-family: var(--bastionland-font-caps);
 	font-size: 1rem;
@@ -6035,10 +6047,8 @@ button.bastionland-dice:focus-visible {
 	min-width: 0;
 	max-width: 100%;
 	height: auto;
-	min-height: 2.1rem;
-	padding-block: 0.3rem;
-	/* Not 1.15, which sets the small capitals a pixel high (see chat.css's footer buttons). */
-	line-height: 1.2;
+	min-height: var(--bastionland-button-height);
+	padding-block: 0.3125rem;
 	text-align: center;
 }
 
@@ -6091,7 +6101,7 @@ button.bastionland-company-button {
 	width: auto;
 	height: auto;
 	min-height: 0;
-	padding: 0.4rem 1.1rem;
+	padding: 0.375rem 1.1rem;
 	font-size: 1.2rem;
 	transform: scale(calc(var(--ui-scale, 1) * var(--bastionland-text-size, 1)));
 	transform-origin: top left;
@@ -6163,7 +6173,7 @@ button.bastionland-company-button:focus-visible,
 	align-items: center;
 	gap: 0.4rem;
 	width: max-content;
-	height: 2.1rem;
+	height: var(--bastionland-button-height);
 	min-height: 0;
 	margin: 0;
 	padding: 0 0.75rem;
@@ -6497,9 +6507,8 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	justify-content: center;
 	gap: 0.25rem;
 	height: auto;
-	min-height: 2.6rem;
-	padding: 0.4rem 0.3rem;
-	line-height: 1.2;
+	min-height: 2.625rem;
+	padding: 0.375rem 0.3rem;
 	text-align: center;
 }
 
@@ -6586,11 +6595,11 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	flex-direction: row;
 	justify-content: center;
 	gap: 0.5rem;
-	padding: 0.35rem 0.5rem;
+	padding: 0.375rem 0.5rem;
 }
 
 .bastionland-realm-panel__swatch--wide img {
-	width: 2.2rem;
+	width: 2.25rem;
 }
 
 /* Undo and Redo sit at the foot of the panel, under a rule, and stay there
@@ -6617,8 +6626,6 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	height: auto;
 	min-height: var(--button-size, 2rem);
 	padding: 0.25rem 0.4rem;
-	/* Not 1.15, which sets the small capitals a pixel high (see chat.css's footer buttons). */
-	line-height: 1.2;
 	white-space: normal;
 	text-align: center;
 	overflow-wrap: break-word;
@@ -6935,9 +6942,7 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	height: auto;
 	min-height: 2.25rem;
 	margin: 0;
-	padding: 0.3rem 0.55rem;
-	/* Not 1.15, which set Roll a Person and the rest 1–1.5px high (see chat.css's footer buttons). */
-	line-height: 1.2;
+	padding: 0.3125rem 0.55rem;
 	white-space: normal;
 	text-align: left;
 	overflow-wrap: break-word;
@@ -6984,7 +6989,6 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	font-family: var(--bastionland-font-caps);
 	font-size: 1rem;
 	letter-spacing: 0.03em;
-	line-height: 1.2;
 	white-space: nowrap;
 }
 
@@ -7614,7 +7618,8 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 /* The chevron, at the size of the Referee Toolkit's folds, points down once open.
    It and the count rise to the middle of the heading's capitals, as its hairline does:
    a heading is all capitals, which stand above the middle of the Caps face's line box.
-   Measured offline against the capitals at both heading sizes (≤0.3px at 1×, 1.25× and 1.5×). */
+   Measured offline by ink against the capitals at both heading sizes (2026-11-30): mostly
+   ≤0.5px at 1×, 1.25× and 1.5×, 1.3px where the sub-pixel rounding falls badly. */
 .bastionland-travels__fold > i {
 	position: relative;
 	top: -0.21rem;
@@ -7630,6 +7635,11 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	rotate: 90deg;
 }
 
+/* At the small heading's size the Caps face rounds its words a pixel lower on the line, so less of a rise. */
+.bastionland-heading--small > .bastionland-travels__fold > i {
+	top: -0.12rem;
+}
+
 /* How many a head or a filter holds, in the softer ink. */
 .bastionland-travels__count {
 	margin-inline-start: 0.35rem;
@@ -7643,6 +7653,10 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	margin-inline-start: 0;
 	font-family: var(--bastionland-font-body);
 	letter-spacing: 0;
+}
+
+.bastionland-heading--small > .bastionland-travels__fold > .bastionland-travels__count {
+	top: -0.15rem;
 }
 
 .bastionland-travels__fold:hover > .bastionland-travels__count {
@@ -8088,6 +8102,8 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	align-items: center;
 	gap: 0.35rem;
 	width: auto;
+	/* At 15px the words' line is an odd 19px, so a pixel above evens it in an even box. */
+	padding-top: 1px;
 	font-size: var(--bastionland-font-note);
 }
 
@@ -8587,6 +8603,8 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	width: auto;
 	padding: 0 0.6rem;
 	font-family: var(--bastionland-font-caps);
+	/* A button's own, not the page's: 26px, as even as the box. */
+	line-height: normal;
 }
 
 /* ---------------------------------------------------------------- */
@@ -9997,7 +10015,7 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 /* One under another, the column's width: no 8rem basis, which a column would take as height.
    As tall as a solid button on a sheet, not Foundry's shorter dialog button. */
 .bastionland-realm-fog__tools > .bastionland-button {
-	--button-size: 2.1rem;
+	--button-size: var(--bastionland-button-height);
 	flex: none;
 }
 

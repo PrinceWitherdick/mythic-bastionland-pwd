@@ -854,14 +854,15 @@
 }
 
 .bastionland-myth-table thead button {
+	/* An odd 29px, for a line of an odd 19px. */
+	--button-size: 1.8125rem;
 	width: 100%;
 	margin: 0;
-	padding: 0.1rem 0.3rem;
+	padding: 0.125rem 0.3rem;
 	color: var(--bastionland-ink);
 	font-family: var(--bastionland-font-caps);
 	font-size: 0.95rem;
 	font-weight: bold;
-	line-height: 1.3;
 	cursor: pointer;
 }
 
@@ -1402,7 +1403,7 @@
 	vertical-align: 0.1em;
 }
 
-/* The heading is all capitals, but the Caps face's line box centres on its small
+/* The heading is all capitals, but the Caps face's line box centres near its small
    capitals, so the leaf rises to the capitals' middle as the heading's line does:
    0.125em of the heading's size, which is 0.1667em of the leaf's own. */
 .bastionland-gm-toolkit__section.bastionland-gm-toolkit__season > .bastionland-heading i {

@@ -313,22 +313,9 @@
 	font-variant-numeric: lining-nums;
 }
 
-/* Submit at the foot, ruled off, in the small capitals as a dialog's buttons are. */
+/* Submit at the foot, ruled off. The button itself is drawn with a dialog's (chat.css). */
 .mythic-bastionland-roll-resolver .form-footer {
 	margin: 0;
 	padding-top: 0.6rem;
 	border-top: 1px solid var(--bastionland-rule);
-}
-
-.mythic-bastionland-roll-resolver .form-footer button {
-	--button-size: 2.1rem;
-	height: auto;
-	min-height: var(--button-size);
-	padding-block: 0.25rem;
-	/* 1.2, as a dialog's footer button (chat.css): at 1.15 Submit sat 2px high. */
-	line-height: 1.2;
-	border-radius: 3px;
-	font-family: var(--bastionland-font-caps);
-	font-size: 1rem;
-	letter-spacing: 0.03em;
 }

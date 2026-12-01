@@ -103,8 +103,10 @@ describe("the badges that centre a glyph or a figure", () => {
 	 */
 	it("widens the Myths window's Yours button and changes nothing else of the d6 results' box", () => {
 		const own = rule("mythic-bastionland.css", ".bastionland-page .bastionland-chooser__group.bastionland-myth-chooser__own-group");
-		expect(Object.keys(own).sort()).toEqual(["font-family", "padding", "width"]);
+		expect(Object.keys(own).sort()).toEqual(["font-family", "line-height", "padding", "width"]);
 		expect(own["font-family"]).toBe("var(--bastionland-font-caps)");
+		// A button's own line, 26px at 1.25rem: even, as its box is.
+		expect(own["line-height"]).toBe("normal");
 		expect(own.width).toBe("auto");
 		expect(own.padding).toMatch(/^0 /);
 	});
@@ -159,25 +161,32 @@ describe("centring the letters", () => {
 	 * IM Fell SC, the Caps face every button is set in, draws lowercase as small
 	 * capitals 0.4375em tall, and a label such as "Start from a book Knight" is
 	 * mostly those: centred on its capitals, it read 1–2px low (the user's call,
-	 * 2026-11-15, measured offline and live). Its line box centres on the small
-	 * capitals instead, the same height shared out again.
+	 * 2026-11-15, measured offline and live). Its line box centres a shade above the
+	 * small capitals' middle instead (see the sheet's note on the faces).
 	 */
-	it("gives IM Fell's faces a line box centred on their capitals, and the small-caps face on its small capitals", () => {
+	it("gives IM Fell's faces a line box centred on their capitals, and the small-caps face a shade above its small capitals", () => {
 		const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((match) => match[1]).filter((body) => body.includes("IMFell"));
 		const registered = Object.values(SHEET_FONTS).flat().filter(({ urls }) => urls.some((url) => url.includes("IMFell")));
 		expect([faces.length, registered.length]).toEqual([3, 3]);
-		const pairsOf = (smallCaps) => new Set([
-			...faces.filter((face) => face.includes("IMFellEnglishSC") === smallCaps).map((face) => `${/ascent-override:\s*([\d.]+%)/.exec(face)?.[1]} ${/descent-override:\s*([\d.]+%)/.exec(face)?.[1]}`),
-			...registered.filter(({ urls }) => urls[0].includes("IMFellEnglishSC") === smallCaps).map((font) => `${font.ascentOverride} ${font.descentOverride}`)
-		]);
-		// Chrome's measures of IM Fell, in em: ascent 0.905, descent 0.363, capitals 0.6875; IM Fell SC's small capitals 0.4375.
-		for (const [smallCaps, middle] of [[false, 68.75], [true, 43.75]]) {
-			const pairs = pairsOf(smallCaps);
+		const pairOf = (smallCaps) => {
+			const pairs = new Set([
+				...faces.filter((face) => face.includes("IMFellEnglishSC") === smallCaps).map((face) => `${/ascent-override:\s*([\d.]+%)/.exec(face)?.[1]} ${/descent-override:\s*([\d.]+%)/.exec(face)?.[1]}`),
+				...registered.filter(({ urls }) => urls[0].includes("IMFellEnglishSC") === smallCaps).map((font) => `${font.ascentOverride} ${font.descentOverride}`)
+			]);
 			expect([...pairs], "one pair, here and in the register").toHaveLength(1);
-			const [ascent, descent] = [...pairs][0].split(" ").map(parseFloat);
-			expect(ascent + descent).toBeCloseTo(90.5 + 36.3, 0);
-			expect(ascent - descent).toBeCloseTo(middle, 0);
-		}
+			return [...pairs][0].split(" ").map(parseFloat);
+		};
+		// Chrome's measures of IM Fell, in em: ascent 0.905, descent 0.363, capitals 0.6875; IM Fell SC's small capitals 0.4375.
+		const [ascent, descent] = pairOf(false);
+		expect(ascent + descent).toBeCloseTo(90.5 + 36.3, 0);
+		expect(ascent - descent).toBeCloseTo(68.75, 0);
+		// The small-caps face's line box centres 0.022em above its small capitals' middle, so they neither read low nor high.
+		const caps = pairOf(true);
+		expect((caps[0] - caps[1] - 43.75) / 2).toBeCloseTo(2.2, 1);
+		// Chrome rounds each to whole pixels: an even sum halves in an even box, and at a button's 16px the two are 14 and 6.
+		const px = (size) => caps.map((edge) => Math.round((edge * size) / 100));
+		expect(px(16)).toEqual([14, 6]);
+		for (const size of [14, 20]) expect((px(size)[0] + px(size)[1]) % 2, `${size}px`).toBe(0);
 	});
 
 	/*
@@ -200,8 +209,10 @@ describe("centring the letters", () => {
 	/*
 	 * Other words all in capitals beside a mark: the Knight Ledger's dates with
 	 * their rule line, and the Realm-drawing banner's title with its icon. Each
-	 * mark rises by the same 0.125em of the words' size, measured offline
-	 * (probe-ledger-date.mjs 3px to ≤1px, probe-banner-ink.mjs 4px to ≤1px).
+	 * mark rises by what its own line height wants, measured offline: the date's
+	 * line 0.125em of the words' size, as a heading's at the same 1, and the
+	 * banner's icon 0.1em, beside a title at 1.15 (probe-ledger-date.mjs 3px to
+	 * ≤1px, probe-banner-ink.mjs 4px to ≤1px).
 	 * A banner with a line under its title keeps its icon on the middle of both.
 	 */
 	it("raises the marks beside other all-capitals Caps words to the capitals' middle", () => {
@@ -210,7 +221,7 @@ describe("centring the letters", () => {
 		const title = rule("chat.css", ".bastionland-rail-dialog__title");
 		expect(title["text-transform"]).toBe("uppercase");
 		const icon = rule("chat.css", ".bastionland-rail-dialog__banner:not(:has(.bastionland-rail-dialog__sub)) > i");
-		expect(icon).toMatchObject({ position: "relative", top: `calc(-0.125 * ${title["font-size"]})` });
+		expect(icon).toMatchObject({ position: "relative", top: `calc(-0.1 * ${title["font-size"]})` });
 		expect(rule("chat.css", ".bastionland-rail-dialog__banner > i")).not.toHaveProperty("top");
 	});
 
@@ -236,15 +247,19 @@ describe("centring the letters", () => {
 	 * and a row's title line opens with a strut as tall as the corner beside it,
 	 * so the two share a middle when the terrain wraps under the title. Measured
 	 * offline with render-tame.mjs's probe at 1×, 1.25× and 1.5× (2026-11-22):
-	 * chevrons and head counts ≤0.2px, a filter pill's count 0.5px, a ride's
+	 * a filter pill's count 0.5px, a ride's
 	 * chevron 0.2px, the corner against the title 0.3px; before, heads sat 0.6
 	 * to 1.8px low, the ride's chevron 2.5px and a wrapped row's corner 4.9px.
+	 * Heads again by ink with probe-fixall.mjs (2026-11-30), for the Caps face's
+	 * new line: the small head's words round a pixel lower, so its marks rise less.
 	 */
 	it("raises a folding head's chevron and count to its capitals, and centres a ride's chevron on its first line", () => {
 		const fold = rule("mythic-bastionland.css", ".bastionland-page .bastionland-travels__fold");
 		expect(fold).toMatchObject({ display: "inline-flex", "align-items": "center", "text-transform": "inherit" });
 		expect(rule("mythic-bastionland.css", ".bastionland-travels__fold > i")).toMatchObject({ position: "relative", top: "-0.21rem", "font-size": "0.7rem" });
 		expect(rule("mythic-bastionland.css", ".bastionland-travels__fold > .bastionland-travels__count")).toMatchObject({ position: "relative", top: "-0.24rem", "font-family": "var(--bastionland-font-body)" });
+		expect(rule("mythic-bastionland.css", ".bastionland-heading--small > .bastionland-travels__fold > i")).toEqual({ top: "-0.12rem" });
+		expect(rule("mythic-bastionland.css", ".bastionland-heading--small > .bastionland-travels__fold > .bastionland-travels__count")).toEqual({ top: "-0.15rem" });
 		// A filter pill's count is plain words inside the pill's block, moved by nothing.
 		const count = rule("mythic-bastionland.css", ".bastionland-travels__count");
 		expect(Object.keys(count).filter((name) => /^(display|line-height|padding|vertical-align|top|translate|transform|position)/.test(name))).toEqual([]);
@@ -405,22 +420,148 @@ describe("centring the letters", () => {
 	});
 
 	/*
-	 * A button that grows with its label, centring an icon and words in the
-	 * caps face: at line height 1.15 Chrome set the words 1–2px above their
-	 * small-capitals middle at every zoom (seen on Bring the fog back
-	 * everywhere's Yes and No). At 1.2 they sit on it, within half a pixel, at
-	 * 1×, 1.25× and 1.5×: probe-button-ink.mjs and probe-jitter.mjs in the
-	 * offline gallery (fixture/delete-confirm, fixture/roll-resolver,
-	 * else/apps/travels-places.hbs, dialogs/realm-expand.hbs), 2026-11-22.
+	 * A button centring words in the caps face: at line height 1.15 Chrome set the
+	 * words 1-2px above their small-capitals middle, and at 1.2 (19.2px) where the
+	 * button fell decided which way they rounded, half a pixel over the middle or
+	 * under it. Over it reads high, for the full capital above them (Places' Forest
+	 * chip and Let the fog back, the user, 2026-11-30). The face's own line is an
+	 * even 20px at 16px, so in an even box they always stand half a pixel under.
+	 * sweep-sc.mjs and probe-travels-hex.mjs in the offline gallery, at 1x, 1.25x
+	 * and 1.5x. What a button inherits from a rule not its own is past these tests.
 	 */
-	it.each([
-		["chat.css", ".bastionland-dialog .form-footer button"],
-		["core-windows.css", ".mythic-bastionland-roll-resolver .form-footer button"],
-		["mythic-bastionland.css", ".bastionland-hex-lore__row button"],
-		["mythic-bastionland.css", ".bastionland-hex-lore__grid > button"],
-		["mythic-bastionland.css", ".bastionland-expand .bastionland-expand__restore"]
-	])("keeps %s's %s at line height 1.2, its words on their small capitals", (sheet, selector) => {
-		expect(rule(sheet, selector)["line-height"]).toBe("1.2");
+	describe("a button in the Caps face", () => {
+		const buttonClasses = new Set();
+		const apart = new Set();
+		for (const text of sources) {
+			for (const [, value] of text.matchAll(/<button\b[^>]*?\sclass="([^"]*)"/g)) {
+				const into = /\bbastionland-(pill|icon)\b/.test(value) ? apart : buttonClasses;
+				for (const name of classesIn(value)) into.add(name);
+			}
+		}
+		// Made in a script, with no markup to find them by.
+		for (const name of ["bastionland-realm-drawing__finish", "bastionland-company-button", "bastionland-solo-tag"]) buttonClasses.add(name);
+		// Badges that hold a figure alone, which is trimmed to itself or takes the line beside it.
+		for (const name of ["bastionland-gm-toolkit__omen-number", "bastionland-armour--score"]) apart.add(name);
+		for (const name of apart) buttonClasses.delete(name);
+
+		/** Whether a selector's last element is a button of the system's, a pill or an icon aside. */
+		const isButton = (selector) => {
+			const last = /(?:[^\s>+~()]|\((?:[^()]|\([^()]*\))*\))+$/.exec(selector)?.[0].replace(/:(not|has)\((?:[^()]|\([^()]*\))*\)/g, "") ?? "";
+			if (last.includes("::") || [...apart].some((name) => !buttonClasses.has(name) && endsWith(last, name))) return false;
+			return /^button(?![\w-])/.test(last) || [...buttonClasses].some((name) => endsWith(last, name));
+		};
+
+		/** Rules that take the Caps face from a shared rule, not their own. */
+		const SHARED = [
+			".bastionland-page .bastionland-button--add",
+			".bastionland-hex-lore__row button",
+			".bastionland-hex-lore__grid > button",
+			".bastionland-toolbar.bastionland-toolbar--actions button",
+			".bastionland-realm-panel__swatch",
+			".bastionland-realm-panel__swatch--wide",
+			".bastionland-expand .bastionland-expand__restore",
+			"button.bastionland-company-button",
+			".bastionland-travels-chart__whole",
+			".bastionland-timeline__menu > summary"
+		];
+		const buttons = rules
+			.filter(({ selectors, body }) =>
+				selectors.some((one) => SHARED.includes(one)) || (body.includes("font-family: var(--bastionland-font-caps)") && selectors.some(isButton)))
+			.map(({ selectors, body }) => ({
+				name: selectors.at(-1),
+				set: Object.fromEntries([...body.matchAll(/([\w-]+):\s*([^;]+);/g)].map(([, key, value]) => [key, value.trim()]))
+			}));
+
+		/** A written length in pixels; NaN for one the browser works out. */
+		const written = (value) => {
+			if (value === "0") return 0;
+			const length = /^([\d.]+)(rem|px)$/.exec(value ?? "");
+			return length ? Number(length[1]) * (length[2] === "rem" ? REM : 1) : NaN;
+		};
+
+		it("is found by its rule", () => {
+			for (const name of SHARED) expect(rules.some(({ selectors }) => selectors.includes(name)), name).toBe(true);
+			expect(buttons.map(({ name }) => name)).toEqual(expect.arrayContaining([
+				".bastionland-dialog .form-footer button",
+				".bastionland-myth-table thead button",
+				".bastionland-session-end .bastionland-button",
+				".bastionland-page button.bastionland-hex-lore__tab",
+				".bastionland-guide-dialog .bastionland-guide__tab",
+				"#players .bastionland-solo-tag"
+			]));
+		});
+
+		it("keeps its words' own line", () => {
+			// The Solo Play tag's 15px words take an even 18px, its padding a pixel lower: their own 19px stood them at 0 to -0.4px.
+			const tag = buttons.find(({ name }) => name === "#players .bastionland-solo-tag");
+			expect(tag.set).toMatchObject({ "line-height": "1.2", padding: "0.25rem 0.6em 0.125rem" });
+			const broken = buttons.filter((button) => (button.set["line-height"] ?? "normal") !== "normal" && button !== tag);
+			expect(broken.map(({ name, set }) => `${name} ${set["line-height"]}`)).toEqual([]);
+		});
+
+		// Measured by ink with probe-fixall.mjs at 1x, 1.25x and 1.5x (2026-11-30): half a pixel under at 1x.
+		it("takes a pixel above its odd 19px line in the Chart's even box, and its own line in the Timeline's menus", () => {
+			expect(rule("mythic-bastionland.css", ".bastionland-travels-chart__whole")).toMatchObject({ "padding-top": "1px", "font-size": "var(--bastionland-font-note)" });
+			// Not the page's, which is what it would take were nothing written.
+			expect(rule("timeline.css", ".bastionland-timeline__menu > summary")["line-height"]).toBe("normal");
+		});
+
+		it("is padded above and below by whole pixels", () => {
+			const sides = (value) => (value ?? "").split(/\s+(?![^(]*\))/);
+			const broken = buttons.flatMap(({ name, set }) => {
+				const [top, , bottom = top] = sides(set.padding);
+				return [top, bottom, ...sides(set["padding-block"]), set["padding-top"], set["padding-bottom"]]
+					.filter((side) => side && !/^(var|calc|max)\(/.test(side) && !Number.isInteger(written(side)))
+					.map((side) => `${name} ${side}`);
+			});
+			expect(broken).toEqual([]);
+			expect(Number.isInteger(written(rule("mythic-bastionland.css", ".bastionland-toolbar--actions").padding.split(" ")[0]))).toBe(true);
+		});
+
+		/*
+		 * A box and its line must be odd or even together, or the words fall between
+		 * two pixels: 16px words stand on an even 20px, 15px and 0.95rem ones on an odd 19px.
+		 */
+		it("is odd or even in height as its words' line is", () => {
+			const face = /@font-face\s*\{([^}]*IMFellEnglishSC[^}]*)\}/.exec(css)[1];
+			const [ascent, descent] = ["ascent", "descent"].map((edge) => parseFloat(new RegExp(`${edge}-override:\\s*([\\d.]+)`).exec(face)[1]));
+			const tokens = { "var(--bastionland-font-floor)": 14, "var(--bastionland-font-note)": 15, "var(--bastionland-font-text)": 15 };
+			const broken = buttons.flatMap(({ name, set }) => {
+				const size = tokens[set["font-size"]] ?? (written(set["font-size"]) || REM);
+				const line = Math.round((ascent * size) / 100) + Math.round((descent * size) / 100);
+				return ["height", "min-height", "--button-size"]
+					.map((key) => [key, written(set[key])])
+					.filter(([, height]) => height && height % 2 !== line % 2)
+					.map(([key, height]) => `${name} ${key} ${height}px, its line ${line}px`);
+			});
+			expect(broken).toEqual([]);
+		});
+	});
+
+	it("writes the solid button's height once, an even number of whole pixels", () => {
+		// The solid button's height is written once, and everything as tall reads it.
+		const solid = [...css.matchAll(/--bastionland-button-height:\s*([\d.]+rem)/g)].map((match) => match[1]);
+		expect(solid).toHaveLength(1);
+		const tall = [...css.matchAll(/[\s;{](height|min-height|--[\w-]+):\s*([^;}]+)/g)].filter(([, , value]) => value.trim() === solid[0]);
+		expect(tall.map(([, name]) => name)).toEqual(["--bastionland-button-height"]);
+		expect(rule("mythic-bastionland.css", ".bastionland-session-end .bastionland-button").height).toBe("var(--bastionland-button-height)");
+		const heights = [
+			...solid,
+			rule("chat.css", ".bastionland-session-end__finish").height,
+			rule("chat.css", ".bastionland-ledger-window .bastionland-ledger__toolbar button").height
+		];
+		for (const height of heights) expect(pixels(height) % 2, height).toBe(0);
+	});
+
+	it("stands a chat card's 14px words half a pixel under the middle of an odd box", () => {
+		expect(rule("chat.css", ":is(.bastionland-card__actions, .bastionland-card__gambit) button")).toEqual({ height: "calc(var(--input-height) + 1px)", "padding-top": "1px" });
+	});
+
+	it("sets a small-caps pill's words under the middle, never over it", () => {
+		expect(rules.find(({ body }) => body.includes("--pill-baseline:")).body)
+			.toContain("--pill-baseline: round(calc((var(--pill-height) + var(--pill-edge)) / 2 + var(--pill-drop)), var(--pill-dp));");
+		const smallCaps = rules.find(({ selectors }) => selectors.includes(".bastionland-pill--small-caps")).body;
+		for (const declaration of ["--pill-edge: 1ex;", "--pill-drop: calc((1cap - 1ex) / 8);"]) expect(smallCaps).toContain(declaration);
 	});
 
 	/*
@@ -619,7 +760,7 @@ describe("centring the letters", () => {
 	 * vantage card, and the tick box after Tell the players, were measured offline
 	 * (mythic-fog/render.mjs: 0 to 0.7px at 1x, 1.25x and 1.5x, 2026-11-22) as the
 	 * shared button and row draw them. The window's three, raised to a sheet button's
-	 * 2.1rem through --button-size, measured 0px at all three the same day. None may
+	 * height through --button-size, measured 0px at all three the same day. None may
 	 * move its words off what was measured.
 	 */
 	it("draws the Fog of War's buttons by the shared rules, and its tick box on its words' middle with no nudge", () => {
