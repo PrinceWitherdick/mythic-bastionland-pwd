@@ -155,6 +155,8 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 0.35rem;
+	/* A button's, not the page's, whose 21.6px sat its words between two pixels. */
+	line-height: normal;
 	list-style: none;
 	cursor: pointer;
 }
@@ -554,7 +556,7 @@
 	flex: 1;
 	justify-content: center;
 	width: auto;
-	height: 2.1rem;
+	height: var(--bastionland-button-height);
 	padding: 0 0.75rem;
 }
 

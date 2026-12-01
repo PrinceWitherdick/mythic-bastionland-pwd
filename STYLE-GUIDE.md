@@ -77,8 +77,9 @@ Rules:
 - **A hint is italic**, on a sheet, in a dialog and on a card alike. **[Owner]**
 - **No text shadow anywhere**, canvas text included. **[Owner]**
 - **No placeholder is bold.** **[Owner]**
-- **No button or chip label all in capitals in the Caps face.** Its line box centres on its small capitals, so capitals alone sit 0.125em high against whatever they are centred on. Write the label in mixed case and let the face draw the small caps. A heading set in capitals on a line of its own is fine (section headings, a dialog's headings and legends, a Feat's name); where a hairline or an icon sits beside one, that mark carries the nudge, as the section heading's hairline does. **[Owner]**
+- **No button or chip label all in capitals in the Caps face.** Its line box centres near its small capitals, so capitals alone sit 0.1em high against whatever they are centred on. Write the label in mixed case and let the face draw the small caps. A heading set in capitals on a line of its own is fine (section headings, a dialog's headings and legends, a Feat's name); where a hairline or an icon sits beside one, that mark carries the nudge, measured at the line height it is drawn at (the section heading's hairline takes `0.125em`). **[Owner]**
 - IM Fell has no bold; the browser fakes one. **Bold is for the lead words of a name, a score's abbreviation, the result just rolled and the chosen row. Never a heading.** **[Owner]**
+- **A Caps button at `1rem` is an even number of whole pixels tall, and so is its words' line** (Foundry's own `line-height: normal`, so write none; no padding or height that comes to a fraction). The small capitals then always stand half a pixel under the middle. At another size the box is odd or even as the line is (`0.95rem` has an odd 19px line, so an odd box), and a 14px or 15px button may want one more pixel above the words, as a chat card's buttons do. Otherwise where the button falls on screen decides which way its words round, and half a pixel over the middle reads high. **[Owner]**, guarded by `tests/styles/icon-centre.test.js` for every button rule that sets the face; add one that takes it from a shared rule to the test's list. A label with figures centres on its capitals instead.
 - Small capitals come from the Caps face, not from `font-variant: small-caps` on the body face, which the browser fakes by shrinking capitals. **[Knight]**, guarded.
 - Italic marks a script label, a hint, an empty state, a derived value. The No Italic Text setting removes it, so italic must never be the only thing telling two things apart.
 - Letter-spacing on Caps text: `0.05em` on a heading, `0.03em` to `0.04em` on a name or label. **[Open]**
@@ -105,7 +106,7 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 
 ## 6. Controls
 
-**Solid button** (`.bastionland-button`, or any button in a `.bastionland-toolbar`): `2.1rem` high, `0 0.75rem` padding, 1px ink border, `3px` radius, `--bastionland-paper-deep` fill, Caps face at `1rem`, icon and label `0.4rem` apart. Hover fills it with ink and turns the words to paper. Disabled is `opacity: 0.5`. **[Knight]**
+**Solid button** (`.bastionland-button`, or any button in a `.bastionland-toolbar`): `var(--bastionland-button-height)` high (`2.125rem`, an even 34px), `0 0.75rem` padding, 1px ink border, `3px` radius, `--bastionland-paper-deep` fill, Caps face at `1rem`, icon and label `0.4rem` apart. Hover fills it with ink and turns the words to paper. Disabled is `opacity: 0.5`. **[Knight]**
 
 - A shared button is `flex: 1 1 8rem`. Placed straight in a flex column, that basis becomes its height, so give it `flex: none` there.
 - A `<button>` with no class of its own still takes the Caps face at `1rem` and a `3px` corner, from one rule with no specificity near the top of `mythic-bastionland.css`; without it Foundry draws a plain button in its own sans face at 14px. It stays Foundry's 28px tall. Give a button `.bastionland-button` when it should be the full solid button.
@@ -147,10 +148,10 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 
 ## 7. Pills
 
-Anything pill-shaped that holds words carries **`bastionland-pill`** and sets only **`--pill-pad`** (the padding it would have on paper; the default is `0.3em`). The shared rules trim the line box to the letters and round the height to whole screen pixels, so the words sit dead centre at every zoom. **[Knight]**
+Anything pill-shaped that holds words carries **`bastionland-pill`** and sets only **`--pill-pad`** (the padding it would have on paper; the default is `0.3em`). The shared rules trim the line box to the letters and round the height to whole screen pixels, so the words sit centred at every zoom. **[Knight]**
 
 - **A pill is never a flex or grid box.** The trim only works on a block. A `<button>` pill is made `inline-block` by the shared rule, so its own rule must not set `display`. Guarded by `tests/styles/icon-centre.test.js`.
-- Text in the Caps face adds `bastionland-pill--small-caps`.
+- Text in the Caps face adds `bastionland-pill--small-caps`, which stands its small capitals half a pixel under the middle: any higher and the full capital above them makes the word read high. Guarded by `tests/styles/icon-centre.test.js`.
 - A pill writes its block padding and border width through the shared sums, falling back to what it has untrimmed, as the Knight sheet's conditions do: `padding: var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem)` and `border: var(--pill-border, 1px) ...`. Never a fixed block padding, and don't copy the `@supports` blocks.
 - A pill is pill-shaped: `border-radius: 999px`. A square chip (`3px`) marks what a hex is, its terrain, a feature or one of its Cast; it carries the pill class for its centring.
 - A pill-shaped control that lays a swatch, a picture or a tally beside its label stays a flex box and trims its label instead, as the Site map's chips do.
@@ -224,9 +225,9 @@ A sheet with pages uses the shared icon rail (`templates/actor/tab-rail.hbs`, `m
 
 ## 15. Text sits vertically centred
 
-Words must sit on the middle of their capitals inside a chip, pill, button, icon row or bullet. Off-centre text is a bug. **[Owner]**
+Words must sit on the middle of their capitals inside a chip, pill, button, icon row or bullet; words in the Caps face stand their small capitals half a pixel under it (sections 4 and 7). Off-centre text is a bug. **[Owner]**
 
-- The IM Fell faces carry `ascent-override` and `descent-override` so their line box centres on the capitals. A new web font needs the same check, in the CSS and in `module/fonts.js`.
+- The IM Fell faces carry `ascent-override` and `descent-override` so their line box centres on the capitals, and the Caps face's a shade above its small capitals. A new web font needs the same check, in the CSS and in `module/fonts.js`.
 - A chip that trims its text is a block, never flex or grid (see Pills).
 - A row list uses `gap` and zeroes the `li` margin (see Lists).
 - After adding or restyling any of these, measure it in a headless browser at 1×, 1.25× and 1.5×, and extend `tests/styles/icon-centre.test.js` to cover it.

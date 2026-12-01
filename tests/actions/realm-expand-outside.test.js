@@ -67,6 +67,9 @@ describe("writeOutsideShifts", () => {
 		await writeOutsideShifts(omenOnly(entered("vale", 4, 5), entered("vale", 6, 5)));
 		omenEntered = entered("vale", 6, 5);
 		await writeOutsideShifts(omenOnly(entered("vale", 4, 5), entered("vale", 6, 5)));
+		// The same hex's roll made since by the Phase's end says more than the plan knew.
+		omenEntered = { ...entered("vale", 4, 5), mode: "camp", ended: true };
+		await writeOutsideShifts(omenOnly(entered("vale", 4, 5), entered("vale", 6, 5)));
 		omenEntered = null;
 		await writeOutsideShifts(omenOnly(entered("vale", 4, 5), null));
 		expect(game.settings.set).not.toHaveBeenCalled();

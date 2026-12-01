@@ -93,15 +93,16 @@ export function writePlannedPages(entry, pages) {
 }
 
 /**
- * Bring the hex and Site entries older versions made up to date, once a world:
- * a hex's Rolled page goes, now that Places shows the GM those rolls; its
- * Notes page still called that is the GM Notes by name too; and a page made
+ * Bring the hex and Site entries older versions made up to date, once a world
+ * and again as the notes page is renamed: a hex's Rolled page goes, now that
+ * Places shows the GM those rolls; its notes page still called by an older name
+ * takes the new one, unless the Referee named it something else; and a page made
  * inside its entry, which the server left with nothing to show, gets its HTML.
  * A world setup step.
  * @returns {Promise<void>}
  */
 export async function tidyKeptJournals() {
-	const notesWas = t("hexJournal.pages.notesWas");
+	const oldNames = ["notesWas", "hereWas"].map((key) => t(`hexJournal.pages.${key}`));
 	await Promise.all((game.journal ?? []).map((entry) => {
 		const flags = entry.flags?.[SYSTEM_ID];
 		const hex = Boolean(flags?.[HEX_JOURNAL_FLAG]);
@@ -115,7 +116,7 @@ export async function tidyKeptJournals() {
 				continue;
 			}
 			const update = {};
-			if (hex && role === "notes" && page.name === notesWas) update.name = t("hexJournal.pages.notes");
+			if (hex && role === "notes" && oldNames.includes(page.name)) update.name = t("hexJournal.pages.notes");
 			if (page.text?.markdown && !page.text?.content) update["text.content"] = markdownHtml(page.text.markdown);
 			if (Object.keys(update).length) updates.push({ _id: page.id, ...update });
 		}

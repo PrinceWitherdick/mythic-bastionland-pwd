@@ -2,8 +2,8 @@
  * A Journal entry for each hex something has been rolled or written for, so
  * the Realm's hexes can be read in Foundry's own Journal: what the Company
  * knows of it, which players read once they could open the hex in their
- * Places, and a page for the GM alone copying what they wrote in the hex's
- * What's here, so there is one place to write it. What was rolled there the GM
+ * Places, and a page for the GM alone copying their
+ * Referee's Notes on the hex, so there is one place to write it. What was rolled there the GM
  * reads in the hex's Lay of the Land in Places. Everything here is worded
  * before it comes in, so this is pure and can be tested without Foundry.
  */
@@ -122,7 +122,7 @@ export function knownMarkdown(words) {
 }
 
 /**
- * The GM's page: what they wrote in the hex's What's here, kept as their lines.
+ * The GM's page: their Referee's Notes on the hex, kept as their lines.
  * @param {string} note
  * @returns {string} Markdown, empty for no note.
  */
@@ -131,7 +131,7 @@ export const noteMarkdown = (note) => (String(note ?? "").trim() ? joined([block
 /**
  * The GM's note with what they wrote on an older entry's own notes page added
  * at its foot, so nothing is lost as that page becomes a copy of the note.
- * @param {string} note What the hex's What's here holds.
+ * @param {string} note The Referee's Notes on the hex.
  * @param {string} written What the GM wrote on the page.
  * @returns {string|null} The note to keep, or null where the note is the page's words or already ends with them.
  */

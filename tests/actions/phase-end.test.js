@@ -369,6 +369,68 @@ describe("as Morning comes", () => {
 		expect(alys.system.virtues.cla.value).toBe(5);
 	});
 
+	it("lets the roll be made first and leaves the Phase standing, then remembers it was made and how the Phase was spent (p18)", async () => {
+		standAt(hex(6, 6));
+		settings.set("nightTravel", { when: { ...calendar }, blind: false });
+		answer = { mode: "camp", wilderness: false, rollFirst: true };
+		expect(await advancePhase()).toBeNull();
+		expect(calendar.phase).toBe("night");
+		expect(cardsOf("wilderness")).toHaveLength(1);
+		expect(cardsOf("wilderness")[0][2].ends).toContain("time.phases.night");
+		expect(cardsOf("report")).toHaveLength(0);
+
+		vi.mocked(postCard).mockClear();
+		answer = (options) => ({ mode: options.context.modes.find(({ checked }) => checked).key, wilderness: options.context.wilderness.checked });
+		await advancePhase();
+		const { context, buttons } = asked[1];
+		expect(context.modes.find(({ checked }) => checked).key).toBe("camp");
+		expect(context.wilderness.when).toContain("phaseEnd.wilderness.made ");
+		expect(context.wilderness.checked).toBe(false);
+		expect(buttons).toBeUndefined();
+		expect(cardsOf("wilderness")).toHaveLength(0);
+		expect(calendar.phase).toBe("morning");
+	});
+
+	it("asks whether an Omen rolled first broke the camp's sleep only once the Night ends", async () => {
+		standAt(hex(8, 6));
+		const alys = knight("Alys");
+		game.actors = [alys];
+		vi.mocked(chooseDialog).mockClear();
+		answer = { mode: "camp", rollFirst: true, "include-0": true };
+		await advancePhase();
+		expect(chooseDialog).not.toHaveBeenCalled();
+		expect(alys.update).not.toHaveBeenCalled();
+		vi.mocked(chooseDialog).mockResolvedValueOnce("hostile");
+		answer = { mode: "camp", wilderness: false, "include-0": true };
+		await advancePhase();
+		expect(asked[1].context.wilderness.when).toContain("phaseEnd.wilderness.omenMade ");
+		expect(alys.system.virtues.cla.value).toBe(5);
+	});
+
+	it("still asks after an Omen rolled first when another roll made as the Night ends shows none", async () => {
+		standAt(hex(8, 6));
+		const alys = knight("Alys");
+		game.actors = [alys];
+		answer = { mode: "camp", rollFirst: true, "include-0": true };
+		await advancePhase();
+		// Nothing left to show: the second roll's 5 is clear.
+		realm.myths = [];
+		vi.mocked(chooseDialog).mockClear();
+		vi.mocked(chooseDialog).mockResolvedValueOnce("hostile");
+		answer = { mode: "camp", wilderness: true, "include-0": true };
+		await advancePhase();
+		expect(cardsOf("wilderness")).toHaveLength(2);
+		expect(vi.mocked(chooseDialog).mock.calls.at(-1)?.[0].title).toBe("phaseEnd.hostileOmen.title");
+		expect(alys.system.virtues.cla.value).toBe(5);
+	});
+
+	it("rolls nothing first for a Phase spent indoors", async () => {
+		standAt(hex(6, 6));
+		answer = { mode: "indoors", rollFirst: true };
+		await advancePhase();
+		expect(cardsOf("wilderness")).toHaveLength(0);
+	});
+
 	it("asks nothing of an Omen when nobody camped, and lets a calm one be", async () => {
 		standAt(hex(8, 6));
 		const alys = knight("Alys");
@@ -396,6 +458,63 @@ describe("as Morning comes", () => {
 		settings.set("nightTravel", { when: { ...calendar }, blind: false });
 		await advancePhase();
 		expect(asked[0].context.modes.find(({ checked }) => checked).key).toBe("travel");
+	});
+});
+
+describe("the button that makes the roll first", () => {
+	const offered = () => asked.at(-1).buttons?.[0] ?? null;
+
+	it("is offered in the Wilderness and in a Myth's hex, says whose roll it is, and leaves Enter to the other button", async () => {
+		standAt(hex(6, 6));
+		await advancePhase();
+		expect(offered().label).toContain("phaseEnd.rollFirst.roll");
+		expect(offered().type).toBe("button");
+		expect(asked.at(-1).context.wilderness.legend).toContain("phaseEnd.wilderness.legend");
+		expect(asked.at(-1).context.wilderness.when).toContain("phaseEnd.wilderness.when");
+		standAt(hex(8, 6));
+		await advancePhase();
+		expect(offered().label).toContain("phaseEnd.rollFirst.omen");
+	});
+
+	it("isn't offered in a Holding, at a Barrier, or where no Realm shows the Company", async () => {
+		const scene = standAt(hex(2, 2));
+		await advancePhase();
+		expect(offered()).toBeNull();
+		standAt(hex(6, 6));
+		await advancePhase({ scene, mode: "travel", atBarrier: true, note: "turned back" });
+		expect(offered()).toBeNull();
+		canvas.scene = null;
+		game.scenes = Object.assign([], { active: null });
+		calendar.phase = "night";
+		await advancePhase();
+		expect(offered()).toBeNull();
+	});
+
+	it("stands before the button that moves time on, and can't be pressed while indoors is chosen", async () => {
+		standAt(hex(6, 6));
+		await advancePhase();
+		const changed = [];
+		const form = { elements: { mode: { value: "travel" } }, addEventListener: (type, listener) => type === "change" && changed.push(listener) };
+		const footer = { prepend: vi.fn() };
+		const button = { form, parentElement: footer, disabled: false };
+		asked.at(-1).render(null, { element: { querySelector: () => button } });
+		expect(footer.prepend).toHaveBeenCalledWith(button);
+		expect(button.disabled).toBe(false);
+		form.elements.mode.value = "indoors";
+		changed.forEach((listener) => listener());
+		expect(button.disabled).toBe(true);
+	});
+
+	it("hands back the form as it stands, saying the roll comes first", async () => {
+		standAt(hex(6, 6));
+		await advancePhase();
+		globalThis.foundry = { applications: { ux: { FormDataExtended: class {
+			constructor(form) {
+				this.object = { ...form.values };
+			}
+		} } } };
+		expect(offered().callback(null, { form: { values: { mode: "camp" } } })).toEqual({ mode: "camp", rollFirst: true });
+		delete globalThis.foundry;
 	});
 });
 

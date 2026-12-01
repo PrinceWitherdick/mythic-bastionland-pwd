@@ -33,7 +33,21 @@ afterEach(() => {
 });
 
 describe("tidyKeptJournals", () => {
-	it("takes a hex entry's Rolled page away, names its Notes the GM Notes, and gives a page with nothing to show its HTML", async () => {
+	it("names a hex's What's Here page the Referee's Notes, and leaves every other page as it is", async () => {
+		const hex = fakeEntry({ hexJournal: { scene: "realm", hex: "3,3" } }, [
+			{ role: "known", name: "hexJournal.pages.hereWas" },
+			{ role: "notes", name: "hexJournal.pages.hereWas" }
+		]);
+		const renamed = fakeEntry({ hexJournal: { scene: "realm", hex: "4,4" } }, [{ role: "notes", name: "Rumours" }]);
+		const site = fakeEntry({ siteJournal: { site: "s1" } }, [{ role: "notes", name: "hexJournal.pages.hereWas" }]);
+		globalThis.game = { journal: [hex, renamed, site] };
+		await tidyKeptJournals();
+		expect(hex.updateEmbeddedDocuments).toHaveBeenCalledWith("JournalEntryPage", [{ _id: "p1", name: "hexJournal.pages.notes" }]);
+		expect(renamed.updateEmbeddedDocuments).not.toHaveBeenCalled();
+		expect(site.updateEmbeddedDocuments).not.toHaveBeenCalled();
+	});
+
+	it("takes a hex entry's Rolled page away, names its Notes the Referee's Notes, and gives a page with nothing to show its HTML", async () => {
 		const entry = fakeEntry({ hexJournal: { scene: "realm", hex: "3,3" } }, [
 			{ role: "rolled", text: { markdown: "old", content: "<p>old</p>" } },
 			{ role: "known", text: { markdown: "seen" } },

@@ -13,7 +13,8 @@ import { companyMovedThisNight } from "./night-travel.js";
 import { weatherIn } from "./referee-rolls.js";
 import { daySkyTables } from "./sky-weather.js";
 import { rollVirtueLosses } from "./virtue-loss.js";
-import { companySituation, omenShownOnEntering } from "./wilderness.js";
+import { phaseRollAt } from "./phase-roll.js";
+import { companySituation } from "./wilderness.js";
 import { keptFromMe } from "./solo.js";
 import { companyKnights, inCompany } from "./knights.js";
 
@@ -69,6 +70,8 @@ export function registerPhaseEndSettings() {
  * @property {string|null} mode One of PHASE_END_MODES, or null when nothing was asked.
  * @property {Scene|null} scene The Realm the Company stands in.
  * @property {boolean} wilderness Whether the Wilderness Roll follows.
+ * @property {boolean} [rollFirst] Make the Wilderness Roll now and leave the Phase standing, for what it brings to be
+ *   played out before the calendar moves.
  * @property {boolean} dire Whether the Night's weather was dire.
  * @property {{sky: object, weather: object, page: object}|null} sky The tables the new day's Sky and Weather are rolled on, as the Night ends, or null when they aren't.
  * @property {{actor: Actor, noSleep: boolean, deprived: boolean, companion: boolean}[]} members Those Morning comes to,
@@ -139,6 +142,40 @@ function morningRules({ winter, dire, companions = false }) {
  */
 const soloCalls = (calls, situation) => (calls === "omen" && !situation.myth?.revealed && keptFromMe() ? "roll" : calls);
 
+/** The window's button that makes the roll and leaves the Phase standing. */
+const ROLL_FIRST = "rollFirst";
+
+/**
+ * Not a submit button, so Enter still presses the one that moves time on.
+ * @param {string} label
+ * @returns {object} For DialogV2.
+ */
+const rollFirstButton = (label) => ({
+	action: ROLL_FIRST,
+	type: "button",
+	label,
+	icon: "fa-solid fa-tree",
+	callback: (_event, button) => ({ ...new foundry.applications.ux.FormDataExtended(button.form).object, rollFirst: true })
+});
+
+/**
+ * Stand the button that rolls first before the one that moves time on, and let
+ * it be pressed only while the Phase was spent outdoors: indoors there's no roll.
+ * @param {Event} _event
+ * @param {{element: HTMLElement}} dialog
+ */
+function wireRollFirst(_event, dialog) {
+	const button = dialog.element.querySelector(`button[data-action="${ROLL_FIRST}"]`);
+	const form = button?.form;
+	if (!form) return;
+	button.parentElement.prepend(button);
+	const sync = () => {
+		button.disabled = form.elements.mode.value === "indoors";
+	};
+	form.addEventListener("change", sync);
+	sync();
+}
+
 /**
  * Ask how the Phase ended. Nothing is asked where no Realm shows the Company
  * and no Night is ending, since there is nothing to say.
@@ -159,8 +196,11 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 	// A Phase wasted at a Barrier was spent out at it, even setting out from a Holding (p18).
 	const holding = Boolean(standing?.situation.holding) && !atBarrier;
 	const calls = standing ? (atBarrier ? "roll" : phaseEndCalls(standing.situation)) : null;
+	// A Phase wasted at a Barrier causes a roll of its own, whatever was rolled here before (p18).
+	const canRollEarly = Boolean(calls) && calls !== "none" && !atBarrier;
+	const rolled = canRollEarly ? phaseRollAt(standing.scene, standing.situation.hex, ending) : null;
 	const movedTonight = nightEnds && companyMovedThisNight(ending);
-	const likely = PHASE_END_MODES.includes(mode) ? mode : likelyPhaseMode({ phase: ending.phase, holding, atBarrier, movedTonight });
+	const likely = [mode, rolled?.mode].find((known) => PHASE_END_MODES.includes(known)) ?? likelyPhaseMode({ phase: ending.phase, holding, atBarrier, movedTonight });
 	const dire = nightEnds && weatherIn(ending) === "dire";
 	const winter = ending.season === "winter";
 	// Each Knight on a row, their steed and followers under them: Winter and lost sleep reach them too (p18).
@@ -171,6 +211,12 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 	}).filter(({ actor }, index, all) => all.findIndex((row) => row.actor === actor) === index);
 	const deprived = new Set(game.settings.get(SYSTEM_ID, DEPRIVED_SETTING) ?? []);
 	const phase = t(`time.phases.${ending.phase}`);
+	const next = t(`time.phases.${nextPhase(ending).phase}`);
+	const shownCalls = calls ? soloCalls(calls, standing.situation) : null;
+	// The roll is the ending Phase's own (p18), so it can be made and played out before the calendar moves.
+	const first = canRollEarly && !rolled ? t(`phaseEnd.rollFirst.${shownCalls}`, { phase }) : null;
+	// Whose roll it is, or that it's made already and so starts unticked.
+	const whose = rolled ? { roll: "made", omen: "omenMade" }[shownCalls] : "when";
 	// As the Company breaks camp, the Referee rolls the day's Sky and Weather (p197), where Import PDF has read them.
 	const sky = nightEnds ? await daySkyTables() : null;
 
@@ -185,9 +231,11 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 			modes: keyChoices(PHASE_END_MODES, "phaseEnd.modes", { chosen: likely }),
 			wilderness: calls
 				? {
-					line: wildernessLine(soloCalls(calls, standing.situation), atBarrier),
+					legend: t("phaseEnd.wilderness.legend", { phase }),
+					line: wildernessLine(shownCalls, atBarrier),
 					offered: calls !== "none",
-					checked: wildernessTicked({ calls, mode: likely, atBarrier, omenShown: omenShownOnEntering(standing.scene, standing.situation.hex, ending) })
+					when: t(`phaseEnd.wilderness.${whose}`, { phase, next }),
+					checked: wildernessTicked({ calls, mode: likely, atBarrier, omenShown: Boolean(rolled) })
 				}
 				: null,
 			morning: nightEnds
@@ -201,9 +249,13 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 			dying: wounded.map((actor, index) => ({ index, name: actor.name }))
 		},
 		ok: {
-			label: atBarrier ? t("realm.movement.wasted.waste", { phase }) : t("phaseEnd.ok", { next: t(`time.phases.${nextPhase(ending).phase}`) }),
+			label: atBarrier ? t("realm.movement.wasted.waste", { phase }) : t("phaseEnd.ok", { next }),
 			icon: "fa-solid fa-forward"
-		}
+		},
+		// Wide enough that no heading wraps, the longest naming the Afternoon.
+		position: { width: 520 },
+		classes: ["bastionland-phase-end-window"],
+		...(first ? { buttons: [rollFirstButton(first)], render: wireRollFirst } : {})
 	});
 	if (!data) return null;
 
@@ -212,6 +264,7 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 		mode: chosen,
 		scene: standing?.scene ?? null,
 		wilderness: Boolean(data.wilderness) && wildernessDue({ calls, mode: chosen, atBarrier }),
+		rollFirst: Boolean(first && data.rollFirst) && wildernessDue({ calls, mode: chosen }),
 		dire,
 		sky: data.sky ? sky : null,
 		members: rows.flatMap(({ actor, companion }, index) =>

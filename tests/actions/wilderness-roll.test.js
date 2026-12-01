@@ -39,7 +39,8 @@ vi.mock("../../module/apps/ui.js", () => ({ chooseDialog: vi.fn() }));
 vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: async () => null, mythEntry: () => ({ name: "The Wyvern", page: 33, entry: null }), seerEntry: () => ({}) }));
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => {}), t: (key) => key }));
 
-const { markOmenOnEntering, omenShownOnEntering, wildernessRoll } = await import("../../module/actions/wilderness.js");
+const { wildernessRoll } = await import("../../module/actions/wilderness.js");
+const { markOmenOnEntering, phaseRollAt } = await import("../../module/actions/phase-roll.js");
 const { rollCityOmen } = await import("../../module/actions/city-quest.js");
 const { strikeOffCourse } = await import("../../module/actions/landmarks.js");
 const { postCard } = await import("../../module/chat/cards.js");
@@ -98,30 +99,30 @@ describe("a Phase ended in a Myth's own hex (p18)", () => {
 describe("an Omen shown as the Company came into a Myth's hex (p27)", () => {
 	it("counts for that hex and Phase only, so ending the Phase there shows no second one", async () => {
 		await markOmenOnEntering(scene, mythHex);
-		expect(omenShownOnEntering(scene, mythHex)).toBe(true);
-		expect(omenShownOnEntering(scene, wildHex)).toBe(false);
-		expect(omenShownOnEntering({ id: "other" }, mythHex)).toBe(false);
-		expect(omenShownOnEntering(scene, mythHex, { ...calendar, phase: "midday" })).toBe(false);
+		expect(phaseRollAt(scene, mythHex)).not.toBeNull();
+		expect(phaseRollAt(scene, wildHex)).toBeNull();
+		expect(phaseRollAt({ id: "other" }, mythHex)).toBeNull();
+		expect(phaseRollAt(scene, mythHex, { ...calendar, phase: "midday" })).toBeNull();
 	});
 
 	it("stays met when a later roll in the same Phase and hex shows none", async () => {
 		const said = () => settings.get("omenEntered").omen;
-		await markOmenOnEntering(scene, mythHex, calendar, true);
-		await markOmenOnEntering(scene, mythHex, calendar, false);
+		await markOmenOnEntering(scene, mythHex, { omen: true });
+		await markOmenOnEntering(scene, mythHex, { omen: false });
 		expect(said()).toBe(true);
 		// Another Phase, hex or Realm starts afresh.
-		await markOmenOnEntering(scene, mythHex, { ...calendar, phase: "midday" }, false);
+		await markOmenOnEntering(scene, mythHex, { when: { ...calendar, phase: "midday" }, omen: false });
 		expect(said()).toBe(false);
-		await markOmenOnEntering(scene, mythHex, calendar, true);
-		await markOmenOnEntering(scene, wildHex, calendar, false);
+		await markOmenOnEntering(scene, mythHex, { omen: true });
+		await markOmenOnEntering(scene, wildHex, { omen: false });
 		expect(said()).toBe(false);
-		await markOmenOnEntering(scene, mythHex, calendar, true);
-		await markOmenOnEntering({ id: "other" }, mythHex, calendar, false);
+		await markOmenOnEntering(scene, mythHex, { omen: true });
+		await markOmenOnEntering({ id: "other" }, mythHex, { omen: false });
 		expect(said()).toBe(false);
 	});
 
 	it("is nothing before any Omen has shown on entering", () => {
-		expect(omenShownOnEntering(scene, mythHex)).toBe(false);
+		expect(phaseRollAt(scene, mythHex)).toBeNull();
 	});
 });
 
@@ -129,16 +130,54 @@ describe("a Wilderness Roll the Referee makes by hand, before the Phase ends", (
 	it("is kept as this Phase's roll for the Company's hex, so the Phase's end doesn't tick another", async () => {
 		companyAt = wildHex;
 		await wildernessRoll({ scene, hex: wildHex, mode: "travel" });
-		expect(omenShownOnEntering(scene, wildHex)).toBe(true);
-		expect(omenShownOnEntering(scene, wildHex, { ...calendar, phase: "afternoon" })).toBe(false);
+		expect(phaseRollAt(scene, wildHex)).not.toBeNull();
+		expect(phaseRollAt(scene, wildHex, { ...calendar, phase: "afternoon" })).toBeNull();
 	});
 
 	it("isn't kept when it's the Phase's end making it, or for a hex the Company isn't in", async () => {
 		companyAt = wildHex;
 		await wildernessRoll({ scene, hex: wildHex, phase: "morning", mode: "travel" });
-		expect(omenShownOnEntering(scene, wildHex)).toBe(false);
+		expect(phaseRollAt(scene, wildHex)).toBeNull();
 		await wildernessRoll({ scene, hex: mythHex });
-		expect(omenShownOnEntering(scene, mythHex)).toBe(false);
+		expect(phaseRollAt(scene, mythHex)).toBeNull();
+	});
+});
+
+describe("a Phase's Wilderness Roll made first, the Phase standing till it's played out (p18)", () => {
+	it("is kept as the Phase's roll, with how the Phase was spent, as made by its end", async () => {
+		await wildernessRoll({ scene, hex: wildHex, phase: "morning", mode: "camp", stay: true });
+		expect(phaseRollAt(scene, wildHex)).toMatchObject({ mode: "camp", ended: true });
+		expect(phaseRollAt(scene, mythHex)).toBeNull();
+		expect(phaseRollAt(scene, wildHex, { ...calendar, phase: "afternoon" })).toBeNull();
+	});
+
+	it("shows a Myth's Omen as one met at the Phase's end", async () => {
+		await wildernessRoll({ scene, hex: mythHex, phase: "morning", mode: "travel", stay: true });
+		expect(card().drop).toBe("realm.wilderness.drop");
+		expect(phaseRollAt(scene, mythHex)).toMatchObject({ omen: true, ended: true });
+	});
+
+	it("stays so whatever a later roll in the same Phase and hex says", async () => {
+		await markOmenOnEntering(scene, wildHex, { mode: "camp", ended: true });
+		await markOmenOnEntering(scene, wildHex, { omen: false });
+		expect(phaseRollAt(scene, wildHex)).toMatchObject({ mode: "camp", ended: true });
+	});
+
+	it("says whose roll it is on its card, and a roll by hand says nothing of it", async () => {
+		await wildernessRoll({ scene, hex: wildHex, phase: "morning", mode: "travel", stay: true });
+		expect(card().ends).toBe("realm.wilderness.ends");
+		vi.mocked(postCard).mockClear();
+		await wildernessRoll({ scene, hex: wildHex, mode: "travel" });
+		expect(card().ends).toBeNull();
+	});
+
+	it("keeps how the Phase was spent from a roll by hand, but nothing from merely coming into a Myth's hex", async () => {
+		companyAt = wildHex;
+		await wildernessRoll({ scene, hex: wildHex, mode: "camp" });
+		expect(phaseRollAt(scene, wildHex)).toMatchObject({ mode: "camp" });
+		expect(phaseRollAt(scene, wildHex).ended).toBe(false);
+		await wildernessRoll({ scene, hex: mythHex, enteredAt: calendar });
+		expect(phaseRollAt(scene, mythHex).mode).toBeNull();
 	});
 });
 

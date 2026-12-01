@@ -55,7 +55,8 @@ import { registerPossessionEffects } from "./module/actions/possession-effects.j
 import { registerLastingQueries } from "./module/actions/lasting-dice.js";
 import { TEST_WORLD_MACRO_STEP, seedTestWorldMacro, syncTestWorldMacro, populateTestWorld } from "./module/actions/test-world-macro.js";
 import { REFEREE_NAME_STEP, TOOLKIT_MACRO_STEP, ensureToolkitHotbar, renameOldToolkit, seedToolkitMacro } from "./module/actions/toolkit-macro.js";
-import { registerOmenEntered, wildernessRoll } from "./module/actions/wilderness.js";
+import { registerOmenEntered } from "./module/actions/phase-roll.js";
+import { wildernessRoll } from "./module/actions/wilderness.js";
 import { registerArrivals } from "./module/actions/arrivals.js";
 import { registerCompanyButton } from "./module/apps/CompanyButton.js";
 import { openKnightChooser } from "./module/apps/KnightChooser.js";
@@ -772,9 +773,11 @@ const WORLD_SETUP = Object.freeze([
 	// number, and for Scenes drawn when a river through a Valley had a picture of its own, now that
 	// it is the river laid over the Valley's own picture. One pass redraws a Scene for both.
 	{ key: "realmValleyRivers", run: moveRealmPictures },
-	// Hex and Site entries older versions made: a hex's Rolled page goes, its Notes are the GM Notes by
-	// name, and pages the server left with nothing to show get their HTML.
+	// Hex and Site entries older versions made: a hex's Rolled page goes, its Notes are the Referee's Notes
+	// by name, and pages the server left with nothing to show get their HTML.
 	{ key: "keptJournalPages", run: tidyKeptJournals },
+	// Again, for hex entries from before the Referee's Notes were called that, when their page was What's Here.
+	{ key: "hexNotesPages", run: tidyKeptJournals, repeats: "keptJournalPages" },
 	// Worlds from before the toolkit was the Referee's, whose toolkit and macro are still called GM Toolkit.
 	{ key: REFEREE_NAME_STEP, run: renameOldToolkit },
 	// Last, so every step before it still finds the Referee's Knights as Knights: worlds from before NPC

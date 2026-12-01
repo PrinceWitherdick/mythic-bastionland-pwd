@@ -1459,7 +1459,7 @@
       "mood": "Local Mood",
       "realmGone": "That Realm is no longer in this world.",
       "movedOn": "The Company has moved since, so that choice no longer applies.",
-      "travelled": "Hexes travelled this {phase}: {count}. Travelling takes the whole Phase, so end it once the Company stops.",
+      "travelled": "Hexes travelled this {phase}: {count}. Travelling takes the whole Phase, so end it once the Company stops. Any Wilderness Roll comes as it ends.",
       "endPhase": "End the {phase}",
       "phaseGone": "That Phase has already ended."
     },
@@ -1469,6 +1469,10 @@
       "nowhere": "No Realm shows where the Company stands, so no Wilderness Roll is made.",
       "spent": "How did the Company spend the {phase}?",
       "ok": "Move On to the {next}",
+      "rollFirst": {
+        "roll": "Roll and Stay in the {phase}",
+        "omen": "Show It and Stay in the {phase}"
+      },
       "alreadyOpen": "The Phase is already ending. Finish that window first.",
       "hostileOmen": {
         "title": "An Omen in the Night",
@@ -1491,10 +1495,14 @@
         }
       },
       "wilderness": {
+        "legend": "The {phase}’s Wilderness Roll",
         "roll": "Make the Wilderness Roll",
         "omen": "Show the next Omen of the Myth in this hex, with no roll",
         "none": "A Holding isn’t Wilderness, so there’s no Wilderness Roll.",
         "barrier": "Make the Wilderness Roll, which an attempt on a Barrier still causes",
+        "when": "What it brings comes before the {phase} is over and the {next} begins.",
+        "made": "Already made this {phase}, so it starts unticked.",
+        "omenMade": "It already showed this {phase}, so this starts unticked.",
         "indoors": "Spent indoors, there’s no roll whatever is ticked."
       },
       "morning": {
@@ -2523,11 +2531,11 @@
       "told": {
         "current": "The Company was told this in {when}.",
         "currentUndated": "The Company was told this.",
-        "stale": "Out of date: this note has changed since the Company was told of the hex in {when}.",
-        "staleUndated": "Out of date: this note has changed since the Company was told of the hex.",
+        "stale": "Out of date: these notes have changed since the Company was told of the hex in {when}.",
+        "staleUndated": "Out of date: these notes have changed since the Company was told of the hex.",
         "unsaid": "The Company hasn’t been told this yet.",
-        "kept": "This note is empty, but the Company still holds what they were told in {when}.",
-        "keptUndated": "This note is empty, but the Company still holds what they were told.",
+        "kept": "These notes are empty, but the Company still holds what they were told in {when}.",
+        "keptUndated": "These notes are empty, but the Company still holds what they were told.",
         "tellAgain": "Update the players"
       }
     },
@@ -2537,8 +2545,8 @@
       "edit": "Edit this hex",
       "editShort": "Edit hex",
       "editHint": "Change the hex itself, such as its terrain or the Myth or Holding in it, in a window of its own.",
-      "note": "What’s here",
-      "notePlaceholder": "The cliffs, the streams, the clearings and the caves.",
+      "note": "Referee’s Notes",
+      "notePlaceholder": "Your own notes on this place, kept from the players until you tell them.",
       "rollSet": "Roll the Land",
       "setMissing": "Import PDF hasn’t read enough of the Nature Spark Tables to roll a wilderness hex.",
       "wildHex": {
@@ -2558,7 +2566,7 @@
       },
       "noRolls": "Nothing rolled here yet.",
       "tell": "Tell the players",
-      "nothingToTell": "Write what’s in the hex before telling the players about it.",
+      "nothingToTell": "Write your notes on the hex before telling the players about it.",
       "told": "Told the players about the hex at {hex}.",
       "when": "rolled in {when}",
       "exploreHint": "What the Company can learn of this Hex by asking, searching, and looking about (p19).",
@@ -2581,18 +2589,19 @@
       "folder": "{realm}: Hexes",
       "pages": {
         "known": "What the Company Knows",
-        "notes": "What’s Here",
+        "notes": "Referee’s Notes",
+        "hereWas": "What’s Here",
         "notesWas": "Notes",
         "gmNotesWas": "GM Notes"
       },
       "met": "Barriers Met",
-      "writtenOver": "This page is written again whenever the hex changes, so edits made here will be lost. Write what’s here in the hex’s Lay of the Land in Places, and change the hex itself with Edit hex in the title bar of Places.",
+      "writtenOver": "This page is written again whenever the hex changes, so edits made here will be lost. Write in the hex’s Referee’s Notes in Places, and change the hex itself with Edit hex in the title bar of Places.",
       "open": "Journal",
       "openHint": "Open this hex’s Journal entry, making it if it has none: what the Company knows, and your own notes.",
       "none": "This hex has no Journal entry yet. The Referee whose browser keeps the Journals can make it from the hex in Places.",
       "setting": {
         "name": "Journal Entries for Hexes",
-        "hint": "Each hex of a Realm that something is rolled, written or named for gets a Journal entry, kept up to date as you roll; any other hex gets one when you click Journal on it in Places. Players can read its What the Company Knows page once they could open the hex in their Places. Its What’s Here page, for you alone, copies what you write in the hex’s What’s here. What was rolled in a hex shows in its Lay of the Land in Places."
+        "hint": "Each hex of a Realm that something is rolled, written or named for gets a Journal entry, kept up to date as you roll; any other hex gets one when you click Journal on it in Places. Players can read its What the Company Knows page once they could open the hex in their Places. Its Referee’s Notes page, for you alone, copies what you write in the hex’s Referee’s Notes in Places. What was rolled in a hex shows in its Lay of the Land in Places."
       }
     },
     "siteJournal": {
@@ -3090,7 +3099,7 @@
         }
       },
       "places": {
-        "hint": "Every place in the Realm and every hex the Company has come into, each once (p19). Click a place to open it in Places, where you read and change everything kept for it. A hex counts as visited once the Company’s Token walks into it, or when you count a visit by hand. For your eyes only.",
+        "hint": "Every place in the Realm and every hex the Company has come into, each once (p19). Click a place to open it in Places, where you read and change everything kept for it, your own notes included. A hex counts as visited once the Company’s Token walks into it, or when you count a visit by hand. For your eyes only.",
         "openHex": "Open in Places",
         "summary": "{count} of {total} hexes visited.",
         "order": "List the places",
@@ -5241,6 +5250,7 @@
         "noToken": "Select the Company’s Tokens first.",
         "split": "The Company is spread over more than one hex, so the roll is for {hex}, where most of them stand.",
         "heldBack": "Dire weather may be keeping the Company out of {hex}. Keep them where they were or let them go on, on their arrival card, first.",
+        "ends": "As the {phase} ends",
         "chooseMode": "How does the Company end this Phase at {hex}?",
         "modes": {
           "travel": "Travelling",
@@ -5455,6 +5465,7 @@
       },
       "nobody": "Nobody was ticked, so nothing happens here.",
       "monumentIntro": "A Phase spent at the Monument restores {virtue} in full, as a Sacrament would. Tick everybody who takes part.",
+      "phaseOverFirst": "The Company met this as the {phase} ended, so the {phase} ends first and the {next} is what it takes.",
       "monumentHint": "The Phase is spent here, so its end comes next.",
       "hazardWhich": "Pushing through costs d6 of a Virtue, most often VIG. Which does this Hazard take?",
       "hazardPick": "Choose who pushes through",

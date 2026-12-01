@@ -15,14 +15,15 @@ import { deletionEntry } from "../compat.js";
 import { HEX_JOURNAL_FLAG } from "../rules/hex-journal.js";
 import { randomSeed } from "../rules/random.js";
 import { rollNewLand } from "../rules/realm-generator.js";
-import { REALM_BACKUP_FLAG, newLandHexes, sameOmenEntered, shiftJournalFlag, shiftOmenEntered, shiftThreads, shiftTimelineKey } from "../rules/realm-growth.js";
+import { REALM_BACKUP_FLAG, newLandHexes, shiftJournalFlag, shiftOmenEntered, shiftThreads, shiftTimelineKey } from "../rules/realm-growth.js";
+import { sameValue } from "../rules/time-undo.js";
 import { learntWallNow } from "../server-now.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { theGmToolkit } from "./gm-toolkit.js";
 import { hexJournalFlag } from "./hex-journals.js";
 import { expandRealm, expansionRefused, getRealm, putRealmBack, sceneGeometry } from "./realm.js";
 import { findTimelineJournal, timelinePages } from "./timeline-store.js";
-import { OMEN_ENTERED_SETTING } from "./wilderness.js";
+import { OMEN_ENTERED_SETTING } from "./phase-roll.js";
 
 /**
  * @typedef {object} OutsideShifts
@@ -101,7 +102,7 @@ export async function writeOutsideShifts(shifts) {
 	}
 	for (const [book, updates] of pages) writes.push(book.updateEmbeddedDocuments("JournalEntryPage", updates));
 	// Only while the setting still holds the entry the plan moved: one entered since, on any Realm, is left as it is.
-	if (shifts.omen && sameOmenEntered(game.settings.get(SYSTEM_ID, OMEN_ENTERED_SETTING), shifts.omen.from)) {
+	if (shifts.omen && sameValue(game.settings.get(SYSTEM_ID, OMEN_ENTERED_SETTING), shifts.omen.from)) {
 		writes.push(game.settings.set(SYSTEM_ID, OMEN_ENTERED_SETTING, shifts.omen.value));
 	}
 	await Promise.all(writes);
