@@ -407,6 +407,23 @@ describe("as Morning comes", () => {
 		expect(alys.system.virtues.cla.value).toBe(5);
 	});
 
+	it("still asks after an Omen rolled first when another roll made as the Night ends shows none", async () => {
+		standAt(hex(8, 6));
+		const alys = knight("Alys");
+		game.actors = [alys];
+		answer = { mode: "camp", rollFirst: true, "include-0": true };
+		await advancePhase();
+		// Nothing left to show: the second roll's 5 is clear.
+		realm.myths = [];
+		vi.mocked(chooseDialog).mockClear();
+		vi.mocked(chooseDialog).mockResolvedValueOnce("hostile");
+		answer = { mode: "camp", wilderness: true, "include-0": true };
+		await advancePhase();
+		expect(cardsOf("wilderness")).toHaveLength(2);
+		expect(vi.mocked(chooseDialog).mock.calls.at(-1)?.[0].title).toBe("phaseEnd.hostileOmen.title");
+		expect(alys.system.virtues.cla.value).toBe(5);
+	});
+
 	it("rolls nothing first for a Phase spent indoors", async () => {
 		standAt(hex(6, 6));
 		answer = { mode: "indoors", rollFirst: true };

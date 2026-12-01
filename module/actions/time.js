@@ -505,8 +505,8 @@ async function phaseEnds(ending, answers, known) {
 		? await rollAtPhaseEnd(ending, answers, { atBarrier: Boolean(known.atBarrier) })
 		: null;
 	// A hostile Omen in the night keeps those camping from proper sleep (p18), met as the Phase ends or
-	// on a roll made for the camp's hex earlier in the Night.
-	const metOmen = showedOmen(met) || (!answers.wilderness && omenMetThisPhase(ending));
+	// on a roll made for the camp's hex earlier in the Night, whatever another made as it ends shows.
+	const metOmen = showedOmen(met) || omenMetThisPhase(ending);
 	if (await omenBrokeSleep(ending, answers, metOmen)) answers.members = answers.members.map((member) => ({ ...member, noSleep: true }));
 	const calendar = nextPhase(getCalendar());
 	// Before the Morning comes, so the rules beside the map are drawn knowing its losses were asked after here.
