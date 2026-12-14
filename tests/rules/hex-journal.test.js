@@ -173,6 +173,13 @@ describe("the GM's page, a copy of the hex's What's here", () => {
 		expect(noteMarkdown(undefined)).toBe("");
 	});
 
+	it("puts the Secrets under a heading of their own, below the note", () => {
+		const secrets = { secret: "The miller *lies*.", heading: "Secrets" };
+		expect(noteMarkdown("Camp by the road.", secrets)).toBe("Camp by the road.\n\n### Secrets\n\nThe miller \\*lies\\*.\n");
+		expect(noteMarkdown("", secrets)).toBe("### Secrets\n\nThe miller \\*lies\\*.\n");
+		expect(noteMarkdown("Camp by the road.", { secret: "  ", heading: "Secrets" })).toBe("Camp by the road.\n");
+	});
+
 	it("adds what the GM wrote on an older page at the note's foot, once", () => {
 		expect(noteWithPage("Camp by the road.", "The miller lies.")).toBe("Camp by the road.\n\nThe miller lies.");
 		expect(noteWithPage("", "The miller lies.")).toBe("The miller lies.");

@@ -109,10 +109,17 @@ function wantedEntry(scene, sources, hex) {
 		open: view.openable,
 		pages: {
 			known: { name: t("hexJournal.pages.known"), markdown: known },
-			notes: { name: t("hexJournal.pages.notes"), markdown: noteMarkdown(getHexRecord(scene, hex)?.note) }
+			notes: { name: t("hexJournal.pages.notes"), markdown: notesPage(getHexRecord(scene, hex)) }
 		}
 	};
 }
+
+/**
+ * The GM's page of a hex's entry: the Referee's Notes, and the Secrets kept beside them.
+ * @param {object|null} record The hex's lore record.
+ * @returns {string} Markdown.
+ */
+const notesPage = (record) => noteMarkdown(record?.note, { secret: record?.secret, heading: t("hexLore.secret") });
 
 /** The Realms whose older notes pages this browser has carried into their hexes' notes since it loaded. */
 const carried = new WeakSet();

@@ -15,6 +15,7 @@ import {
 	renameSpark,
 	rollsOnArrival,
 	setNote,
+	setSecret,
 	sparkFromRoll,
 	takenEntries,
 	wildernessSparkSet
@@ -162,6 +163,9 @@ const editHexLore = hexFlagEditor({ flag: HEX_LORE_FLAG, version: HEX_LORE_VERSI
 
 /** Write what's in a hex, in the GM's own words. @returns {Promise<boolean>} */
 export const writeHexNote = (scene, hex, note) => editHexLore(scene, (lore) => setNote(lore, hex, note));
+
+/** Write what the GM keeps to themselves about a hex, never told to the players. @returns {Promise<boolean>} */
+export const writeHexSecret = (scene, hex, secret) => editHexLore(scene, (lore) => setSecret(lore, hex, secret));
 
 /**
  * Write the GM's notes for several hexes in one write.
@@ -364,8 +368,8 @@ export async function throwForGms(formula) {
 }
 
 /**
- * Tell the players what's in a hex. The card carries what the GM wrote and
- * nothing else of the Realm's: a Myth or Landmark still hidden can't ride out
+ * Tell the players what's in a hex. The card carries the note the GM wrote,
+ * never the secrets they keep beside it, and nothing else of the Realm's: a Myth or Landmark still hidden can't ride out
  * in it, because the rest is built from what a player would see there anyway.
  * @param {object} options
  * @param {Scene} options.scene

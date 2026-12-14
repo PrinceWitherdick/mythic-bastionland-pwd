@@ -11,7 +11,8 @@ import {
 	rollHexSparkSet,
 	sparkView,
 	tellPlayersAboutHex,
-	writeHexNote
+	writeHexNote,
+	writeHexSecret
 } from "../actions/hex-lore.js";
 import { hexJournalsOn, openHexJournal } from "../actions/hex-journals.js";
 import { domainsRuling, grantHolding, rulersOf } from "../actions/holding-ruler.js";
@@ -204,6 +205,8 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 		// may be keeping it out till the Referee lets it on.
 		explore: !secretsKeptOn(scene) || (sameHex(findCompany(scene, g, { selected: false }).hex, hex) && !heldBackFrom(scene, hex)),
 		note: record?.note ?? "",
+		// What the Referee keeps to themselves about the hex, under the note: telling the players never carries it.
+		secret: record?.secret ?? "",
 		// Telling the players of a hex in the fog offers to lift it as well, never by itself.
 		told: { ...toldContext(record?.note ?? "", view.told), liftFog: fogged === true },
 		// The fog's own button, beside the visits, while the Realm has it on.
@@ -454,8 +457,8 @@ function pairContext(scene, realm, known, pond) {
 }
 
 /**
- * Write one field of the GM's part as it's changed: the note, the Landmark's
- * name, or whether a Bridge's Knight is beaten.
+ * Write one field of the GM's part as it's changed: the note, the secrets kept
+ * beside it, the Landmark's name, or whether a Bridge's Knight is beaten.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
  * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} field
@@ -464,6 +467,7 @@ function pairContext(scene, realm, known, pond) {
 export function writeHexGmField(scene, hex, field) {
 	const { name, value } = field;
 	if (name === "note") return writeHexNote(scene, hex, value ?? "");
+	if (name === "secret") return writeHexSecret(scene, hex, value ?? "");
 	if (name === "landmarkName") return renameLandmark(scene, hex, String(value ?? "").trim());
 	if (name === "landmarkWon") return markBridgeWon(scene, hex, Boolean(field.checked));
 }

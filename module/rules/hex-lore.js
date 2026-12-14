@@ -64,7 +64,8 @@ export const cleanSparkName = (name) => trimmedText(name).slice(0, MAX_SPARK_NAM
 
 /**
  * @typedef {object} HexRecord
- * @property {string} note      What's in the hex, in the GM's own words.
+ * @property {string} note      What's in the hex, in the GM's own words: what they may tell the players.
+ * @property {string} [secret]  What the GM keeps to themselves about the hex, never told. Only a hex with some has it.
  * @property {HexSpark[]} sparks Oldest first.
  */
 
@@ -131,7 +132,9 @@ export function normaliseRecord(raw) {
 	if (!raw || typeof raw !== "object") return null;
 	const sparks = (Array.isArray(raw.sparks) ? raw.sparks : []).map(normaliseSpark).filter(Boolean);
 	const note = trimmedText(raw.note);
-	return note || sparks.length ? { note, sparks } : null;
+	const secret = trimmedText(raw.secret);
+	if (!note && !secret && !sparks.length) return null;
+	return secret ? { note, secret, sparks } : { note, sparks };
 }
 
 /**
@@ -153,7 +156,19 @@ export function loreAt(lore, hex) {
 }
 
 /** @returns {HexRecord|null} A record worth keeping, or null once it says nothing. */
-const worthKeeping = (record) => (record.note || record.sparks.length ? record : null);
+const worthKeeping = (record) => (record.note || record.secret || record.sparks.length ? record : null);
+
+/**
+ * A record with its secret, or without the key at all where there's none, so a hex
+ * with no secrets keeps the shape it always had.
+ * @param {HexRecord} record
+ * @param {string} secret
+ * @returns {HexRecord}
+ */
+function withSecret(record, secret) {
+	const { secret: _was, ...rest } = record;
+	return secret ? { ...rest, secret } : rest;
+}
 
 /**
  * @param {HexLore} lore
@@ -320,13 +335,15 @@ export function changeSpark(lore, hex, id, change) {
  * Forget what's written and rolled for a hex: all of it, or the parts named.
  * @param {HexLore} lore
  * @param {{col: number, row: number}} hex
- * @param {{note?: boolean, sparks?: boolean}} [parts] Which go; both when not given.
+ * @param {{note?: boolean, sparks?: boolean}} [parts] Which go; both when not given. The note
+ *   is everything the GM wrote, its secrets with it.
  * @returns {HexLore} Unchanged when nothing was.
  */
 export function forgetRecord(lore, hex, { note = true, sparks = true } = {}) {
 	const here = loreAt(lore, hex);
-	if (!here || !((note && here.note) || (sparks && here.sparks.length))) return lore;
-	return withRecord(lore, hex, worthKeeping({ ...here, note: note ? "" : here.note, sparks: sparks ? [] : here.sparks }));
+	if (!here || !((note && (here.note || here.secret)) || (sparks && here.sparks.length))) return lore;
+	const kept = { ...here, note: note ? "" : here.note, sparks: sparks ? [] : here.sparks };
+	return withRecord(lore, hex, worthKeeping(note ? withSecret(kept, "") : kept));
 }
 
 /**
@@ -340,6 +357,20 @@ export function forgetRecord(lore, hex, { note = true, sparks = true } = {}) {
 export function setNote(lore, hex, note) {
 	const here = loreAt(lore, hex) ?? { note: "", sparks: [] };
 	return withRecord(lore, hex, worthKeeping({ ...here, note: trimmedText(note) }));
+}
+
+/**
+ * Write what the GM keeps to themselves about a hex, beside the note they may
+ * tell. Telling the players of the hex never carries it. Rubbing it out over a
+ * hex with nothing else kept forgets the hex, as rubbing out the note does.
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {string} secret
+ * @returns {HexLore}
+ */
+export function setSecret(lore, hex, secret) {
+	const here = loreAt(lore, hex) ?? { note: "", sparks: [] };
+	return withRecord(lore, hex, worthKeeping(withSecret(here, trimmedText(secret))));
 }
 
 /**

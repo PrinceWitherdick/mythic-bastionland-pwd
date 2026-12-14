@@ -8,8 +8,10 @@ const g = realmGeometry({ cols: 4, rows: 4 });
 /** The hex lore kept on the Scene, and whether its Realm has the Fog of War on. */
 let lore;
 
+const postCard = vi.fn(async () => ({ id: "m1" }));
+const recordToldHex = vi.fn(async () => {});
 vi.mock("../../module/chat/cards.js", () => ({
-	postCard: vi.fn(async () => ({ id: "m1" })),
+	postCard: (...args) => postCard(...args),
 	warn: vi.fn(),
 	t: (key) => key
 }));
@@ -22,7 +24,7 @@ vi.mock("../../module/actions/realm.js", () => ({
 	hexHiddenByHand: () => ({}),
 	sceneGeometry: () => g
 }));
-vi.mock("../../module/actions/hex-shared.js", () => ({ recordToldHex: vi.fn(async () => {}) }));
+vi.mock("../../module/actions/hex-shared.js", () => ({ recordToldHex: (...args) => recordToldHex(...args) }));
 vi.mock("../../module/actions/referee-rolls.js", () => ({ rollSpark: vi.fn() }));
 const liftRealmFog = vi.fn(async () => true);
 vi.mock("../../module/actions/realm-fog.js", () => ({ liftRealmFog: (...args) => liftRealmFog(...args) }));
@@ -40,6 +42,8 @@ const scene = {
 beforeEach(() => {
 	lore = { version: 1, hexes: { "2,2": { note: "A ford", sparks: [] } } };
 	liftRealmFog.mockClear();
+	postCard.mockClear();
+	recordToldHex.mockClear();
 	globalThis.game = { user: { isGM: true } };
 	globalThis.ui = { notifications: { info: vi.fn() } };
 });
@@ -61,5 +65,22 @@ describe("telling the players of a hex in the Fog of War", () => {
 		lore.hexes["2,2"].note = "";
 		await tellPlayersAboutHex({ scene, hex, liftFog: true });
 		expect(liftRealmFog).not.toHaveBeenCalled();
+	});
+});
+
+describe("telling the players of a hex the Referee keeps Secrets on", () => {
+	it("tells the note and keeps the Secrets back, on the card and in what the players hold", async () => {
+		lore.hexes["2,2"].secret = "The ferryman drowned the last Knight to cross.";
+		await tellPlayersAboutHex({ scene, hex });
+		expect(postCard).toHaveBeenCalledOnce();
+		expect(JSON.stringify(postCard.mock.calls[0])).not.toContain("drowned");
+		expect(postCard.mock.calls[0][2].note).toBe("A ford");
+		expect(recordToldHex).toHaveBeenCalledWith(scene, hex, { note: "A ford", messageId: "m1" });
+	});
+
+	it("tells nothing of a hex with only Secrets kept on it", async () => {
+		lore.hexes["2,2"] = { note: "", secret: "The ferryman drowned the last Knight to cross.", sparks: [] };
+		expect(await tellPlayersAboutHex({ scene, hex })).toBeNull();
+		expect(postCard).not.toHaveBeenCalled();
 	});
 });

@@ -83,6 +83,10 @@ A line under it says where the players stand:
 
 **Tell the players** sends your notes as they stand. Players find it in their Places under **What the Referee Told You**, with when they were told. Each telling is kept, so emptying your notes later doesn't take back what they already hold.
 
+### Secrets
+
+Under that line, **Secrets** is a second box for what the players must never learn: who the miller really works for, what sleeps under the hill. It saves the same way, and only you see it. **Tell the players** never sends it, and changing it doesn't make your notes read as **Out of date**. So the flavour you mean to share goes in **Referee's Notes**, and the rest in **Secrets**, with no need to cut it out before telling and paste it back after.
+
 ### The tabs
 
 Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows only where the hex has one. Each tab shows its count, kept rolls come first, and its buttons sit at the foot. The tab you choose is kept as you move from hex to hex. While that's **The Land**, a hex with a Myth, Holding or Landmark opens on that tab instead, in that order. A hex drawn again after a roll stays on the tab it's on. The **arrow keys**, **Home** and **End** move between tabs.
@@ -154,7 +158,7 @@ Each hex that has something rolled, written or named for it gets a Journal entry
 | Page | Who sees it |
 | --- | --- |
 | **What the Company Knows** | Players can read it once the hex is in their Places. |
-| **Referee's Notes** | You alone. A copy of your **Referee's Notes** on the hex, in Places. |
+| **Referee's Notes** | You alone. A copy of your **Referee's Notes** on the hex, in Places, with its **Secrets** under a heading of their own. |
 
 The entries are written one way: edits made in the journal are lost the next time the hex changes. A notice at the top of each page says so, for its editors only, with a **Lay of the Land** button that opens the hex in Places. Turn the entries off with the world setting **Journal Entries for Hexes**.
 

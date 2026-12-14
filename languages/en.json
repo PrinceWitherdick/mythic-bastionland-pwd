@@ -2547,6 +2547,8 @@
       "editHint": "Change the hex itself, such as its terrain or the Myth or Holding in it, in a window of its own.",
       "note": "Referee’s Notes",
       "notePlaceholder": "Your own notes on this place, kept from the players until you tell them.",
+      "secret": "Secrets",
+      "secretPlaceholder": "What the players mustn’t learn. Telling them of the hex never carries these.",
       "rollSet": "Roll the Land",
       "setMissing": "Import PDF hasn’t read enough of the Nature Spark Tables to roll a wilderness hex.",
       "wildHex": {
@@ -3082,7 +3084,7 @@
           },
           "note": {
             "label": "Your note",
-            "detail": "What you wrote about the hex. What the players were already told of it stays theirs."
+            "detail": "What you wrote about the hex, its Secrets too. What the players were already told of it stays theirs."
           },
           "told": {
             "label": "What the players were told ({count})",

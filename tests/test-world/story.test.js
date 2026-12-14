@@ -134,7 +134,8 @@ vi.mock("../../module/actions/hex-lore.js", async () => {
 		rollHexSparkSet: vi.fn(),
 		// What's told is what the GM's note says then, as the real one tells it.
 		tellPlayersAboutHex: vi.fn(async ({ hex }) => { world.told.push({ hex, note: world.notes[key(hex)], when: { ...world.calendar } }); }),
-		writeHexNote: vi.fn(async (_scene, hex, note) => { world.notes[key(hex)] = note; })
+		writeHexNote: vi.fn(async (_scene, hex, note) => { world.notes[key(hex)] = note; }),
+		writeHexSecret: vi.fn(async (_scene, hex, secret) => { world.secrets[key(hex)] = secret; })
 	};
 });
 
@@ -388,6 +389,7 @@ function setUpWorld() {
 		calendar: { ...BEFORE },
 		visits: [],
 		notes: {},
+		secrets: {},
 		mythNotes: {},
 		told: [],
 		shared: { version: 1, hexes: {} },
@@ -568,6 +570,16 @@ describe.each([["with the book imported", true], ["without it", false]])("the te
 			for (const { hex } of world.told) expect(walked.has(hexKey(hex))).toBe(true);
 			// Told quietly, so a notification for each doesn't bury the build's own.
 			for (const [options] of tellPlayersAboutHex.mock.calls) expect(options.quiet).toBe(true);
+		});
+
+		it("keeps Secrets on a wayside hex the players are told of, which never reach them", () => {
+			const kept = Object.entries(world.secrets);
+			expect(kept.length).toBeGreaterThanOrEqual(1);
+			for (const [key, secret] of kept) {
+				expect(world.notes[key]).toBeTruthy();
+				expect(world.told.some(({ hex }) => hexKey(hex) === key)).toBe(true);
+				expect(world.told.some(({ note }) => note.includes(secret))).toBe(false);
+			}
 		});
 
 		it("tells the players more of some wayside hexes in a later Season, and the Company rewrites its note", async () => {

@@ -18,6 +18,7 @@ import {
 	renameSpark,
 	rollsOnArrival,
 	setNote,
+	setSecret,
 	sparkBatches,
 	sparkFromRoll,
 	sparkKeepTarget,
@@ -53,6 +54,11 @@ describe("normaliseHexLore", () => {
 	it("drops a record that says nothing, and stamps the version", () => {
 		const lore = normaliseHexLore({ version: 99, hexes: { "1,1": { note: "   ", sparks: [] }, "2,2": { note: "caves" } } });
 		expect(lore).toEqual({ version: HEX_LORE_VERSION, hexes: { "2,2": { note: "caves", sparks: [] } } });
+	});
+
+	it("keeps the Referee's Secrets on a hex, and a hex with nothing else kept for them", () => {
+		const lore = normaliseHexLore({ hexes: { "1,1": { note: "", secret: "  The miller lies.  " }, "2,2": { note: "caves", secret: "   " } } });
+		expect(lore.hexes).toEqual({ "1,1": { note: "", secret: "The miller lies.", sparks: [] }, "2,2": { note: "caves", sparks: [] } });
 	});
 
 	it("drops a roll with no table or nothing rolled, and names the rest by where they sat", () => {
@@ -220,6 +226,14 @@ describe("forgetRecord", () => {
 		expect(loreAt(forgetRecord(lore, hex(2, 2), { note: false }), hex(2, 2))).toEqual({ note: "cliffs", sparks: [] });
 	});
 
+	it("forgets the Secrets with the note, and a hex kept for its Secrets alone", () => {
+		const secret = setSecret(lore, hex(2, 2), "a wyrm sleeps under it");
+		expect(loreAt(forgetRecord(secret, hex(2, 2), { sparks: false }), hex(2, 2))).toEqual({ note: "", sparks: [expect.objectContaining({ id: "a" })] });
+		expect(loreAt(forgetRecord(secret, hex(2, 2), { note: false }), hex(2, 2))).toEqual({ note: "cliffs", secret: "a wyrm sleeps under it", sparks: [] });
+		const alone = setSecret(emptyLore(), hex(2, 2), "a wyrm sleeps under it");
+		expect(forgetRecord(alone, hex(2, 2), { sparks: false }).hexes).toEqual({});
+	});
+
 	it("leaves the store alone when the part named isn't there", () => {
 		const noted = setNote(emptyLore(), hex(2, 2), "cliffs");
 		expect(forgetRecord(noted, hex(2, 2), { note: false })).toBe(noted);
@@ -239,6 +253,21 @@ describe("setNote", () => {
 	it("keeps the rolls when the writing goes", () => {
 		const lore = setNote(recordSpark(emptyLore(), hex(2, 2), spark("a")), hex(2, 2), "cliffs");
 		expect(setNote(lore, hex(2, 2), "").hexes["2,2"].sparks.map(({ id }) => id)).toEqual(["a"]);
+	});
+});
+
+describe("setSecret", () => {
+	it("keeps the Secrets beside the note, trimmed, each written without the other", () => {
+		const both = setSecret(setNote(emptyLore(), hex(2, 2), "cliffs"), hex(2, 2), "  a wyrm sleeps under it \n");
+		expect(both.hexes["2,2"]).toEqual({ note: "cliffs", secret: "a wyrm sleeps under it", sparks: [] });
+		expect(setNote(both, hex(2, 2), "cliffs and caves").hexes["2,2"].secret).toBe("a wyrm sleeps under it");
+	});
+
+	it("takes the key away once the Secrets are rubbed out, and the hex with it where nothing else is kept", () => {
+		const both = setSecret(setNote(emptyLore(), hex(2, 2), "cliffs"), hex(2, 2), "a wyrm");
+		expect(setSecret(both, hex(2, 2), "  ").hexes["2,2"]).toEqual({ note: "cliffs", sparks: [] });
+		expect(setSecret(setSecret(emptyLore(), hex(2, 2), "a wyrm"), hex(2, 2), "").hexes).toEqual({});
+		expect(setNote(setSecret(emptyLore(), hex(2, 2), "a wyrm"), hex(2, 2), "").hexes["2,2"]).toEqual({ note: "", secret: "a wyrm", sparks: [] });
 	});
 });
 

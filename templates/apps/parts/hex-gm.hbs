@@ -25,6 +25,14 @@
 	</div>
 	{{/with}}
 
+	{{!-- What the Referee keeps to themselves about the hex. Telling the players carries the note above, never these. --}}
+	<h4 class="bastionland-heading bastionland-heading--small" id="{{@root.partId}}-secret-heading"><i class="fa-solid fa-eye-slash" inert></i> {{localize "bastionland.hexLore.secret"}}</h4>
+	<div class="form-group bastionland-hex-lore__note bastionland-hex-lore__secret">
+		<div class="form-fields">
+			<textarea id="{{@root.partId}}-secret" name="secret" aria-labelledby="{{@root.partId}}-secret-heading" rows="2" placeholder="{{localize "bastionland.hexLore.secretPlaceholder"}}">{{secret}}</textarea>
+		</div>
+	</div>
+
 	{{#if (or terrain features.length)}}
 	<div class="bastionland-hex-lore__here">
 		{{#if terrain}}<span class="bastionland-hex-lore__terrain bastionland-pill bastionland-pill--small-caps">{{terrain}}</span>{{/if}}

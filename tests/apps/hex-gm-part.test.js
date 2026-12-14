@@ -12,6 +12,7 @@ const hex = { col: 3, row: 4 };
 const scene = { id: "realm" };
 
 const writeHexNote = vi.fn();
+const writeHexSecret = vi.fn();
 const renameLandmark = vi.fn();
 const openHexEditor = vi.fn();
 const rollHexSparkSet = vi.fn(async () => []);
@@ -28,7 +29,8 @@ vi.mock("../../module/actions/hex-lore.js", () => ({
 	rollHexSparkSet: (...args) => rollHexSparkSet(...args),
 	sparkView: (spark) => spark,
 	tellPlayersAboutHex: vi.fn(),
-	writeHexNote: (...args) => writeHexNote(...args)
+	writeHexNote: (...args) => writeHexNote(...args),
+	writeHexSecret: (...args) => writeHexSecret(...args)
 }));
 vi.mock("../../module/actions/hex-journals.js", () => ({ hexJournalsOn: () => true, openHexJournal: vi.fn() }));
 let heldBack = false;
@@ -253,6 +255,8 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 	it("saves each field to its own writer as it's changed", () => {
 		writeHexGmField(scene, hex, { name: "note", value: "A well." });
 		expect(writeHexNote).toHaveBeenCalledWith(scene, hex, "A well.");
+		writeHexGmField(scene, hex, { name: "secret", value: "The well is poisoned." });
+		expect(writeHexSecret).toHaveBeenCalledWith(scene, hex, "The well is poisoned.");
 		writeHexGmField(scene, hex, { name: "landmarkName", value: "  The Leaning Stone  " });
 		expect(renameLandmark).toHaveBeenCalledWith(scene, hex, "The Leaning Stone");
 		// The hex's own fields are Edit this hex's, and the players' note is Places' own.

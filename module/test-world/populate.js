@@ -24,7 +24,7 @@ import { dramaInCourt, linkKnightDomain, resolveCrisis, settleDomains, worldDoma
 import { adjustGlory } from "../actions/glory.js";
 import { beginDesign } from "../actions/grand-designs.js";
 import { openGmToolkit, theGmToolkit } from "../actions/gm-toolkit.js";
-import { keepTableRoll, rollHexSparkSet, tellPlayersAboutHex, writeHexNote } from "../actions/hex-lore.js";
+import { keepTableRoll, rollHexSparkSet, tellPlayersAboutHex, writeHexNote, writeHexSecret } from "../actions/hex-lore.js";
 import { keepPartyNote, recordBarriersMet } from "../actions/hex-shared.js";
 import { recordHexVisits } from "../actions/journey.js";
 import { fillKnightFromBook, rollKnightTable } from "../actions/knight-tables.js";
@@ -323,8 +323,8 @@ const RUMOUR_TAG = Object.freeze({ name: "Rumours", colour: "#8a5a2b" });
 /**
  * What the GM wrote about open country the Company passed through, in the
  * order the road reaches it: whether the hex's Wilderness tables were rolled
- * (p22), another Spark Table rolled there, whether the players were told, and
- * the Company's own note on it. A `later` note is what the GM learns of the
+ * (p22), another Spark Table rolled there, whether the players were told, the
+ * Secrets the GM keeps on it, never told, and the Company's own note on it. A `later` note is what the GM learns of the
  * place before the Season is out, told to the players then as a second
  * telling, with the Company's note rewritten to `laterParty` where there's one.
  * The last few hexes of open country are left as plain wilderness.
@@ -338,6 +338,7 @@ const WAYSIDE = Object.freeze([
 	{ note: "Fog in the hollow all Morning. Corvin swore he heard church bells where no church stands.", wild: true, party: "Bells in the fog?? Corvin says so. Nobody else heard them." },
 	{
 		note: "A ford, waist-deep, and a ferryman who wants a coin a horse and won't say who he pays.", spark: ["people", 0], tell: true, party: "Ferryman: a coin a horse. Haggle, he folds.",
+		secret: "The ferryman drowned the last Knight who wouldn't pay, and keeps her sword under the boards of his hut.",
 		later: "The ferryman pays the steward at the Seat, a quarter of every coin. The steward keeps none of it for the Court.",
 		laterParty: "Ferryman: a coin a horse. Haggle, he folds.\nHe pays the STEWARD. A quarter of everything. Tell Isolde before she tells the envoy."
 	},
@@ -1061,6 +1062,7 @@ class TestGame {
 		const lore = WAYSIDE[this.wilds.size / WAYSIDE_EVERY - 1];
 		if (!lore) return;
 		await this.note(hex, lore.note);
+		if (lore.secret) await writeHexSecret(this.scene, hex, lore.secret);
 		if (lore.wild) await this.wilderness(hex);
 		if (lore.spark) await this.spark(hex, ...lore.spark);
 		if (lore.tell) await this.tell(hex);

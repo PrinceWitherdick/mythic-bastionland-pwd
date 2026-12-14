@@ -24,14 +24,14 @@ export const HEX_FORGET_PARTS = Object.freeze(["visits", "sparks", "note", "told
  * @param {object} [read] What's kept there, where the caller has it already.
  * @param {object|null} [read.lore] Its hex lore record.
  * @param {object|null} [read.visits] Its visits.
- * @returns {Record<string, number>} Keyed by HEX_FORGET_PARTS; a note counts as one.
+ * @returns {Record<string, number>} Keyed by HEX_FORGET_PARTS; a note counts as one, its secrets with it.
  */
 export function hexForgetCounts(scene, hex, { lore = getHexRecord(scene, hex), visits = getHexVisits(scene, hex) } = {}) {
 	const shared = getHexSharedRecord(scene, hex);
 	return {
 		visits: visits?.arrivals.length ?? 0,
 		sparks: lore?.sparks.length ?? 0,
-		note: lore?.note ? 1 : 0,
+		note: lore?.note || lore?.secret ? 1 : 0,
 		told: shared?.told.length ?? 0,
 		met: shared?.met?.length ?? 0,
 		party: shared?.party ? 1 : 0
