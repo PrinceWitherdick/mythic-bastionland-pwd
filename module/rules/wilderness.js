@@ -3,18 +3,20 @@
  * Wilderness the Referee rolls a d6: on a 1 the next Omen of a random Myth,
  * on 2-3 the next Omen of the nearest Myth, on 4-6 the hex's Landmark, or all
  * clear. Ending a Phase in a Myth's own hex reveals its next Omen with no roll,
- * camping ignores Landmarks, and a Holding isn't Wilderness. Pure, so it can be
- * tested without Foundry.
+ * camping ignores Landmarks, and a Holding isn't Wilderness. A Referee's own
+ * table can stand in for the d6 (wilderness-table.js). Pure, so it can be tested
+ * without Foundry.
  */
 import { landmarkMet } from "./landmarks.js";
 import { OMEN_COUNT, featureAt } from "./realm.js";
 import { hexDistance, hexKey } from "./realm-geometry.js";
+import { BOOK_TABLE, landmarkTop, wildernessRow } from "./wilderness-table.js";
 
 /** Why the Company is out: ending a travelling Phase, or sleeping outdoors. */
 export const WILDERNESS_MODES = Object.freeze(["travel", "camp"]);
 
 /** What a Wilderness Roll comes to. Wording lives under `bastionland.realm.wilderness.results`. */
-export const WILDERNESS_RESULTS = Object.freeze(["holding", "mythHex", "randomOmen", "nearestOmen", "landmark", "allClear", "noMyths", "noOmens"]);
+export const WILDERNESS_RESULTS = Object.freeze(["holding", "mythHex", "randomOmen", "nearestOmen", "landmark", "allClear", "noMyths", "noOmens", "landmarkAgain", "words", "twice"]);
 
 /**
  * What's in and around a hex that a Wilderness Roll cares about.
@@ -53,19 +55,19 @@ export function phaseEndCalls(situation) {
 
 
 /**
- * @param {number} d6
+ * @param {number} d6 What the roll came to: a d6, unless the table has another die.
  * @param {object} [options]
  * @param {"travel"|"camp"} [options.mode]
  * @param {boolean} [options.hasLandmark]
  * @param {boolean} [options.hasMyths]
- * @returns {"randomOmen"|"nearestOmen"|"landmark"|"allClear"|"noMyths"}
+ * @param {import("./wilderness-table.js").WildernessTable} [options.table] The book's, unless the Referee has their own.
+ * @returns {"randomOmen"|"nearestOmen"|"landmark"|"allClear"|"noMyths"|"words"|"twice"}
  */
-export function wildernessResult(d6, { mode = "travel", hasLandmark = false, hasMyths = true } = {}) {
-	if (d6 <= 3) {
-		if (!hasMyths) return "noMyths";
-		return d6 === 1 ? "randomOmen" : "nearestOmen";
-	}
-	return mode === "travel" && hasLandmark ? "landmark" : "allClear";
+export function wildernessResult(d6, { mode = "travel", hasLandmark = false, hasMyths = true, table = BOOK_TABLE } = {}) {
+	const brings = wildernessRow(table, d6, mode)?.brings ?? "allClear";
+	if (brings === "randomOmen" || brings === "nearestOmen") return hasMyths ? brings : "noMyths";
+	if (brings === "landmark") return hasLandmark ? "landmark" : "allClear";
+	return brings;
 }
 
 /**
@@ -80,17 +82,19 @@ export function nextOmen(myth) {
 }
 
 /**
- * What a d6 turns up in the Company's surroundings.
+ * What a roll turns up in the Company's surroundings.
  * @param {number|null} d6
  * @param {"travel"|"camp"} mode
  * @param {ReturnType<typeof wildernessSituation>} situation
  * @param {string|null} [season] Now, for a Willow, which stands only in its own.
+ * @param {import("./wilderness-table.js").WildernessTable} [table]
  * @returns {string} As wildernessResult gives it.
  */
-export const situationResult = (d6, mode, situation, season = null) =>
+export const situationResult = (d6, mode, situation, season = null, table = BOOK_TABLE) =>
 	wildernessResult(d6, {
 		mode,
-		hasLandmark: Boolean(situation.landmark) && landmarkMet(situation.landmark, { d6, season }),
+		table,
+		hasLandmark: Boolean(situation.landmark) && landmarkMet(situation.landmark, { d6, season, highest: landmarkTop(table, mode) }),
 		hasMyths: situation.bearing.length > 0
 	});
 
@@ -103,13 +107,16 @@ export const situationResult = (d6, mode, situation, season = null) =>
  * @param {number|null} [rolled.d6] Null where no roll was needed.
  * @param {number} [rolled.pick] Which Myth, counted from 0, a random Omen or a tie for nearest falls to.
  * @param {string|null} [rolled.season] The Season now, which a Willow stands in or doesn't.
- * @returns {{result: string, d6: number|null, myth?: object, omen?: number, complete?: boolean, tied?: object[], landmark?: object}}
+ * @param {import("./wilderness-table.js").WildernessTable} [rolled.table] What it was rolled on.
+ * @param {boolean} [rolled.landmarkSeen] Whether an earlier result of the same roll found the Landmark, which is met once.
+ * @returns {{result: string, d6: number|null, myth?: object, omen?: number, complete?: boolean, tied?: object[], landmark?: object, text?: string, draw?: string}}
+ *   `text` and `draw` are the Referee's own words for the result, and the Roll Table it draws from.
  */
-export function wildernessOutcome(realm, situation, { mode = "travel", d6 = null, pick = 0, season = null } = {}) {
+export function wildernessOutcome(realm, situation, { mode = "travel", d6 = null, pick = 0, season = null, table = BOOK_TABLE, landmarkSeen = false } = {}) {
 	if (situation.holding) return { result: "holding", d6: null };
 	if (situation.myth) return { result: "mythHex", d6: null, myth: situation.myth, ...nextOmen(situation.myth) };
 
-	const result = situationResult(d6, mode, situation, season);
+	const result = situationResult(d6, mode, situation, season, table);
 	// Myths there are, but every one has shown all its Omens or been resolved.
 	if (result === "noMyths" && realm.myths.length) return { result: "noOmens", d6 };
 	if (result === "randomOmen") {
@@ -121,15 +128,23 @@ export function wildernessOutcome(realm, situation, { mode = "travel", d6 = null
 		const tied = situation.nearest.length > 1 ? situation.nearest : null;
 		return { result, d6, myth, tied, ...nextOmen(myth) };
 	}
-	if (result === "landmark") return { result, d6, landmark: situation.landmark };
+	if (result === "landmark") return landmarkSeen ? { result: "landmarkAgain", d6 } : { result, d6, landmark: situation.landmark };
+	if (result === "words") {
+		const { text, draw } = wildernessRow(table, d6, mode);
+		return { result, d6, text, draw };
+	}
 	return { result, d6 };
 }
 
+/** @returns {boolean} Whether one result shows an Omen. */
+const showsOmen = (outcome) => Boolean(outcome) && ["randomOmen", "nearestOmen", "mythHex"].includes(outcome.result) && !outcome.complete;
+
 /**
- * @param {{result: string, complete?: boolean}|null} outcome What a Wilderness Roll turned up.
+ * @param {{result: string, complete?: boolean, outcomes?: object[]}|null} outcome What a Wilderness Roll turned up,
+ *   with each of its results in `outcomes` where it had more than one.
  * @returns {boolean} Whether it showed an Omen: a Myth's next, or the City's in its place.
  */
-export const showedOmen = (outcome) => Boolean(outcome) && ["randomOmen", "nearestOmen", "mythHex"].includes(outcome.result) && !outcome.complete;
+export const showedOmen = (outcome) => (outcome?.outcomes ? outcome.outcomes.some(showedOmen) : showsOmen(outcome));
 
 /**
  * How many Myths a random Omen or a tie chooses between, so the roll that picks one can be made.

@@ -166,11 +166,18 @@ describe("journalPlan", () => {
 });
 
 describe("the GM's page, a copy of the hex's What's here", () => {
+	const labels = { note: "To Tell", secret: "Secrets" };
+
 	it("keeps the note's lines, escaped, and is empty with no note", () => {
-		expect(noteMarkdown("Smoke to the *north*\nCorvin rests")).toBe("Smoke to the \\*north\\*  \nCorvin rests\n");
-		expect(noteMarkdown("")).toBe("");
-		expect(noteMarkdown("   ")).toBe("");
-		expect(noteMarkdown(undefined)).toBe("");
+		expect(noteMarkdown({ note: "Smoke to the *north*\nCorvin rests" }, labels)).toBe("Smoke to the \\*north\\*  \nCorvin rests\n");
+		expect(noteMarkdown({ note: "" }, labels)).toBe("");
+		expect(noteMarkdown({ note: "   " }, labels)).toBe("");
+		expect(noteMarkdown(null, labels)).toBe("");
+	});
+
+	it("sets the secrets apart under a heading, where there are any", () => {
+		expect(noteMarkdown({ note: "A mill.", secret: "The miller\n*lies*." }, labels)).toBe("### To Tell\n\nA mill.\n\n### Secrets\n\nThe miller  \n\\*lies\\*.\n");
+		expect(noteMarkdown({ note: "", secret: "The miller lies." }, labels)).toBe("### Secrets\n\nThe miller lies.\n");
 	});
 
 	it("adds what the GM wrote on an older page at the note's foot, once", () => {

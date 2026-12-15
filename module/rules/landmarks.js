@@ -77,15 +77,17 @@ export const hasBookPrompt = (type) => BOOK_LANDMARK_TYPES.includes(type);
 
 /**
  * Whether a Wilderness Roll that turns up a Landmark (4 to 6, p18) turns up
- * this one. The blog's say how they're found: a Pond only on a 6, a Grotto
+ * this one. The blog's say how they're found: a Pond only on a 6 (on the
+ * Referee's own table, the highest result that brings the Landmark), a Grotto
  * never, as only a local's directions lead to it, and a Willow only in its own
  * Season. Every other Landmark is found as the book has it.
  * @param {{type: string, variant?: string}} landmark
- * @param {{d6?: number|null, season?: string|null}} [roll]
+ * @param {{d6?: number|null, season?: string|null, highest?: number|null}} [roll] `highest` is the result
+ *   a Pond is found on: null where nothing brings the Landmark.
  * @returns {boolean}
  */
-export function landmarkMet(landmark, { d6 = null, season = null } = {}) {
-	if (landmark.type === PAIRED_LANDMARK) return d6 === 6;
+export function landmarkMet(landmark, { d6 = null, season = null, highest = 6 } = {}) {
+	if (landmark.type === PAIRED_LANDMARK) return highest !== null && d6 === highest;
 	if (landmark.type === HIDDEN_LANDMARK) return false;
 	if (landmark.type === SEASONAL_LANDMARK) return Boolean(season) && landmark.variant === season;
 	return true;

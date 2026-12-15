@@ -3,6 +3,7 @@ import { askReferee, askable, doFromRules } from "../actions/ask-referee.js";
 import { morningSettled } from "../actions/phase-end.js";
 import { isDrawingRealm, isRealmScene } from "../actions/realm.js";
 import { sufferHardship } from "../actions/time.js";
+import { WILDERNESS_TABLES_HOOK, wildernessTablesShown } from "../actions/wilderness-table.js";
 import { BOOK_TEXT_HOOK, bookTextRead } from "../book-art/book-text.js";
 import { t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
@@ -100,9 +101,9 @@ export class TravelRules extends MapSidePanel {
 		rules: { template: templatePath("apps/travel-rules.hbs"), scrollable: [".bastionland-travel-rules__body"] }
 	};
 
-	/** Night, Winter, the page links and the book's words follow the calendar and the rulebook, on every client. */
+	/** Night, Winter, the page links, the book's words and the Referee's own Wilderness Roll follow their settings, on every client. */
 	get redrawHooks() {
-		return [CALENDAR_HOOK, RULEBOOK_HOOK, BOOK_TEXT_HOOK];
+		return [CALENDAR_HOOK, RULEBOOK_HOOK, BOOK_TEXT_HOOK, WILDERNESS_TABLES_HOOK];
 	}
 
 	/** @override */
@@ -116,6 +117,8 @@ export class TravelRules extends MapSidePanel {
 		const text = (key, data) => t(`travelRules.${key}`, data);
 		// The rules are the book's own words, so until Import PDF has read them there are only headings and buttons.
 		const fromBook = bookTextRead("travelRules.");
+		// A Referee's own tables stand in the Wilderness Roll's place, and need no book.
+		const wilderness = wildernessTablesShown({ isGM });
 
 		return Object.assign(context, {
 			isGM,
@@ -129,14 +132,17 @@ export class TravelRules extends MapSidePanel {
 				...MapSidePanel.pageContext(group.page),
 				sections: group.sections.map((section) => {
 					const key = `sections.${section.key}`;
+					const own = section.key === "wildernessRoll" ? wilderness : null;
+					// The book's table has no caption: the section's heading names it.
+					const book = fromBook && section.rows ? [{ rows: section.rows.map((row, index) => ({ band: D6_BANDS[index], text: text(`${key}.rows.${row}`) })) }] : null;
 					return {
 						key: section.key,
 						heading: section.intro ? null : text(`${key}.heading`),
-						text: text(`${key}.text`),
+						text: own ? t("realm.wilderness.table.own") : text(`${key}.text`),
+						tables: own ?? book,
 						lead: section.lead ? text(`${key}.lead`) : null,
 						pressing: pressing.has(section.key),
 						lines: section.lines?.map((line) => ({ label: text(`${key}.lines.${line}.label`), text: text(`${key}.lines.${line}.text`) })) ?? null,
-						rows: fromBook ? section.rows?.map((row, index) => ({ band: D6_BANDS[index], text: text(`${key}.rows.${row}`) })) ?? null : null,
 						note: section.note ? text(`${key}.note`) : null,
 						roll: isGM && section.roll ? { key: section.roll, label: text(`${key}.roll`) } : null,
 						act: isGM && section.act ? { key: section.act, label: text(`${key}.act`) } : null,

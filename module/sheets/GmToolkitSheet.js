@@ -760,7 +760,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			text: t("gmToolkit.wildChip", { table: spark.table, prompt: spark.prompt }),
 			when: sparkWhen(spark)
 		}));
-		const said = [title, kind, label, terrainName, ...features.map((feature) => feature.text), visited, record?.note, shared?.party?.text, ...(record?.sparks ?? []).flatMap((spark) => [spark.name, spark.prompt, spark.table, spark.when && calendarLabel(spark.when)])];
+		const said = [title, kind, label, terrainName, ...features.map((feature) => feature.text), visited, record?.note, record?.secret, shared?.party?.text, ...(record?.sparks ?? []).flatMap((spark) => [spark.name, spark.prompt, spark.table, spark.when && calendarLabel(spark.when)])];
 		return {
 			key,
 			// Everything the card says, for the Places page's search.

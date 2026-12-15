@@ -12,6 +12,7 @@ const hex = { col: 3, row: 4 };
 const scene = { id: "realm" };
 
 const writeHexNote = vi.fn();
+const writeHexSecret = vi.fn();
 const renameLandmark = vi.fn();
 const openHexEditor = vi.fn();
 const rollHexSparkSet = vi.fn(async () => []);
@@ -28,7 +29,8 @@ vi.mock("../../module/actions/hex-lore.js", () => ({
 	rollHexSparkSet: (...args) => rollHexSparkSet(...args),
 	sparkView: (spark) => spark,
 	tellPlayersAboutHex: vi.fn(),
-	writeHexNote: (...args) => writeHexNote(...args)
+	writeHexNote: (...args) => writeHexNote(...args),
+	writeHexSecret: (...args) => writeHexSecret(...args)
 }));
 vi.mock("../../module/actions/hex-journals.js", () => ({ hexJournalsOn: () => true, openHexJournal: vi.fn() }));
 let heldBack = false;
@@ -119,6 +121,16 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		// The hex itself is changed in a window of its own, opened from the pen beside its terrain.
 		expect(part).not.toHaveProperty("edit");
 		expect(part.journal).toBe(true);
+	});
+
+	it("holds the GM's secrets in a box of their own, which says nothing of whether the players were told", () => {
+		heldRecord = { note: "", secret: "The miller lies.", sparks: [] };
+		const part = hexGmContext({ scene, hex, view, index: null, state: hexGmState() });
+		expect(part.secret).toBe("The miller lies.");
+		expect(part.note).toBe("");
+		expect(part.told.state).toBe("none");
+		// Said under the box's name, where typing doesn't hide it as it hides a placeholder.
+		expect(read("templates/apps/parts/hex-gm.hbs")).toMatch(/\{\{localize "bastionland\.hexLore\.secretLabel"\}\}<\/label>\s*<p class="bastionland-hint" id="\{\{@root\.partId\}\}-secret-hint">\{\{localize "bastionland\.hexLore\.secretHint"\}\}<\/p>/);
 	});
 
 	it("shows each go of rolls as one row dated when it was made, newest first", () => {
@@ -253,6 +265,9 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 	it("saves each field to its own writer as it's changed", () => {
 		writeHexGmField(scene, hex, { name: "note", value: "A well." });
 		expect(writeHexNote).toHaveBeenCalledWith(scene, hex, "A well.");
+		writeHexGmField(scene, hex, { name: "secret", value: "It's dry." });
+		expect(writeHexSecret).toHaveBeenCalledWith(scene, hex, "It's dry.");
+		expect(writeHexNote).toHaveBeenCalledTimes(1);
 		writeHexGmField(scene, hex, { name: "landmarkName", value: "  The Leaning Stone  " });
 		expect(renameLandmark).toHaveBeenCalledWith(scene, hex, "The Leaning Stone");
 		// The hex's own fields are Edit this hex's, and the players' note is Places' own.

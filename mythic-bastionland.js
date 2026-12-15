@@ -57,6 +57,7 @@ import { TEST_WORLD_MACRO_STEP, seedTestWorldMacro, syncTestWorldMacro, populate
 import { REFEREE_NAME_STEP, TOOLKIT_MACRO_STEP, ensureToolkitHotbar, renameOldToolkit, seedToolkitMacro } from "./module/actions/toolkit-macro.js";
 import { registerOmenEntered } from "./module/actions/phase-roll.js";
 import { wildernessRoll } from "./module/actions/wilderness.js";
+import { registerWildernessTableCards, registerWildernessTables } from "./module/actions/wilderness-table.js";
 import { registerArrivals } from "./module/actions/arrivals.js";
 import { registerCompanyButton } from "./module/apps/CompanyButton.js";
 import { openKnightChooser } from "./module/apps/KnightChooser.js";
@@ -71,6 +72,7 @@ import { openSparkTables, registerSparkTablesSetting, toggleSparkTables } from "
 import { registerPhaseBanner, showPhaseBanner } from "./module/apps/PhaseBanner.js";
 import { registerRealmTour, registerToursSetting } from "./module/apps/realm-tour.js";
 import { registerTravelRulesSetting } from "./module/apps/TravelRules.js";
+import { openWildernessTables, registerWildernessTablesMenu } from "./module/apps/WildernessTables.js";
 import { WELCOME_STEP, greetGM, openWelcome, registerWelcome, welcomeOnlyNewWorlds, welcomesThisWorld } from "./module/apps/Welcome.js";
 import { addSoloTag } from "./module/apps/solo-tag.js";
 import { addDirectoryButton } from "./module/apps/ui.js";
@@ -188,6 +190,7 @@ const API = Object.freeze({
 	newRealm,
 	openRealmAppearance,
 	wildernessRoll,
+	openWildernessTables,
 	rollSurprise,
 	openRefereeRolls,
 	rollRefereeTable,
@@ -428,6 +431,8 @@ Hooks.once("init", () => {
 	registerLandmarkCards();
 	// …and activates the Scenes the Referee linked to the Omen it shows.
 	registerOmenSceneCards();
+	// …and puts back a Roll Table of the Referee’s own it found used up.
+	registerWildernessTableCards();
 	registerExplorationCards();
 	// A hex a card names rings on the map when pointed at, and takes the map there when clicked.
 	registerHexTargets();
@@ -619,6 +624,8 @@ Hooks.once("init", () => {
 	// No two characters are the same Knight from the book, unless the Referee says they may be.
 	registerDuplicateKnights();
 	registerBlogLandmarks();
+	registerWildernessTables();
+	registerWildernessTablesMenu();
 	registerDuplicateKnightGuard();
 	// A ruler back at their Holding from a long absence makes the Crisis Roll.
 	registerHomecoming();

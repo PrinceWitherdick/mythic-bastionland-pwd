@@ -65,7 +65,7 @@ Three buttons sit in the window's title bar:
 
 ### Forget What's Kept Here
 
-The eraser on the visits line opens a window with a tick box for each kind of thing the hex keeps, each with its count: **the Company's visits**, **Spark Table rolls**, **your note**, **what the players were told**, **Barriers met from here** and **the players' note**. Kinds the hex doesn't hold are left out. **Forget Everything Here** ticks them all, and the visits start ticked. Press **Forget**; this window is the only confirmation.
+The eraser on the visits line opens a window with a tick box for each kind of thing the hex keeps, each with its count: **the Company's visits**, **Spark Table rolls**, **your note**, **your secrets**, **what the players were told**, **Barriers met from here** and **the players' note**. Kinds the hex doesn't hold are left out. **Forget Everything Here** ticks them all, and the visits start ticked. Press **Forget**; this window is the only confirmation.
 
 ## The Lay of the Land
 
@@ -73,15 +73,20 @@ Under the players' part, **The Lay of the Land** is yours alone. It opens with y
 
 ### Referee's Notes, and telling the players
 
-**Referee's Notes** is where to write your own notes on a place. Any hex of the Realm can hold them, visited or not: **double-click it** on the map (or open it any other way), and the box is first under The Lay of the Land. It saves as you leave the box, and only you see it. **The Company's Note** above it is the players' own, and everyone at the table reads that one.
+**Referee's Notes** is where to write your own notes on a place. Any hex of the Realm can hold them, visited or not: **double-click it** on the map (or open it any other way), and they are first under The Lay of the Land. There are two boxes, and each saves as you leave it:
 
-A line under it says where the players stand:
+- **To Tell the Players**: what the Company can learn here, such as how the place looks. It stays with you until you press **Tell the players**.
+- **Secrets**: what you want to remember and they shouldn't know. **Tell the players** never sends it.
+
+**The Company's Note** above them is the players' own, and everyone at the table reads that one.
+
+A line under **To Tell the Players** says where the players stand:
 
 - **The Company hasn't been told this yet**, ending in **Tell the players**.
-- **Out of date**, when your notes have changed since they were told, ending in **Update the players**.
-- **The Company was told this**, when what they hold matches your notes.
+- **Out of date**, when what's in the box has changed since they were told, ending in **Update the players**.
+- **The Company was told this**, when what they hold matches the box.
 
-**Tell the players** sends your notes as they stand. Players find it in their Places under **What the Referee Told You**, with when they were told. Each telling is kept, so emptying your notes later doesn't take back what they already hold.
+**Tell the players** sends what's in **To Tell the Players** as it stands. Players find it in their Places under **What the Referee Told You**, with when they were told. Each telling is kept, so emptying the box later doesn't take back what they already hold.
 
 ### The tabs
 
@@ -154,7 +159,7 @@ Each hex that has something rolled, written or named for it gets a Journal entry
 | Page | Who sees it |
 | --- | --- |
 | **What the Company Knows** | Players can read it once the hex is in their Places. |
-| **Referee's Notes** | You alone. A copy of your **Referee's Notes** on the hex, in Places. |
+| **Referee's Notes** | You alone. A copy of your **Referee's Notes** on the hex, in Places, with your **Secrets** under a heading of their own. |
 
 The entries are written one way: edits made in the journal are lost the next time the hex changes. A notice at the top of each page says so, for its editors only, with a **Lay of the Land** button that opens the hex in Places. Turn the entries off with the world setting **Journal Entries for Hexes**.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diceKey, findDiceText } from "../../module/rules/dice-text.js";
+import { diceKey, findDiceText, inlineDiceRolls } from "../../module/rules/dice-text.js";
 
 describe("findDiceText", () => {
 	it("finds the die a terrain cluster rolls, where the book prints it", () => {
@@ -32,5 +32,22 @@ describe("findDiceText", () => {
 describe("diceKey", () => {
 	it("tells two of the same die in one text apart", () => {
 		expect(diceKey("1d12", 0)).not.toBe(diceKey("1d12", 1));
+	});
+});
+
+describe("inlineDiceRolls", () => {
+	it("makes each die an inline roll that reads as it was written", () => {
+		expect(inlineDiceRolls("d4 wolves and 2d6 crows")).toBe("[[/r 1d4]]{d4} wolves and [[/r 2d6]]{2d6} crows");
+		expect(inlineDiceRolls("d4 wolves", { command: "gmr" })).toBe("[[/gmr 1d4]]{d4} wolves");
+	});
+
+	it("leaves text with no dice, and what only looks like one, as it was", () => {
+		for (const text of ["", "A toll is asked", "d7 doors", "the D-Day", "2d6x"]) expect(inlineDiceRolls(text)).toBe(text);
+		expect(inlineDiceRolls(null)).toBe("");
+	});
+
+	it("leaves dice already in Foundry's own markup alone", () => {
+		const text = "[[/r 2d6]] or [[1d4]]{d4 rats}, @UUID[Actor.abc]{2d6 Wolves} and @Compendium[x.y.d6] then d8";
+		expect(inlineDiceRolls(text)).toBe("[[/r 2d6]] or [[1d4]]{d4 rats}, @UUID[Actor.abc]{2d6 Wolves} and @Compendium[x.y.d6] then [[/r 1d8]]{d8}");
 	});
 });

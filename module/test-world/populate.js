@@ -24,7 +24,7 @@ import { dramaInCourt, linkKnightDomain, resolveCrisis, settleDomains, worldDoma
 import { adjustGlory } from "../actions/glory.js";
 import { beginDesign } from "../actions/grand-designs.js";
 import { openGmToolkit, theGmToolkit } from "../actions/gm-toolkit.js";
-import { keepTableRoll, rollHexSparkSet, tellPlayersAboutHex, writeHexNote } from "../actions/hex-lore.js";
+import { keepTableRoll, rollHexSparkSet, tellPlayersAboutHex, writeHexNote, writeHexSecret } from "../actions/hex-lore.js";
 import { keepPartyNote, recordBarriersMet } from "../actions/hex-shared.js";
 import { recordHexVisits } from "../actions/journey.js";
 import { fillKnightFromBook, rollKnightTable } from "../actions/knight-tables.js";
@@ -327,18 +327,24 @@ const RUMOUR_TAG = Object.freeze({ name: "Rumours", colour: "#8a5a2b" });
  * the Company's own note on it. A `later` note is what the GM learns of the
  * place before the Season is out, told to the players then as a second
  * telling, with the Company's note rewritten to `laterParty` where there's one.
+ * A `secret` goes in the hex's Secrets, which no telling sends; `laterSecret`
+ * takes its place as the `later` note is told, once the first has come out.
  * The last few hexes of open country are left as plain wilderness.
  */
 const WAYSIDE = Object.freeze([
 	{
 		note: "A shepherd's bothy, empty, with the fire still warm. Whoever left, left in a hurry.", wild: true, tell: true,
+		secret: "Something came down off the hill and stood at the door till dawn. The shepherd ran for the Seat at first light.",
 		later: "The shepherd's bothy again: the shepherd turned up at the Seat's gate, half-starved. He says something came down off the hill at night and stood looking in at the door till dawn.",
+		laterSecret: "It wants what he props the door open with: the clapper of a bell. He thinks it's a lump of old iron.",
 		laterParty: "Bothy shepherd is alive! At the Seat's gate.\nSays something stood at his door all night. Didn't come in. Didn't leave a track.\nOswin wants to sleep there and see. Nobody else does."
 	},
-	{ note: "Fog in the hollow all Morning. Corvin swore he heard church bells where no church stands.", wild: true, party: "Bells in the fog?? Corvin says so. Nobody else heard them." },
+	{ note: "Fog in the hollow all Morning. Corvin swore he heard church bells where no church stands.", wild: true, secret: "The bell under the mere. Only the Knight who'll raise it can hear it.", party: "Bells in the fog?? Corvin says so. Nobody else heard them." },
 	{
 		note: "A ford, waist-deep, and a ferryman who wants a coin a horse and won't say who he pays.", spark: ["people", 0], tell: true, party: "Ferryman: a coin a horse. Haggle, he folds.",
-		later: "The ferryman pays the steward at the Seat, a quarter of every coin. The steward keeps none of it for the Court.",
+		secret: "He pays the steward at the Seat, a quarter of every coin.",
+		later: "The ferryman pays the steward at the Seat, a quarter of every coin. None of it reaches the Court.",
+		laterSecret: "The ferryman keeps a tally of every coin, and would sell it to the envoy.",
 		laterParty: "Ferryman: a coin a horse. Haggle, he folds.\nHe pays the STEWARD. A quarter of everything. Tell Isolde before she tells the envoy."
 	},
 	{ note: "Wolves kept pace with the Company for a whole Phase, and never came closer.", wild: true, spark: ["combat", 0], tell: true, party: "Wolves followed us all Afternoon. Never closer than a bowshot. Somebody fed them once." },
@@ -347,18 +353,20 @@ const WAYSIDE = Object.freeze([
 	{
 		note: "A gibbet at the crossroads, its tenant fresh. The sheriff's work, or a warning.", spark: ["civilisation", 3], tell: true,
 		later: "The gibbet's gone, cut down and burnt where it stood. Nobody on the road will say who did it.",
+		laterSecret: "The reeve's sons burnt it. It was their uncle hanging there.",
 		laterParty: "Gibbet at the crossroads. Cut down since. Ask the reeve, not the sheriff."
 	},
 	{ note: "Burnt farms, three in a row. The Famine's work, or someone's.", wild: true, party: "Burnt farms. Ask at the Domain who did this." },
 	{ note: "A spring the locals call holy. The water tastes of iron.", wild: true, spark: ["nature", 4], tell: true, party: "Holy spring. Iron water: Corvin's cut closed overnight after he washed it. Fill the skins next time." },
-	{ note: "Nothing here but rain and heather. The players spent the Phase arguing over the map.", wild: true, party: "Nothing here. Don't come back." },
+	// Secrets alone, with nothing to tell.
+	{ secret: "Nothing here but rain and heather. The players spent the Phase arguing over the map: give them a signpost next time.", wild: true, party: "Nothing here. Don't come back." },
 	{
 		note: "A drover's road through the heath, rutted deep. Cattle went north along it not long ago, a great many, and nobody drove them.", wild: true, spark: ["nature", 1], tell: true,
 		party: "Hoofprints, hundreds, going north. No herders' prints anywhere.",
 		later: "The cattle from the drover's road came back, every head, thin and quiet. The farmers won't milk them.",
 		laterParty: "Cattle came back. Farmers won't touch them.\nCorvin says leave it. Isolde says it's the Myth. Oswin bought one."
 	},
-	{ note: "A hermit in a hollow oak, who'll pray for any Knight that brings him bread. He knew each of their names before they said them.", spark: ["people", 2], tell: true, party: "Hermit in the oak. Bring bread. He knows our names. HOW?" },
+	{ note: "A hermit in a hollow oak, who'll pray for any Knight that brings him bread. He knew each of their names before they said them.", secret: "No gift of his: the envoy's household writes ahead to him.", spark: ["people", 2], tell: true, party: "Hermit in the oak. Bring bread. He knows our names. HOW?" },
 	{ note: "A milestone with the distance to the Seat cut on it, and under it in fresher letters a distance to somewhere with no name.", wild: true, spark: ["civilisation", 5], tell: true, party: "Milestone: 4 leagues to the Seat.\nAnd 12 leagues to... nothing written. Cut fresh." },
 	{ note: "Hailstones the size of plums in the Morning, and the Afternoon too hot to ride in. The steeds won't settle here.", spark: ["nature", 3] }
 ]);
@@ -420,14 +428,31 @@ export async function populateTestWorld() {
 	try {
 		if (removing) {
 			const confirmed = await confirm("Remove the Test World", [
-				"This world holds the test world this macro made.",
-				"<strong>Permanently delete</strong> its Knights, Squire, NPCs, Domains, Warband, Realm, Sites, written Myth and Knights, folders and chat messages, take what it wrote off the Timeline, and put the calendar, the weather, the City Quest and the Referee Toolkit's notes and Seasons back as they were?"
+				"This world holds the test world this macro made. Removing it will:",
+				list(
+					"<strong>Permanently delete</strong> its Knights, Squire, NPCs, Domains, Warband, Realm, Sites, written Myth and Knights, folders and chat messages",
+					"Take what it wrote off the Timeline",
+					"Put the calendar, the weather, the City Quest and the Referee Toolkit's notes and Seasons back as they were"
+				),
+				"Remove it?"
 			]);
 			if (confirmed) await removeTestWorld();
 			return;
 		}
 		const confirmed = await confirm("Populate the Test World", [
-			`This adds a fake game five Seasons in: three Knights of a Company of Courtiers with their steeds, tables and a Squire; a Domain with its Council, Court, tasks and a Warband; NPC Knights with arms drawn at random ruling the Realm's other Holdings, so each flies its ruler's arms on the map; the Realm of ${REALM_NAME} with its Journey, the Referee's notes and Spark Table rolls on the places the Company has been, what the players were told, their own notes, the Barriers they ran into and what they saw from afar, its Myths, Omens and a Myth's Cast, with one Myth the Referee wrote for themselves; two Knights the Referee wrote, with their Seers, ready for players to choose, one of them a neighbour and their Seer keeping the Sanctum; two Sites; a year of chat with its feasts and masses; the Timeline's threads for the Company, each Knight, the Squire, the Domain and the Realm, written as the story goes; and the Referee Toolkit's Seasons and notes filled in.`,
+			"This adds a fake game five Seasons in:",
+			list(
+				"Three Knights of a Company of Courtiers, with their steeds, tables and a Squire",
+				"A Domain with its Council, Court, tasks and a Warband",
+				"NPC Knights with arms drawn at random ruling the Realm's other Holdings, each flying its ruler's arms on the map",
+				`The Realm of ${REALM_NAME}, with its Journey, Myths, Omens and a Myth's Cast, and one Myth the Referee wrote for themselves`,
+				"On the places the Company has been: the Referee's notes and Spark Table rolls, what the players were told, their own notes, the Barriers they ran into and what they saw from afar",
+				"Two Knights the Referee wrote, with their Seers, ready for players to choose: one a neighbour, their Seer keeping the Sanctum",
+				"Two Sites",
+				"A year of chat, with its feasts and masses",
+				"The Timeline's threads for the Company, each Knight, the Squire, the Domain and the Realm, written as the story goes",
+				"The Referee Toolkit's Seasons and notes, filled in"
+			),
 			"The world's calendar, weather and City Quest move on to where the game has got to. Run the macro again to remove it all and put them and the Referee Toolkit back.",
 			"It takes a minute. Leave Foundry be until it says it's done."
 		]);
@@ -1025,6 +1050,15 @@ class TestGame {
 	}
 
 	/**
+	 * What the GM keeps to themselves about a hex, in its Secrets, which no telling sends.
+	 * @param {{col: number, row: number}} hex
+	 * @param {string} secret
+	 */
+	secret(hex, secret) {
+		return hex ? writeHexSecret(this.scene, hex, secret) : null;
+	}
+
+	/**
 	 * Tell the players what the GM's note on a hex says, as its Tell the
 	 * Players button does, so their Travels keep it. Quietly: the story tells
 	 * a good many, and a notification for each would bury the build's own.
@@ -1049,8 +1083,8 @@ class TestGame {
 
 	/**
 	 * Every so often, open country the Company passes through gets written up
-	 * as it's reached: the GM's note, the Spark Tables rolled for it, and what
-	 * the players made of it.
+	 * as it's reached: the GM's note and secrets, the Spark Tables rolled for
+	 * it, and what the players made of it.
 	 * @param {{col: number, row: number}} hex
 	 */
 	async wayside(hex) {
@@ -1060,7 +1094,8 @@ class TestGame {
 		if (this.wilds.size % WAYSIDE_EVERY) return;
 		const lore = WAYSIDE[this.wilds.size / WAYSIDE_EVERY - 1];
 		if (!lore) return;
-		await this.note(hex, lore.note);
+		if (lore.note) await this.note(hex, lore.note);
+		if (lore.secret) await this.secret(hex, lore.secret);
 		if (lore.wild) await this.wilderness(hex);
 		if (lore.spark) await this.spark(hex, ...lore.spark);
 		if (lore.tell) await this.tell(hex);
@@ -1076,6 +1111,7 @@ class TestGame {
 	async followUp() {
 		for (const { hex, lore } of this.followUps.splice(0, FOLLOW_UPS_A_SEASON)) {
 			await this.note(hex, lore.later);
+			if (lore.laterSecret) await this.secret(hex, lore.laterSecret);
 			await this.tell(hex);
 			if (lore.laterParty) await this.partyNote(hex, lore.laterParty);
 		}
@@ -1305,7 +1341,8 @@ class TestGame {
 		await this.chronicle(COMPANY_TRACK, "Presented at Court", { place: this.names.seat, body: "The Company take their places as Courtiers. The steward keeps a cold hall; the kitchens are warmer, and the cook talks." });
 		await this.chronicle(isolde, "Charmed the envoy", { place: this.names.seat, body: "Courtesy at the high table, and a place riding with the envoy's household." });
 		await this.chronicle(oswin, "Crossed the steward", { place: this.names.seat, body: "A word too many at the high table. The steward hasn't forgotten it." });
-		await this.note(dwelling?.hex, `${this.names.dwelling}. Said at Court to take in travellers and ask no questions. Not visited yet.`);
+		await this.note(dwelling?.hex, `${this.names.dwelling}. Said at Court to take in travellers and ask no questions.`);
+		await this.secret(dwelling?.hex, "Not visited yet. They ask no questions because they listen at the doors, and the steward pays for what they hear.");
 		// Heard of at Court, so the players' Places hold it before the Company goes there.
 		await this.tell(dwelling?.hex);
 		await this.reveal(dwelling?.hex);
@@ -1323,6 +1360,7 @@ class TestGame {
 				await this.reveal(hex);
 				const seer = sanctum?.seer ? seerEntry(this.index, sanctum.seer) : null;
 				await this.note(hex, `${this.names.sanctum}, where ${seer?.name ?? "the Seer"} keeps their vigil. They stitched ${corvin.name}, then asked each Knight for a lock of hair and would not say why.`);
+				await this.secret(hex, "The hair is for a cord. Whoever holds it can call the Knights back here once, willing or not.");
 				await this.makeSeer(seer);
 				// Stitched up by the Seer (p9), settled from his sheet as the Referee judges it.
 				const gouge = corvin.items.find((item) => item.type === "scar" && item.system.roll === 6);
@@ -1363,7 +1401,8 @@ class TestGame {
 			onArrive: async (stop, hex) => {
 				if (stop === "ruin") {
 					await this.reveal(hex);
-					await this.note(hex, `${this.names.ruin}: a flooded chapel on the old pilgrim road, explored in Harvest of Age 1. See the Site. The bell is still down there somewhere.`);
+					await this.note(hex, `${this.names.ruin}: a flooded chapel on the old pilgrim road, explored in Harvest of Age 1. The bell is still down there somewhere.`);
+					await this.secret(hex, "See the Site. The reliquary is empty: the last priest sold the bones before the water came.");
 					await this.makeSites(hex);
 					await this.makeMere();
 					await timelineMortalWound(isolde, "Dragged under by Old Gullet, the pike of the mere.");
@@ -1378,6 +1417,7 @@ class TestGame {
 				} else {
 					await this.feast("eldermass");
 					await this.note(hex, `${this.names.tourney}. The Harvest tourney, held on Eldermass: ${isolde.name} unhorsed the champion in front of half the Realm. The reeve still owes the Company a supper.`);
+					await this.secret(hex, "The champion was paid to fall. The steward's coin, and the reeve knows it.");
 					await this.spark(hex, "civilisation", 6);
 					await this.tell(hex);
 					await this.partyNote(hex, "Isolde won the tourney! The reeve owes us a supper. Collect it.");
@@ -1399,8 +1439,9 @@ class TestGame {
 		const { first } = this.mythNumbers;
 		const mythHex = this.myth(first)?.hex;
 		await this.feast("feastOfTheMoon");
-		// What the GM learned over Winter, kept from the players: their Travels still hold what they were told in Spring.
-		await this.note(this.places.seat?.hex, `The Court of ${this.names.seat}. The steward keeps a cold hall: he owes money all over the Realm, and the envoy knows to whom. The cook talks.`);
+		// Written over in Winter and not told again: their Travels still hold what they were told in Spring, and the GM's line reads out of date.
+		await this.note(this.places.seat?.hex, `The Court of ${this.names.seat}. The steward keeps a cold hall, and has sold the good candlesticks. The cook talks.`);
+		await this.secret(this.places.seat?.hex, "The steward owes money all over the Realm, and the envoy knows to whom.");
 		await hardshipFor(HARDSHIPS.find(({ key }) => key === "winter"), this.company);
 		const road = seasonRoad(this.realm, this.g, this.here, mythHex ? [{ name: "myth", hex: mythHex }] : []);
 		await this.travel(road, {
@@ -1531,6 +1572,7 @@ class TestGame {
 		const final = this.here;
 		const myth = this.myth(second);
 		await this.note(final, `The Company's camp on the road to ${this.mythName(myth)}. Smoke to the north at dusk; nobody has gone to look yet. It's been raining since noon.`);
+		await this.secret(final, "The smoke is a signal. Somebody from the Domain lit it, to say where the Company sleeps.");
 		await this.spark(final, "people", 2);
 		await this.partyNote(final, "Camp. Smoke to the north: look in the Morning. Corvin wants a rest day.");
 		await this.chronicle(COMPANY_TRACK, "Smoke to the north", { place: REALM_NAME, body: "Seen from camp at dusk. Nobody has gone to look yet.", rumour: true });
@@ -1712,6 +1754,7 @@ class TestGame {
 			}
 		});
 		await this.note(hex, `${this.names.domain}, granted to ${isolde.name} after the battle in Spring of Age 2. The palisade burned in two places. Famine in the stores.`);
+		await this.secret(hex, "The stores didn't run out. Somebody at Court is selling them.");
 		await this.spark(hex, "civilisation", 7);
 		await this.spark(hex, "people", 5);
 		await this.tell(hex);

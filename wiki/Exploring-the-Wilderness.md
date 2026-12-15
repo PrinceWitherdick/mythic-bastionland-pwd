@@ -89,6 +89,28 @@ Made by hand, it asks whether the Company ended the Phase **Travelling** or **Ca
 - **A Phase ended in a Myth's own hex** adds a line: where it can be, the Knights catch this Omen before it catches them.
 - **Hex chips** on the card name each hex: point at one to ring it on the map, click it to go there.
 
+### Your own Wilderness Roll
+
+The roll is the book's d6 until you change it. To roll a supplement's table, or one of your own, open **Change the Wilderness Roll** on the Referee Toolkit's **Settings** page (it's in Foundry's settings too). Every change is kept as you make it.
+
+- **Die**: d4, d6, d8, d10, d12, d20 or d100.
+- **Rolled**: once, or twice. Twice can mean that both results count, that the higher or the lower is kept, or that the two are added together.
+- **Results**: each has the numbers it covers, what it brings, and whether it counts always, only travelling or only camping. Numbers with no result are all clear, and a line under the table says which those are. Numbers the die can't roll, such as 5 and 6 on a d4, are marked in red, with a warning under the table. A table holds up to 100 results, and there can be up to 40 tables besides the Main Table.
+
+| It brings | What happens |
+| --- | --- |
+| **A random Myth's next Omen**, **The nearest Myth's next Omen** | As by the book: the Omen is counted on its Myth and shown on the card. |
+| **The hex's Landmark, if it has one** | As by the book: it is revealed and named. |
+| **All clear** | Nothing. |
+| **Something else** | Your own words, a draw from a **Roll Table** of this world or a compendium, or both. A die in your words, such as the d4 of "d4 wolves", can be clicked on the card to roll it, for the Referees alone. Foundry's own inline rolls and links work there too. |
+| **Roll twice more** | Two more results. If one of them says to roll twice more, it is rolled again. |
+
+The window opens on the **Main Table**. **Add a table for some terrains or Seasons** adds another table, which starts as a copy of the Main Table. Tick the terrains, the Seasons or both that it is for. The roll uses the table for the Company's hex and the Season now; one that names both its terrain and its Season comes before one that names either, and then the first listed. Anywhere else uses the Main Table.
+
+Everything a roll brings is on one Wilderness card, which says which table it was rolled on. A Roll Table of this world that doesn't put its results back can run out. The card then says so and offers a **Reset** button, which makes every result drawable again. The Travel panel shows your tables in place of the book's. Players see there that a result is **Something else**, but not what you wrote for it.
+
+A Myth's own hex and a Holding still make no roll. **Reset to Default Table** puts the book's d6 back and discards your tables.
+
 ## Landmarks
 
 The Wilderness card, and the Landmark tab of a hex in Places, carry what each kind of Landmark asks of the Company:
@@ -116,7 +138,7 @@ Each one's tab in Places says, in the system's own words, what it is and links t
 | Landmark | In Places | Found by the Wilderness Roll |
 | --- | --- | --- |
 | Bridge | **Passage won**: tick it once a Knight has beaten the Bridge's keeper. You're asked which Knights won it, and each gains 1 Glory. A Bridge gives its Glory only once. | As usual. |
-| Pond | **Leads To**: a hex chip for the Pond it's paired with. Point at it to ring that hex; click it to go there. A Pond with no partner on this Realm leads beyond it. | Only on a 6. |
+| Pond | **Leads To**: a hex chip for the Pond it's paired with. Point at it to ring that hex; click it to go there. A Pond with no partner on this Realm leads beyond it. | Only on a 6, the top of the book's 4–6. On [your own table](#your-own-wilderness-roll), only on the highest result that brings the Landmark. |
 | Chapel | | As usual. |
 | Grotto | Which of its three it is. | Never: only a local's directions lead to it, so reveal it yourself in **Edit this hex**. |
 | Fountain | Which of its three it is. | As usual. |

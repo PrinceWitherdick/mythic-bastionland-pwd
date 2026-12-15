@@ -122,11 +122,18 @@ export function knownMarkdown(words) {
 }
 
 /**
- * The GM's page: their Referee's Notes on the hex, kept as their lines.
- * @param {string} note
- * @returns {string} Markdown, empty for no note.
+ * The GM's page: their Referee's Notes on the hex, kept as their lines. Where
+ * they keep secrets there, each of the two stands under a heading of its own.
+ * @param {{note?: string, secret?: string}|null|undefined} record What's kept for the hex.
+ * @param {{note: string, secret: string}} labels
+ * @returns {string} Markdown, empty for nothing written.
  */
-export const noteMarkdown = (note) => (String(note ?? "").trim() ? joined([block(note)]) : "");
+export function noteMarkdown(record, labels) {
+	const note = block(record?.note);
+	const secret = block(record?.secret);
+	if (secret) return joined([section(labels.note, [note]), section(labels.secret, [secret])]);
+	return note ? joined([note]) : "";
+}
 
 /**
  * The GM's note with what they wrote on an older entry's own notes page added

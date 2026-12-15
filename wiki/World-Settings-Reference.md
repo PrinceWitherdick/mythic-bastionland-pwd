@@ -82,6 +82,7 @@ Three buttons sit at the top of the system's section in Configure Settings.
 
 | Button | Who | What it opens |
 |---|---|---|
+| **Change the Wilderness Roll** | Referee | **Wilderness Roll**: the die, what each result brings, and separate tables for some terrains or Seasons. Kept for the whole world. See [Your own Wilderness Roll](Exploring-the-Wilderness#your-own-wilderness-roll). |
 | **Choose the look** | Referee | **Realm Appearance**: the skin, colours and your own pictures a Realm Scene is drawn with. Each Realm Scene keeps its own look. See [Realm Appearance and Skins](Realm-Appearance-and-Skins). |
 | **Choose the Mark** | Everyone | **Visited Marks**: how the hexes the Company has been to are marked in your browser, a pencilled ring, a tick, a cross or the hex's edge, each in a colour of your choosing. Right-clicking the footprints button beside the sidebar on a Realm opens it too. |
 | **Open the Welcome** | Referee | **Welcome to Mythic Bastionland**, the window a new world opens with, where your rulebook PDF is brought in. See [Bringing In Your Rulebook](Bringing-In-Your-Rulebook). |

@@ -134,7 +134,8 @@ vi.mock("../../module/actions/hex-lore.js", async () => {
 		rollHexSparkSet: vi.fn(),
 		// What's told is what the GM's note says then, as the real one tells it.
 		tellPlayersAboutHex: vi.fn(async ({ hex }) => { world.told.push({ hex, note: world.notes[key(hex)], when: { ...world.calendar } }); }),
-		writeHexNote: vi.fn(async (_scene, hex, note) => { world.notes[key(hex)] = note; })
+		writeHexNote: vi.fn(async (_scene, hex, note) => { world.notes[key(hex)] = note; }),
+		writeHexSecret: vi.fn(async (_scene, hex, secret) => { (world.secrets[key(hex)] ??= []).push(secret); })
 	};
 });
 
@@ -388,6 +389,7 @@ function setUpWorld() {
 		calendar: { ...BEFORE },
 		visits: [],
 		notes: {},
+		secrets: {},
 		mythNotes: {},
 		told: [],
 		shared: { version: 1, hexes: {} },
@@ -582,6 +584,20 @@ describe.each([["with the book imported", true], ["without it", false]])("the te
 			expect(Object.values(world.shared.hexes).some((record) => record.party?.text.includes("\n"))).toBe(true);
 		});
 
+		it("keeps secrets on hexes told of, not told of and with nothing to tell, and one that came out gives way to another", () => {
+			const toldHexes = new Set(world.told.map(({ hex }) => hexKey(hex)));
+			const keys = Object.keys(world.secrets);
+			expect(keys.some((key) => toldHexes.has(key))).toBe(true);
+			expect(keys.some((key) => world.notes[key] && !toldHexes.has(key))).toBe(true);
+			expect(keys.some((key) => !world.notes[key])).toBe(true);
+			expect(Object.values(world.secrets).some((secrets) => secrets.length > 1)).toBe(true);
+			// A secret is written as one, and never in the words the players are told.
+			for (const secret of Object.values(world.secrets).flat()) {
+				expect(secret).toBeTruthy();
+				for (const { note } of world.told) expect(note).not.toContain(secret);
+			}
+		});
+
 		it("keeps the hidden Barriers the Company ran into, each with who found it", async () => {
 			const { recordBarriersMet } = await import("../../module/actions/hex-shared.js");
 			const walked = new Set(world.visits.map(({ hex }) => hexKey(hex)));
@@ -621,8 +637,8 @@ describe.each([["with the book imported", true], ["without it", false]])("the te
 			const seat = world.realm.holdings.find((holding) => holding.seat);
 			const told = world.told.find(({ hex }) => hexKey(hex) === hexKey(seat.hex));
 			expect(told.when).toMatchObject({ age: 1, season: "spring" });
-			expect(told.note).not.toContain("owes money");
-			expect(world.notes[hexKey(seat.hex)]).toContain("owes money");
+			expect(told.note).not.toContain("candlesticks");
+			expect(world.notes[hexKey(seat.hex)]).toContain("candlesticks");
 		});
 
 		it("has the players take turns writing the Company's notes on places they've been", async () => {

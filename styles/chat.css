@@ -127,6 +127,18 @@
 	font-weight: bold;
 }
 
+/* One result of the Wilderness Roll, a line parting it from the one before where there are more. */
+.bastionland-card__wilderness-result {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.bastionland-card__wilderness-result + .bastionland-card__wilderness-result {
+	padding-top: 0.4rem;
+	border-top: 1px solid var(--bastionland-rule);
+}
+
 /* What the Referee wrote about a hex, with their own line breaks kept. */
 .bastionland-card__prose {
 	white-space: pre-wrap;

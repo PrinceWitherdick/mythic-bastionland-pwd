@@ -770,4 +770,28 @@ describe("centring the letters", () => {
 		expect(rule("mythic-bastionland.css", ".bastionland-hex-lore__told-lift")["align-items"]).toBe("center");
 		expect(rule("mythic-bastionland.css", ".bastionland-hex-lore__told-lift > input")).toEqual({ flex: "none", margin: "0" });
 	});
+
+	/*
+	 * The Wilderness Roll window's Add a result, Add a table and Reset buttons are
+	 * the shared button, raised to a sheet button's height through --button-size
+	 * as the Fog of War's are; a Wilderness card's Reset is the shared card action
+	 * button. The offline gallery draws both (fixture/wilderness-own-table), and
+	 * probe-wilderness-reset.mjs measured 0 off the middle at 1x, 1.25x and 1.5x
+	 * (2026-12-14). None may move its words off what was measured.
+	 */
+	it("draws the Wilderness Roll window's buttons and a Wilderness card's Reset by the shared rules", () => {
+		const tablesWindow = readFileSync(join(root, "templates/apps/wilderness-tables.hbs"), "utf8");
+		expect(tablesWindow).toMatch(/<button type="button" class="bastionland-button bastionland-wilderness-tables__add" data-action="addRow"/);
+		const tools = /<div class="bastionland-wilderness-tables__tools">([\s\S]*?)<\/div>/.exec(tablesWindow)?.[1] ?? "";
+		const toolButtons = [...tools.matchAll(/<button [^>]*>/g)].map(([tag]) => tag);
+		expect(toolButtons.length).toBeGreaterThan(0);
+		for (const tag of toolButtons) expect(tag).toMatch(/class="bastionland-button"/);
+		expect(rule("mythic-bastionland.css", ".bastionland-wilderness-tables :is(.bastionland-wilderness-tables__add, .bastionland-wilderness-tables__tools > .bastionland-button)"))
+			.toEqual({ "--button-size": "var(--bastionland-button-height)" });
+		const card = readFileSync(join(root, "templates/chat/wilderness.hbs"), "utf8");
+		expect(card).toMatch(/<div class="bastionland-card__actions">\s*<button type="button" data-wilderness-reset="[^"]*"><i class="[^"]+" inert><\/i> /);
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-wilderness-tables__(add|tools\s*>)|data-wilderness-reset/.test(selector)));
+		const moved = own.filter(({ body }) => /(^|;|\s)(display|height|min-height|line-height|padding|padding-(top|bottom|block)|align-items|vertical-align|top|transform|font-family):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
 });

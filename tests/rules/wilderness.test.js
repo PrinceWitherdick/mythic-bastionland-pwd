@@ -105,6 +105,11 @@ describe("wildernessOutcome", () => {
 		expect(wildernessOutcome(realm, situation, { mode: "camp", d6: 5 })).toEqual({ result: "allClear", d6: 5 });
 		expect(wildernessOutcome(realm, wildernessSituation(realm, g, hex(10, 2)), { d6: 6 })).toEqual({ result: "allClear", d6: 6 });
 	});
+
+	it("meets the hex's Landmark once in a roll, however often the dice turn it up", () => {
+		const situation = wildernessSituation(realm, g, hex(6, 6));
+		expect(wildernessOutcome(realm, situation, { d6: 5, landmarkSeen: true })).toEqual({ result: "landmarkAgain", d6: 5 });
+	});
 });
 
 describe("companyHex", () => {

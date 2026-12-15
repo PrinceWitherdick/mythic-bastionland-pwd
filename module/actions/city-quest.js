@@ -68,26 +68,48 @@ export function cityOmensSeen() {
  */
 export async function rollCityOmen() {
 	if (!game.user.isGM) return null;
-	const seen = cityOmensSeen();
-	if (cityQuestOver(seen)) {
+	if (cityQuestOver(cityOmensSeen())) {
 		ui.notifications.info(t("cityQuest.over"));
 		return null;
 	}
+	const drawn = await drawCityOmen();
+	if (!drawn) return null;
+	await postCityOmen(drawn);
+	return { omen: drawn.omen, ends: drawn.ends };
+}
 
+/**
+ * Roll the next Omen of the City and keep it as encountered, with no card yet,
+ * so a Wilderness Roll with more than one result reads it as seen before its
+ * next. GMs only.
+ * @returns {Promise<{roll: Roll, omen: number, ends: boolean, before: number}|null>} Null where the quest
+ *   is over. `before` is how many had been encountered.
+ */
+export async function drawCityOmen() {
+	if (!game.user.isGM) return null;
+	const seen = cityOmensSeen();
+	if (cityQuestOver(seen)) return null;
 	const roll = await new Roll("1d12").evaluate();
 	const { omen, ends } = cityOmen(roll.total, seen);
 	if (omen === null) return null;
 	await game.settings.set(SYSTEM_ID, CITY_QUEST_SETTING, { seen: [...seen, omen] });
+	return { roll, omen, ends, before: seen.length };
+}
 
+/**
+ * The card for an Omen of the City drawCityOmen rolled.
+ * @param {{roll: Roll, omen: number, ends: boolean, before: number}} drawn
+ * @returns {Promise<unknown>}
+ */
+export async function postCityOmen({ roll, omen, ends, before }) {
 	const index = await loadArtIndex();
-	await postCard(null, "omen", {
+	return postCard(null, "omen", {
 		title: t("cityQuest.title"),
-		tagline: t("cityQuest.rolled", { roll: roll.total, count: seen.length }),
+		tagline: t("cityQuest.rolled", { roll: roll.total, count: before }),
 		omen: t("cityQuest.omen", { omen, count: CITY_OMEN_COUNT }),
 		text: index?.cityQuest?.omens?.[omen - 1] ?? null,
 		hint: ends ? t("cityQuest.ends") : null
 	}, { rolls: [roll], mode: "gm" });
-	return { omen, ends };
 }
 
 /**

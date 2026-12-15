@@ -210,7 +210,7 @@ describe("the Phase's end", () => {
 	it("shows a Myth's next Omen in its own hex", async () => {
 		standAt(hex(8, 6));
 		await advancePhase();
-		expect(cardsOf("wilderness")[0][2].result).toBe("realm.wilderness.results.mythHex");
+		expect(cardsOf("wilderness")[0][2].results[0].result).toBe("realm.wilderness.results.mythHex");
 	});
 
 	it("rolls nothing in a hex dire weather may still be keeping the Company out of, played alone", async () => {
@@ -233,7 +233,7 @@ describe("the Phase's end", () => {
 		await advancePhase({ scene, mode: "travel", atBarrier: true, note: "turned back" });
 		expect(asked[0].context.note).toBe("turned back");
 		expect(asked[0].context.wilderness).toMatchObject({ offered: true, checked: true });
-		expect(cardsOf("wilderness")[0][2].d6).toBe(5);
+		expect(cardsOf("wilderness")[0][2].results[0].d6).toBe(5);
 	});
 
 	it("starts where Search says, spent exploring", async () => {
