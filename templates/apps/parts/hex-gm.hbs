@@ -5,11 +5,13 @@
 	<h3 class="bastionland-heading">{{localize "bastionland.hexGm.heading"}}</h3>
 	<p class="bastionland-hint">{{localize "bastionland.hexGm.hint"}}</p>
 
-	{{!-- First, under a heading of their own, so a Referee looking for where to write finds it. --}}
-	<h4 class="bastionland-heading bastionland-heading--small" id="{{@root.partId}}-note-heading">{{localize "bastionland.hexLore.note"}}</h4>
+	{{!-- First, under a heading of their own, so a Referee looking for where to write finds it: what Tell the players
+	      sends, and under it what stays the Referee's. --}}
+	<h4 class="bastionland-heading bastionland-heading--small">{{localize "bastionland.hexLore.note"}}</h4>
 	<div class="form-group bastionland-hex-lore__note">
+		<label for="{{@root.partId}}-note">{{localize "bastionland.hexLore.noteLabel"}}</label>
 		<div class="form-fields">
-			<textarea id="{{@root.partId}}-note" name="note" aria-labelledby="{{@root.partId}}-note-heading" rows="4" placeholder="{{localize "bastionland.hexLore.notePlaceholder"}}">{{note}}</textarea>
+			<textarea id="{{@root.partId}}-note" name="note" rows="4" placeholder="{{localize "bastionland.hexLore.notePlaceholder"}}">{{note}}</textarea>
 		</div>
 	</div>
 	{{!-- Whether the players hold the note as it reads, against the last telling. Where they don't, Tell the players
@@ -24,6 +26,13 @@
 		{{/each}}
 	</div>
 	{{/with}}
+	<div class="form-group bastionland-hex-lore__note">
+		<label for="{{@root.partId}}-secret">{{localize "bastionland.hexLore.secretLabel"}}</label>
+		<p class="bastionland-hint" id="{{@root.partId}}-secret-hint">{{localize "bastionland.hexLore.secretHint"}}</p>
+		<div class="form-fields">
+			<textarea id="{{@root.partId}}-secret" name="secret" aria-describedby="{{@root.partId}}-secret-hint" rows="4" placeholder="{{localize "bastionland.hexLore.secretPlaceholder"}}">{{secret}}</textarea>
+		</div>
+	</div>
 
 	{{#if (or terrain features.length)}}
 	<div class="bastionland-hex-lore__here">

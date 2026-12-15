@@ -18,6 +18,7 @@ import {
 	renameSpark,
 	rollsOnArrival,
 	setNote,
+	setSecret,
 	sparkBatches,
 	sparkFromRoll,
 	sparkKeepTarget,
@@ -239,6 +240,39 @@ describe("setNote", () => {
 	it("keeps the rolls when the writing goes", () => {
 		const lore = setNote(recordSpark(emptyLore(), hex(2, 2), spark("a")), hex(2, 2), "cliffs");
 		expect(setNote(lore, hex(2, 2), "").hexes["2,2"].sparks.map(({ id }) => id)).toEqual(["a"]);
+	});
+});
+
+describe("setSecret", () => {
+	const at = hex(2, 2);
+
+	it("keeps the secrets beside the note, each written without touching the other", () => {
+		const told = setNote(emptyLore(), at, "a mill by the ford");
+		const both = setSecret(told, at, "  the miller lies \n");
+		expect(loreAt(both, at)).toEqual({ note: "a mill by the ford", secret: "the miller lies", sparks: [] });
+		expect(loreAt(setNote(both, at, ""), at)).toEqual({ note: "", secret: "the miller lies", sparks: [] });
+		expect(loreAt(setSecret(both, at, " "), at)).toEqual({ note: "a mill by the ford", sparks: [] });
+	});
+
+	it("keeps a hex with secrets alone, through a reload, until they're rubbed out", () => {
+		const lore = setSecret(emptyLore(), at, "the miller lies");
+		expect(normaliseHexLore(lore)).toEqual(lore);
+		expect(lore.hexes["2,2"]).toEqual({ note: "", secret: "the miller lies", sparks: [] });
+		expect(rollsOnArrival({ record: loreAt(lore, at), holding: null })).toBe(false);
+		expect(setSecret(lore, at, "").hexes).toEqual({});
+	});
+
+	it("keeps the secrets as rolls come and go", () => {
+		const lore = recordSpark(setSecret(emptyLore(), at, "the miller lies"), at, spark("a"));
+		expect(loreAt(forgetSpark(lore, at, "a"), at)).toEqual({ note: "", secret: "the miller lies", sparks: [] });
+	});
+
+	it("forgets the secrets only where they're named", () => {
+		const lore = setSecret(setNote(emptyLore(), at, "a mill"), at, "the miller lies");
+		expect(loreAt(forgetRecord(lore, at, { secret: false }), at)).toEqual({ note: "", secret: "the miller lies", sparks: [] });
+		expect(loreAt(forgetRecord(lore, at, { note: false }), at)).toEqual({ note: "a mill", sparks: [] });
+		expect(forgetRecord(lore, at).hexes).toEqual({});
+		expect(forgetRecord(lore, at, { note: false, secret: false })).toBe(lore);
 	});
 });
 

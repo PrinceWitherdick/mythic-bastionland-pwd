@@ -129,7 +129,7 @@ describe("Forgetting what's kept in a hex, from the Journey page and the visits 
 		expect(forget).toMatch(/\bforgetHex\(/);
 		expect(forget).toContain('template: "hex-forget"');
 		expect(forget).not.toContain("confirmDialog");
-		expect(forget).toContain('HEX_FORGET_PARTS = Object.freeze(["visits", "sparks", "note", "told", "met", "party"])');
+		expect(forget).toContain('HEX_FORGET_PARTS = Object.freeze(["visits", "sparks", "note", "secret", "told", "met", "party"])');
 		const dialog = read("templates/dialogs/hex-forget.hbs");
 		expect(dialog).toContain('<input type="checkbox" name="{{key}}" data-forget-part {{checked checked}}>');
 		expect(dialog).toMatch(/\{\{#if many\}\}\s*<label class="bastionland-check">\s*<input type="checkbox" data-forget-all>/);

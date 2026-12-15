@@ -28,6 +28,8 @@ const liftRealmFog = vi.fn(async () => true);
 vi.mock("../../module/actions/realm-fog.js", () => ({ liftRealmFog: (...args) => liftRealmFog(...args) }));
 
 const { tellPlayersAboutHex } = await import("../../module/actions/hex-lore.js");
+const { postCard, warn } = await import("../../module/chat/cards.js");
+const { recordToldHex } = await import("../../module/actions/hex-shared.js");
 
 const hex = { col: 2, row: 2 };
 const scene = {
@@ -42,6 +44,26 @@ beforeEach(() => {
 	liftRealmFog.mockClear();
 	globalThis.game = { user: { isGM: true } };
 	globalThis.ui = { notifications: { info: vi.fn() } };
+});
+
+describe("telling the players of a hex the Referee keeps secrets on", () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	it("sends the note and keeps the secrets out of the card and the telling", async () => {
+		lore.hexes["2,2"].secret = "The ferryman lies";
+		await tellPlayersAboutHex({ scene, hex });
+		expect(postCard).toHaveBeenCalledOnce();
+		expect(postCard.mock.calls[0][2].note).toBe("A ford");
+		expect(recordToldHex).toHaveBeenCalledOnce();
+		expect(JSON.stringify([postCard.mock.calls, recordToldHex.mock.calls.map(([, ...rest]) => rest)])).not.toContain("ferryman");
+	});
+
+	it("tells nothing where secrets are all there is", async () => {
+		lore.hexes["2,2"] = { note: "", secret: "The ferryman lies", sparks: [] };
+		expect(await tellPlayersAboutHex({ scene, hex })).toBeNull();
+		expect(postCard).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledWith("hexLore.nothingToTell");
+	});
 });
 
 describe("telling the players of a hex in the Fog of War", () => {

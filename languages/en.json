@@ -2546,7 +2546,11 @@
       "editShort": "Edit hex",
       "editHint": "Change the hex itself, such as its terrain or the Myth or Holding in it, in a window of its own.",
       "note": "Referee’s Notes",
-      "notePlaceholder": "Your own notes on this place, kept from the players until you tell them.",
+      "noteLabel": "To Tell the Players",
+      "notePlaceholder": "What the Company can learn of this place, kept from the players until you tell them.",
+      "secretLabel": "Secrets",
+      "secretHint": "Tell the players never sends these.",
+      "secretPlaceholder": "What only you know of this place.",
       "rollSet": "Roll the Land",
       "setMissing": "Import PDF hasn’t read enough of the Nature Spark Tables to roll a wilderness hex.",
       "wildHex": {
@@ -2566,7 +2570,7 @@
       },
       "noRolls": "Nothing rolled here yet.",
       "tell": "Tell the players",
-      "nothingToTell": "Write your notes on the hex before telling the players about it.",
+      "nothingToTell": "Write something under To Tell the Players before telling them about the hex.",
       "told": "Told the players about the hex at {hex}.",
       "when": "rolled in {when}",
       "exploreHint": "What the Company can learn of this Hex by asking, searching, and looking about (p19).",
@@ -3082,7 +3086,11 @@
           },
           "note": {
             "label": "Your note",
-            "detail": "What you wrote about the hex. What the players were already told of it stays theirs."
+            "detail": "What you wrote to tell the players about the hex. What the players were already told of it stays theirs."
+          },
+          "secret": {
+            "label": "Your secrets",
+            "detail": "What you kept to yourself about the hex."
           },
           "told": {
             "label": "What the players were told ({count})",

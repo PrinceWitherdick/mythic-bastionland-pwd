@@ -109,7 +109,7 @@ function wantedEntry(scene, sources, hex) {
 		open: view.openable,
 		pages: {
 			known: { name: t("hexJournal.pages.known"), markdown: known },
-			notes: { name: t("hexJournal.pages.notes"), markdown: noteMarkdown(getHexRecord(scene, hex)?.note) }
+			notes: { name: t("hexJournal.pages.notes"), markdown: noteMarkdown(getHexRecord(scene, hex), { note: t("hexLore.noteLabel"), secret: t("hexLore.secretLabel") }) }
 		}
 	};
 }

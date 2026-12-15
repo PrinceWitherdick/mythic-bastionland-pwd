@@ -15,6 +15,7 @@ import {
 	renameSpark,
 	rollsOnArrival,
 	setNote,
+	setSecret,
 	sparkFromRoll,
 	takenEntries,
 	wildernessSparkSet
@@ -160,8 +161,11 @@ export const hexesWithPeopleIn = (scene) => hexesWithPeople(isRealmScene(scene) 
  */
 const editHexLore = hexFlagEditor({ flag: HEX_LORE_FLAG, version: HEX_LORE_VERSION, read: getHexLore });
 
-/** Write what's in a hex, in the GM's own words. @returns {Promise<boolean>} */
+/** Write what's in a hex, in the GM's own words, to tell the players. @returns {Promise<boolean>} */
 export const writeHexNote = (scene, hex, note) => editHexLore(scene, (lore) => setNote(lore, hex, note));
+
+/** Write what the GM keeps to themselves about a hex, which Tell the players never sends. @returns {Promise<boolean>} */
+export const writeHexSecret = (scene, hex, secret) => editHexLore(scene, (lore) => setSecret(lore, hex, secret));
 
 /**
  * Write the GM's notes for several hexes in one write.
@@ -183,7 +187,7 @@ export const editHexSparks = (scene, hex, changes) => editHexLore(scene, (lore) 
 /** Change a person kept in a hex: their name, traits and what they've heard (editedPerson). @returns {Promise<boolean>} */
 export const editHexPerson = (scene, hex, id, changes) => editHexLore(scene, (lore) => changeSpark(lore, hex, id, (spark) => editedPerson(spark, changes)));
 
-/** Forget the note and every roll kept for a hex, or whichever of the two `parts` names. @returns {Promise<boolean>} */
+/** Forget the note, the secrets and every roll kept for a hex, or whichever of them `parts` names. @returns {Promise<boolean>} */
 export const forgetHexRecord = (scene, hex, parts) => editHexLore(scene, (lore) => forgetRecord(lore, hex, parts));
 
 /**
@@ -364,9 +368,10 @@ export async function throwForGms(formula) {
 }
 
 /**
- * Tell the players what's in a hex. The card carries what the GM wrote and
- * nothing else of the Realm's: a Myth or Landmark still hidden can't ride out
- * in it, because the rest is built from what a player would see there anyway.
+ * Tell the players what's in a hex. The card carries what the GM wrote to be
+ * told, never their secrets there, and nothing else of the Realm's: a Myth or
+ * Landmark still hidden can't ride out in it, because the rest is built from
+ * what a player would see there anyway.
  * @param {object} options
  * @param {Scene} options.scene
  * @param {{col: number, row: number}} options.hex

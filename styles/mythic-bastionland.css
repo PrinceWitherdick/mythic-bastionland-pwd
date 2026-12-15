@@ -6823,6 +6823,18 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	padding: 0;
 }
 
+/* What names each of the Referee's two boxes stands over it, no taller than its line. */
+.bastionland-hex-lore__note > label {
+	flex: none;
+	letter-spacing: 0.04em;
+}
+
+/* What a box is for, between its name and the box. */
+.bastionland-hex-lore__note > .bastionland-hint {
+	flex: none;
+	margin: 0;
+}
+
 .bastionland-hex-lore__note > .form-fields {
 	flex: 1 1 auto;
 	width: 100%;
