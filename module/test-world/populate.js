@@ -420,14 +420,31 @@ export async function populateTestWorld() {
 	try {
 		if (removing) {
 			const confirmed = await confirm("Remove the Test World", [
-				"This world holds the test world this macro made.",
-				"<strong>Permanently delete</strong> its Knights, Squire, NPCs, Domains, Warband, Realm, Sites, written Myth and Knights, folders and chat messages, take what it wrote off the Timeline, and put the calendar, the weather, the City Quest and the Referee Toolkit's notes and Seasons back as they were?"
+				"This world holds the test world this macro made. Removing it will:",
+				list(
+					"<strong>Permanently delete</strong> its Knights, Squire, NPCs, Domains, Warband, Realm, Sites, written Myth and Knights, folders and chat messages",
+					"Take what it wrote off the Timeline",
+					"Put the calendar, the weather, the City Quest and the Referee Toolkit's notes and Seasons back as they were"
+				),
+				"Remove it?"
 			]);
 			if (confirmed) await removeTestWorld();
 			return;
 		}
 		const confirmed = await confirm("Populate the Test World", [
-			`This adds a fake game five Seasons in: three Knights of a Company of Courtiers with their steeds, tables and a Squire; a Domain with its Council, Court, tasks and a Warband; NPC Knights with arms drawn at random ruling the Realm's other Holdings, so each flies its ruler's arms on the map; the Realm of ${REALM_NAME} with its Journey, the Referee's notes and Spark Table rolls on the places the Company has been, what the players were told, their own notes, the Barriers they ran into and what they saw from afar, its Myths, Omens and a Myth's Cast, with one Myth the Referee wrote for themselves; two Knights the Referee wrote, with their Seers, ready for players to choose, one of them a neighbour and their Seer keeping the Sanctum; two Sites; a year of chat with its feasts and masses; the Timeline's threads for the Company, each Knight, the Squire, the Domain and the Realm, written as the story goes; and the Referee Toolkit's Seasons and notes filled in.`,
+			"This adds a fake game five Seasons in:",
+			list(
+				"Three Knights of a Company of Courtiers, with their steeds, tables and a Squire",
+				"A Domain with its Council, Court, tasks and a Warband",
+				"NPC Knights with arms drawn at random ruling the Realm's other Holdings, each flying its ruler's arms on the map",
+				`The Realm of ${REALM_NAME}, with its Journey, Myths, Omens and a Myth's Cast, and one Myth the Referee wrote for themselves`,
+				"On the places the Company has been: the Referee's notes and Spark Table rolls, what the players were told, their own notes, the Barriers they ran into and what they saw from afar",
+				"Two Knights the Referee wrote, with their Seers, ready for players to choose: one a neighbour, their Seer keeping the Sanctum",
+				"Two Sites",
+				"A year of chat, with its feasts and masses",
+				"The Timeline's threads for the Company, each Knight, the Squire, the Domain and the Realm, written as the story goes",
+				"The Referee Toolkit's Seasons and notes, filled in"
+			),
 			"The world's calendar, weather and City Quest move on to where the game has got to. Run the macro again to remove it all and put them and the Referee Toolkit back.",
 			"It takes a minute. Leave Foundry be until it says it's done."
 		]);
