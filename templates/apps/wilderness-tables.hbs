@@ -1,0 +1,91 @@
+{{!-- What the Wilderness Roll is read on; see module/apps/WildernessTables.js.
+      Each control is written as it changes, so there's nothing to send. --}}
+<div class="bastionland-wilderness-tables dialog-form">
+	<div class="dialog-content">
+		<p class="hint">{{localize "bastionland.realm.wilderness.table.intro"}}</p>
+
+		{{#each tables}}
+		<section class="bastionland-wilderness-tables__table" data-table="{{index}}">
+			<header class="bastionland-block__header">
+				<h3 class="bastionland-heading" data-table-name>{{name}}</h3>
+				{{#unless main}}
+				<button type="button" class="bastionland-icon" data-action="removeTable" data-tooltip="bastionland.realm.wilderness.table.remove.title" aria-label="{{localize "bastionland.realm.wilderness.table.remove.title"}}"><i class="fa-solid fa-trash" inert></i></button>
+				{{/unless}}
+			</header>
+			{{#if usedWhen}}<p class="hint">{{usedWhen}}</p>{{/if}}
+
+			{{#unless main}}
+			<div class="bastionland-wilderness-tables__places">
+				{{#each places}}
+				<span class="bastionland-wilderness-tables__places-name" id="wilderness-{{field}}-{{../index}}">{{name}}</span>
+				<div class="bastionland-wilderness-tables__checks" role="group" aria-labelledby="wilderness-{{field}}-{{../index}}" aria-describedby="wilderness-any-{{../index}}">
+					{{#each options}}
+					<label class="bastionland-check"><input type="checkbox" data-field="{{../field}}" value="{{key}}" {{checked checked}}> <span class="bastionland-check__label">{{label}}</span></label>
+					{{/each}}
+				</div>
+				{{/each}}
+				<p class="hint bastionland-wilderness-tables__any" id="wilderness-any-{{index}}">{{localize "bastionland.realm.wilderness.table.any"}}</p>
+			</div>
+			{{/unless}}
+
+			<div class="bastionland-wilderness-tables__dice">
+				<label>
+					<span>{{localize "bastionland.realm.wilderness.table.die"}}</span>
+					<select data-field="die" name="die-{{index}}">
+						{{#each dice}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+					</select>
+				</label>
+				<label>
+					<span>{{localize "bastionland.realm.wilderness.table.rolled"}}</span>
+					<select data-field="rolls" name="rolls-{{index}}">
+						{{#each rolls}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+					</select>
+				</label>
+			</div>
+
+			<div class="bastionland-wilderness-tables__rows">
+				{{#each rows}}
+				<div class="bastionland-wilderness-tables__row bastionland-reveal-host" data-row="{{at}}">
+					<span class="bastionland-wilderness-tables__band">
+						<input type="number" class="{{#if fromBeyond}}is-beyond{{/if}}" data-field="from" name="from-{{../index}}-{{at}}" value="{{from}}" min="1" step="1" aria-label="{{localize "bastionland.realm.wilderness.table.from"}}">
+						<span>{{localize "bastionland.realm.wilderness.table.to"}}</span>
+						<input type="number" class="{{#if toBeyond}}is-beyond{{/if}}" data-field="to" name="to-{{../index}}-{{at}}" value="{{to}}" min="1" step="1" aria-label="{{localize "bastionland.realm.wilderness.table.upTo"}}">
+					</span>
+					<select data-field="brings" name="brings-{{../index}}-{{at}}" aria-label="{{localize "bastionland.realm.wilderness.table.bringsLabel"}}">
+						{{#each brings}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+					</select>
+					<select data-field="when" name="when-{{../index}}-{{at}}" aria-label="{{localize "bastionland.realm.wilderness.table.whenLabel"}}">
+						{{#each when}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+					</select>
+					<button type="button" class="bastionland-icon bastionland-reveal" data-action="removeRow" data-tooltip="bastionland.realm.wilderness.table.removeRow" aria-label="{{localize "bastionland.realm.wilderness.table.removeRow"}}"><i class="fa-solid fa-trash" inert></i></button>
+					<div class="bastionland-wilderness-tables__words" data-words {{#unless words}}hidden{{/unless}}>
+						<input type="text" data-field="text" name="text-{{../index}}-{{at}}" value="{{text}}" placeholder="{{localize "bastionland.realm.wilderness.table.text"}}" aria-label="{{localize "bastionland.realm.wilderness.table.text"}}">
+						<select data-field="draw" name="draw-{{../index}}-{{at}}" aria-label="{{localize "bastionland.realm.wilderness.table.draw.label"}}">
+							<option value="">{{localize "bastionland.realm.wilderness.table.draw.none"}}</option>
+							{{#each draws}}
+							<optgroup label="{{label}}">
+								{{#each tables}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+							</optgroup>
+							{{/each}}
+						</select>
+					</div>
+				</div>
+				{{/each}}
+			</div>
+			<button type="button" class="bastionland-button bastionland-wilderness-tables__add" data-action="addRow" {{disabled full}}><i class="fa-solid fa-plus" inert></i> {{localize "bastionland.realm.wilderness.table.addRow"}}</button>
+			<ul class="bastionland-hint bastionland-wilderness-tables__notes" data-notes>
+				{{#each notes}}<li {{#if warning}}class="is-warning"{{/if}}>{{text}}</li>{{/each}}
+			</ul>
+		</section>
+		{{/each}}
+
+		{{#if fullTables}}<p class="hint">{{fullTables}}</p>{{/if}}
+		<div class="bastionland-wilderness-tables__tools">
+			<button type="button" class="bastionland-button" data-action="addTable" {{disabled full}}><i class="fa-solid fa-plus" inert></i> {{localize "bastionland.realm.wilderness.table.addTable"}}</button>
+			<button type="button" class="bastionland-button" data-action="byTheBook" {{disabled byTheBook}}><i class="fa-solid fa-book" inert></i> {{localize "bastionland.realm.wilderness.table.book.button"}}</button>
+		</div>
+	</div>
+	<footer class="form-footer">
+		<button type="button" data-action="close"><i class="fa-solid fa-check" inert></i> {{localize "bastionland.realm.wilderness.table.done"}}</button>
+	</footer>
+</div>

@@ -135,7 +135,7 @@ Your own notes, kept on the Toolkit actor and seen only by Referees. Click the e
 The sliders icon at the foot of the rail. The page has four groups:
 
 - **Reading** and **Windows**: your own settings, kept in this browser, the same as on a Knight sheet. See [Your Settings and Accessibility](Your-Settings-and-Accessibility).
-- **For the Referee**: world settings such as Solo Play, Attack Effects on the Map and showing the Timeline to players, plus buttons for Realm Appearance, the Welcome window, and **Company picture**, which changes the picture the Company's Token carries on the Realm on show, even before the Token is on the map.
+- **For the Referee**: world settings such as Solo Play, Attack Effects on the Map and showing the Timeline to players, plus buttons for the [Wilderness Roll](Exploring-the-Wilderness#your-own-wilderness-roll), Realm Appearance, the Welcome window, and **Company picture**, which changes the picture the Company's Token carries on the Realm on show, even before the Token is on the map.
 - **Weather on the Map**: whether the weather button shows, whether the weather is drawn at all, and **Types of Weather**, one dropdown of tick boxes to keep single parts (such as hail or a storm's grey light) off the map.
 
 **All Settings...** opens Foundry's Configure Settings on the system's tab. Every world setting is listed on [World Settings Reference](World-Settings-Reference).

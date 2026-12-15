@@ -48,3 +48,33 @@ export function findDiceText(text) {
  * @returns {string}
  */
 export const diceKey = (formula, at) => `${formula}#${at}`;
+
+/**
+ * Foundry's own markup a die mustn't be rewritten inside: an inline roll, such
+ * as "[[/r 2d6]]", or a link with its label, such as "@UUID[...]{2d6 Wolves}".
+ */
+const FOUNDRY_MARKUP = /\[\[[\s\S]*?\]\](?:\{[^}]*\})?|@\w+\[[^\]]*\](?:\{[^}]*\})?/g;
+
+/**
+ * Text with each die in it made an inline roll that reads as it was written,
+ * such as "d4 wolves" as "[[/r 1d4]]{d4} wolves", for a chat card, which Foundry
+ * turns into dice to click. Dice already in Foundry's own markup are left be.
+ * @param {string} text
+ * @param {object} [options]
+ * @param {"r"|"gmr"} [options.command] How the dice are rolled: for all to see, or for the GMs alone.
+ * @returns {string}
+ */
+export function inlineDiceRolls(text, { command = "r" } = {}) {
+	const words = String(text ?? "");
+	const markup = [...words.matchAll(FOUNDRY_MARKUP)].map((match) => [match.index, match.index + match[0].length]);
+	const inMarkup = ({ index, length }) => markup.some(([from, to]) => index < to && index + length > from);
+	let out = "";
+	let at = 0;
+	for (const die of findDiceText(words)) {
+		if (inMarkup(die)) continue;
+		const written = words.slice(die.index, die.index + die.length);
+		out += `${words.slice(at, die.index)}[[/${command} ${die.formula}]]{${written}}`;
+		at = die.index + die.length;
+	}
+	return out + words.slice(at);
+}

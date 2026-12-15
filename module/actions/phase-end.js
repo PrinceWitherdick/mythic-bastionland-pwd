@@ -10,6 +10,7 @@ import { calendarLabel, getCalendar } from "./calendar.js";
 import { announceFallenKnight, companionsOf, worldCompanions } from "./fallen.js";
 import { causedBy } from "./ledger.js";
 import { companyMovedThisNight } from "./night-travel.js";
+import { wildernessByTheBook } from "./wilderness-table.js";
 import { weatherIn } from "./referee-rolls.js";
 import { daySkyTables } from "./sky-weather.js";
 import { rollVirtueLosses } from "./virtue-loss.js";
@@ -220,6 +221,8 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 	// As the Company breaks camp, the Referee rolls the day's Sky and Weather (p197), where Import PDF has read them.
 	const sky = nightEnds ? await daySkyTables() : null;
 
+	// Whether camping finds a Landmark is the Referee's own table's to say, where they have one.
+	const ownTable = !wildernessByTheBook();
 	const data = await inputDialog({
 		title: t("phaseEnd.title", { phase }),
 		icon: nightEnds ? "fa-solid fa-moon" : "fa-solid fa-sun",
@@ -228,7 +231,8 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 			note,
 			where: standing ? t("phaseEnd.where", { hex: hexLabel(standing.situation.hex, standing.scene) }) : t("phaseEnd.nowhere"),
 			spent: t("phaseEnd.spent", { phase }),
-			modes: keyChoices(PHASE_END_MODES, "phaseEnd.modes", { chosen: likely }),
+			modes: keyChoices(PHASE_END_MODES, "phaseEnd.modes", { chosen: likely })
+				.map((choice) => (choice.key === "camp" && ownTable ? { ...choice, hint: t("phaseEnd.modes.camp.ownTable") } : choice)),
 			wilderness: calls
 				? {
 					legend: t("phaseEnd.wilderness.legend", { phase }),

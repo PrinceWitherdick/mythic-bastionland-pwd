@@ -1487,7 +1487,8 @@
         },
         "camp": {
           "label": "Camping outdoors",
-          "hint": "Sleeping outdoors. The Wilderness Roll ignores Landmarks, and a hostile Omen prevents proper sleep."
+          "hint": "Sleeping outdoors. The Wilderness Roll ignores Landmarks, and a hostile Omen prevents proper sleep.",
+          "ownTable": "Sleeping outdoors. A hostile Omen prevents proper sleep."
         },
         "indoors": {
           "label": "Indoors, as guests",
@@ -5272,7 +5273,100 @@
           "landmark": "The hex’s Landmark.",
           "allClear": "All clear.",
           "noMyths": "This Realm has no Myths, so all is quiet.",
-          "noOmens": "No Myth of this Realm has an Omen left to show, so all is quiet."
+          "noOmens": "No Myth of this Realm has an Omen left to show, so all is quiet.",
+          "landmarkAgain": "The hex’s Landmark, already found on this roll.",
+          "words": "Something else, for the Referee to settle.",
+          "twice": "Roll twice more."
+        },
+        "table": {
+          "open": "Change the Wilderness Roll",
+          "hint": "Roll the Wilderness Roll on a table of your own, such as a supplement’s: another die, other results, or draws from your Roll Tables, and different tables for some terrains or Seasons.",
+          "intro": "What the Wilderness Roll brings. Change the die and its results, or add a table for some terrains or Seasons. Where more than one fits a hex, the roll uses the one that names both its terrain and its Season, or else the one listed first.",
+          "main": "Main Table",
+          "mainAlone": "Rolled in every hex of the Wilderness.",
+          "mainElse": "Rolled wherever none of the tables below fits the hex and the Season.",
+          "nowhereYet": "Custom Table",
+          "both": "{lands} ({times})",
+          "terrainName": "Terrain",
+          "seasonName": "Season",
+          "any": "Leave a row unticked for any terrain, or any Season.",
+          "die": "Die",
+          "rolled": "Rolled",
+          "rolls": {
+            "once": "Once",
+            "both": "Twice, and both count",
+            "high": "Twice, keeping the higher",
+            "low": "Twice, keeping the lower",
+            "sum": "Twice, added together"
+          },
+          "dice": {
+            "once": "{die}",
+            "both": "{die}, rolled twice, both counting",
+            "high": "{die}, rolled twice, the higher kept",
+            "low": "{die}, rolled twice, the lower kept",
+            "sum": "{die}, rolled twice and added together"
+          },
+          "rolledOn": "Your own table: {dice}.",
+          "rolledFor": "Your own table for {place}: {dice}.",
+          "from": "From",
+          "to": "to",
+          "upTo": "To",
+          "bringsLabel": "What it brings",
+          "brings": {
+            "randomOmen": "A random Myth’s next Omen",
+            "nearestOmen": "The nearest Myth’s next Omen",
+            "landmark": "The hex’s Landmark, if it has one",
+            "allClear": "All clear",
+            "words": "Something else",
+            "twice": "Roll twice more"
+          },
+          "whenLabel": "When it counts",
+          "when": {
+            "any": "Always",
+            "travel": "Only travelling",
+            "camp": "Only camping"
+          },
+          "only": {
+            "travel": "{text} (only travelling)",
+            "camp": "{text} (only camping)"
+          },
+          "text": "What happens, in your words",
+          "draw": {
+            "label": "Roll Table to draw from",
+            "none": "No Roll Table",
+            "world": "This world’s Roll Tables",
+            "gone": "Not found",
+            "goneName": "A Roll Table that’s gone"
+          },
+          "drawGone": "The Roll Table it draws from is gone. Choose another in the Wilderness Roll’s settings.",
+          "drawEmpty": "{name} had nothing left to draw.",
+          "drawFailed": "{name} couldn’t be drawn from. Open it to check its formula and results.",
+          "drawUsedUp": "{name} had nothing left to draw: every result has been drawn, and it doesn’t put them back.",
+          "reset": {
+            "button": "Reset {name}",
+            "done": "{name} can be drawn from again."
+          },
+          "addRow": "Add a result",
+          "removeRow": "Remove this result",
+          "addTable": "Add a table for some terrains or Seasons",
+          "notes": {
+            "nowhere": "Tick a terrain or a Season, or this table is never used.",
+            "clear": "No result for {numbers}, so those are all clear.",
+            "doubled": "More than one result for {numbers}, so the first in the list counts.",
+            "beyond": "A {die} can’t roll {numbers}. Choose a larger die, or change the results marked in red.",
+            "fullRows": "A table holds at most {count} results."
+          },
+          "fullTables": "There can be at most {count} tables beside the main one.",
+          "remove": {
+            "title": "Remove this table",
+            "confirm": "Remove the table for {name}? Its results are lost."
+          },
+          "book": {
+            "button": "Reset to Default Table",
+            "confirm": "Go back to the book’s d6 Wilderness Roll? Every table here is lost."
+          },
+          "own": "Rolled as a Phase ends in the Wilderness, on the Referee’s own table in place of the book’s.",
+          "done": "Done"
         },
         "omen": "Omen {omen} of {count}",
         "omensComplete": "All of its Omens have been seen.",

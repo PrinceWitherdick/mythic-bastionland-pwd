@@ -4,7 +4,7 @@ vi.mock("../../module/apps/ui.js", () => ({ confirmDialog: vi.fn() }));
 vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: async () => ({ cityQuest: { omens: Array.from({ length: 24 }, (_, index) => `Omen text ${index + 1}`) } }) }));
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => {}), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 
-const { cityOmensSeen, cityQuestSetWorthy, resetCityQuest, rollCityOmen, setCityQuestWorthy } = await import("../../module/actions/city-quest.js");
+const { cityOmensSeen, cityQuestSetWorthy, drawCityOmen, postCityOmen, resetCityQuest, rollCityOmen, setCityQuestWorthy } = await import("../../module/actions/city-quest.js");
 const { confirmDialog } = await import("../../module/apps/ui.js");
 const { postCard } = await import("../../module/chat/cards.js");
 
@@ -68,6 +68,25 @@ describe("rolling an Omen of the City (p172)", () => {
 		game.user.isGM = false;
 		kept = { seen: [] };
 		expect(await rollCityOmen()).toBeNull();
+		expect(game.settings.set).not.toHaveBeenCalled();
+	});
+
+	it("can be kept before its card, so a Wilderness Roll's next result reads it as seen", async () => {
+		kept = { seen: [3, 6] };
+		const drawn = await drawCityOmen();
+		expect(drawn).toMatchObject({ omen: 7, ends: false, before: 2 });
+		expect(kept.seen).toEqual([3, 6, 7]);
+		expect(postCard).not.toHaveBeenCalled();
+		await postCityOmen(drawn);
+		const [[, kind, context]] = vi.mocked(postCard).mock.calls;
+		expect(kind).toBe("omen");
+		expect(context.text).toBe("Omen text 7");
+	});
+
+	it("keeps none once the Quest has ended, saying nothing, for the Wilderness Roll to go back to the Myths", async () => {
+		kept = { seen: [19] };
+		expect(await drawCityOmen()).toBeNull();
+		expect(ui.notifications.info).not.toHaveBeenCalled();
 		expect(game.settings.set).not.toHaveBeenCalled();
 	});
 

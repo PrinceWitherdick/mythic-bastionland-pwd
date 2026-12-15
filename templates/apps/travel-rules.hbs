@@ -43,15 +43,17 @@
 					{{/each}}
 				</dl>
 				{{/if}}
-				{{#if rows}}
+				{{!-- The book's table, or the Referee's own Wilderness Roll: one table, or several by terrain and Season. --}}
+				{{#each tables}}
 				<table class="bastionland-travel-rules__table">
+					{{#if name}}<caption><strong>{{name}}</strong>: {{dice}}</caption>{{/if}}
 					<tbody>
 						{{#each rows}}
 						<tr><th scope="row">{{band}}</th><td>{{text}}</td></tr>
 						{{/each}}
 					</tbody>
 				</table>
-				{{/if}}
+				{{/each}}
 				{{#if note}}
 				<p>{{note}}</p>
 				{{/if}}

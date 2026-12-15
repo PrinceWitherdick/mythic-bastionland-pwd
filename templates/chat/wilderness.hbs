@@ -4,73 +4,97 @@
 		<p class="bastionland-card__tagline">{{> "bastionland.hex-target" hex}}{{#if terrain}}, {{terrain}}{{/if}}{{#if mode}}. {{mode}}{{/if}}{{#if ends}}. {{ends}}{{/if}}</p>
 	</header>
 
-	<p>{{#if d6}}<span class="bastionland-card__roll">{{d6}}</span> {{/if}}<span class="bastionland-card__outcome">{{result}}</span></p>
+	{{#if table}}
+	<p class="bastionland-card__hint">{{table}}</p>
+	{{/if}}
 
-	{{#if myth}}
-	<div class="bastionland-card__myth">
-		{{#if myth.img}}
-		<img class="bastionland-card__art" src="{{myth.img}}" alt="">
-		{{/if}}
-		<p><strong>{{myth.number}}. {{myth.name}}</strong>{{#if myth.page}} <span class="bastionland-card__hint">{{localize "bastionland.realm.key.page" page=myth.page}}</span>{{/if}}</p>
-		{{#if myth.complete}}
-		<p class="bastionland-card__hint">{{localize "bastionland.realm.wilderness.omensComplete"}}</p>
-		{{else}}
-		<p class="bastionland-card__location">{{myth.omen}}</p>
-		{{#if myth.omenText}}
-		<p class="bastionland-card__quote">{{myth.omenText}}</p>
-		{{/if}}
-		{{/if}}
-	</div>
-	{{!-- The Scenes the Referee linked to this Omen, each activated from here for everyone. --}}
-	{{#if myth.scenes.length}}
-	<div class="bastionland-card__actions">
-		{{#each myth.scenes}}
-		<button type="button" data-omen-scene="{{id}}"><i class="fa-solid fa-map" inert></i> {{localize "bastionland.omenScenes.cardActivate" scene=name}}</button>
+	{{!-- One result by the book; a Referee's own table may roll more. --}}
+	{{#each results}}
+	<div class="bastionland-card__wilderness-result">
+		<p>{{#if d6}}<span class="bastionland-card__roll">{{d6}}</span> {{/if}}<span class="bastionland-card__outcome">{{result}}</span></p>
+
+		{{!-- What the Referee's own Roll Table gave for this result, in its own markup. --}}
+		{{#if drawn}}
+		{{#each drawn.html}}
+		<div class="bastionland-card__drawn">{{{this}}}</div>
 		{{/each}}
+		{{#if drawn.none}}
+		<p class="bastionland-card__hint">{{drawn.none}}</p>
+		{{/if}}
+		{{#if drawn.reset}}
+		<div class="bastionland-card__actions">
+			<button type="button" data-wilderness-reset="{{drawn.reset.uuid}}"><i class="fa-solid fa-rotate-left" inert></i> {{drawn.reset.label}}</button>
+		</div>
+		{{/if}}
+		{{/if}}
+
+		{{#if myth}}
+		<div class="bastionland-card__myth">
+			{{#if myth.img}}
+			<img class="bastionland-card__art" src="{{myth.img}}" alt="">
+			{{/if}}
+			<p><strong>{{myth.number}}. {{myth.name}}</strong>{{#if myth.page}} <span class="bastionland-card__hint">{{localize "bastionland.realm.key.page" page=myth.page}}</span>{{/if}}</p>
+			{{#if myth.complete}}
+			<p class="bastionland-card__hint">{{localize "bastionland.realm.wilderness.omensComplete"}}</p>
+			{{else}}
+			<p class="bastionland-card__location">{{myth.omen}}</p>
+			{{#if myth.omenText}}
+			<p class="bastionland-card__quote">{{myth.omenText}}</p>
+			{{/if}}
+			{{/if}}
+		</div>
+		{{!-- The Scenes the Referee linked to this Omen, each activated from here for everyone. --}}
+		{{#if myth.scenes.length}}
+		<div class="bastionland-card__actions">
+			{{#each myth.scenes}}
+			<button type="button" data-omen-scene="{{id}}"><i class="fa-solid fa-map" inert></i> {{localize "bastionland.omenScenes.cardActivate" scene=name}}</button>
+			{{/each}}
+		</div>
+		{{/if}}
+		{{/if}}
+
+		{{#if drop}}
+		<p class="bastionland-card__hint">{{drop}}</p>
+		{{/if}}
+
+		{{#if cityQuest}}
+		<p class="bastionland-card__warning">{{cityQuest}}</p>
+		{{/if}}
+
+		{{#if tied}}
+		<p class="bastionland-card__hint">{{tied}}</p>
+		{{/if}}
+
+		{{#if landmark}}
+		<p><strong>{{landmark.type}}</strong>{{#if landmark.name}}: {{landmark.name}}{{/if}}</p>
+		{{#if landmark.text}}
+		<p class="bastionland-card__text">{{landmark.text}}</p>
+		{{/if}}
+		{{#if landmark.variantText}}
+		<p class="bastionland-card__text">{{landmark.variantText}}</p>
+		{{/if}}
+		{{#if landmark.seer}}
+		<p class="bastionland-card__hint">{{landmark.seer}}</p>
+		{{/if}}
+		{{#if landmark.promptFrom}}
+		<p class="bastionland-card__hint">{{landmark.promptFrom}}</p>
+		{{/if}}
+		{{#if landmark.offCourse}}
+		<p class="bastionland-card__warning">{{localize "bastionland.realm.landmarks.offCourse.struck"}}</p>
+		{{/if}}
+		{{#if landmark.offers.length}}
+		<div class="bastionland-card__actions">
+			{{#each landmark.offers}}
+			<button type="button" data-landmark-offer="{{key}}" data-landmark-scene="{{../../scene}}" data-landmark-hex="{{../landmark.key}}"><i class="{{icon}}" inert></i> {{label}}</button>
+			{{/each}}
+		</div>
+		{{/if}}
+		{{#if landmark.revealed}}
+		<p class="bastionland-card__hint">{{localize "bastionland.realm.wilderness.revealed"}}</p>
+		{{/if}}
+		{{/if}}
 	</div>
-	{{/if}}
-	{{/if}}
-
-	{{#if drop}}
-	<p class="bastionland-card__hint">{{drop}}</p>
-	{{/if}}
-
-	{{#if cityQuest}}
-	<p class="bastionland-card__warning">{{cityQuest}}</p>
-	{{/if}}
-
-	{{#if tied}}
-	<p class="bastionland-card__hint">{{tied}}</p>
-	{{/if}}
-
-	{{#if landmark}}
-	<p><strong>{{landmark.type}}</strong>{{#if landmark.name}}: {{landmark.name}}{{/if}}</p>
-	{{#if landmark.text}}
-	<p class="bastionland-card__text">{{landmark.text}}</p>
-	{{/if}}
-	{{#if landmark.variantText}}
-	<p class="bastionland-card__text">{{landmark.variantText}}</p>
-	{{/if}}
-	{{#if landmark.seer}}
-	<p class="bastionland-card__hint">{{landmark.seer}}</p>
-	{{/if}}
-	{{#if landmark.promptFrom}}
-	<p class="bastionland-card__hint">{{landmark.promptFrom}}</p>
-	{{/if}}
-	{{#if landmark.offCourse}}
-	<p class="bastionland-card__warning">{{localize "bastionland.realm.landmarks.offCourse.struck"}}</p>
-	{{/if}}
-	{{#if landmark.offers.length}}
-	<div class="bastionland-card__actions">
-		{{#each landmark.offers}}
-		<button type="button" data-landmark-offer="{{key}}" data-landmark-scene="{{../scene}}" data-landmark-hex="{{../landmark.key}}"><i class="{{icon}}" inert></i> {{label}}</button>
-		{{/each}}
-	</div>
-	{{/if}}
-	{{#if landmark.revealed}}
-	<p class="bastionland-card__hint">{{localize "bastionland.realm.wilderness.revealed"}}</p>
-	{{/if}}
-	{{/if}}
+	{{/each}}
 
 	{{#if winter}}
 	<p class="bastionland-card__hint">{{winter}}</p>

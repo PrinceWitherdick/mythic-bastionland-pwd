@@ -41,7 +41,7 @@ export const SETTING_GROUPS = Object.freeze([
 		id: "referee",
 		title: "bastionland.settingsTab.groups.referee",
 		keys: ["soloPlay", "duplicateKnights", "blogLandmarks", "hexLorePrompt", "hexLoreFirstArrival", "hexJournals", "siteJournals", "hexCoordinates", "direWeather", "rulebookForPlayers", "attackFx", "showTimeline"],
-		menus: ["realmAppearance", "welcome"],
+		menus: ["wildernessTables", "realmAppearance", "welcome"],
 		gmOnly: true
 	},
 	{

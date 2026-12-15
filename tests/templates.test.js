@@ -36,6 +36,7 @@ import { MOVE_PROBLEMS } from "../module/rules/realm-movement.js";
 import { GROUP_ORDER, MORALE_BREAKS, MORALE_TRIGGERS } from "../module/rules/morale.js";
 import { DUEL_KINDS } from "../module/rules/duel.js";
 import { WILDERNESS_MODES, WILDERNESS_RESULTS } from "../module/rules/wilderness.js";
+import { WILDERNESS_BRINGS, WILDERNESS_ROLLS, WILDERNESS_ROW_MODES } from "../module/rules/wilderness-table.js";
 import { SCARS } from "../module/rules/scars.js";
 import { STRUCTURE_KINDS } from "../module/rules/structures.js";
 import { COMPANY_STARTS } from "../module/rules/company.js";
@@ -225,6 +226,12 @@ describe("localization", () => {
 		...TERRAIN_FITS.map((fit) => `realm.look.fits.${fit}`),
 		...REALM_PROBLEMS.map((reason) => `realm.problems.${reason}`),
 		...WILDERNESS_MODES.map((mode) => `realm.wilderness.modes.${mode}`),
+		...["rolls", "dice"].flatMap((group) => WILDERNESS_ROLLS.map((key) => `realm.wilderness.table.${group}.${key}`)),
+		...WILDERNESS_BRINGS.map((key) => `realm.wilderness.table.brings.${key}`),
+		...WILDERNESS_ROW_MODES.map((key) => `realm.wilderness.table.when.${key}`),
+		...WILDERNESS_ROW_MODES.filter((key) => key !== "any").map((key) => `realm.wilderness.table.only.${key}`),
+		...["nowhere", "clear", "doubled", "beyond"].map((key) => `realm.wilderness.table.notes.${key}`),
+		...["mainAlone", "mainElse"].map((key) => `realm.wilderness.table.${key}`),
 		...WILDERNESS_RESULTS.map((result) => `realm.wilderness.results.${result}`),
 		...["none", ...FEATURE_KINDS].map((kind) => `realm.panel.kinds.${kind}`),
 		...BARRIER_STATES.map((state) => `realm.panel.barrier.${state}`),

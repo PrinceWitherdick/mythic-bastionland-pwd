@@ -185,6 +185,11 @@ describe("the Referee's own Landmark and the blog's", () => {
 	it("are found as the post has them: a Pond only on a 6, a Grotto never, a Willow in its own Season", () => {
 		expect(landmarkMet({ type: "pond" }, { d6: 5 })).toBe(false);
 		expect(landmarkMet({ type: "pond" }, { d6: 6 })).toBe(true);
+		// On a Referee's own d12, the highest that brings the Landmark.
+		expect(landmarkMet({ type: "pond" }, { d6: 6, highest: 12 })).toBe(false);
+		expect(landmarkMet({ type: "pond" }, { d6: 12, highest: 12 })).toBe(true);
+		// Where nothing on it brings the Landmark, never, not even with no roll.
+		expect(landmarkMet({ type: "pond" }, { d6: null, highest: null })).toBe(false);
 		expect(landmarkMet({ type: "grotto", variant: "future" }, { d6: 6 })).toBe(false);
 		expect(landmarkMet({ type: "willow", variant: "winter" }, { d6: 4, season: "winter" })).toBe(true);
 		expect(landmarkMet({ type: "willow", variant: "winter" }, { d6: 4, season: "spring" })).toBe(false);

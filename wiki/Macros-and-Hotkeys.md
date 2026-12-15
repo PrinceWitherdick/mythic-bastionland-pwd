@@ -89,6 +89,7 @@ The system's functions for macros are on `game.system.api`. Most of them are for
 | `newRealm()` | Starts a new Realm. See [Making a Realm](Making-a-Realm). |
 | `openRealmAppearance()` | Opens **Realm Appearance** (Referee). |
 | `wildernessRoll()` | Makes the Wilderness Roll for the Company's hex on the Realm on screen (Referee). See [Exploring the Wilderness](Exploring-the-Wilderness). |
+| `openWildernessTables()` | Opens the window that changes the Wilderness Roll (Referee). See [Your own Wilderness Roll](Exploring-the-Wilderness#your-own-wilderness-roll). |
 | `rollSurprise()` | Asks who was caught unready in the current combat, and rolls their Saves (Referee). |
 | `openRefereeRolls()` | Asks which of the Referee's quick tables to roll (Referee). |
 | `rollRefereeTable(key)` | Rolls one quick table and posts it: `"luck"`, `"passage"`, `"unresolved"`, `"blind"`, `"weather"` or `"mood"`. |
