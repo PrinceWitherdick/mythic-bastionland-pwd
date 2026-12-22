@@ -161,6 +161,22 @@ export function registerKnightFolderHooks() {
 	Hooks.on("updateActor", onUpdate);
 }
 
+/**
+ * Show these Knights in the Actors tab, once they're filed: the sidebar opens
+ * on it, with their folders and the Company's opened. Another GM filing them
+ * may not have finished, so a Knight not yet in a folder is shown where it is.
+ * @param {Actor[]} knights
+ */
+export async function showKnightsFiled(knights) {
+	await filing.settled();
+	for (const knight of knights) {
+		for (let folder = knight.folder; folder; folder = folder.folder) game.folders._expanded[folder.uuid] = true;
+	}
+	ui.sidebar?.expand();
+	ui.sidebar?.changeTab("actors", "primary");
+	await ui.actors?.render();
+}
+
 /** File any Knight made while no GM was on to do it. */
 export function fileWaitingKnights() {
 	if (!isKeeper()) return;

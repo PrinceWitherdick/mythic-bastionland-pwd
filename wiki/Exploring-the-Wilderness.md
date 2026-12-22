@@ -27,7 +27,7 @@ For a **Referee**, each section holds the button for what it describes:
 | **Wilderness Roll for the Company** | Wilderness Roll | See [below](#the-wilderness-roll). |
 | **Roll Travelling Blind**, **Roll Dire Weather**, **Roll Local Mood** | Other Travelling Tables | Rolls that table. |
 | **Lose d6** and a Virtue | Supplies, Night, Sleep, Winter | Asks who suffers that hardship and rolls their losses. |
-| **Search the Hex**, **Look from a Vantage Point** | Searching, Vision | See [Exploring a hex](#exploring-a-hex). |
+| **Search the Hex**, **Find a Vantage Point** | Searching, Vision | See [Exploring a hex](#exploring-a-hex). |
 | **Ask Somebody** | Gathering Folklore | See [Exploring a hex](#exploring-a-hex). |
 
 The section that presses now is marked: Night at night, Sleep and Supplies each morning, Winter all Winter. Its **Lose d6** button is filled red.
@@ -166,7 +166,7 @@ Spends a Phase searching. Choose what it is spent on:
 
 **The Phase passes** is ticked by default; untick it where you rule otherwise.
 
-### Look from a Vantage Point
+### Find a Vantage Point
 
 The Company takes in this hex and a rough idea of the land around: the neighbours' terrain and the Barriers between. Myths and Landmarks out there keep their secrets.
 

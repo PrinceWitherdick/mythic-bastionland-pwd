@@ -1,3 +1,4 @@
+import { showKnightsFiled } from "../actions/knight-folders.js";
 import { knightTheCompany, waitingPlayers } from "../actions/welcome-company.js";
 import { loadArtIndex } from "../book-art/art-index.js";
 import { ART_ROOT, EXPECTED_PAGES } from "../rules/book-art.js";
@@ -284,6 +285,13 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 		try {
 			const { made, given } = await knightTheCompany(count);
 			this.#knighted = { made: made.length, given: given.map((user) => user.name) };
+			// With nobody on to take them, the Knights go quietly to the Actors tab: say so.
+			if (made.length && !given.length) {
+				const key = made.length === 1 ? "bastionland.welcome.company.unclaimedOne" : "bastionland.welcome.company.unclaimedMany";
+				ui.notifications.warn(key, { format: { count: String(made.length) } });
+				// And show the Referee where they went. Not the Welcome's failure if it can't.
+				showKnightsFiled(made).catch((error) => console.error(`${SYSTEM_ID} | Couldn't show the Knights in the Actors tab`, error));
+			}
 			// Those Knights are made: the count follows whoever is still waiting.
 			this.#company = null;
 		} catch (error) {

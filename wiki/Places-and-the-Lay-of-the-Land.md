@@ -95,14 +95,14 @@ Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows 
 | Tab | What it holds |
 | --- | --- |
 | **People** | The people met here, each with a name, their traits and who they have heard of. **Roll a Person** opens the Roll a Person window. |
-| **The Land** | Everything rolled for the land, each go side by side with its date. **Roll the Land** rolls the land, its weather and one feature on the Nature Spark Tables and keeps them. Then **Wilderness Roll here**, **Ask Somebody**, **Search the Hex** and **Look from a Vantage Point**. |
+| **The Land** | Everything rolled for the land, each go side by side with its date. **Roll the Land** rolls the land, its weather and one feature on the Nature Spark Tables and keeps them. Then **Wilderness Roll here**, **Ask Somebody**, **Search the Hex** and **Find a Vantage Point**. |
 | **Landmark** (named by its kind) | The Landmark's **Name**, with a die to rename it, and what the Landmark offers. A Sanctum also has its Seer. |
 | **Myth** | The Myth and its page, the Omens seen with **-** and **+**, its Cast, **Open in the Toolkit**, and **Revealed** or **Hidden**. |
 | **Holding** | Who rules it, the Holding's rolls, **Roll Up This Holding**, **Local Mood**, and **Grant to a Knight**. |
 
 **Roll a Person**, **Roll the Land** and **Roll Up This Holding** appear once Import PDF has read the Spark Tables from your book; until then a line says so.
 
-![Places on a visited wilderness hex, with the Referee's Notes at the top of its Lay of the Land, and its The Land tab with one go of kept rolls (Feature, Weather and Land) and its pencil, and Roll the Land, Wilderness Roll here, Ask Somebody, Search the Hex and Look from a Vantage Point](images/places-and-the-lay-of-the-land-tabs.webp)
+![Places on a visited wilderness hex, with the Referee's Notes at the top of its Lay of the Land, and its The Land tab with one go of kept rolls (Feature, Weather and Land) and its pencil, and Roll the Land, Wilderness Roll here, Ask Somebody, Search the Hex and Find a Vantage Point](images/places-and-the-lay-of-the-land-tabs.webp)
 
 #### Changing what was rolled
 

@@ -964,7 +964,7 @@
         "deathWard": "Takes an ally’s Mortal Wound",
         "deathWardHint": "When somebody nearby would be Mortally Wounded or Slain, applying the Damage asks whether this Knight takes the Mortal Wound instead.",
         "coinFlip": "Flips a coin for a life",
-        "coinFlipHint": "Its row has a coin: with one Token targeted, heads it dies, tails this Knight does.",
+        "coinFlipHint": "Its row has a coin: with one token targeted, heads it dies, tails this Knight does.",
         "sigil": "Etches a rune for a number",
         "sigilHint": "Its row has a star: at sunset, pick a number. A die showing it on an Attack card can be turned to another face, as many times as the number, until the next sunset.",
         "oath": "Swears a quest",
@@ -978,7 +978,7 @@
         "mortalRally": "Rallies allies when Mortally Wounded",
         "mortalRallyHint": "When this Knight is Mortally Wounded by somebody known, a card offers the Referee a button: each ally on their side of the Combat regains d6 GD, and keeps a d12 against that foe until the Combat ends.",
         "seals": "Seals somebody else’s arms",
-        "sealsHint": "Its row has a seal: with one Token targeted that isn’t a Knight, pick one of their weapons, shields or armour. While they wear or wield it they can Smite or Deny once, which spends the seal.",
+        "sealsHint": "Its row has a seal: with one token targeted that isn’t a Knight, pick one of their weapons, shields or armour. While they wear or wield it they can Smite or Deny once, which spends the seal.",
         "breaksThrough": "Breaks through walls, at a cost",
         "breaksThroughHint": "Its row has a runner: breaking through a wall or something solid deals this Knight d12 Damage.",
         "drawsFire": "Makes foes pay for striking others",
@@ -1141,8 +1141,8 @@
     },
     "duel": {
       "title": "Duel",
-      "buttonHint": "Target the one Token you’ve agreed to duel, then press this.",
-      "needTarget": "Target the one Token you’ve agreed to duel, then press Duel.",
+      "buttonHint": "Target the one token you’ve agreed to duel, then press this.",
+      "needTarget": "Target the one token you’ve agreed to duel, then press Duel.",
       "refused": {
         "warband": "{name} is a Warband. A duel is fought between two single combatants.",
         "structure": "{name} is a ship or structure, not a combatant who can duel.",
@@ -1728,7 +1728,7 @@
       },
       "company": "Who takes part",
       "pursuit": "Pursuit",
-      "noCompany": "There are no Knights in this world yet, and no Tokens are selected.",
+      "noCompany": "There are no Knights in this world yet, and no tokens are selected.",
       "pursuits": {
         "pilgrimage": {
           "label": "Pilgrimage"
@@ -2379,7 +2379,7 @@
       "place": "Place the Company on the map",
       "start": "Start",
       "picture": "Company picture",
-      "pictureIntro": "One Token stands for the whole Company, and this is the picture it carries on the Realm.",
+      "pictureIntro": "One token stands for the whole Company, and this is the picture it carries on the Realm.",
       "usePicture": "Carry this",
       "colour": "Company colour",
       "inkColour": "Ink",
@@ -2388,14 +2388,14 @@
       "colourFailed": "The Company's colour could not be saved, so the icon is carried in ink.",
       "lost": {
         "title": "The Company has left the map",
-        "text": "Their Token was deleted in this hex. One Token stands for the whole Company, and it has no Actor to reopen it from, so put them back here or stand them in a hex with Place the Company over the map.",
-        "textAway": "Their Token was deleted. Stand them in a hex again with Place the Company over the map.",
+        "text": "Their token was deleted in this hex. One token stands for the whole Company, and it has no Actor to reopen it from, so put them back here or stand them in a hex with Place the Company over the map.",
+        "textAway": "Their token was deleted. Stand them in a hex again with Place the Company over the map.",
         "button": "Put them back",
         "back": "The Company stands at {hex} again.",
         "cannot": "The Company is already on the Realm, or there is nowhere to put them back."
       },
       "pictureHint": "Choose one, or browse for a picture of your own. One you carry stays here to choose again.",
-      "tokenHint": "One Token stands for the whole Company. It belongs to no Actor, so every player can move it.",
+      "tokenHint": "One token stands for the whole Company. It belongs to no Actor, so every player can move it.",
       "browse": "Browse for a picture",
       "forgetPicture": "Take this picture out of the gallery. The file itself stays where it is.",
       "placed": "The Company stands at {hex}.",
@@ -2451,7 +2451,7 @@
       },
       "placing": {
         "button": "Place the Company",
-        "hint": "One Token stands for the whole Company, and this Realm has none on it. Carry them over the map and click the hex they stand in.",
+        "hint": "One token stands for the whole Company, and this Realm has none on it. Carry them over the map and click the hex they stand in.",
         "stop": "Right click or press Escape to place them later.",
         "later": "The Company waits off the map. Take them up again with Place the Company over the map.",
         "orEdge": "Or press Arrive at the Edge over the map to roll them a hex along the edge of the Realm.",
@@ -3040,7 +3040,7 @@
       "realm": "Realm",
       "companyAt": "The Company is in {hex}",
       "companyHere": "The Company is here",
-      "companyPictureHint": "Change the picture the Company’s Token carries on the Realm, even before they’re on the map. Right-clicking the Token offers the same.",
+      "companyPictureHint": "Change the picture the Company’s token carries on the Realm, even before they’re on the map. Right-clicking the token offers the same.",
       "noCompany": "The Company isn’t on this Realm’s map",
       "placeLeftOffCompany": "Place the Company on this Realm",
       "showHex": "Show on the Map",
@@ -3149,7 +3149,7 @@
         }
       },
       "places": {
-        "hint": "Every place in the Realm and every hex the Company has come into, each once (p19). Click a place to open it in Places, where you read and change everything kept for it, your own notes included. A hex counts as visited once the Company’s Token walks into it, or when you count a visit by hand. For your eyes only.",
+        "hint": "Every place in the Realm and every hex the Company has come into, each once (p19). Click a place to open it in Places, where you read and change everything kept for it, your own notes included. A hex counts as visited once the Company’s token walks into it, or when you count a visit by hand. For your eyes only.",
         "openHex": "Open in Places",
         "summary": "{count} of {total} hexes visited.",
         "order": "List the places",
@@ -3161,7 +3161,7 @@
         "search": "Search the places…",
         "noMatch": "No place matches.",
         "visited": "Visited",
-        "visitedNone": "The Company hasn’t come into any hex of this Realm yet. Move its Token, or count a visit on a hex in Places.",
+        "visitedNone": "The Company hasn’t come into any hex of this Realm yet. Move its token, or count a visit on a hex in Places.",
         "unvisited": "Not Visited Yet",
         "unvisitedHint": "The Holdings and Landmarks, found or not, and any other hex you’ve written about or rolled for.",
         "unvisitedNone": "The Company has been to every place in the Realm.",
@@ -3600,8 +3600,8 @@
       "macro": {
         "name": "Attack",
         "who": "Who attacks?",
-        "nobody": "Select the Token you attack with. Without a Knight of your own, ask the Referee for one.",
-        "nobodyGM": "Select the Token of whoever attacks."
+        "nobody": "Select your token. Without a Knight of your own, ask the Referee for one.",
+        "nobodyGM": "Select the attacker's token."
       },
       "weapons": "Weapons and shields",
       "noWeapons": "Nothing is worn or wielded, so this Attack is unarmed and Impaired, unless something to hand is swung as an improvised weapon.",
@@ -3794,7 +3794,7 @@
       "ranged": "Ranged",
       "situation": "This turn",
       "moved": "Moved this turn",
-      "movedHint": "Ticked when the Token has moved this turn in combat. Slow weapons can’t be used after moving, and an Exhausted character can’t Attack.",
+      "movedHint": "Ticked when the token has moved this turn in combat. Slow weapons can’t be used after moving, and an Exhausted character can’t Attack.",
       "engaged": "Began the turn engaged in melee",
       "engagedHint": "Purely ranged weapons can’t be used.",
       "confined": "In a confined space",
@@ -3825,7 +3825,7 @@
         "twoWays": "A weapon is fought one way at a time, and attacks printed with “or” between them are one or the other, so tick only one.",
         "allSetAside": "Every weapon chosen sits out this Attack, so there’s nothing to Attack with.",
         "smiteRanged": "Smite is only used before a melee Attack.",
-        "severalTargets": "Only a Blast strikes more than one, so target a single Token, or make the Attack a Blast.",
+        "severalTargets": "Only a Blast strikes more than one, so target a single token, or make the Attack a Blast.",
         "smiteSwarm": "A swarm Impairs any blow that isn’t a Blast, and Smite with it, so Smite for a Blast instead."
       },
       "impaired": "Impaired: rolls a single d4 and gains no bonus dice or Feats.",
@@ -3860,7 +3860,7 @@
       "joinTitle": "Join {name}’s Attack",
       "joinRoll": "Roll into the Attack",
       "whoJoins": "Who joins this Attack?",
-      "noJoiner": "Select the Token of whoever joins this Attack.",
+      "noJoiner": "Select the token of whoever joins this Attack.",
       "joinClosed": "Too late to join: a Deny or Gambit has already been declared on this Attack.",
       "joinBlastSeveral": "{name}’s Attack is a Blast, which rolls separately against each target, so it can’t join an Attack on several targets. Roll it as an Attack of its own.",
       "cantHarm": "{names} can’t be harmed by these blows (p11).",
@@ -3876,11 +3876,11 @@
       "whoFocuses": "Who Focuses?",
       "leader": "Led from the front by",
       "leaderNone": "Nobody",
-      "leaderHint": "Someone in the Warband can add their own Attack dice to its roll, taking whatever Damage the Warband takes until their next turn. Select their Token to list them.",
+      "leaderHint": "Someone in the Warband can add their own Attack dice to its roll, taking whatever Damage the Warband takes until their next turn. Select their token to list them.",
       "ledBy": "{name} leads from the front, suffering the same Damage as the Warband until their next turn.",
       "roll": "Roll Attack",
       "against": "Against {names}",
-      "againstNobody": "Nobody is targeted yet. Target a Token now, or the Damage goes to whoever is targeted when it’s applied.",
+      "againstNobody": "Nobody is targeted yet. Target a token now, or the Damage goes to whoever is targeted when it’s applied.",
       "retargeted": "{name}’s targets changed while the Attack was open, so it’s weighed at them now. Check it and roll again.",
       "damage": "Damage",
       "breakdown": "Highest die {highest}, plus {bolster} from Bolster",
@@ -3914,7 +3914,7 @@
       "focusPassed": "{name} passed the CLA Save with {total} against CLA {target}, and avoids Fatigue.",
       "focusFailed": "{name} failed the CLA Save with {total} against CLA {target}, and is Fatigued until they rest.",
       "whoSaves": "Who makes the {virtue} Save against {gambit}?",
-      "noSaver": "Select the Token of whoever Saves against the Gambit.",
+      "noSaver": "Select the token of whoever Saves against the Gambit.",
       "unspentGambits": "{count} dice still show 4 or higher and could be spent on Gambits.",
       "unspentGambitsOne": "One die still shows 4 or higher and could be spent on a Gambit.",
       "deniableDice": "{names} could still Deny a die.",
@@ -3937,12 +3937,12 @@
       "apply": "Apply Damage",
       "applyHint": "Takes the Damage as the card has it. A ranged blow, or anything else for the table to judge, opens the Damage window first. Shift-click to open it anyway.",
       "applied": "Damage applied to {names}.",
-      "noDenier": "Select the Token of whoever Denies, or give your User a character.",
+      "noDenier": "Select the token of whoever Denies, or give your User a character.",
       "cantDeny": "Nobody you control can Deny this Attack: they are Fatigued, have already Denied it, or don’t know the Feat.",
       "denyOutOfReach": "Nobody you control is within arm’s reach of a target of this Attack, on their side, so nobody can Deny it.",
       "featUsed": "{name} has already used {feat} on this Attack.",
-      "noTarget": "Target the Tokens this Attack hits, then apply the Damage.",
-      "targetsGone": "The Tokens this Attack targeted are gone.",
+      "noTarget": "Target the tokens this Attack hits, then apply the Damage.",
+      "targetsGone": "The tokens this Attack targeted are gone.",
       "alreadyApplied": "This Attack’s Damage has already been applied.",
       "cantApply": "Only a Referee or the target’s owner can apply this Damage.",
       "needsGM": "A Referee needs to be logged in to change somebody else’s Attack card.",
@@ -4284,8 +4284,8 @@
         "round": "each round"
       },
       "afflict": "Afflict Targets",
-      "afflictHint": "Pass on what they cause to the Tokens you’ve targeted, once the Referee rules it caught.",
-      "noTargets": "Target the Tokens to afflict first.",
+      "afflictHint": "Pass on what they cause to the tokens you’ve targeted, once the Referee rules it caught.",
+      "noTargets": "Target the tokens to afflict first.",
       "took": "{name} is afflicted: {affliction}.",
       "lost": "{affliction} takes {amount} {virtue}, {from} → {to}.",
       "cured": "{name} is cured of {affliction}.",
@@ -4391,7 +4391,7 @@
       "harmsOther": {
         "useVirtue": "Make them pay {dice} {virtue}",
         "useDamage": "Deal {dice} Damage to them",
-        "target": "Target the one Token who grabbed or struck, then press {item}’s button again.",
+        "target": "Target the one token who grabbed or struck, then press {item}’s button again.",
         "confirmVirtue": "{name} loses {dice} {virtue} for it ({item}). The Referee applies it.",
         "confirmDamage": "{name} takes {dice} Damage for it ({item}). The Referee applies it.",
         "ok": "Ask the Referee",
@@ -4413,7 +4413,7 @@
     },
     "seal": {
       "use": "Seal somebody’s arms",
-      "target": "Target one Token first, somebody other than a Knight, whose arms {name} seals.",
+      "target": "Target one token first, somebody other than a Knight, whose arms {name} seals.",
       "nothing": "{name} has no weapon, shield or armour to seal.",
       "which": "Which of {name}’s arms takes the seal? While they wear or wield it, they can Smite or Deny once, as a Knight does.",
       "legend": "Their arms",
@@ -4437,8 +4437,8 @@
       "refused": "The Referee couldn’t change {name}’s stance."
     },
     "coinFlip": {
-      "use": "Flip the coin for the targeted Token",
-      "oneTarget": "Target exactly one Token to flip for.",
+      "use": "Flip the coin for the targeted token",
+      "oneTarget": "Target exactly one token to flip for.",
       "noLife": "{name} has no VIG to lose to a coin.",
       "confirm": "{name} flips a coin for {target}: heads {target} dies, tails {name} does.",
       "final": "There’s no taking it back.",
@@ -4641,7 +4641,7 @@
       "name": "NPCs"
     },
     "knightTokenLink": {
-      "differed": "Knight Tokens now share their Knight’s sheet. These Tokens had marks of their own that no longer show, so check their sheets: {names}."
+      "differed": "Knight tokens now share their Knight’s sheet. These tokens had marks of their own that no longer show, so check their sheets: {names}."
     },
     "muster": {
       "button": "Bring the Company onto this Scene and into the fight",
@@ -5213,7 +5213,7 @@
       },
       "expand": {
         "title": "Expand the Map",
-        "intro": "Add hexes to any side of this Realm. Every hex keeps what it holds, every Token stands on the land it stood on, and everything kept for a hex, its name, notes, visits, Journal entry and threads, stays with it.",
+        "intro": "Add hexes to any side of this Realm. Every hex keeps what it holds, every token stands on the land it stood on, and everything kept for a hex, its name, notes, visits, Journal entry and threads, stays with it.",
         "ok": "Expand the map",
         "size": "{cols} by {rows}, {hexes} hexes",
         "done": "{realm} now runs to {cols} by {rows} hexes.",
@@ -5274,14 +5274,14 @@
         },
         "restore": {
           "title": "Put the Realm Back",
-          "confirm": "Put this Realm back as it was on {when}? Its map, its Tokens and what is kept for its hexes go back to how they were then. Everything done on this Realm since is lost, and anything written down for the land added since loses its hex.",
-          "confirmUndated": "Put this Realm back as it was when its backup was kept? Its map, its Tokens and what is kept for its hexes go back to how they were then. Everything done on this Realm since is lost, and anything written down for the land added since loses its hex.",
+          "confirm": "Put this Realm back as it was on {when}? Its map, its tokens and what is kept for its hexes go back to how they were then. Everything done on this Realm since is lost, and anything written down for the land added since loses its hex.",
+          "confirmUndated": "Put this Realm back as it was when its backup was kept? Its map, its tokens and what is kept for its hexes go back to how they were then. Everything done on this Realm since is lost, and anything written down for the land added since loses its hex.",
           "kept": "The calendar, the Knights and everything else in the world stay as they are now.",
           "unreadable": "The backup couldn't be read from the server, so the Realm is left as it is.",
           "done": "{realm} is back as it was on {when}.",
           "doneUndated": "{realm} is back as it was when its backup was kept.",
           "finished": "Putting {realm} back from its backup was cut short, and has been finished.",
-          "unfinished": "Putting {realm} back from its backup was cut short, and the backup can no longer be read. The Realm can be used again, but some of its Tiles, Tokens and Drawings may stand where the backup had them: look it over, and put right by hand what's out of place."
+          "unfinished": "Putting {realm} back from its backup was cut short, and the backup can no longer be read. The Realm can be used again, but some of its Tiles, tokens and Drawings may stand where the backup had them: look it over, and put right by hand what's out of place."
         }
       },
       "brushes": {
@@ -5311,7 +5311,7 @@
       "wilderness": {
         "title": "Wilderness Roll",
         "notRealm": "The Wilderness Roll works on a Realm Scene.",
-        "noToken": "Select the Company’s Tokens first.",
+        "noToken": "Select the Company’s tokens first.",
         "split": "The Company is spread over more than one hex, so the roll is for {hex}, where most of them stand.",
         "heldBack": "Dire weather may be keeping the Company out of {hex}. Keep them where they were or let them go on, on their arrival card, first.",
         "ends": "As the {phase} ends",
@@ -5629,8 +5629,8 @@
       "offerGone": "That Landmark has been taken away or changed since the card was posted, so it no longer offers this.",
       "goBack": {
         "done": "The Company goes back the way it came, to {hex}. Travelling there takes the Phase as usual.",
-        "noToken": "Only the Company’s own Token can be sent back. Move the Company’s Tokens back by hand.",
-        "unknown": "The Company’s way here isn’t known, so move its Token back by hand."
+        "noToken": "Only the Company’s own token can be sent back. Move the Company’s tokens back by hand.",
+        "unknown": "The Company’s way here isn’t known, so move its token back by hand."
       },
       "hazardIntro": "Everybody who pushes through loses d6 {virtue}.",
       "ruinEchoes": "The ruin echoes this Myth, which the Realm isn’t playing out now.",
@@ -5644,7 +5644,7 @@
         "pending": "A Curse has thrown the Company off course. If they travel in the next Phase, roll Travelling Blind.",
         "live": "This is the Phase the Curse blights. Travel now counts as travelling blind.",
         "roll": "Roll Travelling Blind",
-        "rollHint": "Roll Travelling Blind for the Company. Before the Phase the Curse blights, this lets the blight go; during it, each move of the Company Token is rolled for already, so roll here only for travel off the map.",
+        "rollHint": "Roll Travelling Blind for the Company. Before the Phase the Curse blights, this lets the blight go; during it, each move of the Company token is rolled for already, so roll here only for travel off the map.",
         "hold": "They Hold Their Course",
         "holdHint": "Let the blight go without rolling, because the Company didn’t travel or found their way regardless."
       },
@@ -6208,7 +6208,7 @@
           "heading": "Searching"
         },
         "vision": {
-          "act": "Look from a Vantage Point",
+          "act": "Find a Vantage Point",
           "heading": "Vision"
         },
         "folklore": {
@@ -6321,8 +6321,8 @@
         "hint": "Show a larger copy of a Knight’s, Seer’s or Myth’s picture beside it while the pointer is over it."
       },
       "combatRing": {
-        "name": "Combat Buttons on a Clicked Token",
-        "hint": "Clicking a Token in a Combat puts Attack, Take Damage and its Saves beside it, and Morale for an NPC, so you needn't open its sheet."
+        "name": "Combat Buttons on a Clicked token",
+        "hint": "Clicking a token in a Combat puts Attack, Take Damage and its Saves beside it, and Morale for an NPC, so you needn't open its sheet."
       }
     },
     "dice": {
@@ -6469,6 +6469,8 @@
         "made": "Knighted {count}.",
         "given": "Given to {names}.",
         "left": "Still in the Actors tab for a player: {count}.",
+        "unclaimedOne": "A blank Knight sheet was made, but no player signed in is waiting for a Knight, so it wasn’t given to anyone. It waits in the Actors tab: Played by on the sheet gives it to a player, and it opens for them when they sign in.",
+        "unclaimedMany": "{count} blank Knight sheets were made, but no player signed in is waiting for a Knight, so none were given to anyone. They wait in the Actors tab: Played by on a sheet gives it to a player, and it opens for them when they sign in.",
         "failed": "The Company’s Knights couldn’t all be made. The console says why."
       },
       "where": {
