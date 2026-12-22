@@ -2366,7 +2366,7 @@
       "starts": {
         "wanderer": {
           "name": "Wanderer",
-          "hint": "Young Knights-Errant, newly come to the Realm in search of Glory. You choose where they arrive.",
+          "hint": "Young Knights-Errant, newly come to the Realm in search of Glory. You choose where they arrive, or roll a hex on the Realm’s edge.",
           "counsel": "Wanderers who lack direction may seek a Seer’s counsel (p6). This Realm’s Sanctums are home to {seers}.",
           "seerAt": "{seer} in {hex}",
           "noSanctum": "Wanderers who lack direction may seek a Seer’s counsel (p6), but this Realm has no Sanctum yet."
@@ -2417,7 +2417,11 @@
         "button": "Place the Company",
         "hint": "One Token stands for the whole Company, and this Realm has none on it. Carry them over the map and click the hex they stand in.",
         "stop": "Right click or press Escape to place them later.",
-        "later": "The Company waits off the map. Take them up again with Place the Company over the map."
+        "later": "The Company waits off the map. Take them up again with Place the Company over the map.",
+        "orEdge": "Or press Arrive at the Edge over the map to roll them a hex along the edge of the Realm.",
+        "edge": "Arrive at the Edge",
+        "edgeHint": "Roll a hex along the edge of the Realm for the Wanderers to arrive in, rather than choosing one",
+        "arrived": "The Wanderers arrive at {hex}, on the edge of the Realm."
       }
     },
     "bookFlip": {

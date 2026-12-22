@@ -5,7 +5,10 @@
  * players chose for the Company (p6). Pure, so it can be tested without
  * Foundry.
  */
+import { freshRandom } from "./random.js";
 import { STARTS } from "./creation.js";
+import { LAKE, terrainAt } from "./realm.js";
+import { allHexes, hexKey, neighbours } from "./realm-geometry.js";
 
 /** The Starts, in the book's order. Where the Company begins follows from which one they took. */
 export const COMPANY_STARTS = Object.freeze(STARTS.map((start) => start.key));
@@ -41,6 +44,45 @@ export function realmStart(realms) {
 export function companyStart(realm, start) {
 	if (start !== "courtier") return null;
 	return realm?.holdings?.find((holding) => holding.seat)?.hex ?? null;
+}
+
+/**
+ * The hexes a Wanderer's Company might come into the Realm by: those along its
+ * edge, short of a neighbour on some side. The book only has them "arrive in
+ * the Realm" (p6), so this is the Referee's to reach for, never rolled for
+ * them. A Company doesn't arrive standing in a lake: where the whole edge is
+ * water, as round an island painted on a map of its own with the sea as
+ * Lake, they come ashore on the dry hexes nearest the edge instead. Only a
+ * Realm with no dry hex at all leaves them the edge as it is.
+ * @param {object|null} realm
+ * @param {object} g From realmGeometry.
+ * @returns {{col: number, row: number}[]} Row by row.
+ */
+export function arrivalHexes(realm, g) {
+	const hexes = allHexes(g);
+	const edge = hexes.filter((hex) => neighbours(g, hex).length < 6);
+	const isDry = (hex) => !realm?.terrain || terrainAt(realm, g, hex) !== LAKE;
+	if (!hexes.some(isDry)) return edge;
+	// Ring by ring inward from the edge, until a ring holds dry land.
+	const seen = new Set(edge.map(hexKey));
+	let ring = edge;
+	while (ring.length && !ring.some(isDry)) {
+		ring = ring.flatMap((hex) => neighbours(g, hex).map(({ hex: next }) => next))
+			.filter((next) => !seen.has(hexKey(next)) && seen.add(hexKey(next)));
+	}
+	const shore = new Set(ring.filter(isDry).map(hexKey));
+	return hexes.filter((hex) => shore.has(hexKey(hex)));
+}
+
+/**
+ * One of the hexes along the Realm's edge, at random, for Wanderers to arrive in.
+ * @param {object|null} realm
+ * @param {object} g From realmGeometry.
+ * @param {ReturnType<import("./random.js").createRandom>} [random]
+ * @returns {{col: number, row: number}|null} Null for a Realm with no hexes.
+ */
+export function rollArrival(realm, g, random = freshRandom()) {
+	return random.pick(arrivalHexes(realm, g)) ?? null;
 }
 
 /**

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { COMPANY_STARTS, companyButtonPlacement, companyStart, realmStart } from "../../module/rules/company.js";
+import { COMPANY_STARTS, arrivalHexes, companyButtonPlacement, companyStart, realmStart, rollArrival } from "../../module/rules/company.js";
+import { LAKE } from "../../module/rules/realm.js";
+import { allHexes, hexIndex, realmGeometry } from "../../module/rules/realm-geometry.js";
 
 const realm = (holdings) => ({ holdings });
 const at = (col, row, seat = false) => ({ hex: { col, row }, seat });
@@ -50,6 +52,59 @@ describe("companyStart", () => {
 	it("leaves a Courtier for the Referee to place when the Realm has no Seat", () => {
 		expect(companyStart(realm([at(8, 2)]), "courtier")).toBeNull();
 		expect(companyStart(null, "courtier")).toBeNull();
+	});
+});
+
+describe("arrivalHexes", () => {
+	const g = realmGeometry();
+	const onEdge = ({ col, row }) => col === 1 || row === 1 || col === g.cols || row === g.rows;
+
+	it("is every hex along the Realm's edge, and none within it", () => {
+		const hexes = arrivalHexes(null, g);
+		expect(hexes).toEqual(allHexes(g).filter(onEdge));
+		expect(hexes).toHaveLength((2 * g.cols) + (2 * g.rows) - 4);
+	});
+
+	it("follows a Realm of another size or layout", () => {
+		const rows = realmGeometry({ cols: 5, rows: 4, layout: "oddRows" });
+		expect(arrivalHexes(null, rows)).toHaveLength(14);
+	});
+
+	it("keeps a Company out of a lake on the edge", () => {
+		const terrain = allHexes(g).map(() => 1);
+		terrain[hexIndex(g, { col: 1, row: 1 })] = LAKE;
+		const hexes = arrivalHexes({ terrain }, g);
+		expect(hexes).not.toContainEqual({ col: 1, row: 1 });
+		expect(hexes).toHaveLength((2 * g.cols) + (2 * g.rows) - 5);
+	});
+
+	it("brings them ashore on an island, on the dry hexes nearest the edge", () => {
+		// Sea two hexes deep all round, and one hex of it reaching a third hex in.
+		const deep = ({ col, row }) => Math.min(col - 1, row - 1, g.cols - col, g.rows - row);
+		const bay = { col: 6, row: 3 };
+		const terrain = allHexes(g).map((hex) => (deep(hex) < 2 || (hex.col === bay.col && hex.row === bay.row) ? LAKE : 1));
+		const hexes = arrivalHexes({ terrain }, g);
+		expect(hexes.length).toBeGreaterThan(0);
+		expect(hexes.every((hex) => deep(hex) === 2)).toBe(true);
+		expect(hexes).not.toContainEqual(bay);
+		// The whole third ring but the bay.
+		expect(hexes).toHaveLength(allHexes(g).filter((hex) => deep(hex) === 2).length - 1);
+	});
+
+	it("leaves them the edge of a Realm that is water through and through", () => {
+		const drowned = allHexes(g).map(() => LAKE);
+		expect(arrivalHexes({ terrain: drowned }, g)).toEqual(allHexes(g).filter(onEdge));
+	});
+});
+
+describe("rollArrival", () => {
+	const g = realmGeometry();
+
+	it("rolls one of the hexes along the edge", () => {
+		const hexes = arrivalHexes(null, g);
+		expect(rollArrival(null, g, { pick: (list) => list[0] })).toEqual(hexes[0]);
+		expect(rollArrival(null, g, { pick: (list) => list.at(-1) })).toEqual(hexes.at(-1));
+		expect(hexes).toContainEqual(rollArrival(null, g));
 	});
 });
 

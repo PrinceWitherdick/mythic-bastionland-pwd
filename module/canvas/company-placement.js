@@ -1,11 +1,12 @@
 import { hexLabel } from "../actions/hex-names.js";
 import { companyPicture, setCompanyHex } from "../actions/company.js";
-import { isRealmScene, sceneGeometry } from "../actions/realm.js";
+import { getRealm, isRealmScene, realmStartOf, sceneGeometry } from "../actions/realm.js";
 import { t } from "../chat/cards.js";
 import { INK_HEX } from "../rules/colour.js";
+import { rollArrival } from "../rules/company.js";
 import { hexCentre } from "../rules/realm-geometry.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { cancelMapClick, takeMapClick, takingMapClick } from "./map-click.js";
+import { cancelMapClick, pickMapHex, takeMapClick, takingMapClick } from "./map-click.js";
 import { traceHex } from "./trace-hex.js";
 
 /** Called as the Company is taken up and as it is put down, so the button that hands it over knows whether it is in hand. */
@@ -19,6 +20,23 @@ const OWNER = "company";
 
 /** @returns {boolean} Whether the GM is carrying the Company about the map. */
 export const isPlacingCompany = () => takingMapClick(OWNER);
+
+/** @type {{scene: Scene, wanderers: boolean}|null} The Company being carried, while it is. */
+let carrying = null;
+
+/** @returns {boolean} Whether the Company being carried are Wanderers, who may arrive at the edge of the Realm. */
+export const isPlacingWanderers = () => isPlacingCompany() && Boolean(carrying?.wanderers);
+
+/**
+ * Stand the Wanderers being carried in a hex on the edge of the Realm, at
+ * random, for a Referee who'd rather not choose where they arrive.
+ * @returns {boolean} False where no Wanderers are being carried, or the Realm has no hex to give them.
+ */
+export function arriveAtEdge() {
+	if (!isPlacingWanderers()) return false;
+	const { scene } = carrying;
+	return pickMapHex(OWNER, rollArrival(getRealm(scene)?.realm ?? null, sceneGeometry(scene)), { edge: true });
+}
 
 /** @returns {Promise<void>} Once the GM has put the Company down, or given up carrying it: at once if they aren't. */
 export function companyPlacementDone() {
@@ -61,11 +79,13 @@ export function cancelCompanyPlacement({ quiet = false } = {}) {
  * Stand the Company in the hex it was carried to.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
+ * @param {object} [how]
+ * @param {boolean} [how.edge] Rolled on the edge of the Realm rather than clicked.
  * @returns {Promise<void>}
  */
-async function placeHere(scene, hex) {
+async function placeHere(scene, hex, { edge = false } = {}) {
 	const token = await setCompanyHex(scene, hex);
-	if (token) ui.notifications.info(t("company.placed", { hex: hexLabel(hex, scene) }));
+	if (token) ui.notifications.info(t(edge ? "company.placing.arrived" : "company.placed", { hex: hexLabel(hex, scene) }));
 	// Once the Token is there, or once it turns out it could not be made.
 	Hooks.callAll(COMPANY_PLACING_HOOK);
 }
@@ -109,19 +129,23 @@ export async function startCompanyPlacement(scene, { start = "anywhere", img } =
 	ghost.width = texture.width * scale;
 	ghost.height = texture.height * scale;
 
-	const note = ui.notifications.info(`${t(`company.choose.${start}`)} ${t("company.placing.stop")}`, { permanent: true });
+	// Wanderers only arrive in the Realm (p6), so the Referee may roll them a hex on its edge as well.
+	const wanderers = (start === "anywhere" ? realmStartOf(scene) : start) === "wanderer";
+	const note = ui.notifications.info(`${t(`company.choose.${start}`)}${wanderers ? ` ${t("company.placing.orEdge")}` : ""} ${t("company.placing.stop")}`, { permanent: true });
 	takeMapClick({
 		owner: OWNER,
 		scene,
 		marks,
 		note,
 		draw: (hex) => drawGhost(g, hex, { ring, ghost }),
-		onPick: (hex) => placeHere(scene, hex),
+		onPick: (hex, how) => placeHere(scene, hex, how),
 		onCancel: ({ quiet }) => {
 			Hooks.callAll(COMPANY_PLACING_HOOK);
 			if (!quiet) ui.notifications.info(t("company.placing.later"));
-		}
+		},
+		onEnd: () => (carrying = null)
 	});
+	carrying = { scene, wanderers };
 	Hooks.callAll(COMPANY_PLACING_HOOK);
 	return true;
 }

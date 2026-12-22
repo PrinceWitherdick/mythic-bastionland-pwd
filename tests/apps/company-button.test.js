@@ -29,10 +29,16 @@ vi.mock("../../module/apps/map-screen.js", () => ({
 	}
 }));
 
-const placement = { placing: false, started: 0, takes: true };
+const placement = { placing: false, started: 0, takes: true, wanderers: false, arrived: 0 };
 vi.mock("../../module/canvas/company-placement.js", () => ({
 	COMPANY_PLACING_HOOK: "test.companyPlacing",
 	isPlacingCompany: () => placement.placing,
+	isPlacingWanderers: () => placement.placing && placement.wanderers,
+	arriveAtEdge: () => {
+		placement.arrived += 1;
+		placement.placing = false;
+		return true;
+	},
 	startCompanyPlacement: async () => {
 		placement.started += 1;
 		// A Company that can’t be picked up — no picture to carry, a GM who moved on
@@ -81,6 +87,8 @@ beforeEach(() => {
 	placement.placing = false;
 	placement.started = 0;
 	placement.takes = true;
+	placement.wanderers = false;
+	placement.arrived = 0;
 	Object.assign(map, MAP);
 	nav.floor = 56;
 	nav.forgotten = 0;
@@ -218,6 +226,60 @@ describe("the Place the Company button", () => {
 		shown().style.left = "";
 		hooks.canvasPan.forEach((fn) => fn());
 		expect(shown().style.left).toBe(`${Math.round(500 - 80)}px`);
+	});
+});
+
+describe("Arrive at the Edge", () => {
+	it("stands in the button's place while the Company carried are Wanderers, and rolls them a hex", async () => {
+		registerCompanyButton();
+		placement.wanderers = true;
+		showCompanyButton();
+		expect(shown().innerHTML).toContain("bastionland.company.placing.button");
+
+		await shown().listeners.click();
+		expect(placement.started).toBe(1);
+		// Taken up, the Wanderers are offered the edge in the same place.
+		hooks["test.companyPlacing"].forEach((fn) => fn());
+		expect(shown().innerHTML).toContain("fa-dice");
+		expect(shown().innerHTML).toContain("bastionland.company.placing.edge");
+		expect(shown().dataset.tooltip).toBe("bastionland.company.placing.edgeHint");
+		expect(shown().style.top).toBe(`${300 - 12 - 32}px`);
+
+		shown().listeners.click();
+		expect(placement.arrived).toBe(1);
+		expect(placement.started).toBe(1);
+	});
+
+	it("comes up over a Realm whose Company is already on it, for Wanderers carried to another hex", () => {
+		scene.tokens = [companyToken];
+		placement.placing = true;
+		placement.wanderers = true;
+		showCompanyButton();
+		expect(shown().innerHTML).toContain("bastionland.company.placing.edge");
+	});
+
+	it("even while Creating a Realm is open, whose page hands over the Company", () => {
+		const drawing = { ...scene.flags[SYSTEM_ID], drawing: true };
+		scene.flags[SYSTEM_ID] = drawing;
+		scene.getFlag = (scope, key) => (scope === SYSTEM_ID ? drawing[key] : undefined);
+		foundry.applications = { instances: new Map([["bastionland-realm-drawing", {}]]) };
+		placement.placing = true;
+		placement.wanderers = true;
+		showCompanyButton();
+		expect(shown().innerHTML).toContain("bastionland.company.placing.edge");
+	});
+
+	it("goes back to placing the Company once the Wanderers are given up", () => {
+		placement.placing = true;
+		placement.wanderers = true;
+		showCompanyButton();
+		const edge = shown();
+		placement.placing = false;
+		showCompanyButton();
+		// The same button, saying what it does now.
+		expect(shown()).toBe(edge);
+		expect(shown().innerHTML).toContain("bastionland.company.placing.button");
+		expect(shown().dataset.tooltip).toBe("bastionland.company.placing.hint");
 	});
 });
 

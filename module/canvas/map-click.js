@@ -17,7 +17,7 @@ import { watchBoard } from "./board.js";
  * @property {PIXI.Container} marks What's drawn over the hex under the pointer, hidden past the edge of the Realm.
  * @property {(hex: {col: number, row: number}) => void} draw Draw the marks over a hex.
  * @property {object|null} note The standing notification saying what to do.
- * @property {(hex: {col: number, row: number}) => void} onPick
+ * @property {(hex: {col: number, row: number}, how?: object) => void} onPick `how` is whatever pickMapHex was given, for a hex not clicked.
  * @property {(options: {quiet: boolean}) => void} onCancel `quiet` where nobody gave up, but the Realm went or something else took the click.
  * @property {() => void} [onEnd] Anything else to clear away.
  * @property {{col: number, row: number}|null} hex Where the pointer is now.
@@ -83,6 +83,20 @@ function end() {
  */
 export function cancelMapClick({ quiet = false } = {}) {
 	end()?.onCancel({ quiet });
+}
+
+/**
+ * Take a hex as though it had been clicked, for one chosen another way than by
+ * the pointer — rolled, say.
+ * @param {string} owner Who must be taking the click.
+ * @param {{col: number, row: number}} hex
+ * @param {object} [how] Passed on to onPick, to say how the hex was chosen.
+ * @returns {boolean} False where that owner isn't taking the click.
+ */
+export function pickMapHex(owner, hex, how) {
+	if (!takingMapClick(owner) || !hex) return false;
+	end().onPick(hex, how);
+	return true;
 }
 
 /**
