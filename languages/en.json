@@ -462,6 +462,8 @@
       "empty": "In a Company of 2 Knights or fewer, each Knight may have a Squire. Take one, or drag a Squire here from the Actors tab.",
       "servesLabel": "Squire to",
       "servesNobody": "A Squire who serves no Knight. Drag this Squire onto a Knight’s sheet.",
+      "mastersArms": "The arms of {knight}, whom they serve",
+      "mastersArmsPaint": "The arms of {knight}, whom they serve. Paint heraldry of their own",
       "clear": "No longer linked",
       "hint": "An apprentice rather than a Knight: no Glory and no Feats until they’re Knighted, when each Virtue rises by d6.",
       "knight": "Knight this Squire",

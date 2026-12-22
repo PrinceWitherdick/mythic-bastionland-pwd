@@ -55,6 +55,13 @@ describe("the Squire's page", () => {
 		expect(squire).toContain('data-action="openSquire"');
 	});
 
+	it("shows their Knight's arms on the shield till they paint their own", () => {
+		expect(squire).toContain('data-tooltip="{{arms.tooltip}}"');
+		expect(squire).toContain('<img src="{{arms.src}}"');
+		expect(squire).not.toContain("system.heraldry");
+		expect(sheet).toContain("arms: this.#arms(),");
+	});
+
 	it("says what being a Squire costs them, where a Knight's page keeps their Rank", () => {
 		expect(squire).toContain("bastionland.squire.hint");
 	});

@@ -159,6 +159,22 @@ export function ponySystem() {
 }
 
 /**
+ * The arms someone's shield shows. Their own, once painted; till then a Squire
+ * shows the arms of the Knight they serve, as a retainer wore their lord's
+ * livery, and follows them as that Knight repaints. A Knighted Squire shows
+ * only their own, so one who never painted any goes blank, as their kneeling
+ * portrait does.
+ * @param {{isSquire?: boolean, heraldry?: string}|null|undefined} system Their system data.
+ * @param {{heraldry?: string}|null|undefined} master The system data of the Knight they serve, if any.
+ * @returns {{src: string, inherited: boolean}} The painting, or "" for none, and whether it's the Knight's.
+ */
+export function armsBorne(system, master) {
+	const own = system?.heraldry || "";
+	if (own || !system?.isSquire || !master?.heraldry) return { src: own, inherited: false };
+	return { src: master.heraldry, inherited: true };
+}
+
+/**
  * Kneeling doesn't suit a Knight, so a Squire Knighted while still wearing
  * their Squire's portrait goes back to Foundry's blank one until their player
  * picks another. A portrait or Token picture chosen since is kept.

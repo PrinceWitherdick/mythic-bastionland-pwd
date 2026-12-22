@@ -90,6 +90,14 @@ A Knight with painted heraldry shows their shield as a small badge at the top ri
 
 A Knight's heraldry can also be borne by their Domain. See [Domains and Courts](Domains-and-Courts).
 
+## A Squire's arms
+
+A Squire who hasn't painted arms of their own wears the arms of the Knight they serve, the way a retainer wore their lord's livery. The borrowed arms show on the Squire's sheet and Token, and change when the Knight repaints. Hover the Squire's shield to see whose arms they are.
+
+- **Click the Squire's shield** to paint their own. The painter opens on their Knight's design, so you can start from it and make a variant. **Save** without changing anything and they keep following their Knight.
+- Once a Squire has arms of their own, they keep them.
+- When a Squire is Knighted, they stop wearing their old Knight's arms. A new Knight who never painted any has a blank shield until they paint some.
+
 > **Did you know?**
 > - The charges were drawn after public-domain heraldry books for the Book of Traceable Heraldic Art, under CC BY-SA 4.0. The credit is at the foot of the gallery.
 > - Opening the painter on a Knight who already has one open just brings that window forward.

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
 	SQUIRE_EQUIPMENT,
 	SQUIRE_IMAGE,
+	armsBorne,
 	companySize,
 	isSquireName,
 	itemsGained,
@@ -248,5 +249,27 @@ describe("stillServes", () => {
 		const dead = { isSquire: true, serves: "Actor.k1", slain: true };
 		expect(stillServes(dead, "Actor.k1")).toBe(false);
 		expect(stillServes(dead, "Actor.k1", { living: false })).toBe(true);
+	});
+});
+
+describe("armsBorne", () => {
+	const knight = { heraldry: "worlds/w/heraldry/knight.webp" };
+
+	it("shows a Squire who has painted none the arms of the Knight they serve", () => {
+		expect(armsBorne({ isSquire: true, heraldry: "" }, knight)).toEqual({ src: knight.heraldry, inherited: true });
+	});
+
+	it("shows a Squire's own arms once painted", () => {
+		expect(armsBorne({ isSquire: true, heraldry: "own.webp" }, knight)).toEqual({ src: "own.webp", inherited: false });
+	});
+
+	it("leaves a Squire blank when their Knight has painted none, or they serve nobody", () => {
+		expect(armsBorne({ isSquire: true, heraldry: "" }, { heraldry: "" })).toEqual({ src: "", inherited: false });
+		expect(armsBorne({ isSquire: true }, null)).toEqual({ src: "", inherited: false });
+	});
+
+	it("never lends a Knight anyone's arms, so a Knighted Squire with none goes blank", () => {
+		expect(armsBorne({ isSquire: false, heraldry: "" }, knight)).toEqual({ src: "", inherited: false });
+		expect(armsBorne({ heraldry: "own.webp" }, knight)).toEqual({ src: "own.webp", inherited: false });
 	});
 });

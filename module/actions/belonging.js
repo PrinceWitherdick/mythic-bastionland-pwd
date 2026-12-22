@@ -1,6 +1,6 @@
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
-import { stillServes } from "../rules/squires.js";
+import { armsBorne, stillServes } from "../rules/squires.js";
 import { isKnight } from "../rules/knight-types.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { playersOf } from "./knights.js";
@@ -26,6 +26,20 @@ export const MUSTERED_FLAG = "musteredBy";
 export function linkedActor(uuid) {
 	const actor = uuid ? fromUuidSync(uuid) : null;
 	return actor?.documentName === "Actor" ? actor : null;
+}
+
+/**
+ * The arms a Knight's or Squire's shield shows, on their sheet and their
+ * Token: their own, or, for a Squire who has painted none, those of the Knight
+ * they serve (rules/squires.js armsBorne).
+ * @param {Actor|null|undefined} actor
+ * @returns {{src: string, master: Actor|null}} The painting, or "" for none, and the Knight it's borrowed from, if it is.
+ */
+export function armsOf(actor) {
+	const system = actor?.system;
+	const master = system?.isSquire && !system.heraldry ? linkedActor(system.serves) : null;
+	const { src, inherited } = armsBorne(system, isKnight(master) ? master.system : null);
+	return { src, master: inherited ? master : null };
 }
 
 /**

@@ -30,14 +30,15 @@
 				{{/if}}
 			</p>
 		</div>
-		<figure class="bastionland-heraldry" data-tooltip="{{localize (ifThen editable 'bastionland.heraldry.paint' 'bastionland.sheet.heraldry')}}">
+		{{!-- Their own arms, or till they paint some, those of the Knight they serve. --}}
+		<figure class="bastionland-heraldry" data-tooltip="{{arms.tooltip}}">
 			{{#if editable}}
 			<button type="button" class="bastionland-heraldry__field" data-action="paintHeraldry" aria-label="{{localize 'bastionland.heraldry.paint'}}">
-				{{#if system.heraldry}}<img src="{{system.heraldry}}" alt="">{{/if}}
+				{{#if arms.src}}<img src="{{arms.src}}" alt="">{{/if}}
 			</button>
 			{{else}}
 			<span class="bastionland-heraldry__field">
-				{{#if system.heraldry}}<img src="{{system.heraldry}}" alt="{{localize 'bastionland.sheet.heraldry'}}">{{/if}}
+				{{#if arms.src}}<img src="{{arms.src}}" alt="{{arms.tooltip}}">{{/if}}
 			</span>
 			{{/if}}
 		</figure>

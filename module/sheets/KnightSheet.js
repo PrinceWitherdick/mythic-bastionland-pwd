@@ -11,7 +11,7 @@ import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js"
 import { changesKind, setKnightKind } from "../actions/npc-knights.js";
 import { makeSeer } from "../actions/seers.js";
 import { claimSquire, companySizeNow, isChoosingKnight, knightSquire, releaseSquire, takeSquire } from "../actions/squires.js";
-import { COMPANION_FLAG, linkedActor, servingSquire } from "../actions/belonging.js";
+import { COMPANION_FLAG, armsOf, linkedActor, servingSquire } from "../actions/belonging.js";
 import { companionsOf } from "../actions/fallen.js";
 import { dropCompanion, renameSteed, takeSteed } from "../actions/steeds.js";
 import { chooseSuccessor, heirOf, nameSuccessor } from "../actions/succession.js";
@@ -221,6 +221,8 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 				: tooLargeForSquires ? t(game.user.isGM ? "squire.largeCompanyHintGM" : "squire.largeCompanyHint", { count: companyCount })
 					: t("squire.empty"),
 			squireBarred: tooLargeForSquires && !game.user.isGM,
+			// A Squire's shield shows their Knight's arms till they paint their own.
+			arms: this.#arms(),
 			successor: successor && { name: successor.name, img: successor.img },
 			ages: AGES.map((key) => ({ key, label: t(`age.${key}`), active: system.age === key })),
 			ranks: RANKS.map((rank) => ({
@@ -619,7 +621,8 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		// A follower made theirs now carries the flag; one let go no longer does, but was shown here.
 		const followFlagChanged = (changes) => Object.keys(changes.flags?.[SYSTEM_ID] ?? {}).some((key) => key.replace(/^-=/, "") === COMPANION_FLAG);
 		this._watchHooks(["updateActor"], (actor, changes) => {
-			const shown = shownOfLinked(changes) || "slain" in (changes.system ?? {});
+			// A Squire's shield shows their Knight's arms till they paint their own, so it follows the Knight's painting too.
+			const shown = shownOfLinked(changes) || ["slain", "heraldry"].some((key) => key in (changes.system ?? {}));
 			const followChanged = followFlagChanged(changes) && (follows(actor) || this.#shownCompanions.has(actor.uuid));
 			if ((shown && (linked(actor) || follows(actor))) || followChanged) renderWhenIdle(this);
 		});
@@ -654,6 +657,18 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		const companions = this.actor.system.isSquire ? [] : companionsOf(this.actor).filter((companion) => companion.uuid !== this.actor.system.steed);
 		this.#shownCompanions = new Set(companions.map((companion) => companion.uuid));
 		return companions.map((companion) => ({ uuid: companion.uuid, name: companion.name, img: companion.img, releasable: companion.isOwner }));
+	}
+
+	/**
+	 * The shield in the header: the painting, and what its tooltip says. A
+	 * Squire who has painted none shows the arms of the Knight they serve.
+	 * @returns {{src: string, tooltip: string}}
+	 */
+	#arms() {
+		const { src, master } = armsOf(this.actor);
+		const own = t(this.isEditable ? "heraldry.paint" : "sheet.heraldry");
+		if (!master) return { src, tooltip: own };
+		return { src, tooltip: t(this.isEditable ? "squire.mastersArmsPaint" : "squire.mastersArms", { knight: master.name }) };
 	}
 
 	/** @returns {Actor|null} The steed this Knight rides, if it still exists. */

@@ -1,5 +1,6 @@
 import { ensureDirectories, uploadFile } from "../book-art/files.js";
 import { t } from "../chat/cards.js";
+import { armsOf } from "../actions/belonging.js";
 import { canvasToBlob } from "../book-art/pdf.js";
 import { WEBP_QUALITY, slugify } from "../rules/book-art.js";
 import {
@@ -692,13 +693,16 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/**
 	 * The painting as last saved: its layers when they were kept with it, the
-	 * arms when only they were, or else the heraldry itself on one layer.
+	 * arms when only they were, or else the heraldry itself on one layer. A
+	 * Squire who has painted none starts from the arms of the Knight they
+	 * serve, which their shield shows till then; saving keeps a copy of their own.
 	 * @returns {Promise<{arms: import("../rules/heraldry.js").Arms|null, layers: (import("../rules/heraldry.js").KeptLayer & {image?: HTMLImageElement})[]}>}
 	 */
 	async #readSaved() {
-		const { heraldry } = this.#actor.system;
+		const source = armsOf(this.#actor).master ?? this.#actor;
+		const { heraldry } = source.system;
 		if (!heraldry) return { arms: null, layers: [] };
-		const kept = readLayers(this.#actor.getFlag(SYSTEM_ID, LAYERS_FLAG), heraldry, CHARGE_KEYS);
+		const kept = readLayers(source.getFlag(SYSTEM_ID, LAYERS_FLAG), heraldry, CHARGE_KEYS);
 		if (kept) {
 			// The charges are tinted while the pictures load, which they don't wait on.
 			const [layers] = await Promise.all([
@@ -709,7 +713,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 			if (layers.every((layer) => !layer.src || layer.image)) return { arms: kept.arms, layers };
 		}
 		// Arms kept before layers were, which the heraldry showed and nothing else.
-		const arms = readArms(this.#actor.getFlag(SYSTEM_ID, ARMS_FLAG), heraldry, CHARGE_KEYS);
+		const arms = readArms(source.getFlag(SYSTEM_ID, ARMS_FLAG), heraldry, CHARGE_KEYS);
 		if (arms) {
 			await this.#loadTints(this.#wantedTints(arms, ARMS_CHARGE_LAYERS));
 			return { arms, layers: [{ kind: "field" }, ...(arms.charge ? ARMS_CHARGE_LAYERS : [])] };
@@ -2455,6 +2459,8 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @this {HeraldryPainter} */
 	static async #onSave() {
 		if (this.#saving) return;
+		// A Squire's Knight's arms saved untouched keep following that Knight, rather than become a copy that falls behind.
+		if (!this.#undo.length && armsOf(this.#actor).master) return this.close();
 		// A charge or random arms still loading would change the shield while it's being stored.
 		this.#pickRequest++;
 		this.#setSaving(true);
