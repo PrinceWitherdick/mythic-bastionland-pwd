@@ -1,14 +1,9 @@
-{{!-- A click posts the Feat's text without its Save, which is made where it's performed: in an Attack. --}}
+{{!-- Read, not clicked: a Feat is performed in an Attack, where its Save is made. Each row's tooltip says where. --}}
 <ul class="bastionland-feats">
 	{{#each feats}}
-	<li>
-		<button type="button" class="bastionland-move" data-action="performFeat" data-feat="{{key}}" data-viewable data-tooltip="{{where}}">
-			<span class="bastionland-move__text">
-				<span class="bastionland-feat">{{name}}</span> – {{summary}}
-				<span class="bastionland-feat__cost">{{cost}}</span>
-			</span>
-			<i class="bastionland-move__icon fa-solid fa-comment" inert></i>
-		</button>
+	<li data-tooltip="{{where}}">
+		<span class="bastionland-feat">{{name}}</span> – {{summary}}
+		<span class="bastionland-feat__cost">{{cost}}</span>
 	</li>
 	{{/each}}
 </ul>

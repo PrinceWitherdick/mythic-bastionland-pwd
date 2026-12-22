@@ -1,12 +1,8 @@
-{{!-- The Gambits anyone may spend an Attack die on, Knighted or not, each posting its rule to chat. --}}
-					<h2 class="bastionland-heading">{{localize "bastionland.gambits.label"}}</h2>
+{{!-- The Gambits anyone may spend an Attack die on, Knighted or not. Read, not clicked: the die is spent on the Attack card. --}}
+					<h2 class="bastionland-heading" data-tooltip="{{localize 'bastionland.gambits.target'}}">{{localize "bastionland.gambits.label"}}</h2>
 					<ul class="bastionland-gambits">
 						{{#each gambits}}
-						<li>
-							<button type="button" class="bastionland-move" data-action="postGambit" data-gambit="{{key}}" data-viewable>
-								<span class="bastionland-move__text">{{{label}}}</span>
-							</button>
-						</li>
+						<li{{#if detail}} data-tooltip="{{detail}}"{{/if}}>{{{label}}}</li>
 						{{/each}}
 					</ul>
 					<p class="bastionland-hint">{{localize "bastionland.gambits.hint"}}</p>

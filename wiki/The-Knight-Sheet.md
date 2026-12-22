@@ -102,8 +102,8 @@ See [Scars, Death and Successors](Scars-Death-and-Successors#successors).
 - **Ability** and **Passion** are rows like any possession: click the name to show it in chat, and hover for the pencil that opens it. A Passion's row has a wine glass to indulge it and restore SPI. A Knight with no Ability or Passion has **+ Ability** / **+ Passion** buttons.
 - **Stances.** An Ability that takes up a stance or swears a quest has a button on its row: **Take up this stance** or **Swear the quest**. While it holds, it shows as a pill among the Conditions, and the Armour total counts it. It ends by its own rule (some as the Knight's next turn starts), from its row again, or with the × on its pill. While a quest is sworn, resting brings back no GD.
 - Some Abilities add other buttons to their row, such as a horn to blow in a Combat.
-- **Feats** lists Smite, Focus and Deny. Clicking one only shows it to the table: each is really performed during an Attack. See [Saves, Luck and Feats](Saves-Luck-and-Feats#feats).
-- **Gambits** lists every Gambit. Click one to post its rule to chat. See [Combat for Players](Combat-for-Players#gambits).
+- **Feats** lists Smite, Focus and Deny. They are there to read: each is performed during an Attack, and hovering one says where. See [Saves, Luck and Feats](Saves-Luck-and-Feats#feats).
+- **Gambits** lists every Gambit. They are there to read too: you spend a die on one from the Attack card. Hover Move or Dismount for the rest of its rule. See [Combat for Players](Combat-for-Players#gambits).
 
 ### Scars and the Oath
 
@@ -150,7 +150,7 @@ The **Chronicle** page is a rich-text page for your notes. Click the edit button
 
 - **Sheets reopen where you left them.** Knight sheets you had open when you reloaded come back in the same place, on the same page. Turn this off with **Reopen Sheets on Reload** in your settings.
 - **Knight Tokens show their name on hover to everyone**, so the whole table knows who is who. A display setting chosen by hand on the Token is left alone.
-- **Someone who can only view your Knight** can still click your item names, Feats and Gambits to post them to chat, and open your Knight's table to read it.
+- **Someone who can only view your Knight** can still click your item names to post them to chat, and open your Knight's table to read it.
 - **The Property page keeps its order.** Dragging a possession among things of another kind snaps it back and says why. See [Property, Steeds and Squires](Property-Steeds-and-Squires#the-property-list).
 
 ## See also

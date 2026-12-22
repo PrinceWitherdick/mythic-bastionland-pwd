@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { withBookText } from "../../module/rules/book-text.js";
 
 const root = join(import.meta.dirname, "../..");
@@ -8,9 +8,8 @@ const lang = withBookText(JSON.parse(readFileSync(join(root, "languages/en.json"
 const lookup = (key) => key.split(".").reduce((node, part) => node?.[part], lang);
 
 let BastionlandActorSheet;
-let messages;
 
-/** Just enough of Foundry for the actor sheet to load and a card to post. */
+/** Just enough of Foundry for the actor sheet to load. */
 function installFoundryStubs() {
 	class ActorSheetV2 {
 		/** Foundry's own, which disables every control in the window. */
@@ -33,18 +32,6 @@ function installFoundryStubs() {
 		},
 		settings: { get: () => "public" }
 	};
-	globalThis.ChatMessage = {
-		implementation: {
-			getSpeaker: ({ actor }) => ({ alias: actor.name }),
-			applyMode: () => {},
-			create: vi.fn(async (data) => messages.push(data))
-		}
-	};
-}
-
-/** A Knight who knows every Feat, with an update that records what it was asked. */
-function knight() {
-	return { name: "Sir Ose", update: vi.fn(), system: { fatigued: false, knowsFeat: () => true } };
 }
 
 // The sheet's graph is most of the system, so it's loaded once, over stubs that stay for the whole file:
@@ -54,28 +41,30 @@ beforeAll(async () => {
 	({ BastionlandActorSheet } = await import("../../module/sheets/BastionlandActorSheet.js"));
 });
 
-beforeEach(() => {
-	messages = [];
-	vi.clearAllMocks();
-});
-
 afterAll(() => {
 	delete globalThis.foundry;
 	delete globalThis.game;
-	delete globalThis.ChatMessage;
 });
 
 describe("buttons that only post to chat", () => {
-	const templates = ["actor/parts/feat-list.hbs", "actor/parts/gambit-list.hbs", "actor/parts/item-row.hbs"];
-	const buttons = templates.flatMap((file) =>
-		readFileSync(join(root, "templates", file), "utf8").match(/<button\b[^>]*data-action="(?:performFeat|postGambit|postItem)"[^>]*>/g));
+	const buttons = readFileSync(join(root, "templates/actor/parts/item-row.hbs"), "utf8").match(/<button\b[^>]*data-action="postItem"[^>]*>/g);
 
 	it("are marked for viewers to keep", () => {
 		// An item row has two: its own, and the one before a table's die sat inside the aside.
-		expect(buttons).toHaveLength(4);
+		expect(buttons).toHaveLength(2);
 		for (const button of buttons) {
 			expect(button).toContain("data-viewable");
 			expect(button).not.toContain("disabled");
+		}
+	});
+});
+
+describe("the Feats and Gambits on a sheet", () => {
+	it("are read, not clicked, since both are used in an Attack", () => {
+		for (const name of ["feat-list", "gambit-list"]) {
+			const list = readFileSync(join(root, `templates/actor/parts/${name}.hbs`), "utf8");
+			expect(list, name).not.toMatch(/<button|data-action/);
+			expect(list, `${name} keeps its tooltips`).toMatch(/<li[^\n]*data-tooltip/);
 		}
 	});
 });
@@ -99,37 +88,5 @@ describe("a sheet the user can only view", () => {
 		// sees without the class can't be picked up, nor shows the hand that says it can.
 		const row = readFileSync(join(root, "templates/actor/parts/item-row.hbs"), "utf8").match(/<li\b[^>]*>/)[0];
 		expect(row).toContain("{{#if @root.editable}} draggable{{/if}}");
-	});
-
-	it("shows a Feat without making its Save", async () => {
-		const actor = knight();
-		const performFeat = BastionlandActorSheet.DEFAULT_OPTIONS.actions.performFeat;
-		await performFeat.call({ isEditable: false, actor }, null, { dataset: { feat: "smite" } });
-
-		expect(actor.update).not.toHaveBeenCalled();
-		expect(messages).toHaveLength(1);
-		expect(messages[0].rolls).toEqual([]);
-		expect(messages[0].content.feat).toEqual({
-			name: "Smite",
-			tagline: lookup("bastionland.feats.smite.tagline"),
-			use: lookup("bastionland.feats.smite.use"),
-			cost: "VIG Save or become Fatigued."
-		});
-	});
-
-	it("shows a Feat without its Save to the owner too, since it's performed in an Attack", async () => {
-		const actor = knight();
-		const performFeat = BastionlandActorSheet.DEFAULT_OPTIONS.actions.performFeat;
-		await performFeat.call({ isEditable: true, actor }, null, { dataset: { feat: "deny" } });
-		expect(actor.update).not.toHaveBeenCalled();
-		expect(messages).toHaveLength(1);
-		expect(messages[0].rolls).toEqual([]);
-	});
-
-	it("shows nothing for a Feat the actor can't perform", async () => {
-		const actor = { ...knight(), system: { knowsFeat: (key) => key === "deny" } };
-		const performFeat = BastionlandActorSheet.DEFAULT_OPTIONS.actions.performFeat;
-		await performFeat.call({ isEditable: false, actor }, null, { dataset: { feat: "smite" } });
-		expect(messages).toHaveLength(0);
 	});
 });

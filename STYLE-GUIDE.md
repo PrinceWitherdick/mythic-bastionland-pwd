@@ -32,7 +32,7 @@ All colours, faces and the two small sizes are custom properties on `:root` in `
 | `--bastionland-rule` | `#8a7d6a` | Dashed and dotted lines, input borders, dividers |
 | `--bastionland-rubric` | `#9a3520` | Headings, their hairlines, action icons, a pointed-at word |
 | `--bastionland-blood` | `#8b1e1e` | What is on or due: an active condition, the open tab, a die that is due |
-| `--bastionland-verdigris` | `#2f6150` | Keyboard focus; a Feat or Gambit row under the pointer |
+| `--bastionland-verdigris` | `#2f6150` | Keyboard focus |
 | `--bastionland-spring`, `-harvest`, `-winter` | | A Season's own colour |
 
 Rules:
@@ -138,7 +138,6 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 | A clickable word, with its icon | Turns `--bastionland-blood`; no line or box at rest |
 | A choice pill | Circled in the rule colour; in ink once chosen |
 | An item's name; a quiet add | Underlines |
-| A Feat or Gambit row | Turns verdigris |
 | An icon button | Gets its disc |
 
 - **Only a page number has a dotted underline.** No other clickable thing gets one, and no plain word gets a box round it on hover. **[Owner]**

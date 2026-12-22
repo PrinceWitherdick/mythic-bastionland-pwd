@@ -980,17 +980,17 @@
       "smite": {
         "name": "Smite",
         "summary": "A melee Attack gains d12, or Blast.",
-        "where": "Smite is chosen in the Attack window, which makes its Save. Clicking here shows it to the table."
+        "where": "Smite is chosen in the Attack window, which makes its Save."
       },
       "focus": {
         "name": "Focus",
         "summary": "A Gambit that costs no die.",
-        "where": "Focus is pressed on the Attack card, which makes its Save. Clicking here shows it to the table."
+        "where": "Focus is pressed on the Attack card, which makes its Save."
       },
       "deny": {
         "name": "Deny",
         "summary": "Strike out one die of an Attack on you or an ally beside you.",
-        "where": "Deny is pressed on the Attack card, which makes its Save. Clicking here shows it to the table."
+        "where": "Deny is pressed on the Attack card, which makes its Save."
       },
       "saveOrFatigue": "{virtue} Save or become Fatigued.",
       "alreadyFatigued": "{name} is Fatigued: no Feats again until they’ve rested.",
@@ -1020,12 +1020,7 @@
         "dismount": "Dismount",
         "other": "Other effect"
       },
-      "card": {
-        "tagline": "Gambit: discard an Attack die of 4 or higher",
-        "save": "The target may make a VIG Save to ignore it.",
-        "noSave": "The target gets no Save against it.",
-        "target": "It can only affect somebody this Attack was aimed at."
-      },
+      "target": "A Gambit can only affect somebody the Attack was aimed at.",
       "marks": {
         "someone": "a foe",
         "impair": "{name}'s Impair Gambit Impairs a weapon of yours for your next turn.",

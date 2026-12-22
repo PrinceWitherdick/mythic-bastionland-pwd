@@ -243,10 +243,7 @@ label.bastionland-settings__label:has(input[type="checkbox"]) {
 }
 
 /* Writing that was faded to sit back reads at full strength, and rules are heavy enough to follow. */
-:root.bastionland-high-contrast :is(
-	.bastionland-score__die,
-	.bastionland-move__icon
-),
+:root.bastionland-high-contrast .bastionland-score__die,
 :root.bastionland-high-contrast .bastionland-heading::after {
 	opacity: 1;
 }

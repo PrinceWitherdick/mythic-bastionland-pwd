@@ -4,7 +4,6 @@ import { knightDomain, linkKnightDomain, openKnightDomain, worldDomains } from "
 import { allowsDuplicateKnights, knightRows, worldKnights } from "../actions/knights.js";
 import { knightPosts, postsByStanding } from "../rules/court.js";
 import { fillKnightFromBook, knightTableRenewal, withTableSentences } from "../actions/knight-tables.js";
-import { postGambit } from "../actions/gambits.js";
 import { openKnighthood } from "../actions/knighthood.js";
 import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer } from "../actions/new-knight.js";
 import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js";
@@ -24,7 +23,7 @@ import { actorFrame } from "../apps/PortraitFrame.js";
 import { openLedger } from "../apps/LedgerWindow.js";
 import { pickImageInto } from "../book-art/files.js";
 import { t } from "../chat/cards.js";
-import { AGES, GAMBITS, LINKED_ACTORS, PROPERTY_TYPES } from "../config.js";
+import { AGES, GAMBIT_DETAILS, GAMBITS, LINKED_ACTORS, PROPERTY_TYPES } from "../config.js";
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy, titleKnightType } from "../rules/creation.js";
 import { canHoldPost } from "../rules/dominion.js";
 import { RANKS } from "../rules/glory.js";
@@ -72,7 +71,6 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	static DEFAULT_OPTIONS = {
 		position: { width: 860, height: 920 },
 		actions: {
-			postGambit: KnightSheet.#onPostGambit,
 			rollScar: KnightSheet.#onRollScar,
 			settleScar: KnightSheet.#onSettleScar,
 			patchUp: KnightSheet.#onPatchUp,
@@ -270,7 +268,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			},
 			// Who follows them besides their steed and Squire, as a hawk made from their Property.
 			companions: this.#companionsContext(),
-			gambits: GAMBITS.map((key) => ({ key, label: t(`gambits.${key}`) })),
+			gambits: GAMBITS.map((key) => ({ label: t(`gambits.${key}`), detail: GAMBIT_DETAILS.includes(key) ? t(`gambits.details.${key}`) : null })),
 			seerStats: seer && this.#seerScores(seer),
 			// The Referee may bring the Seer into the world as an NPC of their own, whose harm is theirs.
 			canMakeSeer: game.user.isGM && Boolean(seer && system.seer),
@@ -754,11 +752,6 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		await companion.unsetFlag(SYSTEM_ID, COMPANION_FLAG);
 		ui.notifications.info(t("companions.released", { name: companion.name, knight: this.actor.name }));
 		return companion;
-	}
-
-	/** @this {KnightSheet} */
-	static #onPostGambit(_event, target) {
-		return postGambit(this.actor, target.dataset.gambit);
 	}
 
 	/** @this {KnightSheet} */

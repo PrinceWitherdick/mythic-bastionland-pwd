@@ -1,7 +1,6 @@
 import { attack } from "../actions/attack.js";
 import { takeDamage } from "../actions/damage.js";
 import { challengeToDuel } from "../actions/duel.js";
-import { showFeat } from "../actions/feats.js";
 import { armourConditionText, itemTags, postItem, quantityText } from "../actions/items.js";
 import { armourCounts, armourWorn, displacedArmour, SITUATION_CONDITIONS } from "../rules/armour.js";
 import { countAfter, isAtHand, isCounted, isUsedUp } from "../rules/restock.js";
@@ -153,7 +152,6 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 		form: { submitOnChange: true },
 		actions: {
 			rollSave: BastionlandActorSheet.#onRollSave,
-			performFeat: BastionlandActorSheet.#onPerformFeat,
 			attack: BastionlandActorSheet.#onAttack,
 			duel: BastionlandActorSheet.#onDuel,
 			takeDamage: BastionlandActorSheet.#onTakeDamage,
@@ -240,7 +238,6 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 				hint: t(item.system.oath ? "stance.fulfil" : "stance.end")
 			}))),
 			feats: FEATS.filter(({ key }) => system.knowsFeat(key)).map(({ key, virtue }) => ({
-				key,
 				name: t(`feats.${key}.name`),
 				summary: t(`feats.${key}.summary`),
 				cost: t("feats.saveOrFatigue", { virtue: t(`virtues.${virtue}.abbr`) }),
@@ -503,13 +500,6 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 	/** @this {BastionlandActorSheet} */
 	static #onRollSave(_event, target) {
 		return rollSave(this.actor, target.dataset.virtue);
-	}
-
-	/** @this {BastionlandActorSheet} */
-	static #onPerformFeat(_event, target) {
-		// A Feat is performed in an Attack, where its Save is made and what it does is done: Smite in the
-		// Attack dialog, Focus and Deny on the Attack card. From the sheet it's only shown to the table.
-		return showFeat(this.actor, target.dataset.feat);
 	}
 
 	/** @this {BastionlandActorSheet} */

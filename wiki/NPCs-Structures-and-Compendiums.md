@@ -79,7 +79,7 @@ The same condition pills as a Knight's sheet: click the ones you mark by hand, w
 
 ### Feats and Weakness
 
-- **Feats**: Smite, Focus and Deny, as pills. Feats are for Knights, but some of the Cast can perform one: **click a pill** to mark what this NPC can do. Each marked Feat is then listed below the pills; click it to show it to the table. Its Save is made where the Feat is used, in an Attack.
+- **Feats**: Smite, Focus and Deny, as pills. Feats are for Knights, but some of the Cast can perform one: **click a pill** to mark what this NPC can do. Each marked Feat is then listed below the pills. Its Save is made where the Feat is used, in an Attack.
 - **Weakness**: write what can be turned against them, and pick the die it is worth from the box under it (hover the box for a guide). Tick **The Knights know of it** once they have learned it: from then on the Attack window offers that die to anyone attacking them. Until then, attackers are not told.
 
 ### Attacks & Gear

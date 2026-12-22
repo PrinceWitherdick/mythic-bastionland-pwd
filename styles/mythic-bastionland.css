@@ -453,7 +453,6 @@
 	.bastionland-council__knight,
 	.bastionland-council__seat,
 	.bastionland-item__equip,
-	.bastionland-move,
 	.bastionland-add,
 	.bastionland-travels__fold,
 	.bastionland-travels-journey__place,
@@ -2325,37 +2324,6 @@ a.button:focus:not(:focus-visible) {
 }
 
 /*
- * Each row is one button, the way a move is in Stonetop: a Feat makes its Save
- * and a Gambit posts its rule to chat. A viewer's Feat posts its text alone.
- * A Feat's icon at the end says which, faint until the row is hovered, as on
- * the Save rows. Gambit rows have none.
- */
-.bastionland-move {
-	display: flex;
-	align-items: baseline;
-	width: 100%;
-}
-
-.bastionland-move__text {
-	flex: 1;
-}
-
-.bastionland-move__icon {
-	align-self: center;
-	padding-left: 0.4rem;
-	font-size: 0.85rem;
-	opacity: 0.4;
-}
-
-.bastionland-move:hover {
-	color: var(--bastionland-verdigris);
-}
-
-.bastionland-move:is(:hover, :focus-visible) .bastionland-move__icon {
-	opacity: 1;
-}
-
-/*
  * An underline rather than a bottom border: a border on an inline span sits
  * under the font's whole descent, down against the line below.
  */
@@ -2366,10 +2334,6 @@ a.button:focus:not(:focus-visible) {
 	font-weight: bold;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-}
-
-.bastionland-move:hover .bastionland-feat {
-	text-decoration-color: currentcolor;
 }
 
 .bastionland-feat__cost {

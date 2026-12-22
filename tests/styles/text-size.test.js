@@ -29,7 +29,6 @@ const GLYPHS = [
 	".bastionland-knighthood-help",
 	".bastionland-score__die",
 	".bastionland-item__equip",
-	".bastionland-move__icon",
 	".bastionland-site__bar-close",
 	".bastionland-realm-appearance__own-tools button",
 ];

@@ -46,7 +46,7 @@ The card shows every die rolled, the highest marked, and the **Damage** (the hig
 
 Each declared Gambit is listed on the card. Where the foe gets a Save, a **VIG Save** button (or whichever Save was picked) sits beside it for the foe's owner or the Referee to roll; a pass strikes the Gambit through. Only a foe the Attack was aimed at can make that Save. A **Greater effect** has a **Disarm, unhelm or break** button once the Save is settled: pick the foe's weapon to knock away, helm to take off, or wooden thing to break, or pick **Something else** and say at the table what it is (the card says it was told at the table).
 
-Only the attacker (and anyone who joined) can spend dice and Focus. Clicking any Gambit on your sheet just posts its rule to chat.
+Only the attacker (and anyone who joined) can spend dice and Focus. Your sheet lists every Gambit for reference.
 
 ### Gambit marks
 
