@@ -1,4 +1,5 @@
 import { CALENDAR_HOOK, calendarLabel, chronicleLabel, getCalendar } from "../actions/calendar.js";
+import { drawStraws } from "../actions/straws.js";
 import { WEATHER_HOOK, pickWeather, weatherButtonShown, weatherView } from "../actions/weather.js";
 import { CITY_QUEST_HOOK, cityOmensSeen, cityQuestSetWorthy, resetCityQuest, rollCityOmen, setCityQuestWorthy } from "../actions/city-quest.js";
 import { COMPANY_FLAG, NO_COMPANY_FLAG, companyTokenHex, findCompanyToken } from "../actions/company.js";
@@ -198,6 +199,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			editThread: GmToolkitSheet.#onEditThread,
 			settleThread: GmToolkitSheet.#onSettleThread,
 			pickWeather: () => pickWeather(),
+			drawStraws: () => drawStraws(),
 			// With no copy yet, the button sets one up rather than doing nothing.
 			openRulebook: openRulebookOrSetup,
 			placesOrder: GmToolkitSheet.#onPlacesOrder,

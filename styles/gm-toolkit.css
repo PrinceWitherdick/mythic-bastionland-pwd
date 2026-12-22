@@ -71,9 +71,9 @@
 	text-align: left;
 }
 
-/* The rulebook beside the calendar: a bare glyph in the banner's soft ink that
-   reddens when pointed at, like the banner's other clickable words. */
-.bastionland-page button.bastionland-gm-toolkit__book {
+/* The rulebook beside the calendar, and Draw Straws beside it: a bare glyph in the
+   banner's soft ink that reddens when pointed at, like the banner's other clickable words. */
+.bastionland-page button:is(.bastionland-gm-toolkit__book, .bastionland-gm-toolkit__straws) {
 	flex: none;
 	width: auto;
 	height: auto;
@@ -90,7 +90,7 @@
 	transition: color 0.15s;
 }
 
-.bastionland-page button.bastionland-gm-toolkit__book:is(:hover, :focus-visible) {
+.bastionland-page button:is(.bastionland-gm-toolkit__book, .bastionland-gm-toolkit__straws):is(:hover, :focus-visible) {
 	outline: none;
 	background: none;
 	box-shadow: none;

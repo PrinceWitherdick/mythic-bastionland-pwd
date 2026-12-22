@@ -149,6 +149,9 @@ import { LUCK_MACRO_STEP, ensureLuckHotbar, seedLuckMacro } from "./module/actio
 import { ATTACK_MACRO_STEP, attackFromHotbar, ensureAttackHotbar, seedAttackMacro } from "./module/actions/attack-macro.js";
 import { PLACES_MACRO_STEP, ensurePlacesHotbar, seedPlacesMacro } from "./module/actions/places-macro.js";
 import { TIMELINE_MACRO_STEP, ensureTimelineHotbar, seedTimelineMacro } from "./module/actions/timeline-macro.js";
+import { drawStraws, registerStrawDraw } from "./module/actions/straws.js";
+import { STRAWS_MACRO_STEP, ensureStrawsHotbar, seedStrawsMacro } from "./module/actions/straws-macro.js";
+import { showStrawDraw } from "./module/apps/StrawDraw.js";
 import { registerHexSharedQuery } from "./module/actions/hex-shared.js";
 import { openHex, openPlaces, reopenablePlaces } from "./module/apps/TravelsPlaces.js";
 import { ensureHotbarOrder } from "./module/actions/hotbar-order.js";
@@ -208,6 +211,8 @@ const API = Object.freeze({
 	// a player's, which once showed the calendar to read, says where it stands.
 	openTimePanel: () => (game.user.isGM ? openGmToolkit("time") : ui.notifications.info(calendarLabel(getCalendar()))),
 	openSessionEnd,
+	// Draw Straws among the Company's Knights, for the Referee's macro.
+	drawStraws,
 	newSite,
 	newOwnMyth,
 	newOwnKnight,
@@ -658,6 +663,8 @@ Hooks.once("init", () => {
 	registerRemedyQuery();
 	// A possession a player hands to a character they don't own.
 	registerHandOverQuery();
+	// Draw Straws: the cup every screen shows, and a player's pull from it.
+	registerStrawDraw();
 	// The card that offers everybody their rest once a Combat ends.
 	registerRestAfterCombat();
 
@@ -695,7 +702,7 @@ Hooks.once("setup", () => {
 Hooks.on("getCombatContextOptions", addSurpriseOption);
 
 /** Each macro's hotbar slot, given in this order once world setup is done. */
-const HOTBAR_MACROS = [ensureToolkitHotbar, ensureSessionHotbar, ensureRulebookHotbar, ensureLuckHotbar, ensureAttackHotbar, ensurePlacesHotbar, ensureTimelineHotbar, ensureSiteHotbar];
+const HOTBAR_MACROS = [ensureToolkitHotbar, ensureSessionHotbar, ensureRulebookHotbar, ensureLuckHotbar, ensureAttackHotbar, ensurePlacesHotbar, ensureTimelineHotbar, ensureSiteHotbar, ensureStrawsHotbar];
 
 /** One-time work for each world, run in this order by the active GM. */
 const WORLD_SETUP = Object.freeze([
@@ -713,6 +720,7 @@ const WORLD_SETUP = Object.freeze([
 	{ key: SITE_MACRO_STEP, run: seedSiteMacro },
 	{ key: TOOLKIT_MACRO_STEP, run: seedToolkitMacro },
 	{ key: SESSION_MACRO_STEP, run: seedSessionMacro },
+	{ key: STRAWS_MACRO_STEP, run: seedStrawsMacro },
 	// Once only, so a GM who takes it away again under Configure Permissions keeps it away.
 	{ key: PLAYER_KNIGHTS_STEP, run: grantPlayerActorCreate },
 	// In the Macro Directory only, never on a hotbar.
@@ -797,6 +805,8 @@ Hooks.once("ready", async () => {
 	watchWrites();
 	// The Phase at the top of the screen, for everyone at the table.
 	showPhaseBanner();
+	// A draw of straws under way, for a browser that loads in the middle of one.
+	showStrawDraw();
 	// Each kind of Timeline entry in the colour the Referee chose for it.
 	applyKindColours();
 	// A world from when the Timeline was on or off has that as a choice of where it shows.

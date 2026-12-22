@@ -33,6 +33,8 @@ export const MACRO_ICONS = Object.freeze([
 	{ key: "timeline", name: "Timeline", icon: "lorc/scroll-unfurled" },
 	// Ending a Session turns on how much time passes, so the sand does for it.
 	{ key: "end-session", name: "End the Session", icon: "lorc/sands-of-time" },
+	// Drawing straws: the ear of wheat the straws on the screen wear.
+	{ key: "draw-straws", name: "Draw Straws", icon: "lorc/wheat" },
 	{ key: "rulebook", name: "Rulebook", icon: "lorc/open-book" },
 	// The same drawing the toolkit wears as its portrait, on a tile rather than its disc.
 	{ key: "gm-toolkit", name: "Referee Toolkit", icon: "skoll/read" },

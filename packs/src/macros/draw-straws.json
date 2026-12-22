@@ -1,0 +1,19 @@
+{
+  "_id": "mbDrawStrawsMac1",
+  "_key": "!macros!mbDrawStrawsMac1",
+  "name": "Draw Straws",
+  "type": "script",
+  "img": "systems/mythic-bastionland-pwd/assets/icons/macros/draw-straws.svg",
+  "scope": "global",
+  "command": "game.system.api.drawStraws();",
+  "folder": null,
+  "sort": 285000,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "mythic-bastionland-pwd": {
+      "drawStrawsMacro": true
+    }
+  }
+}

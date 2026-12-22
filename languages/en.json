@@ -3473,6 +3473,39 @@
         }
       }
     },
+    "straws": {
+      "title": "Draw Straws",
+      "openHint": "Draw Straws: Knights of the Company each pull a straw, and the short one loses",
+      "straw": "Straw {n}",
+      "turn": {
+        "yours": "{name}, pull a straw",
+        "theirs": "{name} draws",
+        "short": "{name} drew the short straw"
+      },
+      "hint": {
+        "pull": "Drag a straw up out of the cup. Let go early and it drops back in.",
+        "referee": "Their player drags a straw up out of the cup. As Referee, you can pull one for them.",
+        "watch": "Whoever pulls the short straw is stuck with it."
+      },
+      "callOff": "Call It Off",
+      "close": "Put the Cup Away",
+      "start": {
+        "who": "Who draws? Each Knight ticked is called on, in a random order, to pull a straw from the cup, until someone pulls the short one.",
+        "hint": "Agree aloud what the short straw means before you start.",
+        "squire": "{name}, Squire",
+        "go": "Draw Straws"
+      },
+      "card": {
+        "short": "{name} drew the short straw.",
+        "long": "Drew long straws: {names}."
+      },
+      "refereeOnly": "Only the Referee can start a draw of straws.",
+      "underWay": "A draw of straws is already under way, with {name} to pull. Call it off?",
+      "leave": "Leave It",
+      "tooFew": "Drawing straws takes at least two living Knights of the Company.",
+      "noReferee": "No Referee is connected to pull your straw.",
+      "refused": "The straw couldn't be pulled. It may not be your turn."
+    },
     "sessionEnd": {
       "title": "Ending a Session",
       "hint": "As each session ends (p16): settle how much time passes, see what became of anything left hanging, and ask the players what they plan next.",
