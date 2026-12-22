@@ -71,6 +71,12 @@ describe("dialogs", () => {
 		expect(chat).toMatch(/\.bastionland-dialog \.form-footer \{ display: flex; flex-wrap: wrap; align-items: center;/);
 	});
 
+	// Foundry's 1rem over and under a list came on top of the body's own gap, and left a hole round it.
+	it("sets a list no further from the words around it than two paragraphs", () => {
+		const chat = readFileSync(join(root, "styles/chat.css"), "utf8").replace(/\s+/g, " ");
+		expect(chat).toContain(":where(.bastionland-dialog .dialog-content) > :is(ul, ol) { margin-block: 0; }");
+	});
+
 	// The body scrolls, and scrolling clips at its edge: with nothing below it, the bottom
 	// border of a button that ends the body (Fog of War's brush) was cut off at some sizes.
 	it("leaves room below a scrolling dialog body's last row", () => {

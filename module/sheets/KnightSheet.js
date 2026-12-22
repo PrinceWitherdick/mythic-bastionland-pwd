@@ -27,7 +27,8 @@ import { AGES, GAMBIT_DETAILS, GAMBITS, LINKED_ACTORS, PROPERTY_TYPES } from "..
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy, titleKnightType } from "../rules/creation.js";
 import { canHoldPost } from "../rules/dominion.js";
 import { RANKS } from "../rules/glory.js";
-import { hasTable, knightRenewal, knightTableItemId, knightVerse, namePartsWithoutSeeBelow, clauseMidSentence, splitAtRenewal, tableResults } from "../rules/knight-tables.js";
+import { hasTable, knightRenewal, knightTableItemId, knightVerse, namePartsWithoutSeeBelow, clauseMidSentence, splitAtRenewal, tableResults, tableUnrolled } from "../rules/knight-tables.js";
+import { knightToDo } from "../rules/knight-todo.js";
 import { CARRIER_ICONS, propertyTabIcon } from "../rules/property-tab.js";
 import { portraitStyle } from "../rules/portrait-frame.js";
 import { isDoomed, isScarPending, scarForRoll } from "../rules/scars.js";
@@ -240,6 +241,8 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			bookTableRow: tableItem ? null : bookTable,
 			// The verse under their name in the book, while they're still known as that Knight.
 			verse: knightVerse(system),
+			// What's left of making them, such as the roll on their page's table, for whoever can do it.
+			todo: this.isEditable ? this.#todoContext(abilities.length, passions.length) : [],
 			abilities,
 			passions,
 			// A Scar still waiting on its GD increase can be settled, Doom is marked while it
@@ -278,6 +281,39 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			// What they hold in any Domain: its rule, a Council seat, or a place in its Court (p20).
 			posts: system.isSquire ? null : this.#postsContext(),
 			travels: this.#travelsContext(context.tabs)
+		});
+	}
+
+	/** The mark each thing still to do wears on the sheet. */
+	static #TODO_ICONS = Object.freeze({
+		knight: "fa-chess-knight",
+		knighted: "fa-chess-knight",
+		ability: "fa-feather-pointed",
+		passion: "fa-feather-pointed",
+		table: "fa-dice-d6"
+	});
+
+	/**
+	 * The Still to do line under the header: what's left of making this Knight,
+	 * each a button for the window that does it.
+	 * @param {number} abilities How many Abilities they hold.
+	 * @param {number} passions  How many Passions.
+	 * @returns {{key: string, action: string, type: string, icon: string, label: string, hint: string}[]}
+	 */
+	#todoContext(abilities, passions) {
+		const steps = knightToDo(this.actor.system, { abilities, passions, knighting: isChoosingKnight(this.actor) });
+		const list = (words) => new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(words);
+		return steps.map(({ key, action, type = "", name, columns }) => {
+			// A table half rolled says which of its columns are left.
+			const whole = key !== "table" || columns.length === this.actor.system.bookTable.columns.length;
+			return {
+				key,
+				action,
+				type,
+				icon: KnightSheet.#TODO_ICONS[key],
+				label: t(`todo.${key}.label`, { name }),
+				hint: whole ? t(`todo.${key}.hint`) : t("todo.table.hintSome", { columns: list(columns) })
+			};
 		});
 	}
 
@@ -480,10 +516,13 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		if (!renewal) return shown;
 		// With the die gone up into the aside, the line under keeps only what the table gave, if anything.
 		const table = { ...bookTable, inlineDie: true, dieless: !bookTable.results.length };
-		const die = {
-			due: renewal.due,
-			tooltip: renewal.due ? t("knightTable.renewal.due", { name: bookTable.name, when: renewal.clause }) : bookTable.tooltip
-		};
+		// Never rolled, it's marked as still to roll, which comes before its time coming round again.
+		const die = bookTable.unrolled
+			? { due: true, unrolled: true, tooltip: bookTable.tooltip }
+			: {
+				due: renewal.due,
+				tooltip: renewal.due ? t("knightTable.renewal.due", { name: bookTable.name, when: renewal.clause }) : bookTable.tooltip
+			};
 		if (renewal.source === "name") {
 			const split = splitAtRenewal(shown.nameRest, renewal);
 			if (!split) return shown;
@@ -497,7 +536,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	/**
 	 * The table on the Knight's page, as their Property shows it: a die that
 	 * opens the table in its own window, and what it gave.
-	 * @returns {{name: string, tooltip: string, results: {column: string, entry: string}[]}|null}
+	 * @returns {{name: string, tooltip: string, unrolled: boolean, results: {column: string, entry: string}[]}|null}
 	 */
 	#bookTableContext() {
 		const stored = this.actor.system.bookTable;
@@ -505,6 +544,8 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		return {
 			name: stored.name,
 			tooltip: t(this.isEditable ? "knightTable.open" : "knightTable.view", { name: stored.name }),
+			// Its die says so while any column waits on whoever can roll it.
+			unrolled: this.isEditable && tableUnrolled(stored).length > 0,
 			results: withTableSentences(stored, tableResults(stored))
 		};
 	}

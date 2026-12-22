@@ -49,6 +49,16 @@
 		{{/if}}
 	</header>
 
+	{{!-- What's left of making them, such as the roll on their page's table, on every page until it's done. --}}
+	{{#if todo.length}}
+	<nav class="bastionland-toolbar bastionland-toolbar--actions bastionland-todo" aria-label="{{localize 'bastionland.todo.label'}}">
+		<span class="bastionland-todo__label">{{localize "bastionland.todo.label"}}</span>
+		{{#each todo}}
+		<button type="button" data-action="{{action}}" data-todo="{{key}}"{{#if type}} data-type="{{type}}"{{/if}} data-tooltip="{{hint}}"><i class="fa-solid {{icon}}" inert></i> <span>{{label}}</span></button>
+		{{/each}}
+	</nav>
+	{{/if}}
+
 	<div class="tab {{tabs.knight.cssClass}}" data-group="primary" data-tab="knight">
 		<div class="bastionland-columns">
 			<div class="bastionland-column">

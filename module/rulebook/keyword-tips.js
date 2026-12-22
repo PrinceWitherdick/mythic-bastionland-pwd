@@ -16,8 +16,15 @@ import { addTextMark, leaveAlone } from "./text-marks.js";
  */
 const KEYWORD_CLASS = "bastionland-keyword";
 
-/** A word that already explains itself on hover is left alone, as are headings and window titles. */
-const LEAVE_ALONE = leaveAlone(KEYWORD_CLASS, "[data-tooltip]", "h1", "h2", "h3", "h4", ".window-header");
+/**
+ * Set on a name told in running text, such as a Knight's or their table's, whose
+ * words aren't rule words however they read: "Scars" in the name of a table
+ * isn't the rule.
+ */
+export const AS_NAMED_CLASS = "bastionland-as-named";
+
+/** A word that already explains itself on hover is left alone, as are names, headings and window titles. */
+const LEAVE_ALONE = leaveAlone(KEYWORD_CLASS, `.${AS_NAMED_CLASS}`, "[data-tooltip]", "h1", "h2", "h3", "h4", ".window-header");
 
 /**
  * The rule words, each keeping its tip until it's hovered.

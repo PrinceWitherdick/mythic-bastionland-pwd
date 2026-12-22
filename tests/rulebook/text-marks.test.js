@@ -181,6 +181,14 @@ describe("markText", () => {
 		expect(Hooks.on).toHaveBeenCalledTimes(2);
 	});
 
+	it("leaves a name as it is, though its words are a rule's elsewhere", () => {
+		marks.addTextMark(PAGES);
+		marks.addTextMark(keywords.KEYWORD_TIPS);
+		const root = el("p", {}, "Scars from ", el("span", { classes: [keywords.AS_NAMED_CLASS] }, "Scars of the Sack"));
+		marks.markText(root);
+		expect(html(root)).toBe('<p><span class="bastionland-keyword">Scars</span> from <span class="bastionland-as-named">Scars of the Sack</span></p>');
+	});
+
 	it("never marks words twice", () => {
 		marks.addTextMark(PAGES);
 		marks.addTextMark(keywords.KEYWORD_TIPS);

@@ -1115,6 +1115,12 @@
 	letter-spacing: 0.03em;
 }
 
+/* A table never rolled says so beside its die, in the words' own face: its
+   capitals then stand on the die's middle, where small capitals hung 2px under it. */
+.bastionland-item__unrolled {
+	margin-inline-start: 0.25em;
+}
+
 /* What the table gave, in the size of an item's notes. */
 .bastionland-item__book-table {
 	margin: 0.1rem 0 0;

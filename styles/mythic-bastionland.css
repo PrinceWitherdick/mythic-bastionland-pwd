@@ -1506,7 +1506,8 @@ a.button:focus:not(:focus-visible) {
 	box-shadow: none;
 }
 
-.bastionland-toolbar--actions button + button::before {
+.bastionland-toolbar--actions button + button::before,
+.bastionland-toolbar--actions .bastionland-todo__label + button::before {
 	content: "";
 	position: absolute;
 	top: 50%;
@@ -1538,6 +1539,20 @@ a.button:focus:not(:focus-visible) {
 .bastionland-toolbar--actions button:hover span {
 	text-decoration: underline;
 	text-underline-offset: 0.2em;
+}
+
+/* The Still to do line under a Knight's header, a second action line listing
+   what's left of making them. Its opening words are set as the buttons' are,
+   on Foundry's own line as a button's words are and not the page's taller one,
+   so they share a line with them, in the red of what is due. */
+.bastionland-todo__label {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.1875rem 0.4rem;
+	line-height: normal;
+	color: var(--bastionland-blood);
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.05rem;
 }
 
 /* ---------------------------------------------------------------- */

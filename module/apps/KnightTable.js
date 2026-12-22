@@ -1,17 +1,52 @@
 import { rollKnightTable, setKnightTableRows } from "../actions/knight-tables.js";
 import { t } from "../chat/cards.js";
+import { AS_NAMED_CLASS } from "../rulebook/keyword-tips.js";
 import { askedColumns, tableView } from "../rules/gm-toolkit.js";
-import { hasTable } from "../rules/knight-tables.js";
+import { hasTable, knightRenewal, resultsReplaced } from "../rules/knight-tables.js";
+import { headingText } from "../rules/text.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { spinTable } from "./roll-spin.js";
+import { confirmDialog } from "./ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /**
+ * Before a Knight loses what their table gave when they were made, say what
+ * would go and that it's rolled only once. A player is told to check with the
+ * Referee first; a Referee is only asked, in case of a stray click.
+ * @param {Actor} knight
+ * @param {number[]} columns By index.
+ * @param {"roll"|"take"|"clear"} how
+ * @param {string} [entry] The entry taken instead, for "take".
+ * @returns {Promise<boolean>} Whether to go on; true without asking when nothing would be lost.
+ */
+async function mayReplace(knight, columns, how, entry = "") {
+	const stored = knight.system.bookTable;
+	const lost = resultsReplaced(stored, columns, knightRenewal(knight));
+	if (!lost.length) return true;
+	const { escapeHTML } = foundry.utils;
+	const named = (text) => `<span class="${AS_NAMED_CLASS}">${escapeHTML(text)}</span>`;
+	const lines = lost.map((result) => `<li>${named(headingText(result.column))}: <strong>${escapeHTML(result.entry)}</strong></li>`);
+	const sure = await confirmDialog({
+		title: t("knightTable.replace.title"),
+		icon: "fa-solid fa-triangle-exclamation",
+		message: [
+			t("knightTable.replace.has", { name: named(knight.name), table: named(stored.name) }),
+			`<ul>${lines.join("")}</ul>`,
+			t(`knightTable.replace.${how}`, { entry: escapeHTML(entry) }),
+			...(game.user.isGM ? [] : [t("knightTable.replace.askReferee")])
+		],
+		yes: { label: t(`knightTable.replace.yes.${how}`) },
+		no: { label: t("knightTable.replace.no") }
+	});
+	return sure === true;
+}
+
+/**
  * The d6 table on a Knight's page, laid out as the book prints it, for them to
  * roll on and keep what it gives. The die rolls every column, a heading rolls
- * its own, and a click on an entry takes it by hand. Anyone who can see the
- * Knight can read it; only their owners roll.
+ * its own, and a click on an entry takes it by hand. Losing a result asks first.
+ * Anyone who can see the Knight can read it; only their owners roll.
  */
 export class KnightTable extends HandlebarsApplicationMixin(ApplicationV2) {
 	static DEFAULT_OPTIONS = {
@@ -34,8 +69,8 @@ export class KnightTable extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.knight = knight;
 	}
 
-	/** Whether a roll's highlight is still running, so a second click waits for it. */
-	#spinning = false;
+	/** Whether a click is still being asked about, rolled or written, so a second one does nothing meanwhile. */
+	#busy = false;
 
 	/** @override */
 	get title() {
@@ -74,16 +109,17 @@ export class KnightTable extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @this {KnightTable}
 	 */
 	static async #onRollTable(_event, target) {
-		if (this.#spinning) return;
+		if (this.#busy) return;
 		const columns = askedColumns(this.knight.system.bookTable, Number(target.dataset.column));
-		this.#spinning = true;
+		this.#busy = true;
 		try {
+			if (!(await mayReplace(this.knight, columns, "roll"))) return;
 			const rolled = await rollKnightTable(this.knight, columns);
 			if (!rolled) return;
 			await Promise.all([rolled.card, spinTable(this.element, columns, rolled.results)]);
 			await rolled.save();
 		} finally {
-			this.#spinning = false;
+			this.#busy = false;
 		}
 	}
 
@@ -91,12 +127,19 @@ export class KnightTable extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * Take an entry by hand, or let it go if it's already the one taken.
 	 * @this {KnightTable}
 	 */
-	static #onPickRow(_event, target) {
-		if (this.#spinning) return;
+	static async #onPickRow(_event, target) {
+		if (this.#busy) return;
 		const column = Number(target.dataset.column);
 		const row = Number(target.dataset.row);
-		const taken = this.knight.system.bookTable.rolls?.[column] === row;
-		return setKnightTableRows(this.knight, [column], [taken ? 0 : row]);
+		const { rolls, rows } = this.knight.system.bookTable;
+		const taken = rolls?.[column] === row;
+		this.#busy = true;
+		try {
+			if (!(await mayReplace(this.knight, [column], taken ? "clear" : "take", rows[row - 1]?.[column]))) return;
+			await setKnightTableRows(this.knight, [column], [taken ? 0 : row]);
+		} finally {
+			this.#busy = false;
+		}
 	}
 }
 

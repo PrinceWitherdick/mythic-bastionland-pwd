@@ -172,6 +172,31 @@ export function tableResults(stored) {
 }
 
 /**
+ * What rolling on some columns, or taking a row in one, would write over: the
+ * results a Knight got when they were made. None on a table that comes round
+ * again, since rolling that one anew is how it's meant to go.
+ * @param {StoredTable|null|undefined} stored
+ * @param {number[]} columns By index.
+ * @param {Renewal|null} [renewal] When the table comes round again, from knightRenewal.
+ * @returns {{index: number, column: string, roll: number, entry: string}[]}
+ */
+export function resultsReplaced(stored, columns, renewal = null) {
+	return renewal ? [] : tableResults(stored).filter((result) => columns.includes(result.index));
+}
+
+/**
+ * The columns of a Knight's table still to be rolled, or taken by hand: all of
+ * them on a Knight just made, since the chooser leaves the table to its Knight.
+ * @param {StoredTable|null|undefined} stored
+ * @returns {string[]} Their headings, in the table's order.
+ */
+export function tableUnrolled(stored) {
+	if (!hasTable(stored)) return [];
+	const rolled = new Set(tableResults(stored).map((result) => result.index));
+	return stored.columns.filter((_, index) => !rolled.has(index));
+}
+
+/**
  * When a few Knights roll on their table again, by what their possession says:
  * "restock each new Season", "rolling each night", "one dose each day". The
  * earliest named wins, should one aside name two.

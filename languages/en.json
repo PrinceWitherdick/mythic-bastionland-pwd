@@ -709,6 +709,30 @@
       "hint": "What the Knight brings with them. Every Knight also carries rope, torches, dry rations, camping gear and a dagger (d6).",
       "keepsPlace": "{name} keeps its place: weapons come first, biggest die leading, then shields, then armour from the head outward, then everything else."
     },
+    "todo": {
+      "label": "Still to do",
+      "knight": {
+        "label": "Choose your Knight",
+        "hint": "Roll or choose which Knight they are, which brings their Property, Ability and Passion. Or write it beside Known as."
+      },
+      "knighted": {
+        "label": "Choose the Knight they became",
+        "hint": "Roll or choose which Knight this Squire became. Everything they have stays, and the Knight’s Property, Ability and Passion are added."
+      },
+      "ability": {
+        "label": "Add your Ability",
+        "hint": "Every Knight has an Ability. Write in the one from their page."
+      },
+      "passion": {
+        "label": "Add your Passion",
+        "hint": "Every Knight has a Passion. Write in the one from their page."
+      },
+      "table": {
+        "label": "Roll on {name}",
+        "hint": "Every Knight rolls once on the table from their page when they’re made, and keeps what it gives.",
+        "hintSome": "Still to roll: {columns}."
+      }
+    },
     "knightTable": {
       "apply": {
         "title": "Which Possession?",
@@ -734,6 +758,21 @@
       "tagline": "{name}'s table (p{page})",
       "taglineOwn": "{name}'s table",
       "missing": "This Knight has no table from the book yet. Import PDF, or choose them from the book, to fill it in.",
+      "unrolledMark": "To roll",
+      "replace": {
+        "title": "Replace the Original Result?",
+        "has": "{name} already has this from “{table}”:",
+        "roll": "A Knight normally rolls on this table only once, when they’re made. Rolling again replaces what they have.",
+        "take": "A Knight normally rolls on this table only once, when they’re made. Taking “{entry}” replaces what they have.",
+        "clear": "A Knight normally rolls on this table only once, when they’re made. Clicking a result they already have clears it.",
+        "askReferee": "Check with the Referee that this is all right before you go on.",
+        "yes": {
+          "roll": "Roll Again",
+          "take": "Replace It",
+          "clear": "Clear It"
+        },
+        "no": "Keep the Original"
+      },
       "renewal": {
         "notice": "{name}: roll on {table} again ({when}).",
         "due": "Time to roll on {name} again: {when}.",

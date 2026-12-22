@@ -30,6 +30,8 @@ Hover a rule word such as Exposed, Hefty or Gambit, or a heading such as Glory o
 
 **New Knight** makes a Knight the way the book does. Pick a Start, roll Virtues and GD, then roll for one of the 72 Knights or pick one yourself. Name them, or roll a name. Applying fills in the whole sheet: portrait, Seer, Property, Ability, Passion, the Knight's d6 table and the kit every Knight carries.
 
+The table is the one thing left for the Knight to roll. Until they have, a **Still to do** line under the sheet's header says so on every page, with a button that opens the table, and the table's die on the Property page reads **To roll**. A Knight filled in by hand is asked the same way for who they are, their Ability and their Passion. Once the table is rolled, rolling again asks first, shows what would be lost and tells a player to check with the Referee; a table the book has a Knight roll again, such as each Season, doesn't ask.
+
 Players can make their own Knights. A Referee can also make blank Knights ahead of time and hand each one to a player, who chooses the Knight when they open it. **Take a Squire** and **Take a Steed** add the rest of the retinue. **Knight this Squire** promotes a Squire who has earned it.
 
 #### Heraldry
