@@ -2,7 +2,7 @@ import { t } from "../chat/cards.js";
 import { renderOpenWindows } from "../apps/ui.js";
 import { read } from "../client-settings.js";
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy } from "../rules/creation.js";
-import { isCompanyKnight, isKnight } from "../rules/knight-types.js";
+import { isCompanyKnight, isKnight, isNpcKnight } from "../rules/knight-types.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { isSolo } from "./solo.js";
 
@@ -24,12 +24,33 @@ export const playersOf = (actor) => Object.entries(actor.ownership ?? {})
 export const COMPANY_KNIGHT_FLAG = "companyKnight";
 
 /**
- * Whether a Knight rides with the Company: one a player owns, or, in solo play,
- * where the Referee owns them all, any Knight not marked as one of theirs.
+ * Whether this is a Squire serving an NPC Knight: the Referee's to play, as
+ * their Knight is, never one of the Company. One a player owns is that
+ * player's to play whoever they serve, so stays the Company's.
  * @param {Actor|null|undefined} actor
  * @returns {boolean}
  */
-export const inCompany = (actor) => isCompanyKnight(actor)
+export function servesNpcKnight(actor) {
+	const uuid = actor?.system?.isSquire && !actor.hasPlayerOwner ? actor.system.serves : null;
+	return Boolean(uuid) && isNpcKnight(globalThis.fromUuidSync?.(uuid));
+}
+
+/**
+ * Whether this is a Knight or Squire of the Company's kind, whoever owns them:
+ * not an NPC Knight, nor the Squire of one, unless a player owns the Squire.
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export const ofCompanyKind = (actor) => isCompanyKnight(actor) && !servesNpcKnight(actor);
+
+/**
+ * Whether a Knight rides with the Company: one a player owns, or, in solo play,
+ * where the Referee owns them all, any Knight not marked as one of theirs.
+ * Never an NPC Knight's Squire whom no player owns.
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export const inCompany = (actor) => ofCompanyKind(actor)
 	&& (Boolean(actor.hasPlayerOwner) || (isSolo() && actor.getFlag?.(SYSTEM_ID, COMPANY_KNIGHT_FLAG) !== false));
 
 /**
@@ -42,13 +63,14 @@ export const sidesWithCompany = (actor) => Boolean(actor?.hasPlayerOwner) || inC
 
 /**
  * Whether a character is one of the players' own, whom Morale doesn't touch
- * (p10): a Knight who rides with the Company, and a Squire whoever owns them.
- * The Referee's other Knights, such as a Holding's ruler, are NPCs, and waver
- * as NPCs do.
+ * (p10): a Knight who rides with the Company, and a Squire whoever owns them,
+ * unless they're the Referee's and serve an NPC Knight. The Referee's other
+ * Knights, such as a Holding's ruler, and their Squires are NPCs, and waver as
+ * NPCs do.
  * @param {Actor} actor
  * @returns {boolean}
  */
-export const playerCharacter = (actor) => isCompanyKnight(actor) && (inCompany(actor) || Boolean(actor.system?.isSquire));
+export const playerCharacter = (actor) => ofCompanyKind(actor) && (Boolean(actor.system?.isSquire) || inCompany(actor));
 
 /**
  * The world's Knights of both kinds, NPC Knights and Squires among them, as
@@ -67,8 +89,8 @@ export const worldKnights = (keep = () => true) => (game.actors?.contents ?? Arr
  */
 export const seenOrChosen = (chosen) => (knight) => Boolean(knight.visible) || Boolean(chosen(knight));
 
-/** @returns {Actor[]} The world's Company Knights, Squires among them: not NPC Knights. */
-export const companyKnights = () => worldKnights(isCompanyKnight);
+/** @returns {Actor[]} The world's Company Knights, Squires among them: not NPC Knights, nor their Squires. */
+export const companyKnights = () => worldKnights(ofCompanyKind);
 
 /**
  * The world's Knights as rules/creation.js weighs who's taken which of the

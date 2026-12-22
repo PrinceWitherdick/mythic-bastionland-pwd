@@ -83,6 +83,12 @@ describe("the Knight's page", () => {
 		expect(knight).toMatch(/<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSuccessor"/);
 	});
 
+	// The user's call: the Squire's × matches the steed's, shown on hover or focus and at the row's far right.
+	it("hides the Squire's × till its row is hovered or focused, at the far right", () => {
+		expect(knight).toMatch(/<div class="bastionland-steed bastionland-reveal-host">\s*<img class="bastionland-steed__img" src="\{\{squire\.img\}\}"/);
+		expect(knight).toMatch(/<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSquire"/);
+	});
+
 	// And at the row's far right, where a Domain Posts row keeps its ×.
 	it("puts the Successor's × at the far right, as the Domain Posts rows do", () => {
 		const css = readFileSync(join(root, "styles/mythic-bastionland.css"), "utf8");

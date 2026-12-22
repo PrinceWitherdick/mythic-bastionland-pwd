@@ -30,8 +30,8 @@ import { giveScar, offerRevenge, rollScar } from "./scars.js";
 import { timelineMortalWound, timelineWarded } from "./timeline-events.js";
 import { paragraphs } from "../rules/text.js";
 import { keepsSeat } from "../rules/property.js";
-import { playerCharacter, worldKnights } from "./knights.js";
-import { isCompanyKnight, isKnight } from "../rules/knight-types.js";
+import { companyKnights, ofCompanyKind, playerCharacter, worldKnights } from "./knights.js";
+import { isKnight } from "../rules/knight-types.js";
 
 /**
  * @typedef {object} WornArmour Somebody's armour, as the Damage dialog and a Greater effect weigh it.
@@ -668,7 +668,8 @@ function unaskedDamage(target, { damage = 0, ignoreArmour = false, nonLethal = f
  * The Knights who could take a Mortal Wound in somebody's place (p66): each
  * with an Ability that does it, on their feet, someone this user can change,
  * and nearby, which on the map is on the same Scene. Only an ally's: a Knight
- * or somebody a player owns, or on the map somebody on the warden's side.
+ * of the Company's or somebody a player owns, or on the map somebody on the
+ * warden's side, as an NPC Knight's Squire may be.
  * Somebody on no map at all leaves nearness for the table to judge.
  * @param {Actor} victim
  * @returns {Actor[]}
@@ -677,7 +678,7 @@ function wardensFor(victim) {
 	const base = victim.token?.baseActor ?? victim;
 	const scene = sceneOf(victim);
 	const placed = scene ? tokensOn(victim, scene) : [];
-	const ours = isCompanyKnight(victim) || Boolean(victim.hasPlayerOwner);
+	const ours = ofCompanyKind(victim) || Boolean(victim.hasPlayerOwner);
 	return worldKnights((actor) => {
 		if (actor === base || !actor.isOwner || downBy(actor.system)) return false;
 		if (!abilitiesWith(actor.items.contents, "deathWard").length) return false;
@@ -1006,7 +1007,7 @@ async function offerAbilityBlow(key, attackerUuid, target) {
 export function rallied(attacker) {
 	// A fight under way before one only set up, as on another Scene; the viewed one first.
 	const { combat, combatants, side } = sidesOf(attacker);
-	const allies = combat ? alliesBeside(combatants, attacker.uuid, side) : isCompanyKnight(attacker) ? worldKnights((knight) => isCompanyKnight(knight)) : [];
+	const allies = combat ? alliesBeside(combatants, attacker.uuid, side) : ofCompanyKind(attacker) ? companyKnights() : [];
 	return [...new Set(allies)].filter((ally) => ally.uuid !== attacker.uuid && isKnight(ally) && !ally.system.slain && ally.system.virtues?.spi);
 }
 

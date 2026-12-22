@@ -216,22 +216,23 @@
 				<section class="bastionland-block">
 					<h2 class="bastionland-heading">{{localize "bastionland.squire.label"}}</h2>
 					{{#if squire}}
-					<div class="bastionland-steed">
+					{{!-- The × sits at the far right and shows only while the row is hovered or holds the focus, as the steed's does. --}}
+					<div class="bastionland-steed bastionland-reveal-host">
 						<img class="bastionland-steed__img" src="{{squire.img}}" alt="">
 						<button type="button" class="bastionland-item__name" data-action="openSquire">{{squire.name}}</button>
 						{{#if editable}}
-						<button type="button" class="bastionland-icon" data-action="clearSquire" data-tooltip="{{localize 'bastionland.squire.clear'}}" aria-label="{{localize 'bastionland.squire.clear'}}">
+						<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSquire" data-tooltip="{{localize 'bastionland.squire.clear'}}" aria-label="{{localize 'bastionland.squire.clear'}}">
 							<i class="fa-solid fa-xmark" inert></i>
 						</button>
 						{{/if}}
 					</div>
 					{{else}}
 					<p class="bastionland-empty">{{squireEmpty}}</p>
-					{{#if editable}}{{#if takesSquire}}
+					{{#if editable}}
 					<div class="bastionland-adds">
 						<button type="button" class="bastionland-button" data-action="takeSquire"{{#if squireBarred}} disabled{{/if}}><i class="fa-solid fa-user-plus" inert></i> {{localize "bastionland.squire.take"}}</button>
 					</div>
-					{{/if}}{{/if}}
+					{{/if}}
 					{{/if}}
 				</section>
 				{{!-- Who follows them besides their steed and Squire, as a hawk made from their Property. --}}

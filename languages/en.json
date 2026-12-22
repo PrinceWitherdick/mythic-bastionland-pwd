@@ -119,6 +119,7 @@
       "toNextRank": "{needed} more Glory to {rank}",
       "worthiest": "Ready for the City Quest",
       "knightTitle": "{name} the {type} Knight",
+      "squireTitle": "Squire: {name}",
       "add": "Add {type}",
       "edit": "Edit",
       "toChat": "Show in chat",
@@ -4605,9 +4606,8 @@
     "npcKnight": {
       "toggle": {
         "label": "NPC Knight",
-        "isNpc": "An NPC Knight, played by the Referee: kept out of the Company's rolls, mornings and pursuits, and wavering as NPCs do. Click to make them a Knight of the Company's.",
-        "isCompany": "A Knight of the Company's, or one a player may take up. Click to make them an NPC Knight, played by the Referee, such as a Holding's ruler or a rival to duel.",
-        "hasSquire": "{name} serves this Knight as their Squire, and only the Company’s Knights have Squires. Unlink {name} on the Property page, or Knight them, before making this Knight an NPC Knight."
+        "isNpc": "An NPC Knight, played by the Referee, as is a Squire of theirs no player owns: kept out of the Company's rolls, mornings and pursuits, and wavering as NPCs do. Click to make them a Knight of the Company's.",
+        "isCompany": "A Knight of the Company's, or one a player may take up. Click to make them an NPC Knight, played by the Referee, such as a Holding's ruler or a rival to duel."
       },
       "kindChoice": {
         "legend": "Who plays this Knight?",
@@ -4616,7 +4616,6 @@
         "referee": "The Referee",
         "refereeDetail": "An NPC Knight, such as a Holding’s ruler or a rival to duel, kept out of the Company’s rolls."
       },
-      "noSquire": "{name} is an NPC Knight, and only the Company’s Knights have Squires.",
       "converted": "{count} of the Referee's Knights are now NPC Knights, kept out of the Company's rolls.",
       "cantSee": "You can't see that Knight's sheet.",
       "joinNeedsReferee": "{name} is an NPC Knight. A Referee needs to be logged in to make them a Knight of the Company’s for you.",

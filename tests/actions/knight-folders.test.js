@@ -62,3 +62,27 @@ describe("a Knight's own folder", () => {
 		expect(knight.update).not.toHaveBeenCalled();
 	});
 });
+
+describe("a Knight made an NPC Knight", () => {
+	afterEach(() => {
+		delete globalThis.Actor;
+		delete globalThis.fromUuidSync;
+	});
+
+	it("takes their steed, their Squire and the Squire's pony into the NPCs folder, and drops their own", async () => {
+		const own = { id: "f1", type: "Actor", contents: [], children: [], delete: vi.fn(), getFlag: (_scope, key) => (key === "knight" ? "k1" : undefined) };
+		game.folders = [own];
+		const kept = (id, system = {}, type = "npc") => ({ id, uuid: `Actor.${id}`, documentName: "Actor", type, system, folder: own });
+		const horse = kept("h1");
+		const pony = kept("p1");
+		const ned = kept("s1", { isSquire: true, serves: "Actor.k1", steed: "Actor.p1" }, "knight");
+		const knight = { ...kept("k1", { steed: "Actor.h1", squire: "Actor.s1" }, "npcKnight"), name: "Sir Tal" };
+		const actors = [knight, horse, pony, ned];
+		globalThis.fromUuidSync = (uuid) => actors.find((actor) => actor.uuid === uuid) ?? null;
+		const updateDocuments = vi.fn(async () => []);
+		globalThis.Actor = { implementation: { updateDocuments } };
+		hooks.get("updateActor")(knight, { type: "npcKnight" });
+		await vi.waitFor(() => expect(own.delete).toHaveBeenCalled());
+		expect(updateDocuments.mock.calls[0][0].map(({ _id }) => _id)).toEqual(["k1", "h1", "s1", "p1"]);
+	});
+});

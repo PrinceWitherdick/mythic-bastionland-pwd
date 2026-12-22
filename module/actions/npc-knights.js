@@ -74,28 +74,15 @@ export const changesKind = (actor) => Boolean(game.user?.isGM) && isKnight(actor
 	&& !actor.system?.isSquire && (isNpcKnight(actor) || !actor.hasPlayerOwner);
 
 /**
- * Whether a Squire serves this Knight. Only a small Company gives its Knights
- * Squires (p7), so a Knight with one can't be made an NPC Knight until the
- * Squire is unlinked or Knighted, and an NPC Knight takes none.
- * @param {Actor|null|undefined} actor
- * @returns {boolean}
- */
-export function servedBySquire(actor) {
-	const uuid = actor?.system?.isSquire ? null : actor?.system?.squire;
-	const squire = uuid ? globalThis.fromUuidSync?.(uuid) : null;
-	return squire?.documentName === "Actor" && Boolean(squire.system?.isSquire);
-}
-
-/**
  * Make a Knight an NPC Knight, or an NPC Knight a Knight, keeping everything
- * they have, but never a Knight a Squire serves into an NPC Knight. Their
- * folder follows, by the Knight-filing hooks.
+ * they have, their Squire among them. Their folder follows, by the
+ * Knight-filing hooks.
  * @param {Actor} actor
  * @param {boolean} npc Whether they're to be an NPC Knight.
  * @returns {Promise<boolean>} Whether they changed.
  */
 export async function setKnightKind(actor, npc) {
-	if (!changesKind(actor) || isNpcKnight(actor) === npc || (npc && servedBySquire(actor))) return false;
+	if (!changesKind(actor) || isNpcKnight(actor) === npc) return false;
 	// Foundry changes a document's type only when its system data is replaced whole, and v14 sends the change on to
 	// every client only when that data differs, so the replacement carries a fresh stamp.
 	const system = actor.system.toObject();

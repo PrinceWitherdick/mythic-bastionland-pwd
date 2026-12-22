@@ -82,6 +82,22 @@ describe("chooseCompany", () => {
 		expect(asked.context.members.map(({ name, included }) => [name, included])).toEqual([["Tal", true], ["Moss", true], ["Spare", false]]);
 	});
 
+	it("leaves out an NPC Knight's Squire too, even with their Token selected, but not a Company Knight's or a player's own", async () => {
+		const squire = (id, name, serves) => ({ ...knight(id, name), system: { virtues: {}, age: "young", isSquire: true, serves } });
+		const theirs = { ...squire("ned", "Ned", "Actor.brand"), hasPlayerOwner: false };
+		const [ours, played] = [squire("wil", "Wil", "Actor.tal"), squire("tam", "Tam", "Actor.brand")];
+		game.actors.push(theirs, ours, played);
+		canvas.tokens.controlled = [{ actor: theirs }];
+		globalThis.fromUuidSync = (uuid) => (uuid === "Actor.brand" ? { type: "npcKnight" } : { type: "knight" });
+		answer = {};
+		try {
+			await chooseCompany({ title: "", icon: "", intro: "", ok: "" });
+		} finally {
+			delete globalThis.fromUuidSync;
+		}
+		expect(asked.context.members.map(({ name }) => name)).toEqual(["Tal", "Moss", "Wil", "Tam"]);
+	});
+
 	it("still lists whoever is named as present, and NPCs given to the Referee to tick", async () => {
 		const carrier = { uuid: "Actor.carrier", name: "Carrier", type: "npc", isOwner: true, system: { virtues: {} } };
 		const brand = { ...knight("brand", "Sir Brand"), type: "npcKnight", hasPlayerOwner: false };

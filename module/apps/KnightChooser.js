@@ -64,7 +64,8 @@ export class KnightChooser extends BastionlandChooser {
 		// a fallen Knight starts as a Young Knight-Errant in most cases (p195). An
 		// NPC Knight is rolled as a Ruler, as the Referee's Knights are.
 		this.#start = isNpcKnight(this.actor) ? NPC_KNIGHT_START : replacement ? DEFAULT_START : companyStartKey();
-		// A Squire still named for the Knight they served starts without one, as a Knight made blank does.
+		// A Squire still named for the Knight they served, as Squires were before they rolled names of their own,
+		// starts without one, as a Knight made blank does.
 		if (this.#knighting && isSquireName(this.#name, t("squire.name"))) this.#name = "";
 	}
 

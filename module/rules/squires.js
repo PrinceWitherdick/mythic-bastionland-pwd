@@ -5,6 +5,7 @@
  */
 import { SYSTEM_PATH } from "../system-id.js";
 import { knightChoice, portraitUpdate } from "./creation.js";
+import { isNpcKnight } from "./knight-types.js";
 import { VIRTUES, clampVirtue } from "./virtues.js";
 
 /** A new Squire's portrait: somebody on one knee, waiting to be made a Knight. */
@@ -77,6 +78,15 @@ export const companySize = (knights) => new Set(knights.filter((knight) => !knig
  * @returns {boolean} Whether the Company is small enough for Squires.
  */
 export const mayTakeSquires = (knights) => knights <= SQUIRE_COMPANY_LIMIT;
+
+/**
+ * Whether the Company's size keeps a Knight from taking a Squire. The Referee's
+ * own Knights aren't of the Company, so its size doesn't hold them.
+ * @param {{type: string}} knight
+ * @param {number} knights Knights in the Company, not counting Squires.
+ * @returns {boolean}
+ */
+export const companyBarsSquire = (knight, knights) => !isNpcKnight(knight) && !mayTakeSquires(knights);
 
 /**
  * Whether somebody a Knight's sheet names as their Squire still is one: not

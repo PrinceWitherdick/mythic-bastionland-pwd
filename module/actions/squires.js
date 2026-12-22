@@ -11,23 +11,24 @@ import {
 	SQUIRE_GUARD,
 	SQUIRE_IMAGE,
 	SQUIRE_VIRTUE_ROLL,
+	companyBarsSquire,
 	companySize,
 	knightedLooks,
 	knightedVirtues,
-	mayTakeSquires,
 	outgrewSquires,
 	ponySystem,
 	squireEquipment,
 	squireItems,
 	squireSystem
 } from "../rules/squires.js";
+import { rollKnightName } from "../rules/knight-names.js";
 import { escapeHTML } from "../rules/text.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { COMPANY_KNIGHT_FLAG, companyKnights, inCompany, worldKnights } from "./knights.js";
+import { COMPANY_KNIGHT_FLAG, companyKnights, inCompany, servesNpcKnight, worldKnights } from "./knights.js";
 import { SOLO_CHANGED_HOOK, isSolo } from "./solo.js";
 import { timelineKnighted, timelineSquireTaken } from "./timeline-events.js";
-import { isCompanyKnight, isKnight, isNpcKnight } from "../rules/knight-types.js";
+import { isKnight } from "../rules/knight-types.js";
 import { registerQuery } from "../queries.js";
 
 /**
@@ -68,7 +69,8 @@ async function recountCompany() {
 		for (const actor of worldKnights()) if (actor.sheet?.rendered) actor.sheet.render();
 	}
 	if (!outgrewSquires(before, lastCompanyCount) || !game.users.activeGM?.isSelf) return null;
-	const squires = worldKnights((actor) => actor.system.isSquire);
+	// An NPC Knight's Squire is the Referee's, not the Company's.
+	const squires = worldKnights((actor) => actor.system.isSquire && !servesNpcKnight(actor));
 	if (!squires.length) return null;
 	const names = new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(squires.map((squire) => squire.name));
 	return postCard(null, "note", {
@@ -98,11 +100,12 @@ export function watchCompanySize() {
 /**
  * Only small Companies may take Squires (p7), but the Referee may bend that:
  * a player is told so, and the Referee asked.
+ * @param {Actor} knight The Knight to be given one.
  * @returns {Promise<boolean>} Whether a Knight may be given a Squire.
  */
-async function squireAllowed() {
+async function squireAllowed(knight) {
 	const count = companyKnightCount();
-	if (mayTakeSquires(count)) return true;
+	if (!companyBarsSquire(knight, count)) return true;
 	if (!game.user.isGM) {
 		ui.notifications.warn(t("squire.largeCompanyPlayer", { count }));
 		return false;
@@ -128,11 +131,6 @@ async function squireAllowed() {
  */
 export async function claimSquire(knight, squire) {
 	if (!isKnight(knight) || knight.system.isSquire || !squire?.system?.isSquire || squire === knight) return null;
-	// Only a small Company's Knights are given Squires (p7), never the Referee's.
-	if (isNpcKnight(knight)) {
-		ui.notifications.warn(t("npcKnight.noSquire", { name: knight.name }));
-		return null;
-	}
 	if (squire.system.slain) {
 		ui.notifications.warn(t("squire.slainServing", { name: squire.name }));
 		return null;
@@ -159,7 +157,7 @@ export async function claimSquire(knight, squire) {
 	if (master) asked.push(t("squire.moveFrom", { name: escapeHTML(squire.name), from: escapeHTML(master.name), knight: escapeHTML(knight.name) }));
 	if (before) asked.push(t("squire.replaces", { name: escapeHTML(before.name), knight: escapeHTML(knight.name) }));
 	if (asked.length && !(await confirmDialog({ title: t("squire.claimTitle"), icon: "fa-solid fa-user-plus", message: asked }))) return null;
-	if (!had && !(await squireAllowed())) return null;
+	if (!had && !(await squireAllowed(knight))) return null;
 
 	await knight.update({ "system.squire": squire.uuid });
 	await squire.update({ "system.serves": knight.uuid, ...sharedOwnership(squire, knight) });
@@ -244,14 +242,15 @@ export function registerCompanionQueries() {
 
 /**
  * Give a Knight a Squire (p7): roll 2d6 for each Virtue and a d6 for their
- * extra equipment, then create the Squire, with a dagger and a pony, beside
+ * extra equipment, then create the Squire, under a name rolled as the Knight
+ * chooser rolls one, with a dagger and a pony, beside
  * the Knight in the Actors directory. A Knight who already has one gets that
  * Squire's sheet instead.
  * @param {Actor} knight
  * @returns {Promise<Actor|null>} The Squire.
  */
 export async function takeSquire(knight) {
-	if (!isCompanyKnight(knight) || knight.system.isSquire) return null;
+	if (!isKnight(knight) || knight.system.isSquire) return null;
 	const existing = servingSquire(knight);
 	if (existing) {
 		existing.sheet.render({ force: true });
@@ -274,7 +273,7 @@ async function makeSquire(knight) {
 		ui.notifications.warn(t("squire.cantCreate"));
 		return null;
 	}
-	if (!(await squireAllowed())) return null;
+	if (!(await squireAllowed(knight))) return null;
 
 	const rolls = [];
 	const virtues = {};
@@ -295,7 +294,8 @@ async function makeSquire(knight) {
 	// Players who can see the Knight can see their Squire. Only a GM may hand ownership to others.
 	const shared = { folder: knight.folder?.id ?? null, ...madeOwnership(knight) };
 	// The pony comes first, so the Squire is created already riding it.
-	const name = t("squire.name", { knight: knight.name });
+	// Named as the Knight chooser's die names a Knight, never as one already in the world while another name is left.
+	const name = rollKnightName(Math.random, worldKnights().map((actor) => actor.name));
 	const pony = await Actor.implementation.create({ ...shared, name: t("squire.pony", { name }), type: "npc", system: ponySystem() });
 	const squire = await Actor.implementation.create({
 		...shared,

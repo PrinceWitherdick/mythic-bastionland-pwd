@@ -146,6 +146,20 @@ describe("watchRestocks and Abilities", () => {
 		await Promise.resolve();
 		expect(notices).toEqual([format("bastionland.ability.refreshed", { name: actor.name, items: "frenzy, omen" })]);
 	});
+
+	it("tells the Referee of the Company's, a Squire's among them, but not of an NPC Knight's Squire", async () => {
+		const squire = (name, serves) => ({ ...knight([]), name, system: { isSquire: true, serves } });
+		globalThis.fromUuidSync = (uuid) => ({ type: uuid === "Actor.npc" ? "npcKnight" : "knight" });
+		watchRestocks();
+		try {
+			for (const actor of [squire("Ned", "Actor.npc"), squire("Wil", "Actor.kay")]) {
+				await fire("updateItem", { name: "ward", type: "ability", parent: actor }, {}, REFRESHED);
+			}
+		} finally {
+			delete globalThis.fromUuidSync;
+		}
+		expect(notices).toEqual([format("bastionland.ability.refreshed", { name: "Wil", items: "ward" })]);
+	});
 });
 
 describe("an Ability's row", () => {

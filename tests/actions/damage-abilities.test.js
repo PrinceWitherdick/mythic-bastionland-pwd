@@ -180,6 +180,29 @@ describe("an ally's Mortal Wound taken in their place (p66)", () => {
 		expect(inputDialog.mock.calls.at(-1)[0].template).toBe("death-ward");
 	});
 
+	it("takes an NPC Knight's Squire for an ally only on the warden's side of the map", async () => {
+		const ward = warden();
+		const squire = character({ uuid: "Actor.ned", name: "Ned", type: "knight", vig: 6, guard: 1 });
+		Object.assign(squire.system, { isSquire: true, serves: "Actor.lord" });
+		actors["Actor.lord"] = character({ uuid: "Actor.lord", name: "Lord", type: "npcKnight" });
+		const stand = (actor, disposition) => {
+			actor.getActiveTokens = (_linked, documents) => (documents ? [{ parent: canvas.scene, disposition }] : []);
+		};
+		globalThis.canvas = { ready: true, scene: { id: "scene" } };
+		stand(ward, 1);
+		stand(squire, -1);
+		inputDialog.mockResolvedValueOnce({ damage: "9", armour: "0" });
+		await takeDamage(squire, { damage: 9 });
+		expect(inputDialog).toHaveBeenCalledOnce();
+
+		const beside = character({ uuid: "Actor.wil", name: "Wil", type: "knight", vig: 6, guard: 1 });
+		Object.assign(beside.system, { isSquire: true, serves: "Actor.lord" });
+		stand(beside, 1);
+		inputDialog.mockResolvedValueOnce({ damage: "9", armour: "0" }).mockResolvedValueOnce({ warden: "" });
+		await takeDamage(beside, { damage: 9 });
+		expect(inputDialog.mock.calls.at(-1)[0].template).toBe("death-ward");
+	});
+
 	it("offers nobody a death already died, nor tells of it again", async () => {
 		warden();
 		const kay = character({ uuid: "Actor.kay", name: "Ser Kay", type: "knight", vig: 8, guard: 0 });
@@ -634,6 +657,15 @@ describe("combat audit of 2026-10-29", () => {
 		game.actors.contents.push(tal, kay, lord);
 		expect(rallied(tal)).toEqual([kay]);
 		expect(rallied(lord)).toEqual([]);
+		// An NPC Knight's Squire is theirs, not the Company's, unless they fight on its side.
+		const squire = knight("Actor.squire");
+		Object.assign(squire.system, { isSquire: true, serves: lord.uuid });
+		actors[lord.uuid] = lord;
+		game.actors.contents.push(squire);
+		expect(rallied(tal)).toEqual([kay]);
+		expect(rallied(squire)).toEqual([]);
+		game.combats = [{ combatants: [{ actor: tal, token: { disposition: 1 } }, { actor: squire, token: { disposition: 1 } }] }];
+		expect(rallied(tal)).toEqual([squire]);
 	});
 
 	it("gives a ship or structure that Scarred a Knight who mirrors nothing, not even a card (p116)", async () => {

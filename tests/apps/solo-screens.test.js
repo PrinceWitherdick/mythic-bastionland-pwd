@@ -31,11 +31,9 @@ describe("solo play's secrets on the Referee's own screens", () => {
 		const sheet = read("module/sheets/KnightSheet.js");
 		expect(sheet).toContain("if (this.isEditable && changesKind(this.actor) && !isUnchosen(this.actor))");
 		expect(sheet).toContain("toggleNpcKnight: KnightSheet.#onToggleNpcKnight");
-		expect(sheet).toContain("const npc = !isNpcKnight(this.actor);");
-		expect(sheet).toContain("return setKnightKind(this.actor, npc);");
-		// Not while a Squire serves them (p7): the switch is barred and says why.
-		expect(sheet).toContain("const barred = !npc && servedBySquire(this.actor);");
-		expect(sheet).toContain("if (npc && servedBySquire(this.actor)) {");
+		expect(sheet).toContain("return setKnightKind(this.actor, !isNpcKnight(this.actor));");
+		// A Squire serving them doesn't bar it: the book bars no NPC Knight from having one.
+		expect(sheet).not.toContain("servedBySquire");
 		expect(read("module/actions/npc-knights.js")).toContain("&& !actor.system?.isSquire && (isNpcKnight(actor) || !actor.hasPlayerOwner);");
 	});
 

@@ -700,6 +700,8 @@ describe("centring the letters", () => {
 		expect(seat).toContain('<label class="bastionland-check">');
 		const sheet = readFileSync(join(root, "templates/actor/knight-sheet.hbs"), "utf8");
 		expect(sheet).toMatch(/<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSuccessor"/);
+		// The Squire's × is the same button in the same row, so the Successor's measurement stands for it.
+		expect(sheet).toMatch(/<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSquire"/);
 		expect(rule("mythic-bastionland.css", ".bastionland-steed")["align-items"]).toBe("center");
 		expect(rule("mythic-bastionland.css", ".bastionland-steed__end")).toEqual({ "margin-inline-start": "auto" });
 		const own = rules.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-council-seat__domains") || endsWith(selector, "bastionland-steed__end")));

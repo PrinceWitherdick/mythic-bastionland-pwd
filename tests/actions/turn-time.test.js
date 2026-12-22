@@ -66,6 +66,7 @@ vi.mock("../../module/actions/phase-end.js", () => ({
 }));
 vi.mock("../../module/actions/wilderness.js", () => ({ companySituation: () => standing, omenMetThisPhase: () => false, wildernessRoll: vi.fn() }));
 vi.mock("../../module/actions/knights.js", () => ({
+	ofCompanyKind: (actor) => actor?.type === "knight",
 	companyKnights: () => game.actors.filter((actor) => actor.type === "knight"),
 	inCompany: () => true,
 	playerCharacter: (actor) => Boolean(actor.player)

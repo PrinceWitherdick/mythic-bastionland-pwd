@@ -8,7 +8,7 @@ import { postGambit } from "../actions/gambits.js";
 import { openKnighthood } from "../actions/knighthood.js";
 import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer } from "../actions/new-knight.js";
 import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js";
-import { changesKind, servedBySquire, setKnightKind } from "../actions/npc-knights.js";
+import { changesKind, setKnightKind } from "../actions/npc-knights.js";
 import { makeSeer } from "../actions/seers.js";
 import { claimSquire, companySizeNow, isChoosingKnight, knightSquire, releaseSquire, takeSquire } from "../actions/squires.js";
 import { COMPANION_FLAG, linkedActor, servingSquire } from "../actions/belonging.js";
@@ -32,7 +32,7 @@ import { hasTable, knightRenewal, knightTableItemId, knightVerse, namePartsWitho
 import { CARRIER_ICONS, propertyTabIcon } from "../rules/property-tab.js";
 import { portraitStyle } from "../rules/portrait-frame.js";
 import { isDoomed, isScarPending, scarForRoll } from "../rules/scars.js";
-import { mayTakeSquires, squireTabs } from "../rules/squires.js";
+import { companyBarsSquire, squireTabs } from "../rules/squires.js";
 import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
 import { travelsListContext } from "../actions/travels.js";
 import { openTravelsRow, showTravelsRow, travelsState, wireTravelsList } from "../apps/TravelsPlaces.js";
@@ -155,10 +155,11 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 
 	/**
 	 * A chosen Knight is titled as the book styles them, "Eve the Silk Knight",
-	 * in place of "Knight: Eve"; a Squire and an unchosen Knight keep the plain title.
+	 * in place of "Knight: Eve"; a Squire is "Squire: Tam", and an unchosen Knight keeps the plain title.
 	 * @override
 	 */
 	get title() {
+		if (this.actor.system.isSquire) return t("sheet.squireTitle", { name: this.actor.name });
 		const type = titleKnightType(this.actor.system);
 		return type ? t("sheet.knightTitle", { name: this.actor.name, type }) : super.title;
 	}
@@ -196,7 +197,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		// The Seer's scores as the book gives them, drawn apart from the text. Their harm is their own NPC's.
 		const seer = system.seerBook;
 		const [enrichedSeerInfo, enrichedSeerNotes] = await Promise.all([this._enrich(system.seerInfo), this._enrich(system.seerNotes)]);
-		const tooLargeForSquires = !system.isSquire && !squire && !mayTakeSquires(companyCount);
+		const tooLargeForSquires = !system.isSquire && !squire && companyBarsSquire(this.actor, companyCount);
 		// The table on their page opens from the possession that says "see below", and
 		// what it gave shows right under it, so the name needn't say "see below" too.
 		const bookTable = this.#bookTableContext();
@@ -220,8 +221,6 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 				: tooLargeForSquires ? t(game.user.isGM ? "squire.largeCompanyHintGM" : "squire.largeCompanyHint", { count: companyCount })
 					: t("squire.empty"),
 			squireBarred: tooLargeForSquires && !game.user.isGM,
-			// A Squire is one of the Company (p7), so an NPC Knight takes none.
-			takesSquire: !isNpcKnight(this.actor),
 			successor: successor && { name: successor.name, img: successor.img },
 			ages: AGES.map((key) => ({ key, label: t(`age.${key}`), active: system.age === key })),
 			ranks: RANKS.map((rank) => ({
@@ -593,15 +592,12 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		// The Referee says which of the Knights no player holds are their own to play.
 		if (this.isEditable && changesKind(this.actor) && !isUnchosen(this.actor)) {
 			const npc = isNpcKnight(this.actor);
-			// A Squire serves only a small Company's Knights (p7), so one serving this Knight keeps them of the Company.
-			const barred = !npc && servedBySquire(this.actor);
 			buttons.push({
 				action: "toggleNpcKnight",
 				icon: npc ? "fa-solid fa-square-check" : "fa-regular fa-square",
 				label: t("npcKnight.toggle.label"),
-				tooltip: t(npc ? "npcKnight.toggle.isNpc" : barred ? "npcKnight.toggle.hasSquire" : "npcKnight.toggle.isCompany", { name: this.#squire()?.name ?? "" }),
-				muted: !npc,
-				disabled: barred
+				tooltip: t(npc ? "npcKnight.toggle.isNpc" : "npcKnight.toggle.isCompany"),
+				muted: !npc
 			});
 		}
 		buttons.push(ledger);
@@ -892,12 +888,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	 * @this {KnightSheet}
 	 */
 	static #onToggleNpcKnight() {
-		const npc = !isNpcKnight(this.actor);
-		if (npc && servedBySquire(this.actor)) {
-			ui.notifications.warn(t("npcKnight.toggle.hasSquire", { name: this.#squire()?.name ?? "" }));
-			return null;
-		}
-		return setKnightKind(this.actor, npc);
+		return setKnightKind(this.actor, !isNpcKnight(this.actor));
 	}
 
 	/** @this {KnightSheet} */

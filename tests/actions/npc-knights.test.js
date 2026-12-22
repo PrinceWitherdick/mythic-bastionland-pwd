@@ -30,7 +30,7 @@ vi.mock("../../module/actions/ledger.js", () => ({ withoutLedger: () => ({ ledge
 vi.mock("../../module/actions/property.js", () => ({ makeCompanions: (...args) => makeCompanions(...args), markCompanions: (...args) => markCompanions(...args) }));
 vi.mock("../../module/actions/timeline-events.js", () => ({ timelineJoined: () => null }));
 
-const { KNIGHT_KIND_CHOICE, NPC_FOLDER_FLAG, convertImportedNpcKnights, convertNpcKnights, foldNpcKnightType, joinCompany, knightKindChoice, makeNpcKnight, npcFolder, onJoinQuery, servedBySquire, setKnightKind, watchHeldNpcKnights } = await import("../../module/actions/npc-knights.js");
+const { KNIGHT_KIND_CHOICE, NPC_FOLDER_FLAG, changesKind, convertImportedNpcKnights, convertNpcKnights, foldNpcKnightType, joinCompany, knightKindChoice, makeNpcKnight, npcFolder, onJoinQuery, setKnightKind, watchHeldNpcKnights } = await import("../../module/actions/npc-knights.js");
 
 const index = {
 	knights: [{ roll: "3-07", name: "The Silk Knight", path: "silk.webp", property: [], ability: null, passion: null }],
@@ -160,7 +160,10 @@ describe("changing a Knight's kind", () => {
 		expect(await setKnightKind(squire, true)).toBe(false);
 		expect(await setKnightKind(owned, true)).toBe(false);
 		expect(await setKnightKind(already, true)).toBe(false);
+		// The sheet's NPC Knight button shows by the same test, so a player never sees it.
+		expect(changesKind(worldKnight())).toBe(true);
 		game.user.isGM = false;
+		expect(changesKind(worldKnight())).toBe(false);
 		expect(await setKnightKind(worldKnight(), true)).toBe(false);
 		for (const actor of [squire, owned, already]) expect(actor.update).not.toHaveBeenCalled();
 	});
@@ -171,25 +174,18 @@ describe("a Knight a Squire serves", () => {
 		delete globalThis.fromUuidSync;
 	});
 
-	it("isn't made an NPC Knight until the Squire is unlinked or Knighted (p7)", async () => {
+	// The book bars no NPC Knight from having a Squire: p7 only lets a small Company give its Knights one.
+	it("is made an NPC Knight, keeping the Squire", async () => {
 		const squire = { documentName: "Actor", system: { isSquire: true } };
 		globalThis.fromUuidSync = (uuid) => (uuid === "Actor.sq" ? squire : null);
 		const actor = worldKnight();
 		actor.system.squire = "Actor.sq";
-		expect(servedBySquire(actor)).toBe(true);
-		expect(await setKnightKind(actor, true)).toBe(false);
-		expect(actor.update).not.toHaveBeenCalled();
-
-		squire.system.isSquire = false;
-		expect(servedBySquire(actor)).toBe(false);
+		actor.system.toObject = () => ({ isSquire: false, knightType: "Silk", squire: "Actor.sq" });
 		expect(await setKnightKind(actor, true)).toBe(true);
-	});
-
-	it("doesn't count a Squire link to nobody", () => {
-		globalThis.fromUuidSync = () => null;
-		const actor = worldKnight();
-		actor.system.squire = "Actor.gone";
-		expect(servedBySquire(actor)).toBe(false);
+		const [update] = actor.update.mock.calls[0];
+		expect(update.type).toBe("npcKnight");
+		const system = Object.entries(update).find(([key]) => key.endsWith("system"))?.[1];
+		expect(system.squire).toBe("Actor.sq");
 	});
 });
 

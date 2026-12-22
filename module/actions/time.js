@@ -59,10 +59,10 @@ import { direWeatherRisk, forgetWeatherRun, rollRefereeTable } from "./referee-r
 import { rollSkyAndWeather } from "./sky-weather.js";
 import { atMercyOfWeather } from "../rules/referee-rolls.js";
 import { showedOmen } from "../rules/wilderness.js";
-import { isCompanyKnight, isKnight } from "../rules/knight-types.js";
+import { isKnight } from "../rules/knight-types.js";
 import { escapeHTML } from "../rules/text.js";
 import { oncePerKey } from "../rules/queue.js";
-import { companyKnights, inCompany, playerCharacter } from "./knights.js";
+import { companyKnights, inCompany, ofCompanyKind, playerCharacter } from "./knights.js";
 import { announceFallenKnight, companionsOf, worldCompanions } from "./fallen.js";
 import { captureAdvance } from "./time-capture.js";
 
@@ -101,7 +101,7 @@ export async function chooseCompany({ title, icon, intro, ok, present = [], othe
 	const seen = new Set();
 	const add = (actor, included, given = false) => {
 		if (!actor?.system?.virtues || actor.system.slain || seen.has(actor.uuid)) return;
-		if (!include(actor) || (!given && !isCompanyKnight(actor))) return;
+		if (!include(actor) || (!given && !ofCompanyKind(actor))) return;
 		// Another player's Knight is offered only while they ride with the Company, not every Knight in the world.
 		if (!game.user.isGM && !actor.isOwner && !(wholeCompany && (given || inCompany(actor)))) return;
 		seen.add(actor.uuid);

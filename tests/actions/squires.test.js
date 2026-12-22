@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_ID } from "../../module/system-id.js";
+import { KNIGHT_NAMES } from "../../module/rules/knight-names.js";
 
 /**
  * Taking, claiming, letting go and Knighting a Squire (p7), with the dialogs,
@@ -20,6 +21,7 @@ vi.mock("../../module/actions/knights.js", () => ({
 	companyKnights: () => knights,
 	inCompany: () => true,
 	playersOf: (actor) => Object.entries(actor.ownership ?? {}).filter(([user, level]) => user !== "default" && level >= 3).map(([user]) => user),
+	servesNpcKnight: (actor) => Boolean(actor?.system?.isSquire) && globalThis.fromUuidSync?.(actor.system.serves)?.type === "npcKnight",
 	worldKnights: (keep = () => true) => game.actors.filter((actor) => actor.type === "knight" && keep(actor))
 }));
 vi.mock("../../module/actions/solo.js", () => ({ SOLO_CHANGED_HOOK: "soloChanged", isSolo: () => false }));
@@ -134,6 +136,19 @@ describe("takeSquire", () => {
 		}
 	});
 
+	it("names a new Squire from the Knight names, never one a Knight or Squire has while another is left", async () => {
+		const sir = knight("k1");
+		game.actors = [sir, ...KNIGHT_NAMES.slice(1).map((name, index) => actor({ id: `n${index}`, name }))];
+		const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+		try {
+			const ned = await takeSquire(sir);
+			expect(ned.name).toBe(KNIGHT_NAMES[0]);
+			expect(Actor.implementation.create).toHaveBeenCalledWith(expect.objectContaining({ name: `squire.pony ${JSON.stringify({ name: KNIGHT_NAMES[0] })}`, type: "npc" }));
+		} finally {
+			random.mockRestore();
+		}
+	});
+
 	it("makes one Squire and one pony however often it's clicked while they're being made", async () => {
 		const sir = knight();
 		game.actors = [sir];
@@ -174,6 +189,18 @@ describe("takeSquire", () => {
 		expect(await takeSquire(sir)).toBeNull();
 		expect(confirmDialog).toHaveBeenCalledTimes(1);
 		expect(Actor.implementation.create).not.toHaveBeenCalled();
+	});
+
+	// The book bars no NPC Knight from having a Squire, and p7's limit is on the Company, which they aren't of.
+	it("rolls an NPC Knight a Squire, whatever the Company's size", async () => {
+		const rival = knight("k3", { type: "npcKnight", ownership: { default: 0 } });
+		game.actors = [rival];
+		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
+		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		const ned = await takeSquire(rival);
+		expect(ned.system).toMatchObject({ isSquire: true, serves: rival.uuid });
+		expect(rival.system.squire).toBe(ned.uuid);
+		expect(confirmDialog).not.toHaveBeenCalled();
 	});
 });
 
@@ -276,13 +303,22 @@ describe("claimSquire, as a Squire dropped on a Knight's sheet does", () => {
 		expect(sir.update).not.toHaveBeenCalled();
 	});
 
-	it("refuses the Slain, and an NPC Knight", async () => {
+	it("refuses the Slain", async () => {
 		const sir = knight();
 		expect(await claimSquire(sir, squire("s1", { slain: true }))).toBeNull();
+		expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
+	});
+
+	it("gives an NPC Knight a Squire, whatever the Company's size", async () => {
+		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
+		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
 		const rival = knight("k3", { type: "npcKnight" });
-		rival.type = "npcKnight";
-		expect(await claimSquire(rival, squire())).toBeNull();
-		expect(ui.notifications.warn).toHaveBeenCalledTimes(2);
+		const ned = squire();
+		game.actors = [rival, ned];
+		expect(await claimSquire(rival, ned)).toBe(ned);
+		expect(rival.system.squire).toBe(ned.uuid);
+		expect(ned.system.serves).toBe(rival.uuid);
+		expect(confirmDialog).not.toHaveBeenCalled();
 	});
 
 	it("gives the Squire the Knight's players when the Referee does it", async () => {
