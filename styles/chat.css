@@ -735,7 +735,8 @@
 	font-style: italic;
 }
 
-.bastionland-dialog fieldset {
+/* An item's window is a sheet, but its fieldsets are drawn as a dialog's are. */
+:is(.bastionland-dialog, .bastionland-item-window) fieldset {
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
@@ -745,7 +746,7 @@
 	background: rgb(var(--bastionland-sheen-rgb) / calc(0.25 * var(--bastionland-sheen)));
 }
 
-.bastionland-dialog legend {
+:is(.bastionland-dialog, .bastionland-item-window) legend {
 	padding: 0 0.3rem;
 	color: var(--bastionland-ink);
 	font-family: var(--bastionland-font-caps);
@@ -1052,7 +1053,7 @@
 	list-style: none;
 }
 
-.bastionland-dialog .bastionland-rail-dialog__tab {
+.bastionland-rail-dialog .bastionland-rail-dialog__tab {
 	display: flex;
 	align-items: center;
 	justify-content: flex-start;
@@ -1081,13 +1082,13 @@
 	text-align: center;
 }
 
-.bastionland-dialog .bastionland-rail-dialog__tab:hover {
+.bastionland-rail-dialog .bastionland-rail-dialog__tab:hover {
 	background: color-mix(in srgb, var(--bastionland-rule) 22%, transparent);
 	color: var(--bastionland-ink);
 }
 
 /* The page shown, filled in blood as a sheet's rail marks its own. Last, so it keeps its fill while hovered. */
-.bastionland-dialog .bastionland-rail-dialog__tab.is-active {
+.bastionland-rail-dialog .bastionland-rail-dialog__tab.is-active {
 	border-color: var(--bastionland-blood);
 	background: var(--bastionland-blood);
 	color: var(--bastionland-paper);

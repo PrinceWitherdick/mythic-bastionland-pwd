@@ -38,4 +38,13 @@ export function wireDialogRail(element, { onShow } = {}) {
 		onShow?.(key);
 	};
 	for (const tab of tabs) tab.addEventListener("click", () => show(tab));
+
+	// A field the browser refuses on a page out of sight would stop the form without a word, so
+	// its page is shown, where the browser can point at it. The first refused is the one it points at.
+	rail.addEventListener("invalid", (event) => {
+		const page = event.target.closest("[data-rail-page]");
+		if (!page?.hidden || pages.some((other) => !other.hidden && other.querySelector(":is(input, select, textarea):invalid"))) return;
+		const tab = tabs.find((each) => each.dataset.railTab === page.dataset.railPage);
+		if (tab) show(tab);
+	}, true);
 }

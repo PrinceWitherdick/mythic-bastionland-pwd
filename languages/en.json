@@ -4137,6 +4137,19 @@
       }
     },
     "item": {
+      "pages": {
+        "attack": "Attack",
+        "special": "Special",
+        "armour": "Armour",
+        "use": "Use",
+        "uses": "Uses",
+        "dice": "Extra Dice",
+        "powers": "Powers",
+        "stance": "Stance",
+        "stock": "Stock",
+        "effects": "Effects",
+        "description": "Description"
+      },
       "description": "Description",
       "retyped": "Read the Property of {count} Knights into weapons, armour and steeds, so their Armour counts and their steeds can charge.",
       "companionsRenamed": "{count} steeds and companions were named afresh: their own sheet says who owns them, and what the book called a steed sits under its name.",
@@ -4204,7 +4217,7 @@
       "chanceOf": "Out of",
       "chanceHint": "A chance it holds what’s wanted, as 1 in 2. Its row gets a die to roll it.",
       "poison": "Poison",
-      "poisonHint": "As strong as it is rare: set its Rarity below.",
+      "poisonHint": "As strong as it is rare: set its Rarity on the Stock page.",
       "keepsSeat": "Keeps its bearer in the saddle",
       "keepsSeatHint": "No Dismount is offered against them, and none throws them or adds its d6 to their Damage.",
       "poisonTag": "{rarity} poison",

@@ -74,7 +74,7 @@ An item with no picture of its own gets a matching game-icons.net picture (a swo
 
 ### The item window
 
-The item's window holds everything the system reads from it: damage dice, Hefty, Long, Slow, Ranged, Blast, Ignores Armour, Trample, Specialist, Wooden, **Another way to fight** for a weapon used two ways, Armour and the **Counts** rule for armour, Rarity, Remedy, Poison, **When used**, **Carried** and **Restocked** for things that are counted, **Broken**, and a Description. Hover a field's label for what it does. A saved item's window has **Delete** in its footer (it asks first).
+The item's window holds everything the system reads from it, on pages down its left side (such as **Attack**, **Stock** and **Effects**): damage dice, Hefty, Long, Slow, Ranged, Blast, Ignores Armour, Trample, Specialist, Wooden, **Another way to fight** for a weapon used two ways, Armour and the **Counts** rule for armour, Rarity, Remedy, Poison, **When used**, **Carried** and **Restocked** for things that are counted, **Broken**, and a Description. Hover a field's label for what it does. A saved item's window has **Delete** in its footer (it asks first).
 
 Things marked **Restocked** each new Season or each day fill back up to their full stock, and are mended, when the calendar turns.
 

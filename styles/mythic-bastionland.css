@@ -318,6 +318,11 @@
 	font-size: 1rem;
 }
 
+/* A field's corner is the page's too, where Foundry's is 4px. No specificity, so a blank or a box with its own keeps it. */
+:where(.bastionland-page, .bastionland-dialog .window-content) :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+	border-radius: 3px;
+}
+
 /*
  * Foundry sets its theme's colours on each control rather than letting them
  * inherit, so they're overridden there. Dialogs paint the same parchment as the
@@ -2163,10 +2168,11 @@ a.button:focus:not(:focus-visible) {
 }
 
 /* The title never breaks; the gloss starts beside it and wraps like prose when the line runs out. */
+/* Shrinks no narrower than its unbroken title, so long tags wrap beside it instead of running under it. */
 .bastionland-item__name {
 	display: block;
 	flex: 0 1 auto;
-	min-width: 0;
+	min-width: min-content;
 	font-size: 1.05rem;
 	font-weight: normal;
 	text-align: start;
@@ -2804,14 +2810,61 @@ a.button:focus:not(:focus-visible) {
 /* ---------------------------------------------------------------- */
 
 .bastionland-page--item {
-	gap: 0.75rem;
+	gap: 0.9rem;
 	padding: 1rem 1.25rem;
 }
 
 /* A button's flex basis would set its height in the page's column, not its width (an Ability's Read the uses). */
-.bastionland-page--item > .bastionland-button {
+.bastionland-page--item .bastionland-rail-dialog__page > .bastionland-button {
 	flex: none;
 	align-self: flex-start;
+}
+
+/*
+ * A weapon, armour, gear or Ability is split into pages on a rail (module/rules/item-pages.js),
+ * so its window stays short. The name stands over them and the buttons under
+ * them, and only the page shown scrolls.
+ */
+.bastionland-page--railed {
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.bastionland-page--railed > .bastionland-item-header {
+	flex: none;
+	padding: 0.8rem 1.25rem;
+	border-bottom: 1px solid var(--bastionland-rule);
+}
+
+.bastionland-page--railed > .bastionland-rail-dialog {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+
+/* Narrower than New Realm's, to leave the fields the room. */
+.bastionland-page--railed .bastionland-rail-dialog__rail {
+	width: 9.5rem;
+}
+
+.bastionland-page--railed .bastionland-rail-dialog__page {
+	gap: 0.9rem;
+}
+
+/* The description has its page to itself, so its box fills it. */
+.bastionland-page--railed .bastionland-rail-dialog__page:has(> .bastionland-item-description) {
+	flex: 1 0 auto;
+}
+
+.bastionland-page--railed .bastionland-item-description {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+}
+
+.bastionland-page--railed .bastionland-item-description prose-mirror {
+	flex: 1 0 auto;
 }
 
 .bastionland-item-header {
@@ -2867,20 +2920,36 @@ a.button:focus:not(:focus-visible) {
 
 /*
  * Foundry sets its own hints a good deal smaller than the writing they hang
- * under. Ours keep the page's size and are set apart by their softer ink.
+ * under. Ours keep the page's size and are set apart by their italic and softer ink.
  */
 .bastionland-page .hint,
 .bastionland-card .hint {
 	color: var(--bastionland-ink-soft);
 	font-size: var(--bastionland-font-note);
+	font-style: italic;
+}
+
+/* A label, its fields and its hint stand close, and the gap between groups is
+   the page's. Foundry's margin round a hint came on top of that, and parted
+   groups by whether the one above ended in a hint. */
+.bastionland-page--item .form-group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.bastionland-page--item .hint {
+	margin: 0;
 }
 
 /* Foundry lays out .form-fields only inside a standard-form, which the item
    sheet isn't, so the fields that share a row are set on it by name: "1 in 2",
    "2 of 3" and a die beside its situation. A number box that shares its row
-   keeps to a die's width; one alone is left as it is. */
+   keeps to a die's width; one alone is left as it is. In a narrow window the
+   last of a row drops underneath. */
 .bastionland-page--item .form-fields {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.4rem;
 }
@@ -2899,33 +2968,28 @@ a.button:focus:not(:focus-visible) {
 	flex: none;
 }
 
-/*
- * The specialist die and the situation it applies to share a row while there
- * is room for both; the row gap holds the text field clear of the dropdown
- * once the sheet is narrow enough to drop it underneath.
- */
-.bastionland-page .bastionland-item-specialist .form-fields,
-.bastionland-page .bastionland-item-condition .form-fields,
-.bastionland-page .bastionland-item-alternate .form-fields,
-.bastionland-page .bastionland-item-stock .form-fields {
-	flex-wrap: wrap;
-	row-gap: 0.4rem;
+/* Framed and lit as a dialog's fieldset is (chat.css), with its edges in line
+   with the groups above and below, where the browser would set it in by 2px. */
+.bastionland-page--item fieldset {
+	min-width: 0;
+	margin: 0;
 }
 
-/* A weapon's other way to fight: its qualities sit in the fieldset's own frame. */
-.bastionland-item-alternate .bastionland-qualities {
-	padding: 0;
-	border: none;
+/* One under a legend holds whole groups, which stand as far apart in it as on the page. */
+.bastionland-page--item fieldset:not(.bastionland-qualities) {
+	gap: 0.9rem;
+	padding: 0.5rem 0.9rem 0.9rem;
 }
 
-.bastionland-qualities {
+/* Tick boxes two abreast: in a frame of their own, or in that of the fieldset whose legend heads them. */
+.bastionland-page--item .bastionland-qualities {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.25rem 1rem;
-	margin: 0;
-	padding: 0.4rem 0.6rem;
-	border: 1px solid var(--bastionland-rule);
-	border-radius: 3px;
+	gap: 0.4rem 1rem;
+}
+
+.bastionland-page--item fieldset.bastionland-qualities {
+	padding: 0.6rem 0.9rem;
 }
 
 /*
@@ -2963,6 +3027,12 @@ a.button:focus:not(:focus-visible) {
 	padding: 0.6rem 0 1rem;
 	border-top: 1px solid var(--bastionland-rule);
 	background: var(--bastionland-paper);
+}
+
+.bastionland-page--railed > .bastionland-item-footer {
+	position: static;
+	flex: none;
+	padding: 0.6rem 1.25rem 0.8rem;
 }
 
 .bastionland-page .bastionland-item-footer .bastionland-button {

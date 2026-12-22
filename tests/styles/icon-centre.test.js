@@ -388,7 +388,7 @@ describe("centring the letters", () => {
 	 * (fixture/item-read-uses, fixture/timeline-invite); each keeps its own size.
 	 */
 	it.each([
-		["mythic-bastionland.css", ".bastionland-page--item > .bastionland-button"],
+		["mythic-bastionland.css", ".bastionland-page--item .bastionland-rail-dialog__page > .bastionland-button"],
 		["mythic-bastionland.css", ".bastionland-page .bastionland-structure__carries input"],
 		["timeline.css", ".bastionland-timeline__invite > .bastionland-button"]
 	])("keeps %s's %s to its own height in a column", (sheet, selector) => {

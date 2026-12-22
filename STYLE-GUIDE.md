@@ -98,7 +98,7 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 
 - **The page** is `.bastionland-page`: padding `1.25rem 1.5rem 1.5rem`, a `1rem` gap between its rows, the sheen over the paper, body face at 15px, line-height 1.35. A new window's content takes this class instead of painting its own. **[Knight]**
 - **Blocks have no frame.** Columns are `1.6rem` apart down the page and `2rem` across. **[Knight]**
-- **A boxed well** (a rich text box, a dialog's fieldset, code) is a 1px `--bastionland-rule` border, `3px` radius, and a sheen fill. **[Knight]**
+- **A boxed well** (a rich text box, a dialog's or an Item window's fieldset, code) is a 1px `--bastionland-rule` border, `3px` radius, and a sheen fill. **[Knight]**
 - **Radii** **[Owner]**: `3px` for anything on the page (a button, a box, a card, a framed picture, a square chip); `6px` for a panel that floats over the map; `999px` for a pill; `50%` for a disc; `2px` for a striped row; `0.6rem` for a score box alone. Never Foundry's `4px` (guarded). The tab rail and the time banner hanging from the top of the screen keep their own larger corners.
 - **Shadows.** Nothing lying on the page casts one; set `box-shadow: none` on anything Foundry would shade. Only what floats has a shadow, from `--bastionland-lift` or `--bastionland-float`. The tab rail throws its own to the side it hangs from. **[Owner]**
 - **Stripes.** Every other row of a stock list or a table takes `color-mix(in srgb, var(--bastionland-ink) 6%, transparent)`. A stock list is `.bastionland-items--zebra`: `padding: 0.2rem 0.35rem` and no gap between rows. **[Owner]**
@@ -179,6 +179,8 @@ Anything pill-shaped that holds words carries **`bastionland-pill`** and sets on
 
 Spacing is in `rem`, from a short set **[Knight]**: `0.1`, `0.2`, `0.3`/`0.35`, `0.4`, `0.5`/`0.55`, `0.9`/`1`, `1.6`. Tight things (a row's parts) take `0.3` to `0.4rem`; a list's rows `0.2` to `0.55rem`; blocks `1.6rem`. Reach for a neighbour's value before inventing one.
 
+In an Item's window a label, its fields and its hint stand `0.3rem` apart, tick boxes `0.4rem`, and one group from the next `0.9rem`, inside a fieldset as outside it. The gap does the spacing: a hint there has no margin of its own.
+
 Motion:
 
 - A reveal or a hover fade is `120ms`. **[Knight]** Longer times are in use for a card landing or a panel sliding. **[Open]**
@@ -189,6 +191,7 @@ Motion:
 
 A sheet with pages uses the shared icon rail (`templates/actor/tab-rail.hbs`, `module/sheets/tab-rail.js`), hung outside the window's right edge. One rule serves the Knight, NPC, Domain and Toolkit. The open tab is a blood square with a paper glyph; a pointed-at one takes a faint wash of the rule colour (`color-mix(in srgb, var(--bastionland-rule) 22%, transparent)`). Chronicle comes last, then Settings. **[Owner]** for the order.
 
+- A dialog or a window too tall for one page takes the worded rail down its left side (`.bastionland-rail-dialog`, `module/apps/dialog-rail.js`): New Realm, Creating a Realm, and a weapon's, armour's, gear's or Ability's window. **[Owner]** The banner naming the page is left out where the window already has a header.
 - **A rail's open page is filled in blood**, whether the rail is icons or words: the sheet rail, a rail dialog, the Knighthood guide, a journal's list of pages. **[Owner]**
 - **A pressed toggle, or the chosen one of a segmented pair, is filled in ink.** **[Owner]**
 - Verdigris is for the keyboard's focus. The heraldry painter and the Realm palette still mark a choice with it. **[Open]**
@@ -252,7 +255,7 @@ What the tests hold, and what they don't:
 | Dialog skin; resizable windows | `tests/apps/dialog-style.test.js`, `tests/apps/resizable-windows.test.js` |
 | No page numbers in tooltips or alerts | `tests/tooltips.test.js`, `tests/notifications.test.js` |
 | Macro icons | `tests/assets.test.js` |
-| Size tokens; no 4px corner; shadows from the two tokens; blood on hover; Caps-face small caps; a plain button's face; italic hints; no bold heading; inert and solid icons | `tests/styles/style-guide.test.js` |
+| Size tokens; no 4px corner, a field's included; shadows from the two tokens; blood on hover; Caps-face small caps; a plain button's face; italic hints; an Item window's fieldsets and gaps; no bold heading; inert and solid icons | `tests/styles/style-guide.test.js` |
 | The Company button still under Reduce Motion | `tests/styles/map-buttons.test.js` |
 | No text shadow; no bold placeholder; no click ring | A blanket CSS rule each, no test |
 | Fade with soft ink, not opacity | Nothing |

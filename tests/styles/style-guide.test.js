@@ -40,6 +40,10 @@ describe("the style guide", () => {
 
 	it("rounds a corner on the page by 3px, never Foundry's 4px", () => {
 		expect(lines(/border-radius:[^;]*\b4px/)).toEqual([]);
+		// Foundry gives every field a 4px corner of its own.
+		const field = rules().find(({ selector }) => selector.startsWith(":where(.bastionland-page, .bastionland-dialog .window-content) :where(input"));
+		expect(field, "the rule for a field").toBeDefined();
+		expect(field.body).toMatch(/border-radius:\s*3px/);
 	});
 
 	it("draws small capitals from the Caps face, not by shrinking the body face's capitals", () => {
@@ -77,9 +81,28 @@ describe("the style guide", () => {
 	it("draws headings and hints the Knight sheet's way", () => {
 		const hint = rules().find(({ path, selector }) => path.endsWith("mythic-bastionland.css") && selector === ".bastionland-hint");
 		expect(hint.body).toMatch(/font-style:\s*italic/);
+		for (const selector of [/^\.bastionland-page \.hint,\s*\.bastionland-card \.hint$/, /^\.bastionland-dialog \.hint$/]) {
+			expect(rules().find((rule) => selector.test(rule.selector))?.body, String(selector)).toMatch(/font-style:\s*italic/);
+		}
 		for (const { selector, body } of rules()) {
 			if (/(__heading|__section-title|__due-title|legend)$/.test(selector)) expect(body, selector).not.toMatch(/font-weight:\s*bold/);
 		}
+	});
+
+	/**
+	 * An item's window draws its fieldsets as a dialog does, and its gaps alone part
+	 * its groups: chat.css comes later, so the window's own gap must outweigh the
+	 * dialog's (0,1,1), and Foundry's margin round a hint would come on top of it.
+	 */
+	it("draws an item window's fieldsets as a dialog's, its groups evenly apart", () => {
+		const body = (selector) => rules().find((rule) => rule.selector === selector)?.body;
+		expect(body(":is(.bastionland-dialog, .bastionland-item-window) fieldset")).toMatch(/background:/);
+		expect(body(":is(.bastionland-dialog, .bastionland-item-window) legend")).toMatch(/var\(--bastionland-font-caps\)/);
+		const gap = /(?:^|\s)gap:\s*0\.9rem/;
+		expect(body(".bastionland-page--item")).toMatch(gap);
+		expect(body(".bastionland-page--railed .bastionland-rail-dialog__page")).toMatch(gap);
+		expect(body(".bastionland-page--item fieldset:not(.bastionland-qualities)")).toMatch(gap);
+		expect(body(".bastionland-page--item .hint")).toMatch(/margin:\s*0/);
 	});
 
 	/**
