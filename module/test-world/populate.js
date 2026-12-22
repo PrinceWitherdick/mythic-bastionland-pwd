@@ -32,7 +32,7 @@ import { echoRuin } from "../actions/landmarks.js";
 import { castKey } from "../actions/myth-cast.js";
 import { editMythNote } from "../actions/myth-notes.js";
 import { replaceMyth, resolveMyth } from "../actions/myth-resolve.js";
-import { actorData } from "../actions/npc.js";
+import { actorData, castData } from "../actions/npc.js";
 import { resolveScar } from "../actions/scars.js";
 import { createRealmScene, editRealm, editRealmByHand, getRealm, sceneGeometry } from "../actions/realm.js";
 import { rollRefereeTable, rollSpark } from "../actions/referee-rolls.js";
@@ -1632,7 +1632,7 @@ class TestGame {
 			flags: { [SYSTEM_ID]: { [TEST_FLAG]: true, [CAST_FLAG]: key } }
 		});
 		for (const [index, person] of entry.cast.entries()) {
-			const data = actorData(person);
+			const data = castData(person, key);
 			const met = index === 0 ? html(`Met on the road in Harvest of Age 2. Knows where ${entry.name} will show itself next.`) : "";
 			await Actor.implementation.create({
 				type: data.type,

@@ -50,7 +50,7 @@ Only the attacker (and anyone who joined) can spend dice and Focus. Clicking any
 
 ### Gambit marks
 
-Impair, Stop and Trap outlast the Attack. While they hold, the foe's sheet shows a mark among their conditions, and their next Attack dialog says so (an Impair ticks Impaired for them). A Trap that holds a shield takes its Armour and its d4 Attack die until the trapper's next turn. In a Combat the marks lapse by the turn order by themselves; outside one, clear a mark with the × on its pill once it has run its course.
+Impair, Stop and Trap outlast the Attack. While they hold, the foe's sheet shows a mark among their conditions, and their next Attack dialog says so (an Impair ticks Impaired for them). A Trap that holds a shield takes its Armour and its d4 Attack die until the trapper's next turn, and that starts with the blow that bought it: every Gambit lands before the Damage, so the shield's Armour is already left out of that Attack. In a Combat the marks lapse by the turn order by themselves; outside one, clear a mark with the × on its pill once it has run its course.
 
 ### Feats in a fight
 

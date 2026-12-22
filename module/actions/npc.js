@@ -3,6 +3,7 @@ import { postCard, t } from "../chat/cards.js";
 import { GOODS_PACKS } from "../book-art/goods-folders.js";
 import { FOLK_VIRTUE_ROLL, VIRTUES, clampVirtue, hasUnrolledVirtues } from "../rules/virtues.js";
 
+import { castBlockData } from "../rules/cast-npcs.js";
 import { actorFromStatBlock } from "../rules/stat-blocks.js";
 
 /**
@@ -12,6 +13,15 @@ import { actorFromStatBlock } from "../rules/stat-blocks.js";
  * @returns {{type: string, name: string, system: object, items: object[]}}
  */
 export const actorData = (block) => actorFromStatBlock(block, { attackName: t("attack.title") });
+
+/**
+ * Actor data for one of a Cast, with the marks the book gives them away from
+ * their stat block, as the NPCs compendium holds them.
+ * @param {object} block As `actorData` takes.
+ * @param {string} key Which Cast: the Myth's roll, the City Quest's, or a Myth of the Referee's own.
+ * @returns {{type: "npc"|"structure", name: string, system: object, items: object[]}}
+ */
+export const castData = (block, key) => castBlockData(block, key, { attackName: t("attack.title") });
 
 /**
  * Change what an NPC's or Structure's Armour is and what it counts for, from

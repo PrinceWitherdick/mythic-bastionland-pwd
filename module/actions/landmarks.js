@@ -206,7 +206,8 @@ async function spreadPrompt(index, spread, type) {
 
 /**
  * A Ruin's echo (p14): it hints at a Myth picked at random from those the
- * Realm isn't playing out now, a resolved one among them, which may come back. A Ruin keeps the Myth it echoes once
+ * Realm isn't playing out now, a resolved one among them, which may come back,
+ * and that no other Ruin of the Realm echoes. A Ruin keeps the Myth it echoes once
  * rolled, so asking again tells the same story, until that Myth comes into the
  * Realm and another is rolled. The Myth is whispered to the
  * Referee with the ruin its page suggests, who decides how the ruin hints at
@@ -224,8 +225,10 @@ export async function echoRuin(scene, hex = null) {
 	const echoed = ruin?.type === "ruin" ? ruin.echo ?? null : null;
 	const kept = echoed && !mythRollTaken(live, echoed) ? echoed : null;
 	// Unless it already echoes one, any Myth the Realm isn't playing out now (p14): one the group
-	// resolved is over there, and may come back, as a Ruin's Myth may.
-	const rolled = kept ? null : await rollFreeMyth(live);
+	// resolved is over there, and may come back, as a Ruin's Myth may. Each Ruin hints at a Myth
+	// of its own, as the book's author has said, so one another Ruin echoes is passed over too.
+	const others = (realm.landmarks ?? []).filter((landmark) => landmark.type === "ruin" && landmark.echo && landmark !== ruin).map((landmark) => landmark.echo);
+	const rolled = kept ? null : await rollFreeMyth({ ...live, myths: [...(live.myths ?? []), ...others] });
 	const echo = kept ?? { d6: rolled.d6, d12: rolled.d12 };
 	const rolls = rolled?.rolls ?? [];
 	if (!kept && ruin?.type === "ruin") await editRealm(scene, (current, g) => editFeature(current, g, hex, { echo }));

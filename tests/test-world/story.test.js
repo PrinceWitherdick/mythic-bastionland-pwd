@@ -174,7 +174,10 @@ vi.mock("../../module/actions/myth-notes.js", async () => {
 	};
 });
 
-vi.mock("../../module/actions/npc.js", () => ({ actorData: (block) => ({ type: "npc", name: block.name, system: { notes: "" }, items: [] }) }));
+vi.mock("../../module/actions/npc.js", () => {
+	const actorData = (block) => ({ type: "npc", name: block.name, system: { notes: "" }, items: [] });
+	return { actorData, castData: actorData };
+});
 
 vi.mock("../../module/actions/season-log.js", () => ({ recordMythCompleted: vi.fn(), recordSeasonTurn: vi.fn(), writeSeasonNotes: vi.fn() }));
 

@@ -207,6 +207,7 @@ function nameStartIn(before) {
  * @property {string} damage e.g. "2d10".
  * @property {string[]} qualities Keys of QUALITIES.
  * @property {string} note   Anything else in the parenthesis.
+ * @property {string} printed The whole of it as printed, such as "Tail (d8 long)".
  * @property {true} [or]     Printed after "or", so it's used instead of the attack before it, as the sweep in
  *                           "Stamp (2d10) or swipe (d10 blast)".
  */
@@ -248,6 +249,7 @@ export function parseAttacks(line) {
 				damage: details.damage,
 				qualities: [...details.qualities],
 				note: details.notes.join(", "),
+				printed: text.slice(nameStart, group.close + 1).trim(),
 				...(attacks.length && OR_BETWEEN.test(between) ? { or: true } : {})
 			});
 			cursor = group.close + 1;

@@ -1,11 +1,11 @@
 import { updateActors } from "../actions/actor-updates.js";
 import { t } from "../chat/cards.js";
-import { castDetailUpdates, castEntryFor, castNotes, cityCastActors, countDocuments, documentsIn, eitherUpdates, leaderLineUpdates, mythCastFolders, rangedUpdates } from "../rules/cast-npcs.js";
+import { borrowedUpdates, castDetailUpdates, castEntryFor, castNotes, cityCastActors, countDocuments, documentsIn, eitherUpdates, leaderLineUpdates, mythCastFolders, rangedUpdates } from "../rules/cast-npcs.js";
 import { lingeringUpdates } from "../rules/afflictions.js";
 import { CAST_FLAG } from "../rules/myth-cast.js";
 import { seerFolders } from "../rules/seer-npcs.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { loadArtIndex } from "./art-index.js";
+import { loadArtIndex, mendedIndex } from "./art-index.js";
 import { fillPack } from "./packs.js";
 
 /**
@@ -61,10 +61,12 @@ export const seerWords = (folder) => ({
 /**
  * The compendium's folders: the Seers by d6, the Myths by d6 and then by
  * Myth, and the City Quest.
- * @param {object|null} index
+ * @param {object|null} printed The art index.
  * @returns {{folders: object[], seers: number, cast: number}}
  */
-function npcFolders(index) {
+function npcFolders(printed) {
+	// An index fresh from Import PDF hasn't been read back yet, so what its author has said since is added here too.
+	const index = mendedIndex(printed);
 	const d6 = (roll) => t(`npcPack.d6.${roll}`);
 	const attackName = t("attack.title");
 	const seers = seerFolders(index, seerWords(d6));
@@ -197,19 +199,60 @@ export function mendCastLeadersAndBows() {
 	});
 }
 
+/** The world setup step marking the Cast made from the Referee Toolkit while it left the book's marks off them. */
+export const TOOLKIT_CAST_MARKS_STEP = "toolkitCastMarks";
+
+/**
+ * A world setup step for a world where the Referee Toolkit made some of a
+ * Cast while only the NPCs compendium knew whom the book fields as a Warband
+ * and who fights on through a Mortal Wound: each of them is marked so now.
+ * One brought in from the compendium came with its marks, so any it lacks the
+ * Referee took off, and it's left alone. Nobody's notes are touched.
+ * @returns {Promise<boolean>} Always done: a world without the book's text has nobody to mark.
+ */
+export const markToolkitCast = () => fillCastDetails({ notes: false, include: (actor) => !fromNpcPack(actor) });
+
+/** @returns {boolean} Whether an Actor in the world was brought in from the NPCs compendium. */
+const fromNpcPack = (actor) => String(actor._stats?.compendiumSource ?? "").startsWith(`Compendium.world.${NPC_PACK.name}.`);
+
+/** The world setup step arming the Cast the book prints with no attack, as their author has since said. */
+export const BORROWED_ATTACKS_STEP = "castBorrowedAttacks";
+
+/**
+ * A world setup step for a world made before the Hound in Flesh, printed with
+ * no attack, was lent the bite its author has since given it. The NPCs
+ * compendium is filled again, and each such one of a Cast already in the
+ * world, still unarmed, is given the attack and the words that say why,
+ * keeping everything else as it is.
+ * @returns {Promise<boolean>} Always done: a world without the book's text has nobody to arm.
+ */
+export function lendBorrowedAttacks() {
+	const attackName = t("attack.title");
+	return patchWorldCast(async (actor, _data, index) => {
+		const owed = borrowedUpdates({ type: actor.type, system: actor.system, items: [...actor.items] }, castEntryFor(index, actor.getFlag(SYSTEM_ID, CAST_FLAG)), { attackName });
+		if (!owed) return;
+		await actor.createEmbeddedDocuments("Item", owed.create);
+		if (owed.update) await actor.update(owed.update);
+	});
+}
+
 /**
  * A world setup step for a world that imported the book before a swarm was
  * one (p61) and before each of a Cast carried what the book says about the
  * whole Cast. The NPCs compendium is filled again, and each of a Cast already
  * in the world is given what it's owed, keeping everything else as it is.
+ * @param {object} [options]
+ * @param {boolean} [options.notes] Whether what the book says about the whole Cast is owed them too.
+ * @param {(actor: Actor) => boolean} [options.include] Which of the Cast are owed anything.
  * @returns {Promise<boolean>} Always done: a world without the book's text has nothing to give.
  */
-export async function fillCastDetails() {
-	let notes = null;
+export async function fillCastDetails({ notes = true, include = () => true } = {}) {
+	let said = null;
 	const changes = [];
 	const done = await patchWorldCast(async (actor, data, index) => {
-		notes ??= castNotes(index);
-		const update = castDetailUpdates(actor, data, notes.get(actor.getFlag(SYSTEM_ID, CAST_FLAG).myth));
+		if (!include(actor)) return;
+		if (notes) said ??= castNotes(index);
+		const update = castDetailUpdates(actor, data, said?.get(actor.getFlag(SYSTEM_ID, CAST_FLAG).myth));
 		if (update) changes.push([actor, update]);
 	});
 	// Every one of a Cast in the world is given what it's owed in one write.

@@ -8,7 +8,7 @@ import { CAST_FLAG, CITY_CAST } from "../rules/myth-cast.js";
 import { ownMythKey } from "../rules/own-myths.js";
 import { mythReference } from "../rules/realm.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { actorData } from "./npc.js";
+import { castData } from "./npc.js";
 
 export { CITY_CAST };
 
@@ -99,7 +99,7 @@ export async function makeCastMember(member, { key, img = null, myth = null }) {
  * @returns {object} The actor to create.
  */
 function castMemberData(member, { key, img = null, folder = null }) {
-	const data = actorData({ name: member.printed, stats: member.stats, lines: member.lines });
+	const data = castData({ name: member.printed, stats: member.stats, lines: member.lines }, key);
 	return {
 		name: data.name || member.name,
 		type: data.type,

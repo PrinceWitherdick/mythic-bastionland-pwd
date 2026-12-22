@@ -61,6 +61,25 @@ describe("a Ruin's echo", () => {
 		expect(realm.landmarks[0].echo).toEqual({ d6: 6, d12: 12 });
 	});
 
+	it("is rolled against what the Realm's other Ruins echo too, so each hints at a Myth of its own", async () => {
+		realm.landmarks.push(
+			{ id: "r2", type: "ruin", hex: { col: 7, row: 2 }, name: "", seer: null, revealed: false, echo: { d6: 1, d12: 8 } },
+			{ id: "r3", type: "ruin", hex: { col: 2, row: 7 }, name: "", seer: null, revealed: false },
+			{ id: "d", type: "dwelling", hex: { col: 3, row: 3 }, name: "", seer: null, revealed: true }
+		);
+		await echoRuin({ id: "s" }, at);
+		const [[against]] = vi.mocked(rollFreeMyth).mock.calls;
+		expect(against.myths.map(({ d6, d12 }) => [d6, d12])).toEqual([[4, 5], [1, 8]]);
+	});
+
+	it("passes over its own old echo no more than any other Myth, once that Myth has come into the Realm", async () => {
+		realm.landmarks[0].echo = { d6: 4, d12: 5 };
+		await echoRuin({ id: "s" }, at);
+		const [[against]] = vi.mocked(rollFreeMyth).mock.calls;
+		expect(against.myths.map(({ d6, d12 }) => [d6, d12])).toEqual([[4, 5]]);
+		expect(realm.landmarks[0].echo).toEqual({ d6: 6, d12: 12 });
+	});
+
 	it("keeps the Myth it echoes once rolled", async () => {
 		realm.landmarks[0].echo = { d6: 2, d12: 3 };
 		const echo = await echoRuin({ id: "s" }, at);

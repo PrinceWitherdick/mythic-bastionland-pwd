@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { spreads } from "../../module/rules/book-art.js";
 import { CITY_QUEST_PAGES } from "../../module/rules/city-quest.js";
 import { fingerprint } from "../../module/rules/book-text.js";
-import { FIGHTS_ON_CAST, WARBAND_CAST, castActor, castDetailUpdates, castEntryFor, castNotes, cityCastActors, countDocuments, documentsIn, eitherUpdates, fieldedAsWarband, fightsOnByBook, leaderLineUpdates, mythCastFolders, rangedUpdates } from "../../module/rules/cast-npcs.js";
+import { BORROWED_ATTACKS, FIGHTS_ON_CAST, WARBAND_CAST, borrowedUpdates, castActor, castBlockData, castDetailUpdates, castEntryFor, castNotes, cityCastActors, countDocuments, documentsIn, eitherUpdates, fieldedAsWarband, fightsOnByBook, leaderLineUpdates, mythCastFolders, rangedUpdates, withBorrowedAttacks } from "../../module/rules/cast-npcs.js";
 import { CITY_CAST } from "../../module/rules/myth-cast.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
@@ -286,5 +286,117 @@ describe("leaderLineUpdates", () => {
 		expect(leaderLineUpdates(before(printed.system.notes, [weapon("Spear", "d8", "s1")]), entry, printed)).toBeNull();
 		expect(leaderLineUpdates(before(), { ...entry, name: "Lantern Militia" }, printed)).toBeNull();
 		expect(leaderLineUpdates(before(), null, printed)).toBeNull();
+	});
+});
+
+describe("withBorrowedAttacks", () => {
+	const dawn = { name: "The Heron at Dawn, First of Three", stats: { vig: 5, cla: 16, spi: 5, guard: 5 }, lines: ["A2 (grey feathers)", "Beak (2d8), cannot be seen in mist"] };
+	const dusk = { name: "The Heron at Dusk", stats: { vig: 15, cla: 16, spi: 5, guard: 7 }, lines: ["A2 (grey feathers)", "Blows against it in fog are Impaired."] };
+	const list = { "1-03": [{ lacks: fingerprint("The Heron at Dusk"), from: fingerprint("The Heron at Dawn") }] };
+	const herons = { myths: [bell, { roll: "1-03", name: "The Heron", cast: [dawn, dusk] }] };
+	const says = { borrowed: ({ name, from }) => `${name} has none in the book, so takes that of ${from}.` };
+	const line = "Beak (2d8). The Heron at Dusk has none in the book, so takes that of the Heron at Dawn.";
+
+	it("lends whoever is printed with no attack the attacks of the one listed, after their Armour, and says so", () => {
+		const mended = withBorrowedAttacks(herons, says, list);
+		expect(mended.myths[1].cast[1]).toEqual({ ...dusk, lines: ["A2 (grey feathers)", line, "Blows against it in fog are Impaired."], borrowed: [line] });
+		// The index it was given, and everybody else in it, stay as they were.
+		expect(herons.myths[1].cast[1]).toBe(dusk);
+		expect(mended.myths[0]).toBe(bell);
+		expect(mended.myths[1].cast[0]).toBe(dawn);
+	});
+
+	it("arms whoever is made of them, with the words in their notes", () => {
+		const [, entry] = withBorrowedAttacks(herons, says, list).myths[1].cast;
+		const actor = castActor(entry, { key: "1-03", name: "The Heron", page: 32 }, 200, words);
+		expect(actor.items).toMatchObject([{ type: "weapon", name: "Beak", system: { damage: "2d8" } }]);
+		expect(actor.system.notes).toBe("<p>The Heron at Dusk has none in the book, so takes that of the Heron at Dawn.</p><p>Blows against it in fog are Impaired.</p><p>Of the Cast of the Heron (p32).</p>");
+		expect(actor.system.feats).toEqual({ smite: false, focus: false, deny: false });
+		expect(actor.system.immunity).toBeUndefined();
+		expect(actor.system.inflicts).toBeUndefined();
+	});
+
+	it("lends the attack alone where it's given no words, and at the head of a block with no Armour", () => {
+		const bare = { ...dusk, lines: ["Blows against it in fog are Impaired."] };
+		const mended = withBorrowedAttacks({ myths: [{ roll: "1-03", cast: [dawn, bare] }] }, {}, list);
+		expect(mended.myths[0].cast[1].lines).toEqual(["Beak (2d8)", "Blows against it in fog are Impaired."]);
+	});
+
+	it("keeps attacks printed as one or the other that way", () => {
+		const either = { ...dawn, lines: ["A2 (grey feathers), Stamp (2d10) or swipe (d10 blast), slow to turn, spear (d8 long)"] };
+		const mended = withBorrowedAttacks({ myths: [{ roll: "1-03", cast: [either, dusk] }] }, {}, list);
+		expect(mended.myths[0].cast[1].borrowed).toEqual(["Stamp (2d10) or swipe (d10 blast), spear (d8 long)"]);
+	});
+
+	it("gives back the same index once mended, and where the book prints the attack itself", () => {
+		const mended = withBorrowedAttacks(herons, says, list);
+		expect(withBorrowedAttacks(mended, says, list)).toBe(mended);
+		const printed = { myths: [{ roll: "1-03", cast: [dawn, { ...dusk, lines: ["A2 (grey feathers), Claws (d10)"] }] }] };
+		expect(withBorrowedAttacks(printed, says, list)).toBe(printed);
+	});
+
+	it("leaves a Cast missing either of them, another Myth's Cast, and an index with no Myths", () => {
+		const alone = { myths: [{ roll: "1-03", cast: [dusk] }] };
+		expect(withBorrowedAttacks(alone, says, list)).toBe(alone);
+		const elsewhere = { myths: [{ roll: "1-04", cast: [dawn, dusk] }] };
+		expect(withBorrowedAttacks(elsewhere, says, list)).toBe(elsewhere);
+		const unarmed = { myths: [{ roll: "1-03", cast: [{ ...dawn, lines: ["A2 (grey feathers)"] }, dusk] }] };
+		expect(withBorrowedAttacks(unarmed, says, list)).toBe(unarmed);
+		expect(withBorrowedAttacks(null, says, list)).toBeNull();
+		expect(withBorrowedAttacks({ seers: [] }, says, list)).toEqual({ seers: [] });
+	});
+
+	it("lists one in the Hound's Cast, by fingerprint", () => {
+		expect(Object.keys(BORROWED_ATTACKS)).toEqual(["5-05"]);
+		const print = [expect.any(Number), expect.stringMatching(/^[0-9a-z]{12}$/)];
+		expect(BORROWED_ATTACKS["5-05"]).toEqual([{ lacks: print, from: print }]);
+		expect(withBorrowedAttacks(herons, says)).toBe(herons);
+	});
+});
+
+describe("borrowedUpdates", () => {
+	const line = "Beak (2d8). The Heron at Dusk has none in the book.";
+	const entry = { name: "The Heron at Dusk", lines: ["A2 (grey feathers)", line], borrowed: [line] };
+	const npc = (notes = "", items = []) => ({ type: "npc", system: { notes }, items });
+
+	it("arms one made before the attack was lent, and adds the words to their notes", () => {
+		expect(borrowedUpdates(npc("<p>Hates frogs.</p>"), entry, { attackName: "Attack" })).toEqual({
+			create: [expect.objectContaining({ type: "weapon", name: "Beak", system: expect.objectContaining({ damage: "2d8" }) })],
+			update: { "system.notes": "<p>Hates frogs.</p><p>The Heron at Dusk has none in the book.</p>" }
+		});
+	});
+
+	it("says nothing twice", () => {
+		expect(borrowedUpdates(npc("<p>The Heron at Dusk has none in the book.</p>"), entry).update).toBeNull();
+	});
+
+	it("leaves one the Referee armed, one lent nothing, and a structure", () => {
+		expect(borrowedUpdates(npc("", [{ type: "weapon", name: "Talons" }]), entry)).toBeNull();
+		expect(borrowedUpdates(npc(), { ...entry, borrowed: undefined })).toBeNull();
+		expect(borrowedUpdates(npc(), null)).toBeNull();
+		expect(borrowedUpdates({ type: "structure", system: { notes: "" }, items: [] }, entry)).toBeNull();
+	});
+});
+
+describe("castBlockData", () => {
+	const lists = { warbands: { "1-03": [fingerprint("Reed Spears")] }, fightsOn: { "1-03": [fingerprint("Wade")] } };
+	const spears = { name: "Reed Spears, of the Marsh", stats: { vig: 10, cla: 10, spi: 10, guard: 3 }, lines: ["Spear (d8 long)"] };
+
+	it("reads a stat block as an actor, with the marks the book gives them away from it", () => {
+		expect(castBlockData(spears, "1-03", { attackName: "Attack" }, lists)).toMatchObject({ type: "npc", name: "Reed Spears", system: { scale: "warband" }, items: [{ name: "Spear" }] });
+		expect(castBlockData(heron.cast[0], "1-03", {}, lists).system).toMatchObject({ scale: "individual", fightsOn: true });
+	});
+
+	it("marks nobody in another Cast, in a Myth of the Referee's own, or who is a structure", () => {
+		expect(castBlockData(spears, "1-04", {}, lists).system.scale).toBe("individual");
+		expect(castBlockData(spears, "own:abc", {}, lists).system.scale).toBe("individual");
+		const tower = castBlockData(heron.cast[1], "1-03", {}, { warbands: { "1-03": [fingerprint("The Stilt Tower")] }, fightsOn: { "1-03": [fingerprint("The Stilt Tower")] } });
+		expect(tower).toMatchObject({ type: "structure" });
+		expect(tower.system.scale).toBeUndefined();
+		expect(tower.system.fightsOn).toBeUndefined();
+	});
+
+	it("goes by the book's own lists unless given others", () => {
+		expect(castBlockData(spears, "1-03").system.scale).toBe("individual");
 	});
 });

@@ -10,7 +10,7 @@ import { spreads } from "./book-art.js";
 import { fingerprint } from "./book-text.js";
 import { CITY_QUEST_PAGES } from "./city-quest.js";
 import { CAST_FLAG, CITY_CAST } from "./myth-cast.js";
-import { actorFromStatBlock, leaderLines, npcFromStatBlock } from "./stat-blocks.js";
+import { actorFromStatBlock, leaderLines, npcFromStatBlock, parseArmour, parseAttacks, splitCastName } from "./stat-blocks.js";
 import { escapeHTML, midSentence, paragraphs } from "./text.js";
 
 /**
@@ -34,6 +34,106 @@ export const WARBAND_CAST = Object.freeze({
 export const FIGHTS_ON_CAST = Object.freeze({
 	"1-10": Object.freeze([[14, "1hb5azn54ak1"]])
 });
+
+/**
+ * Cast the book prints with no attack, whose author has since said which they
+ * should have (the Seers' guidance on bastionland.com): the Hound in Flesh,
+ * who bites as the Hounds before it do. By Myth roll, a fingerprint of the
+ * name before the comma of the one left without, and of the one in the same
+ * Cast whose attacks they share, as WARBAND_CAST keeps them.
+ */
+export const BORROWED_ATTACKS = Object.freeze({
+	"5-05": Object.freeze([Object.freeze({ lacks: [15, "afkwt2mootwu"], from: [16, "gthp190te81b"] })])
+});
+
+/**
+ * @param {string} line One of a stat block's.
+ * @returns {string} What follows its Armour, or all of it where it prints none.
+ */
+const pastArmour = (line) => parseArmour(String(line ?? ""))?.rest ?? String(line ?? "");
+
+/**
+ * @param {string[]} lines A stat block's.
+ * @returns {string} Its attacks alone as they're printed, such as "Bite (2d8)", without what else their lines say.
+ */
+function printedAttacks(lines) {
+	return lines.flatMap((line) => parseAttacks(pastArmour(line)).attacks)
+		.reduce((said, { printed, or }) => (said ? `${said}${or ? " or " : ", "}${printed}` : printed), "");
+}
+
+/** @returns {boolean} Whether any of a stat block's lines prints an attack. */
+const printsAttack = (lines) => lines.some((line) => parseAttacks(pastArmour(line)).attacks.length > 0);
+
+/**
+ * One Cast with the attacks its author has since given: whoever the list has
+ * left without one gets a line of the attacks of the one they share them
+ * with, set after their Armour as the book sets an attack, and after it a few
+ * words saying the book left it out. The line is kept under `borrowed` too,
+ * so it can be told from what's printed. One who prints an attack is left
+ * alone, so a book that mends this itself, and a Cast mended already, stay
+ * as they are.
+ * @param {import("./book-art.js").CastEntry[]|null|undefined} cast
+ * @param {{lacks: [number, string], from: [number, string]}[]|undefined} pairs From BORROWED_ATTACKS.
+ * @param {{borrowed?: (names: {name: string, from: string}) => string}} [words] Says the book left it out.
+ * @returns {import("./book-art.js").CastEntry[]|null|undefined} The same array where nothing is owed.
+ */
+function castWithBorrowed(cast, pairs, words = {}) {
+	if (!Array.isArray(cast) || !pairs?.length) return cast;
+	const named = (print) => cast.find((entry) => {
+		const [length, hash] = fingerprint(splitCastName(entry?.name).name);
+		return length === print[0] && hash === print[1];
+	});
+	let mended = cast;
+	for (const { lacks, from } of pairs) {
+		const [without, lender] = [named(lacks), named(from)];
+		const lines = without?.lines ?? [];
+		const attacks = without && lender && !printsAttack(lines) ? printedAttacks(lender.lines ?? []) : "";
+		if (!attacks) continue;
+		const note = words.borrowed?.({ name: splitCastName(without.name).name, from: midSentence(splitCastName(lender.name).name) }) ?? "";
+		const line = note ? `${attacks}. ${note}` : attacks;
+		const at = lines.findIndex((each) => parseArmour(String(each ?? ""))) + 1;
+		const entry = { ...without, lines: [...lines.slice(0, at), line, ...lines.slice(at)], borrowed: [line] };
+		mended = mended.map((each) => (each === without ? entry : each));
+	}
+	return mended;
+}
+
+/**
+ * The art index with the attacks BORROWED_ATTACKS says a Cast is owed, so
+ * everything that reads a Cast finds them: its stat block on the Referee
+ * Toolkit, the NPCs compendium, and whoever is made from either.
+ * @param {object|null} index The art index, which is never changed in place.
+ * @param {{borrowed?: (names: {name: string, from: string}) => string}} [words]
+ * @param {Record<string, {lacks: [number, string], from: [number, string]}[]>} [list]
+ * @returns {object|null} The same index where nothing is owed.
+ */
+export function withBorrowedAttacks(index, words = {}, list = BORROWED_ATTACKS) {
+	if (!Array.isArray(index?.myths)) return index;
+	const myths = index.myths.map((myth) => {
+		const cast = castWithBorrowed(myth?.cast, list[myth?.roll], words);
+		return cast === myth?.cast ? myth : { ...myth, cast };
+	});
+	return myths.some((myth, at) => myth !== index.myths[at]) ? { ...index, myths } : index;
+}
+
+/**
+ * What one of a Cast brought into the world before their author's attack was
+ * lent them is owed: the weapons of the borrowed line, and its words in their
+ * notes. One the Referee has armed already keeps what they were given.
+ * @param {{type: string, system: {notes?: string}, items: {type: string}[]}} actor
+ * @param {{borrowed?: string[]}|null} entry Its stat block, as withBorrowedAttacks leaves it.
+ * @param {{attackName?: string}} [options] As the stat block was read with.
+ * @returns {{create: object[], update: object|null}|null} Items to make and an actor update, or null when nothing is owed.
+ */
+export function borrowedUpdates(actor, entry, options = {}) {
+	if (actor.type !== "npc" || !entry?.borrowed?.length || actor.items.some((item) => item.type === "weapon")) return null;
+	const lent = npcFromStatBlock({ name: null, lines: entry.borrowed }, options);
+	const create = lent.items.filter((item) => item.type === "weapon");
+	if (!create.length) return null;
+	const notes = String(actor.system.notes ?? "");
+	const update = lent.system.notes && !notes.includes(lent.system.notes) ? { "system.notes": notes + lent.system.notes } : null;
+	return { create, update };
+}
 
 /**
  * @param {string} key Which Cast: the Myth's roll, or `CITY_CAST`.
@@ -69,6 +169,24 @@ function printedIn(list, key, name) {
 }
 
 /**
+ * One of a Cast's stat blocks read as an actor, with what the book says of
+ * them away from the block itself: fielded only as a Warband, or fighting on
+ * through a Mortal Wound. Whatever makes one of a Cast reads it here, so the
+ * NPCs compendium and the Referee Toolkit make the same actor.
+ * @param {{name: string|null, stats?: object|null, lines?: string[]}} block As actorFromStatBlock takes.
+ * @param {string} key Which Cast: the Myth's roll, or `CITY_CAST`. A Myth of the Referee's own has no marks.
+ * @param {{attackName?: string}} [options] As actorFromStatBlock takes.
+ * @param {{warbands?: object, fightsOn?: object}} [lists] The book's marks, as WARBAND_CAST and FIGHTS_ON_CAST keep them.
+ * @returns {{type: "npc"|"structure", name: string, system: object, items: object[]}}
+ */
+export function castBlockData(block, key, options, { warbands = WARBAND_CAST, fightsOn = FIGHTS_ON_CAST } = {}) {
+	const data = actorFromStatBlock(block, options);
+	if (data.type === "npc" && fieldedAsWarband(key, data.name, warbands)) data.system.scale = "warband";
+	if (data.type === "npc" && fightsOnByBook(key, data.name, fightsOn)) data.system.fightsOn = true;
+	return data;
+}
+
+/**
  * @typedef {object} CastNpcWords
  * @property {(d6: number) => string} folder Names the folder of Myths rolled with that d6.
  * @property {(roll: string) => string} unnamedMyth Names a Myth whose name wasn't read.
@@ -95,9 +213,7 @@ function printedIn(list, key, name) {
 export function castActor(entry, { key, name: castName, page, img = null, note = null }, sort, words) {
 	const printed = String(entry.name ?? "");
 	const block = { name: printed, stats: entry.stats ?? null, lines: entry.lines ?? [] };
-	const { type, name, system, items } = actorFromStatBlock(block, { attackName: words.attackName });
-	if (type === "npc" && fieldedAsWarband(key, name)) system.scale = "warband";
-	if (type === "npc" && fightsOnByBook(key, name)) system.fightsOn = true;
+	const { type, name, system, items } = castBlockData(block, key, { attackName: words.attackName });
 	return {
 		name: name || printed,
 		type,

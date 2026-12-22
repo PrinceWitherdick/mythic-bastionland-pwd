@@ -121,17 +121,19 @@ function armourWithTicks(pieces, ticked, wearer, trapped = false) {
 /**
  * A Trap Gambit holding the target's shield until its dealer's next turn
  * (p10), so its Armour doesn't count against the Attacks made meanwhile, by
- * anybody. Ticked from the start where they have a shield to trap. Without
- * one, the Trap may have left them open some other way, such as a beast's
- * belly (p186), which the dialog offers unticked, to ignore their Armour.
+ * anybody. That starts with the Attack that bought it: every Gambit is
+ * performed before any Damage is dealt (p8), so the shield is out of the way
+ * of that blow too, as the book's author has confirmed, and in a duel each
+ * side's Trap lands before either's Damage. Ticked from the start where they
+ * have a shield to trap. Without one, the Trap may have left them open some
+ * other way, such as a beast's belly (p186), which the dialog offers
+ * unticked, to ignore their Armour.
  * @param {Actor} actor
  * @param {WornArmour} worn
- * @param {string[]} [except] Attack cards being applied now: a Gambit bought
- *   by an Attack takes hold after it, and a duel's Gambits all land at once.
  * @returns {{label: string, shielded: boolean}|null} Null when no Trap holds them. Ticked where shielded.
  */
-function trapOn(actor, worn, except = []) {
-	const mark = marksOn(actor).findLast((each) => each.key === "trap" && !except.includes(each.messageId));
+function trapOn(actor, worn) {
+	const mark = marksOn(actor).findLast((each) => each.key === "trap");
 	if (!mark) return null;
 	const name = mark.by || t("gambits.marks.someone");
 	return { label: t(worn.shielded ? "damage.trapped" : "damage.trapOpen", { name }), shielded: worn.shielded };
@@ -393,7 +395,8 @@ export function registerUnhorsed() {
  * @param {boolean} [preset.nonLethal] The Attack's Damage never Slays or leaves anybody dying.
  * @param {boolean} [preset.sparring] A practice bout's, to be shaken off afterwards (p188): nobody's Morale or revenge rides on it.
  *   Always given with nonLethal, as takeAttack gives it.
- * @param {string[]} [preset.except] Ids of the Attack cards being applied, whose own Trap doesn't hold yet.
+ * @param {string[]} [preset.except] Ids of the Attack cards being applied: how they held their shield
+ *   when the first of those was rolled is what counts, not any Attack of their own since.
  * @param {"vig"|"spi"} [preset.virtue] The Virtue past GD it comes off: SPI for a blow an Ability
  *   says harms it rather than VIG (p68), which leaves them broken rather than dying.
  * @param {boolean} [preset.auto] Taken without asking, as an affliction's Damage is each round (p173):
@@ -421,7 +424,7 @@ export async function takeDamage(actor, preset = {}) {
 	const { bearing } = worn;
 	// A horn blown in their battle doubles the VIG Damage costs them (p72); SPI lost to a blow isn't VIG.
 	const vigourTimes = !spirit && virtues && hornBlownFor(actor) ? 2 : 1;
-	const trap = trapOn(actor, worn, preset.except) ?? twoHandedOn(actor, worn, preset.except);
+	const trap = trapOn(actor, worn) ?? twoHandedOn(actor, worn, preset.except);
 	/** Their Armour with the pieces worn only sometimes ticked or not, and their shield trapped or not. */
 	const armourFor = (ticked, trapped) => (trapped && trap && !trap.shielded ? 0 : worn.total(ticked, trapped));
 	const target = {
@@ -828,7 +831,7 @@ function outcomeLine(result, { name, character, warband, structure, fightsOn, sp
  * @param {import("../rules/attack.js").AttackState} attack
  * @param {object} [options]
  * @param {boolean} [options.scars=true] False where Scars can't be gained, such as a bloodless duel.
- * @param {string[]} [options.except] Ids of the Attack cards being applied now, whose Trap Gambits don't hold yet.
+ * @param {string[]} [options.except] Ids of the Attack cards being applied now, as takeDamage's preset takes them.
  * @param {boolean} [options.sparring] A practice bout's blow: non-lethal, and leaving no lasting mark.
  * @param {object[]|null} [options.mirrors] Where a Wound or Scar given back is kept rather than given, for
  *   landMirrors to give once every blow struck together has landed, as a duel's two do (p10).

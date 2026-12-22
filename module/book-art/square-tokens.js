@@ -1,7 +1,7 @@
 import { SYSTEM_ID } from "../system-id.js";
 import { ART_ROOT, INDEX_FILE, WEBP_QUALITY, tokenFile } from "../rules/book-art.js";
 import { portraitTokens, tokenCrop } from "../rules/knight-tokens.js";
-import { artIndexWritten, loadArtIndex } from "./art-index.js";
+import { artIndexWritten, loadArtIndex, loadJson } from "./art-index.js";
 import { ensureDirectories, uploadFile } from "./files.js";
 import { canvasToBlob, imageFormat } from "./pdf.js";
 import { isKnight } from "../rules/knight-types.js";
@@ -76,9 +76,15 @@ async function cutMissingTokens(index) {
 		}
 	}
 	if (!cut.size) return index;
-	const updated = { ...index, knights: index.knights.map((entry) => (cut.has(entry) ? { ...entry, token: cut.get(entry) } : entry)) };
-	if (await uploadFile(ART_ROOT, new File([JSON.stringify(updated, null, "\t")], INDEX_FILE, { type: "application/json" }))) await artIndexWritten();
-	return updated;
+	// Written over the file as it's kept, as printed: the index in hand has had its author's changes added since.
+	const tokens = new Map([...cut].map(([entry, token]) => [entry.path, token]));
+	const withTokens = (from) => ({ ...from, knights: from.knights.map((entry) => (!entry?.token && tokens.has(entry?.path) ? { ...entry, token: tokens.get(entry.path) } : entry)) });
+	const printed = await loadJson(`${ART_ROOT}/${INDEX_FILE}`);
+	if (printed?.knights) {
+		const file = new File([JSON.stringify(withTokens(printed), null, "\t")], INDEX_FILE, { type: "application/json" });
+		if (await uploadFile(ART_ROOT, file)) await artIndexWritten();
+	}
+	return withTokens(index);
 }
 
 /**

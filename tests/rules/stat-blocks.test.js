@@ -86,14 +86,14 @@ describe("parseArmour", () => {
 describe("parseAttacks", () => {
 	it("leaves dice that count something to the words, but reads a weapon somebody has", () => {
 		expect(parseAttacks("Has a shifting number of eyes (d6), all blinking.")).toEqual({ attacks: [], rest: "Has a shifting number of eyes (d6), all blinking." });
-		expect(parseAttacks("Brave, has a keen sword (2d8 hefty), will flee.").attacks).toEqual([{ name: "has a keen sword", damage: "2d8", qualities: ["hefty"], note: "" }]);
+		expect(parseAttacks("Brave, has a keen sword (2d8 hefty), will flee.").attacks).toEqual([{ name: "has a keen sword", damage: "2d8", qualities: ["hefty"], note: "", printed: "has a keen sword (2d8 hefty)" }]);
 	});
 
 	it("reads each attack's dice, qualities and notes", () => {
 		expect(parseAttacks("Hookstaff (d10 long, +d6 vs riders) or kick (d4)")).toEqual({
 			attacks: [
-				{ name: "Hookstaff", damage: "d10", qualities: ["long"], note: "+d6 vs riders" },
-				{ name: "kick", damage: "d4", qualities: [], note: "", or: true }
+				{ name: "Hookstaff", damage: "d10", qualities: ["long"], note: "+d6 vs riders", printed: "Hookstaff (d10 long, +d6 vs riders)" },
+				{ name: "kick", damage: "d4", qualities: [], note: "", printed: "kick (d4)", or: true }
 			],
 			rest: ""
 		});

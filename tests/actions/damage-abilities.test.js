@@ -9,7 +9,7 @@ vi.mock("../../module/chat/cards.js", async (importOriginal) => ({
 	postCard: vi.fn(async () => ({ id: "message-1" }))
 }));
 vi.mock("../../module/chat/morale-card.js", () => ({ moralePrompt: () => null, promptGroupMorale: vi.fn(async () => {}) }));
-vi.mock("../../module/chat/gambit-marks.js", () => ({ SCANNED_MESSAGES: 200, marksOn: () => [] }));
+vi.mock("../../module/chat/gambit-marks.js", () => ({ SCANNED_MESSAGES: 200, marksOn: vi.fn(() => []) }));
 vi.mock("../../module/actions/attack-fx.js", () => ({ chatIsPublic: () => true, playDamageFx: vi.fn() }));
 vi.mock("../../module/actions/fallen.js", () => ({ announceFallenKnight: vi.fn(async () => null) }));
 vi.mock("../../module/actions/scars.js", () => ({ offerRevenge: vi.fn(async () => {}), rollScar: vi.fn(async () => {}) }));
@@ -22,6 +22,7 @@ vi.mock("../../module/actions/lasting-dice.js", async (importOriginal) => ({ ...
 const { inputDialog } = await import("../../module/apps/ui.js");
 const timeline = await import("../../module/actions/timeline-events.js");
 const { postCard } = await import("../../module/chat/cards.js");
+const { marksOn } = await import("../../module/chat/gambit-marks.js");
 const { hornBlownFor } = await import("../../module/actions/stances.js");
 const { landMirrors, makersWith, rallied, sitsOn, takeAttack, takeDamage } = await import("../../module/actions/damage.js");
 const { rollScar } = await import("../../module/actions/scars.js");
@@ -354,6 +355,15 @@ describe("a shield and a two-handed blow (p12)", () => {
 		game.messages = { contents: [attackBy("Actor.guard", true), joinedBy(false)] };
 		await takeDamage(shielded(), { damage: 3 });
 		expect(inputDialog.mock.calls.map(([options]) => options.context.trap?.label ?? null)).toEqual(["bastionland.damage.twoHanded", null]);
+	});
+
+	it("leaves the shield out of the very blow whose Trap Gambit holds it, as every Gambit lands before the Damage (p8)", async () => {
+		marksOn.mockReturnValueOnce([{ key: "trap", by: "Tal", messageId: "m1" }]);
+		await takeDamage(shielded(), { damage: 3, except: ["m1"] });
+		const { context } = inputDialog.mock.calls[0][0];
+		expect(context.trap).toMatchObject({ label: "bastionland.damage.trapped", shielded: true });
+		// Their mail alone, without the shield's point.
+		expect(context.armour).toBe(0);
 	});
 
 	it("goes by how they stood when the blow being applied was rolled, not by an Attack of theirs since", async () => {

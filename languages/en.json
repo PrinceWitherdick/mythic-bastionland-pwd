@@ -452,6 +452,7 @@
       },
       "knighted": "Knighted {knight} (p{page}).",
       "castOf": "Of the Cast of {myth} (p{page}).",
+      "borrowedAttack": "{name} has no attack in the book. Its author has since said to use the one {from} has.",
       "seeded": "NPCs: {seers} Seers and {cast} of the Casts are now in the {pack} compendium, for you to drag into the world as they’re met."
     },
     "squire": {

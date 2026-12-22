@@ -4,9 +4,11 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 
 /** The art index the next setup step reads. */
 let artIndex = null;
-vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: async () => artIndex }));
+vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: async () => artIndex, mendedIndex: (index) => index }));
+vi.mock("../../module/actions/actor-updates.js", () => ({ updateActors: vi.fn(async () => {}) }));
 
-const { NPC_PACK, fillNpcPack, mendCastLeadersAndBows, seedNpcPack } = await import("../../module/book-art/npc-pack.js");
+const { updateActors } = await import("../../module/actions/actor-updates.js");
+const { NPC_PACK, fillNpcPack, lendBorrowedAttacks, markToolkitCast, mendCastLeadersAndBows, seedNpcPack } = await import("../../module/book-art/npc-pack.js");
 
 // Names here are invented so no book text lives in the repository.
 
@@ -136,5 +138,77 @@ describe("mendCastLeadersAndBows", () => {
 		game.actors = [actor];
 		await expect(mendCastLeadersAndBows()).resolves.toBe(true);
 		expect(actor.update).not.toHaveBeenCalled();
+	});
+});
+
+describe("lendBorrowedAttacks", () => {
+	const line = "Beak (2d8). The Heron at Dusk has none in the book.";
+	const dusk = { name: "The Heron at Dusk", stats: { vig: 15, cla: 16, spi: 5, guard: 7 }, lines: ["A2 (grey feathers)", line], borrowed: [line] };
+
+	/** One of a Cast brought into the world, with the weapons given. */
+	function made(entry, items = []) {
+		const flag = { myth: "1-03", from: entry.name };
+		return {
+			type: "npc",
+			system: { notes: "" },
+			items,
+			getFlag: (scope, key) => (scope === SYSTEM_ID && key === CAST_FLAG ? flag : null),
+			createEmbeddedDocuments: vi.fn(async () => []),
+			update: vi.fn(async () => {})
+		};
+	}
+
+	afterEach(() => {
+		artIndex = null;
+	});
+
+	it("arms whoever was made before their attack was lent, and leaves those armed already", async () => {
+		installWorld();
+		const dawn = { name: "The Heron at Dawn", stats: dusk.stats, lines: ["A2 (grey feathers)", "Beak (2d8)"] };
+		artIndex = { seers: [], knights: [], myths: [{ roll: "1-03", name: "The Heron", cast: [dawn, dusk] }] };
+		const [unarmed, armed, printed] = [made(dusk), made(dusk, [{ type: "weapon", name: "Talons" }]), made(dawn)];
+		game.actors = [unarmed, armed, printed];
+		await expect(lendBorrowedAttacks()).resolves.toBe(true);
+		expect(unarmed.createEmbeddedDocuments).toHaveBeenCalledWith("Item", [expect.objectContaining({ type: "weapon", name: "Beak" })]);
+		expect(unarmed.update).toHaveBeenCalledWith({ "system.notes": "<p>The Heron at Dusk has none in the book.</p>" });
+		expect(armed.createEmbeddedDocuments).not.toHaveBeenCalled();
+		expect(printed.createEmbeddedDocuments).not.toHaveBeenCalled();
+	});
+});
+
+describe("markToolkitCast", () => {
+	afterEach(() => {
+		artIndex = null;
+		vi.mocked(updateActors).mockClear();
+	});
+
+	it("gives a Cast member made without them the scale the book prints, and leaves their notes alone", async () => {
+		installWorld();
+		const riders = { name: "Marsh Riders, Warband", stats: { vig: 10, cla: 10, spi: 10, guard: 4 }, lines: ["Lance (d10)"] };
+		artIndex = { seers: [], knights: [], myths: [{ roll: "1-03", name: "The Heron", castNote: "All of them fear frogs.", cast: [riders, { name: "Wade", stats: riders.stats, lines: [] }] }] };
+		const made = (from, scale) => ({ type: "npc", system: { scale, notes: "" }, getFlag: () => ({ myth: "1-03", from }) });
+		const [unmarked, marked, other] = [made(riders.name, "individual"), made(riders.name, "warband"), made("Wade", "individual")];
+		game.actors = [unmarked, marked, other];
+		await expect(markToolkitCast()).resolves.toBe(true);
+		expect(updateActors).toHaveBeenCalledWith([[unmarked, { "system.scale": "warband" }]]);
+	});
+
+	it("leaves alone one brought in from the compendium, whose marks the Referee has taken off", async () => {
+		installWorld();
+		const riders = { name: "Marsh Riders, Warband", stats: { vig: 10, cla: 10, spi: 10, guard: 4 }, lines: ["Lance (d10)"] };
+		artIndex = { seers: [], knights: [], myths: [{ roll: "1-03", name: "The Heron", cast: [riders] }] };
+		const made = (compendiumSource) => ({ type: "npc", system: { scale: "individual", notes: "" }, _stats: { compendiumSource }, getFlag: () => ({ myth: "1-03", from: riders.name }) });
+		const byToolkit = made(null);
+		game.actors = [made(`Compendium.world.${NPC_PACK.name}.Actor.abc`), byToolkit];
+		await expect(markToolkitCast()).resolves.toBe(true);
+		expect(updateActors).toHaveBeenCalledWith([[byToolkit, { "system.scale": "warband" }]]);
+	});
+
+	it("writes nothing where nobody is owed a mark", async () => {
+		installWorld();
+		artIndex = { seers: [], knights: [], myths: [] };
+		game.actors = [];
+		await expect(markToolkitCast()).resolves.toBe(true);
+		expect(updateActors).not.toHaveBeenCalled();
 	});
 });

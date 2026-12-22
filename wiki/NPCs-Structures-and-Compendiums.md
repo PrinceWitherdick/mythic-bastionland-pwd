@@ -176,7 +176,7 @@ The book's NPCs, sorted the way the book rolls for them:
 
 A few Seers and Cast members that are things rather than people come in as Structures.
 
-The stat blocks are read as the book means them. Bows and slings are ranged weapons, and a die in a Seer's description isn't taken for a weapon. A line under a group about its leader (a leader who carries a longbow, say) is a note for the leader, not a weapon the whole Warband wields: the book gives such leaders no stat block, so make one yourself if they fight on their own. Cast already in a world is mended to match when it loads.
+The stat blocks are read as the book means them. Bows and slings are ranged weapons, and a die in a Seer's description isn't taken for a weapon. A line under a group about its leader (a leader who carries a longbow, say) is a note for the leader, not a weapon the whole Warband wields: the book gives such leaders no stat block, so make one yourself if they fight on their own. The Hound in Flesh is printed with no attack, which the book's author has since called a mistake: it gets the same attack as the Hounds before it, with a note saying so. Cast already in a world is mended to match when it loads.
 
 This compendium is the Referee's: players can't open it, and nothing copies it into the world. **Drag in whoever the Company meets.** One of a Myth's Cast dragged into the world joins that Myth's Cast on the Referee Toolkit's Myths page. See [Myths and Omens](Myths-and-Omens).
 
