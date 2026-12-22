@@ -62,7 +62,7 @@ Applying sets the name (and the Token's, if it matched), the Age and Glory the S
 
 ## Choosing again: New Knight
 
-A chosen Knight's sheet has **New Knight** in its window title bar. It opens the same window on this Knight, to reroll or pick another. Their Property, Ability, Passion, scores, Age and Glory are replaced, and steeds or companions made from their old Property are deleted. Scars and the Chronicle stay. See [The Knight Sheet](The-Knight-Sheet#the-title-bar-buttons).
+A chosen Knight's sheet has **New Knight** in the menu under the three dots (**Toggle Controls**) in its title bar. It opens the same window on this Knight, to reroll or pick another. Their Property, Ability, Passion, scores, Age and Glory are replaced, and steeds or companions made from their old Property are deleted. Scars and the Chronicle stay. See [The Knight Sheet](The-Knight-Sheet#the-title-bar-buttons).
 
 ## No two characters are the same Knight
 

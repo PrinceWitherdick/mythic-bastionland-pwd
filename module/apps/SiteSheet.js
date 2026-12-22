@@ -39,6 +39,7 @@ import {
 	siteSteps
 } from "../rules/sites.js";
 import { escapeHTML } from "../rules/text.js";
+import { HeaderMenuMixin } from "../sheets/header-menu.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { KeepDraftMixin } from "./keep-draft.js";
 import { confirmDialog, undoRedoKey } from "./ui.js";
@@ -71,7 +72,7 @@ const STATE_ICONS = Object.freeze({
  * showing only what they've found, and it follows the Referee's changes
  * because Foundry redraws a sheet whenever its document changes.
  */
-export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {
+export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "bastionland", "bastionland-site-window"],
 		position: { width: 1040, height: 800 },

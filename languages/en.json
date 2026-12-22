@@ -149,7 +149,6 @@
       "armourStanceFloor": "{name}: counts as A{armour}",
       "rollSave": "Roll a {virtue} Save",
       "newKnight": "New Knight",
-      "newKnightHint": "Roll up a Knight from the book on this sheet. The new scores, Property, Ability and Passion replace the ones here. Scars stay.",
       "chooseKnighted": "Choose Their Knight",
       "chooseKnightedHint": "Roll or choose which Knight this Squire became. Their Virtues, GD and everything they carry stay, and the Knight’s Property, Ability and Passion are added."
     },

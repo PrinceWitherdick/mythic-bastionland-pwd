@@ -601,8 +601,9 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	}
 
 	/**
-	 * New Knight fills the sheet in from the book, or for a Squire, Knight
-	 * Squire raises them. The Domain button opens the Domain this Knight rules,
+	 * Knight Squire raises a Squire, and Choose Their Knight finishes one just
+	 * Knighted. New Knight is in the menu, see _getHeaderControls. NPC Knight is
+	 * the Referee's alone. The Domain button opens the Domain this Knight rules,
 	 * the way the Stonetop character sheet opens the steading, and reads its
 	 * name, or just "Domain" while there isn't one. The Ledger button opens every
 	 * change made to them. A Knight still to be chosen has only the Ledger.
@@ -615,20 +616,13 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		// A Knight still to be chosen has the chooser on their page, and no Domain yet.
 		if (isUnchosen(this.actor)) return [ledger];
 		const buttons = [];
-		if (this.isEditable) buttons.push(isSquire
-			? { action: "knightSquire", icon: "fa-solid fa-khanda", label: t("squire.knight") }
-			// A Squire just Knighted adds the Knight they became rather than being made over.
-			: isChoosingKnight(this.actor)
-				? { action: "chooseKnighted", icon: "fa-solid fa-chess-knight", label: t("sheet.chooseKnighted"), tooltip: t("sheet.chooseKnightedHint") }
-				: { action: "chooseKnight", icon: "fa-solid fa-chess-knight", label: t("sheet.newKnight"), tooltip: t("sheet.newKnightHint") });
-		const domain = knightDomain(this.actor);
-		// A Squire rules nothing, and a player who can't found one has nothing to ask for.
-		if (!isSquire && (domain || this.actor.isOwner)) buttons.push({
-			action: "openDomain",
-			icon: "fa-solid fa-chess-rook",
-			label: domain?.name ?? t("domain.button"),
-			tooltip: t(domain ? "domain.openHint" : "domain.foundHint"),
-			muted: !domain
+		if (this.isEditable && isSquire) buttons.push({ action: "knightSquire", icon: "fa-solid fa-khanda", label: t("squire.knight") });
+		// A Squire just Knighted adds the Knight they became rather than being made over.
+		else if (this.isEditable && isChoosingKnight(this.actor)) buttons.push({
+			action: "chooseKnighted",
+			icon: "fa-solid fa-chess-knight",
+			label: t("sheet.chooseKnighted"),
+			tooltip: t("sheet.chooseKnightedHint")
 		});
 		// The Referee says which of the Knights no player holds are their own to play.
 		if (this.isEditable && changesKind(this.actor) && !isUnchosen(this.actor)) {
@@ -641,8 +635,32 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 				muted: !npc
 			});
 		}
+		const domain = knightDomain(this.actor);
+		// A Squire rules nothing, and a player who can't found one has nothing to ask for.
+		if (!isSquire && (domain || this.actor.isOwner)) buttons.push({
+			action: "openDomain",
+			icon: "fa-solid fa-chess-rook",
+			label: domain?.name ?? t("domain.button"),
+			tooltip: t(domain ? "domain.openHint" : "domain.foundHint"),
+			muted: !domain
+		});
 		buttons.push(ledger);
 		return buttons;
+	}
+
+	/**
+	 * New Knight, which makes the sheet over from the book, is first in the menu
+	 * under Toggle Controls. A Squire is Knighted instead, and a Knight still to
+	 * be chosen has the chooser on their page or in the title bar.
+	 * @override
+	 */
+	_getHeaderControls() {
+		const controls = super._getHeaderControls();
+		const { actor } = this;
+		if (this.isEditable && !actor.system.isSquire && !isUnchosen(actor) && !isChoosingKnight(actor)) {
+			controls.unshift({ action: "chooseKnight", icon: "fa-solid fa-chess-knight", label: "bastionland.sheet.newKnight" });
+		}
+		return controls;
 	}
 
 	/**

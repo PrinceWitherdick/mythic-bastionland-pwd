@@ -265,6 +265,13 @@
 	white-space: nowrap;
 }
 
+/* A minimized window keeps only its title and close, as Foundry hides its own
+   controls there; the rule above would otherwise show NPC Knight, Domain and
+   Ledger in the narrow bar, in place of the Knight's name. */
+.bastionland.minimized .window-header button.bastionland-header-button {
+	display: none;
+}
+
 .bastionland-header-button span {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -2979,9 +2986,11 @@ a.button:focus:not(:focus-visible) {
 /* NPC sheet: a stat block with room to play it                     */
 /* ---------------------------------------------------------------- */
 
-/* Foundry's resize stops at these. */
-.application.bastionland-npc,
-.application.bastionland-structure {
+/* Foundry's resize stops at these. A window folding, folded or unfolding is
+   left out, as Foundry's own windows do, or the floor holds it open as a
+   blank page in place of its title bar. */
+.application.bastionland-npc:not(.minimizing, .minimized, .maximizing),
+.application.bastionland-structure:not(.minimizing, .minimized, .maximizing) {
 	min-width: 460px;
 	min-height: 525px;
 }

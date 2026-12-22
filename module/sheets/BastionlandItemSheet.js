@@ -13,6 +13,7 @@ import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { isKnight } from "../rules/knight-types.js";
 import { KIT_FLAG } from "../rules/ability-kits.js";
+import { HeaderMenuMixin } from "./header-menu.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -22,7 +23,7 @@ const { ItemSheetV2 } = foundry.applications.sheets;
  * Opened by `openNew`, it writes an item the actor doesn't have yet and only
  * adds it when the player saves.
  */
-export class BastionlandItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+export class BastionlandItemSheet extends HandlebarsApplicationMixin(HeaderMenuMixin(ItemSheetV2)) {
 	static DEFAULT_OPTIONS = {
 		// Not "bastionland-item": that is the class on an item's row in a sheet's
 		// list, and its padding and rule would be painted around this window.

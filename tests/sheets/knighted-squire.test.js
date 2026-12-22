@@ -36,7 +36,7 @@ describe("a Squire just Knighted", () => {
 	});
 
 	it("has the sheet's header open that chooser until they've chosen", () => {
-		expect(sheet).toMatch(/isChoosingKnight\(this\.actor\)\s*\?\s*\{ action: "chooseKnighted"/);
+		expect(sheet).toMatch(/isChoosingKnight\(this\.actor\)\) buttons\.push\(\{\s*action: "chooseKnighted"/);
 		expect(sheet).toMatch(/openKnightChooser\(this\.actor, \{ knighting: true \}\)/);
 	});
 });

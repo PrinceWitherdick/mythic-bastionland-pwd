@@ -18,6 +18,7 @@ import { DERIVED_CONDITIONS, FEATS, MARKED_CONDITIONS } from "../config.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { BastionlandItemSheet } from "./BastionlandItemSheet.js";
+import { HeaderMenuMixin } from "./header-menu.js";
 import { ViewableMixin } from "./viewable.js";
 import { afflictionLabel, cureAffliction, sufferAffliction } from "../actions/afflictions.js";
 import { etchRune, rollChance, sufferLoss, throwToChance } from "../actions/abilities.js";
@@ -142,7 +143,7 @@ function othersEnrich(html) {
  * copy of the actor's picture on hover. Controls marked `data-viewable` stay
  * live for someone who can only view the sheet.
  */
-export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(HandlebarsApplicationMixin(HeaderMenuMixin(ActorSheetV2)))) {
 	/** Whether the sheet lists owned things in their Property place rather than their own order. */
 	static PROPERTY_ORDER = false;
 

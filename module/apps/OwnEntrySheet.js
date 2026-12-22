@@ -1,4 +1,5 @@
 import { filePicker } from "../book-art/files.js";
+import { HeaderMenuMixin } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { KeepDraftMixin } from "./keep-draft.js";
 
@@ -25,7 +26,7 @@ const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api
  */
 // Each change saves the entry and draws the sheet again, so what's typed meanwhile
 // in the next field, and the folds as they were left, are kept.
-export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {
+export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2))) {
 	static DEFAULT_OPTIONS = {
 		window: { resizable: true },
 		sheetConfig: false,

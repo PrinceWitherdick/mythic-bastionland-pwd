@@ -41,10 +41,15 @@ Under the header is the action bar, shown to anyone who can edit the Knight:
 
 The window's title bar carries a few buttons left of Foundry's own:
 
-- **New Knight** rolls or picks a Knight from the book onto this sheet again, replacing their scores, Property, Ability and Passion (Scars and the Chronicle stay). On a Squire it reads **Knight this Squire**, and on a Squire just Knighted who hasn't chosen yet, **Choose Their Knight**. See [Choosing a Knight](Choosing-a-Knight).
-- **Domain** opens the Domain this Knight rules, and reads its name once there is one. Until then it is drawn faded and offers to found one; you can also drag a Domain from the Actors tab onto the sheet. See [Domains and Courts](Domains-and-Courts).
+- **Knight this Squire** shows only on a Squire, and **Choose Their Knight** only on a Squire just Knighted who hasn't chosen yet. See [Choosing a Knight](Choosing-a-Knight).
 - **NPC Knight** (Referee only) makes this a Knight the Referee plays, kept out of the Company, or unticked, one of the Company again. A Knight a player holds can't be made one. See [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights).
+- **Domain** opens the Domain this Knight rules, and reads its name once there is one. Until then it is drawn faded and offers to found one; you can also drag a Domain from the Actors tab onto the sheet. See [Domains and Courts](Domains-and-Courts).
 - **Ledger** opens every change ever made to the Knight. See [The Ledger](#the-ledger).
+
+The three dots (**Toggle Controls**) open a menu that also holds:
+
+- **New Knight**, which rolls or picks a Knight from the book onto this sheet again, replacing their scores, Property, Ability and Passion (Scars and the Chronicle stay). See [Choosing a Knight](Choosing-a-Knight#choosing-again-new-knight).
+- **Copy Document UUID**, Foundry's own button, moved here from the title bar on all of the system's sheets.
 
 ## The Knight page
 

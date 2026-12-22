@@ -113,7 +113,7 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 
 **Action line** (`.bastionland-toolbar--actions`): a sheet's actions in play, read as a line of the page. Small caps at `1.05rem` between two hairlines, rubric icons, a rubric lozenge between entries, no boxes. Hover reddens the entry and underlines its words. **[Knight]**
 
-- One-off setup actions (Domain, Knight a Squire) go in the window's title bar as header buttons, not in the action line. **[Knight]**
+- One-off setup actions (Domain, Knight a Squire) go in the window's title bar as header buttons, not in the action line. One that is rarely wanted, such as New Knight, goes in the menu under Toggle Controls instead (`_getHeaderControls`), where `HeaderMenuMixin` also puts Foundry's Copy Document UUID; a new document sheet takes that mixin. **[Knight]**
 - What a sheet's owner has still to do before it's finished is a second action line under the header (`.bastionland-todo`): its opening words in blood, set as a button's words are, then a button for each thing, which goes once it's done. It asks only for what the book requires. **[Knight]**
 
 **Quiet add** (`.bastionland-add`): a text button under a list, soft ink at note size, ink and an underline on hover. **Add a row** (`.bastionland-button--add`): a dashed bar the full width of the section. Neither is a solid button. **[Knight]**

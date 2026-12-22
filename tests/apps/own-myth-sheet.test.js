@@ -59,7 +59,7 @@ describe("the sheet a written Myth opens with", () => {
 	it("keeps what's typed in the next field while the last change saves, and the table's fold as left", () => {
 		// Each change saves and so draws the sheet again, which would put back the saved value.
 		expect(sheet).toContain("export class OwnMythSheet extends OwnEntrySheet {");
-		expect(base).toContain("export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {");
+		expect(base).toContain("export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2))) {");
 		const [fold] = template.match(/<details class="[^"]*__table-fold"[^>]*>/);
 		expect(fold).toContain('data-sync="table"');
 	});

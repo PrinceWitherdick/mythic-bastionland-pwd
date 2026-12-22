@@ -30,7 +30,9 @@
 /* Window                                                           */
 /* ---------------------------------------------------------------- */
 
-.application.bastionland-timeline-window {
+/* A window folding, folded or unfolding is left out, as Foundry's own windows
+   do, or the floor holds it open as a blank page. */
+.application.bastionland-timeline-window:not(.minimizing, .minimized, .maximizing) {
 	min-width: 480px;
 	min-height: 360px;
 }

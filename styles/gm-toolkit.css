@@ -6,8 +6,10 @@
  * here is only what the toolkit has of its own.
  */
 
-/* Foundry's resize stops at the window's min-width and min-height. */
-.application.bastionland-gm-toolkit {
+/* Foundry's resize stops at the window's min-width and min-height. A
+   window folding, folded or unfolding is left out, as Foundry's own windows
+   do, or the floor holds it open as a blank page. */
+.application.bastionland-gm-toolkit:not(.minimizing, .minimized, .maximizing) {
 	min-width: 650px;
 	min-height: 500px;
 }
