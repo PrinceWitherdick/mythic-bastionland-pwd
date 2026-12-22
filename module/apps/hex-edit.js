@@ -27,10 +27,11 @@ import {
 	setRevealed,
 	unusedMythNumbers
 } from "../rules/realm-edits.js";
-import { rollFreeMyth, rollFreeSeer } from "../rules/realm-myths.js";
+import { mythSlots, rollFreeMyth, rollFreeSeer } from "../rules/realm-myths.js";
 import { landmarkLabelKey } from "../rules/landmarks.js";
 import { hexKey, parseHexKey, sameHex } from "../rules/realm-geometry.js";
 import { markMythOmen } from "../actions/omens.js";
+import { moveMythNumber } from "../actions/myth-numbers.js";
 import { secretsKeptOn } from "../actions/solo.js";
 import { openMythChooser } from "./MythChooser.js";
 import { inputDialog } from "./ui.js";
@@ -89,7 +90,8 @@ export function hexEditContext({ scene, realm, known, g, hex, index }) {
 	if (here.myth) {
 		const { name, page } = mythEntry(index, here.myth);
 		myth = {
-			numbers: [here.myth.number, ...unusedMythNumbers(realm)].sort((a, b) => a - b).map((number) => option(number, number, number === here.myth.number)),
+			// Any of the Realm's numbers: one another Myth has, that Myth takes this one's (myth-numbers.js).
+			numbers: Array.from({ length: mythSlots(realm) }, (_, index) => index + 1).map((number) => option(number, number, number === here.myth.number)),
 			d6: here.myth.d6,
 			d12: here.myth.d12,
 			// A Myth the Referee wrote has no roll or page: typing a roll makes it one of the book's.
@@ -170,6 +172,8 @@ export function hexEditContext({ scene, realm, known, g, hex, index }) {
  * @returns {Promise<boolean>}
  */
 export function writeHexField(scene, hex, field, value) {
+	// A new number trades with the Myth that has it, and takes the Myth's notes and records with it.
+	if (field === "number") return moveMythNumber(scene, (realm) => featureAt(realm, hex).myth?.number, whole(value)).then(Boolean);
 	// What's placed new is rolled, a Myth on the Myths table and a Sanctum's Seer on the Knights table, as a rolled Realm's are.
 	return editRealmByHand(scene, (realm, g, byHand) => {
 		switch (field) {
@@ -182,7 +186,6 @@ export function writeHexField(scene, hex, field, value) {
 				return editFeature(realm, g, hex, { seat: Boolean(value) });
 			case "disputed":
 				return editFeature(realm, g, hex, { disputed: Boolean(value) });
-			case "number":
 			case "d6":
 			case "d12":
 				return editFeature(realm, g, hex, { [field]: whole(value) });

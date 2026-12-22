@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carryForward, emptyHistory, recordChange, stepChange, stepHistory } from "../../module/rules/history.js";
+import { carryForward, emptyHistory, recordChange, rewriteHistory, stepChange, stepHistory } from "../../module/rules/history.js";
 
 const realm = (name) => ({ name });
 
@@ -122,5 +122,13 @@ describe("carryForward", () => {
 		const now = { myths: [myth("m1", { revealed: true })] };
 		carryForward(before, after, now, lists);
 		expect(before.myths[0].revealed).toBe(false);
+	});
+});
+
+describe("rewriteHistory", () => {
+	it("puts both sides of every change another way, to be undone or redone, and leaves the history given alone", () => {
+		const history = { undo: [{ before: 1, after: 2 }], redo: [{ before: 3, after: 4 }] };
+		expect(rewriteHistory(history, (snapshot) => snapshot * 10)).toEqual({ undo: [{ before: 10, after: 20 }], redo: [{ before: 30, after: 40 }] });
+		expect(history.undo[0].before).toBe(1);
 	});
 });

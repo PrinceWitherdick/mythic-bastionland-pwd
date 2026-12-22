@@ -178,8 +178,9 @@ export function registerReplaceMyth() {
 		once: true,
 		handler: async (button) => {
 			const scene = game.scenes.get(button.dataset.replaceMythScene ?? "");
-			const number = Number(button.dataset.replaceMyth);
-			const myth = isRealmScene(scene) ? resolvedMyths(getRealm(scene).realm, getMythNotes(scene)).find((resolved) => resolved.number === number) : null;
+			// By its Tile, as its number may have gone to another Myth since. A card from before the Tile was kept has only the number.
+			const { replaceMythId: id, replaceMyth: number } = button.dataset;
+			const myth = isRealmScene(scene) ? resolvedMyths(getRealm(scene).realm, getMythNotes(scene)).find((resolved) => (id ? resolved.id === id : resolved.number === Number(number))) : null;
 			if (!myth) {
 				warn("time.due.mythGone");
 				return false;

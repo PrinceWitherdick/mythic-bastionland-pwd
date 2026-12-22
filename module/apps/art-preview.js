@@ -68,10 +68,10 @@ export function placeArt(anchor, popup, viewport, { align = "middle" } = {}) {
 let showing = null;
 
 /**
- * Take down the preview, if one is showing.
+ * Take down the preview, if one is showing, as when the art is dragged away.
  * @param {HTMLElement} [root] Only if its art is inside this.
  */
-function removeArtPreview(root) {
+export function removeArtPreview(root) {
 	if (!showing || (root && !root.contains(showing.art))) return;
 	showing.popup.remove();
 	showing = null;

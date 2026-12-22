@@ -452,6 +452,19 @@ export async function removeKeyEverywhere(keys, tracks = allTracks()) {
 }
 
 /**
+ * Change the keys of rows on every thread, as when two Myths trade numbers
+ * (rules/timeline.js rekeyEntries). Only a thread whose rows change is written.
+ * The Referee's alone: a player's browser is never asked to.
+ * @param {(key: string) => string} rekey What each row's key becomes.
+ * @param {Track[]} [tracks]
+ * @returns {Promise<void>}
+ */
+export async function rekeyEverywhere(rekey, tracks = allTracks()) {
+	if (!game.user.isGM) return;
+	await Promise.all(tracks.map((track) => mutateTrack(track, { rekey })));
+}
+
+/**
  * @param {JournalEntryPage} a
  * @param {JournalEntryPage} b
  * @returns {number} The journal's order, then the ids', so every browser keeps the same one of two.

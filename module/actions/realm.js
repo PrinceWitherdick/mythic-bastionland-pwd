@@ -36,7 +36,7 @@ import { defaultRealmLook, lookForNewRealms, normaliseRealmLook, refadedIcons } 
 import { laidMapRect, normaliseRealmPicture } from "../rules/realm-map.js";
 import { mapPictureContext, measurePicture, readMapLayout, readMapPictures, wireMapPictureFields } from "./realm-map.js";
 import { generateRealm, keepMythPicks } from "../rules/realm-generator.js";
-import { mythRollKey } from "../rules/realm-myths.js";
+import { mythRollKey, withFreeNumbers } from "../rules/realm-myths.js";
 import { OWN_SIZE_LIMITS, OWN_SIZE_LIMITS_WORDS, SETUP_PARTS, normaliseRealmSetup } from "../rules/realm-setup.js";
 import { barrierEdges, BOOK_LAYOUT, realmGeometry, sameHex } from "../rules/realm-geometry.js";
 import {
@@ -62,7 +62,7 @@ import {
 import { learntWallNow } from "../server-now.js";
 import { relayCutBack, relayRealm } from "../rules/realm-edits.js";
 import { serialWrites } from "../rules/queue.js";
-import { carryForward, emptyHistory, recordChange, stepChange } from "../rules/history.js";
+import { carryForward, emptyHistory, recordChange, rewriteHistory, stepChange } from "../rules/history.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { hexNumbering } from "../rules/hex-numbers.js";
 import { NOT_A_MOVE, NO_COMPANY_FLAG, companyTokenHex, placeCompanyAtStart, restandCompany } from "./company.js";
@@ -563,9 +563,10 @@ async function showRealmLook(scene, look, { redraw, preview = false }) {
  * @param {object} [options]
  * @param {object} [options.operation] Passed with each write of the Scene's documents, such as where an Omen was met (omensMet).
  * @param {boolean} [options.record] Kept for Undo.
+ * @param {((snapshot: object) => object)|null} [options.rewrite] Once written, how to put each snapshot Undo already keeps.
  * @returns {Promise<boolean>} Whether anything was written.
  */
-async function changeRealm(scene, edit, { operation = {}, record = false } = {}) {
+async function changeRealm(scene, edit, { operation = {}, record = false, rewrite = null } = {}) {
 	// While an expansion is written, the Realm read from the Scene may be half moved.
 	if (!game.user.isGM || !isRealmScene(scene) || expansionUnderWay(scene)) return false;
 	return queueRealmWrite(async () => {
@@ -577,6 +578,7 @@ async function changeRealm(scene, edit, { operation = {}, record = false } = {})
 		const written = await writeRealm(scene, next, g, textures, { operation });
 		// Read back once written, so what the edit made carries the ids its new documents were given.
 		if (written && record) setHistory(scene.id, recordChange(realmHistory(scene.id), { before: realm, after: getRealm(scene)?.realm ?? next }));
+		if (written && rewrite && histories.has(scene.id)) setHistory(scene.id, rewriteHistory(realmHistory(scene.id), rewrite));
 		return written;
 	});
 }
@@ -587,9 +589,11 @@ async function changeRealm(scene, edit, { operation = {}, record = false } = {})
  * @param {Scene} scene
  * @param {(realm: object, g: object) => object} edit Returns the changed Realm.
  * @param {object} [operation] Passed with each write of the Scene's documents, such as where an Omen was met (omensMet).
+ * @param {object} [options]
+ * @param {((snapshot: object) => object)|null} [options.rewrite] How to put what Undo already keeps, as changeRealm's.
  * @returns {Promise<boolean>} Whether anything was written.
  */
-export const editRealm = (scene, edit, operation = {}) => changeRealm(scene, edit, { operation });
+export const editRealm = (scene, edit, operation = {}, { rewrite = null } = {}) => changeRealm(scene, edit, { operation, rewrite });
 
 /**
  * Change a Realm by the Referee's hand: painting, Edit this hex, a Myth or
@@ -677,7 +681,7 @@ export async function stepRealmHistory(scene, way) {
 		if (!step) return false;
 		const { before, after } = step.change;
 		const [to, from] = way === "undo" ? [before, after] : [after, before];
-		const target = keepSecretsAsTheyAre(scene, carryForward(to, from, realm, REALM_LISTS), realm);
+		const target = keepSecretsAsTheyAre(scene, withFreeNumbers(carryForward(to, from, realm, REALM_LISTS), realm), realm);
 		await writeRealm(scene, target, sceneGeometry(scene), currentRealmTextures(scene));
 		setHistory(scene.id, step.history);
 		return true;

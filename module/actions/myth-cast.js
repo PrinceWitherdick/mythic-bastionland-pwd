@@ -135,3 +135,26 @@ export async function addToCast(actor, key, myth) {
  * @returns {Promise<Actor>}
  */
 export const removeFromCast = (actor) => actor.setFlag(SYSTEM_ID, CAST_FLAG, { myth: null, from: null });
+
+/**
+ * Once two of a Realm's Myths trade numbers, the Casts kept by number go with
+ * them: those of a Myth whose dice aren't one (castKey). A Myth of the table's
+ * or the Referee's own is kept by its roll or its entry, which don't move.
+ * GMs only.
+ * @param {Scene} scene The Realm.
+ * @param {number} from
+ * @param {number} to
+ * @returns {Promise<void>}
+ */
+export async function swapCastNumbers(scene, from, to) {
+	if (!game.user.isGM || !scene || from === to) return;
+	const [a, b] = [from, to].map((number) => castKey(scene, { number }));
+	const swap = (key) => (key === a ? b : key === b ? a : null);
+	const actors = game.actors.filter((actor) => swap(actor.getFlag(SYSTEM_ID, CAST_FLAG)?.myth));
+	const folders = game.folders.filter((folder) => folder.type === "Actor" && swap(folder.getFlag(SYSTEM_ID, CAST_FLAG)));
+	const flag = `flags.${SYSTEM_ID}.${CAST_FLAG}`;
+	await Promise.all([
+		actors.length && Actor.implementation.updateDocuments(actors.map((actor) => ({ _id: actor.id, [`${flag}.myth`]: swap(actor.getFlag(SYSTEM_ID, CAST_FLAG).myth) }))),
+		folders.length && foundry.utils.getDocumentClass("Folder").updateDocuments(folders.map((folder) => ({ _id: folder.id, [flag]: swap(folder.getFlag(SYSTEM_ID, CAST_FLAG)) })))
+	]);
+}

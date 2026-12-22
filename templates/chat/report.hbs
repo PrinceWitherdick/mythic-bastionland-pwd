@@ -43,7 +43,7 @@ then the die and what it gave under the rule. --}}
 	{{#if replaceMyths.length}}
 	<div class="bastionland-card__actions">
 		{{#each replaceMyths}}
-		<button type="button" data-replace-myth="{{number}}" data-replace-myth-scene="{{scene}}"><i class="fa-solid fa-dice" inert></i> {{label}}</button>
+		<button type="button" data-replace-myth="{{number}}"{{#if id}} data-replace-myth-id="{{id}}"{{/if}} data-replace-myth-scene="{{scene}}"><i class="fa-solid fa-dice" inert></i> {{label}}</button>
 		{{/each}}
 	</div>
 	{{/if}}

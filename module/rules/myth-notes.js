@@ -178,3 +178,24 @@ export function withMythNote(notes, myth, changes) {
 	else delete myths[key];
 	return { version: MYTH_NOTES_VERSION, myths };
 }
+
+/**
+ * The notes once two of the Realm's Myths trade numbers (realm-myths.js
+ * swapMythNumbers): what's kept under each number goes with the Myths that
+ * held it, the roll it was written for and all, so a note on an earlier Myth
+ * under that number still comes back with it on Undo.
+ * @param {MythNotes} notes
+ * @param {number} from
+ * @param {number} to
+ * @returns {MythNotes} Unchanged when neither number has anything kept.
+ */
+export function withNumbersSwapped(notes, from, to) {
+	const [a, b] = [String(from), String(to)];
+	if (a === b || !(a in notes.myths || b in notes.myths)) return notes;
+	const myths = { ...notes.myths };
+	delete myths[a];
+	delete myths[b];
+	if (notes.myths[a]) myths[b] = notes.myths[a];
+	if (notes.myths[b]) myths[a] = notes.myths[b];
+	return { version: MYTH_NOTES_VERSION, myths };
+}

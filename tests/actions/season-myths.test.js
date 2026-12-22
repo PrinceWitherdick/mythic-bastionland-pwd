@@ -51,6 +51,8 @@ describe("the new Season's resolved Myths", () => {
 	it("names every resolved Myth with others at the table", async () => {
 		const card = await seasonCard();
 		expect(card.replaceMyths.map(({ number, name }) => [number, name])).toEqual([[2, "The Myth of 2"], [5, "The Myth of 5"]]);
+		// Each button keeps its Myth's Tile, as its number may change before it's pressed.
+		expect(card.replaceMyths.map(({ id }) => id)).toEqual(["m2", "m5"]);
 	});
 
 	it("names no Myth the Company never met, played alone, though it was resolved", async () => {

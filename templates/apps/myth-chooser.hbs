@@ -11,8 +11,9 @@
 
 			<ol class="bastionland-myth-chooser__list">
 				{{#each myths}}
-				<li class="bastionland-myth-chooser__myth{{#if selected}} is-selected{{/if}}{{#if empty}} is-empty{{/if}}">
-					<button type="button" class="bastionland-myth-chooser__pick" data-action="chooseMyth" data-number="{{number}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}">
+				{{!-- A row is dragged onto another, or moved with Alt and an arrow key, to trade numbers with it (MythChooser #wireMoves). --}}
+				<li class="bastionland-myth-chooser__myth{{#if selected}} is-selected{{/if}}{{#if empty}} is-empty{{/if}}" data-number="{{number}}"{{#if key}} data-key="{{key}}"{{/if}}>
+					<button type="button" class="bastionland-myth-chooser__pick" data-action="chooseMyth" data-number="{{number}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}"{{#unless empty}} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"{{/unless}}>
 						<span class="bastionland-myth-chooser__number">{{number}}</span>
 						{{#if img}}
 						<img class="bastionland-myth-chooser__thumb" src="{{img}}" alt="" loading="lazy" data-name="{{name}}">

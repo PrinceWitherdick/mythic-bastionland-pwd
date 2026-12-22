@@ -4640,7 +4640,7 @@
     },
     "mythChooser": {
       "title": "The Realm’s Myths",
-      "hint": "Six Myths lie hidden in a Realm (p14), each rolled on the Myths table (p27). Roll one again, roll them all again, or choose one yourself, from the table or from your homebrew Myths. Every Myth keeps its number and stays in its hex: only which Myth it is changes. One taken out leaves its number empty, for another Myth in a hex of its own.",
+      "hint": "Six Myths lie hidden in a Realm (p14), each rolled on the Myths table (p27). Roll one again, roll them all again, or choose one yourself, from the table or from your homebrew Myths: only which Myth it is changes, under the same number and in the same hex. Drag a Myth from the table onto a number to give it that number. Drag one of the Realm’s onto another to trade their numbers, or press Alt and an arrow key; its notes, linked Scenes and Cast go with it. One taken out leaves its number empty, for another Myth in a hex of its own.",
       "inRealm": "In the Realm",
       "table": "The Myths table",
       "noIndex": "Run the Import PDF macro to see the Myths by name and picture. Until then they go by their roll.",
@@ -4662,6 +4662,9 @@
       "removeTitle": "Take a Myth Out of the Realm",
       "removeConfirm": "<strong>{name}</strong> leaves the Realm, with the Omens met of it, and its hex is left empty. Myth {number} can be given another Myth afterwards, in a remote hex of its own.",
       "removeYes": "Take It Out",
+      "replaceTitle": "Replace a Myth",
+      "replaceConfirm": "<strong>{name}</strong> becomes Myth {number} in place of <strong>{old}</strong>, in the same hex, with none of its Omens met. {old} leaves the Realm.",
+      "replaceYes": "Replace It",
       "empty": "No Myth",
       "emptyWhere": "Not in the Realm",
       "emptyNote": "It goes in a remote hex, hidden, as the Realm’s Myths were placed. Move it with Edit this hex.",

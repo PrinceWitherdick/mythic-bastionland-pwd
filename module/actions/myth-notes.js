@@ -1,4 +1,4 @@
-import { MYTH_NOTES_VERSION, normaliseMythNotes, withMythNote, withoutResolved } from "../rules/myth-notes.js";
+import { MYTH_NOTES_VERSION, normaliseMythNotes, withMythNote, withNumbersSwapped, withoutResolved } from "../rules/myth-notes.js";
 import { serialWrites } from "../rules/queue.js";
 import { deletionEntry, replacementEntry } from "../compat.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -36,6 +36,19 @@ const queueMythWrite = serialWrites();
 const flagPath = (...parts) => `flags.${SYSTEM_ID}.${MYTH_NOTES_FLAG}.${parts.join(".")}`;
 
 /**
+ * What writes one Myth's record. It is written over whole, so a part taken out
+ * of it, such as an Omen's last linked Scene, goes.
+ * @param {import("../rules/myth-notes.js").MythNotes} notes
+ * @param {number} number
+ * @returns {[string, unknown]} The update's path and value.
+ */
+function recordEntry(notes, number) {
+	const path = flagPath("myths", String(number));
+	const kept = notes.myths[number];
+	return kept ? replacementEntry(path, kept) : deletionEntry(path);
+}
+
+/**
  * Change what's kept about one Myth, writing that Myth's own path. GMs only.
  * @param {Scene} scene
  * @param {{number: number, d6: number, d12: number}} myth
@@ -50,11 +63,28 @@ export function editMythNote(scene, myth, changes) {
 		const before = getMythNotes(scene);
 		const after = withMythNote(before, myth, typeof changes === "function" ? changes(before) : changes);
 		if (after === before) return false;
-		const key = String(myth.number);
-		const kept = after.myths[key];
-		// The Myth's record is written over whole, so a part taken out of it, such as an Omen's last linked Scene, goes.
-		const [path, value] = kept ? replacementEntry(flagPath("myths", key), kept) : deletionEntry(flagPath("myths", key));
+		const [path, value] = recordEntry(after, myth.number);
 		await scene.update({ [flagPath("version")]: MYTH_NOTES_VERSION, [path]: value });
+		return true;
+	});
+}
+
+/**
+ * Move what's kept about two of the Realm's numbers with the Myths that trade
+ * them (rules/realm-myths.js swapMythNumbers): notes, resolved, linked Scenes,
+ * Glory given. GMs only.
+ * @param {Scene} scene
+ * @param {number} from
+ * @param {number} to
+ * @returns {Promise<boolean>} Whether anything was written.
+ */
+export function swapMythNoteNumbers(scene, from, to) {
+	if (!game.user.isGM || !isRealmScene(scene)) return Promise.resolve(false);
+	return queueMythWrite(async () => {
+		const before = getMythNotes(scene);
+		const after = withNumbersSwapped(before, from, to);
+		if (after === before) return false;
+		await scene.update(Object.fromEntries([[flagPath("version"), MYTH_NOTES_VERSION], ...[from, to].map((number) => recordEntry(after, number))]));
 		return true;
 	});
 }

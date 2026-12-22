@@ -183,6 +183,26 @@ describe("the Season card's Replace button", () => {
 		expect(after.myths).toEqual([expect.objectContaining({ number: 3, d6: 5, d12: 9, omen: 0, hex: myth.hex })]);
 	});
 
+	it("finds the Myth by its Tile, whatever its number is now, and never one that has taken its number", async () => {
+		const moved = { ...myth, id: "t3", number: 5 };
+		const other = { ...myth, id: "t5", number: 3, d6: 6, d12: 1, hex: { col: 9, row: 9 } };
+		const named = { dataset: { ...button.dataset, replaceMythId: "t3" } };
+		vi.mocked(getRealm).mockReturnValue({ realm: { myths: [moved, other] } });
+		// Both are resolved, so the number alone would replace the other.
+		vi.mocked(getMythNotes).mockReturnValue(withMythNote(withMythNote(emptyMythNotes(), moved, { resolved: true }), other, { resolved: true }));
+		vi.mocked(rollFreeMyth).mockResolvedValue({ d6: 5, d12: 9, rolls: [] });
+		const placed = vi.fn();
+		vi.mocked(editRealm).mockImplementation(async (_scene, edit) => {
+			const g = realmGeometry({ cols: 12, rows: 12 });
+			placed(edit({ ...emptyRealm(g), myths: [moved, other] }, g));
+			return true;
+		});
+		expect(await handler()(named)).toBe(true);
+		const after = placed.mock.calls[0][0].myths;
+		expect(after.find((candidate) => candidate.number === 5)).toMatchObject({ d6: 5, d12: 9, hex: myth.hex });
+		expect(after.find((candidate) => candidate.number === 3)).toMatchObject({ d6: 6, d12: 1 });
+	});
+
 	it("rolls nothing for a Myth no longer resolved, or already replaced", async () => {
 		vi.mocked(getRealm).mockReturnValue({ realm: { myths: [{ ...myth, d6: 6, d12: 1 }] } });
 		vi.mocked(getMythNotes).mockReturnValue(withMythNote(emptyMythNotes(), myth, { resolved: true }));

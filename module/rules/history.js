@@ -41,6 +41,18 @@ export function stepChange(history, way) {
 	return step ? { change, history: step.history } : null;
 }
 
+/**
+ * Every snapshot a history of whole changes keeps, put another way, as when
+ * the numbers its things go by are given out afresh.
+ * @param {History} history Whose lists hold `{before, after}` changes.
+ * @param {(snapshot: object) => object} rewrite
+ * @returns {History}
+ */
+export function rewriteHistory(history, rewrite) {
+	const each = (changes) => changes.map(({ before, after }) => ({ before: rewrite(before), after: rewrite(after) }));
+	return { undo: each(history.undo), redo: each(history.redo) };
+}
+
 /** @returns {boolean} Whether two plain values are the same. */
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 

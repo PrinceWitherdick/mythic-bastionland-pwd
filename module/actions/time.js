@@ -773,7 +773,7 @@ async function growOlder(actors, company) {
  * Season has turned (p27). Played alone, one the Company never met has no
  * name to give, as on the Toolkit: read off the whole Realm, since a Myth not
  * yet met keeps no roll to match its note by.
- * @returns {Promise<{scene: string, number: number, name: string}[]>}
+ * @returns {Promise<{scene: string, id: string|null, number: number, name: string}[]>}
  */
 async function mythsToReplace() {
 	const waiting = game.scenes.filter((scene) => isRealmScene(scene))
@@ -782,6 +782,7 @@ async function mythsToReplace() {
 	const index = await loadArtIndex();
 	return waiting.map(({ scene, myth }) => ({
 		scene: scene.id,
+		id: myth.id ?? null,
 		number: myth.number,
 		name: mythKeptFromMe(myth, scene) ? t("solo.unknownMyth") : mythEntry(index, myth).name
 	}));

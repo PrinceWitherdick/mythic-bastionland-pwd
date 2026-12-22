@@ -466,6 +466,8 @@ export function upsertByKey(list, entry, { refresh = [], makeId = () => "" } = {
  * @property {string[]} [forget] The keys of rows taken off, first.
  * @property {{entry: object, refresh?: string[]}[]} [rows] Rows written once each by their key, as upsertByKey writes them; a row with no key is added.
  * @property {TrackEdit[]} [edits] Changes to rows by id, as the Timeline's own buttons make them. Never asked of the Referee.
+ * @property {(key: string) => string} [rekey] What each row's key becomes, as when two Myths trade numbers.
+ *   Never asked of the Referee.
  */
 
 /**
@@ -482,15 +484,33 @@ const EDITS = {
 };
 
 /**
+ * What becomes of the keys of the rows a Myth wrote, resolved (timelineKeys.myth)
+ * or an Omen of its met (timelineKeys.omen), as its id changes. Every other
+ * row's key is left as it is.
+ * @param {(id: string) => string} swap What a Myth's id becomes, going by how it begins (mythIdSwap).
+ * @returns {(key: string) => string}
+ */
+export const mythRowRekey = (swap) => (key) => key.replace(/^(myth|omen):(.+)$/s, (_key, kind, id) => `${kind}:${swap(id)}`);
+
+/**
+ * @param {unknown} list
+ * @param {(key: string) => string} rekey What each row's key becomes. A row with none is left without.
+ * @returns {{entries: TimelineEntry[]}}
+ */
+export function rekeyEntries(list, rekey) {
+	return { entries: readEntries(list).map((entry) => (entry.key ? { ...entry, key: rekey(entry.key) } : entry)) };
+}
+
+/**
  * A write's rows, keys and edits, run over a thread's entries in that order:
- * forget, then rows, then edits.
+ * rekey, forget, then rows, then edits.
  * @param {unknown} list
  * @param {TrackWrite|null|undefined} write
  * @param {() => string} [makeId] Foundry's randomID, passed in so this stays pure.
  * @returns {{entries: TimelineEntry[]}}
  */
-export function applyTrackWrite(list, { forget = [], rows = [], edits = [] } = {}, makeId = () => "") {
-	let entries = readEntries(list);
+export function applyTrackWrite(list, { forget = [], rows = [], edits = [], rekey = null } = {}, makeId = () => "") {
+	let entries = rekey ? rekeyEntries(list, rekey).entries : readEntries(list);
 	for (const key of forget) entries = removeByKey(entries, key).entries;
 	for (const { entry, refresh = [] } of rows) entries = upsertByKey(entries, entry, { refresh, makeId }).entries;
 	for (const edit of edits) entries = EDITS[edit?.op]?.(entries, edit).entries ?? entries;

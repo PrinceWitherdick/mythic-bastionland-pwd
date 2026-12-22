@@ -8436,6 +8436,56 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	border-color: var(--bastionland-rule);
 }
 
+/* A Myth being dragged onto another's number (row-drag.js): it rides the pointer
+   above the others, and takes no pointer itself so the row beneath it is found.
+   The row it would trade with is outlined in ink. */
+.bastionland-myth-chooser__list.is-sorting {
+	user-select: none;
+}
+
+:is(.bastionland-myth-chooser__list, .bastionland-chooser__grid).is-sorting,
+:is(.bastionland-myth-chooser__list, .bastionland-chooser__grid).is-sorting * {
+	cursor: grabbing;
+}
+
+.bastionland-myth-chooser__myth.is-dragging {
+	position: relative;
+	z-index: 1;
+	border-color: var(--bastionland-ink);
+	pointer-events: none;
+	opacity: 0.85;
+}
+
+.bastionland-myth-chooser__myth.is-drop-target,
+.bastionland-myth-chooser__myth.is-empty.is-drop-target {
+	border-style: dashed;
+	border-color: var(--bastionland-ink);
+}
+
+/* A Myth of the table being dragged onto a row (row-drag.js wireDragOnto): a
+   copy rides the pointer over the window, the card it came from fades, and
+   every row of the Realm's is outlined as a place to let go. */
+.bastionland-page .bastionland-chooser__card.is-dragging {
+	opacity: 0.4;
+}
+
+.bastionland-myth-chooser__list.is-receiving .bastionland-myth-chooser__myth:not(.is-drop-target) {
+	border-color: var(--bastionland-rule);
+}
+
+.bastionland-page.bastionland-drag-ghost {
+	position: fixed;
+	z-index: 1000;
+	flex: none;
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 3px;
+	opacity: 0.9;
+	pointer-events: none;
+}
+
 /* A number with no Myth, since one was taken out: an outline waiting to be filled. */
 .bastionland-myth-chooser__myth.is-empty {
 	border-style: dashed;

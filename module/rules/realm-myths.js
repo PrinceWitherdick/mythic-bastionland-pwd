@@ -88,3 +88,67 @@ export function rollMythsAgain(random, myths = []) {
 	// One the Referee wrote is rolled again too, and becomes one of the book's.
 	return myths.slice(0, rolls.length).map(({ own: _own, ...myth }, index) => ({ ...myth, d6: rolls[index].d6, d12: rolls[index].d12 }));
 }
+
+/**
+ * @param {number} number A Myth's number.
+ * @param {number} from
+ * @param {number} to
+ * @returns {number} What it becomes when the Myths under `from` and `to` trade numbers.
+ */
+export const swappedNumber = (number, from, to) => (number === from ? to : number === to ? from : number);
+
+/**
+ * Give a Myth of the Realm another of its numbers. A Myth already under that
+ * number takes the one given up, and a number with no Myth is simply taken.
+ * Each stays in its own hex, with its Omens as they were: only the numbers
+ * move. The book gives the numbers no meaning of their own (p14), so they are
+ * the Referee's to put in any order.
+ * @param {{myths: {number: number}[], setup?: {myths?: number}}} realm
+ * @param {number} from The number of the Myth being moved.
+ * @param {number} to The number it is to have.
+ * @returns {object} A copy, or the Realm given when there's nothing to move.
+ */
+export function swapMythNumbers(realm, from, to) {
+	const slots = mythSlots(realm);
+	const fits = (number) => Number.isInteger(number) && number >= 1 && number <= slots;
+	if (from === to || !fits(from) || !fits(to) || !realm.myths.some((myth) => myth.number === from)) return realm;
+	return withMythsRenumbered(realm, from, to);
+}
+
+/**
+ * A Realm, or one kept for Undo, with the numbers `from` and `to` traded,
+ * whichever of its Myths have them.
+ * @param {{myths: {number: number}[]}} realm
+ * @param {number} from
+ * @param {number} to
+ * @returns {object} A copy.
+ */
+export const withMythsRenumbered = (realm, from, to) => ({
+	...realm,
+	myths: realm.myths.map((myth) => ({ ...myth, number: swappedNumber(myth.number, from, to) })).sort((a, b) => a.number - b.number)
+});
+
+/**
+ * What Undo or Redo is about to write, with no two Myths under one number. A
+ * Myth it brings back whose number has gone to another since, as when another
+ * Referee moved one there, takes the first number no Myth has.
+ * @param {{myths: {id?: string, number: number}[], setup?: {myths?: number}}} target What is to be written.
+ * @param {{myths: {id?: string}[]}} current As things stand now.
+ * @returns {object} The target itself where every Myth can keep its number.
+ */
+export function withFreeNumbers(target, current) {
+	const standing = new Set(current.myths.map((myth) => myth.id ?? null));
+	const stands = (myth) => myth.id != null && standing.has(myth.id);
+	const held = new Set(target.myths.filter(stands).map((myth) => myth.number));
+	if (!target.myths.some((myth) => !stands(myth) && held.has(myth.number))) return target;
+	const used = new Set(target.myths.map((myth) => myth.number));
+	const slots = mythSlots(target);
+	const myths = target.myths.map((myth) => {
+		if (stands(myth) || !held.has(myth.number)) return myth;
+		const number = Array.from({ length: slots }, (_, index) => index + 1).find((free) => !used.has(free));
+		if (!number) return myth;
+		used.add(number);
+		return { ...myth, number };
+	});
+	return { ...target, myths };
+}
