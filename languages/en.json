@@ -1489,7 +1489,10 @@
       "movedOn": "The Company has moved since, so that choice no longer applies.",
       "travelled": "Hexes travelled this {phase}: {count}. Travelling takes the whole Phase, so end it once the Company stops. Any Wilderness Roll comes as it ends.",
       "endPhase": "End the {phase}",
-      "phaseGone": "That Phase has already ended."
+      "phaseGone": "That Phase has already ended.",
+      "takeBack": "Take the move back",
+      "tookBack": "The Company is back at {hex}. That move’s visits and pace are forgotten, and whatever it found stays found.",
+      "cantTakeBack": "That move can’t be taken back any more: the Company has moved since, or it was taken back already."
     },
     "phaseEnd": {
       "title": "The {phase} Ends",

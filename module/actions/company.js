@@ -1,3 +1,4 @@
+import { UNDOES_MOVE } from "../canvas/undone-moves.js";
 import { t } from "../chat/cards.js";
 import { companyStart } from "../rules/company.js";
 import { COMPANY_IMAGE } from "../rules/company-icons.js";
@@ -66,6 +67,16 @@ export const forcedMove = (operation) => Boolean(operation?.[FORCED_MOVE]);
 export const wentSomewhere = (movement, operation) => movement?.method !== "undo" && !operation?.[NOT_A_MOVE];
 
 /**
+ * @param {object} g
+ * @param {{col: number, row: number}} hex
+ * @returns {{x: number, y: number}} Where a Token stands to fill the hex, in whole pixels.
+ */
+function tokenSpot(g, hex) {
+	const { x, y } = hexTopLeft(g, hex);
+	return { x: Math.round(x), y: Math.round(y) };
+}
+
+/**
  * Stand the Company's Token in its hex again after that hex has moved, when
  * its Realm's hexes are laid out another way. GMs only.
  * @param {Scene} scene
@@ -75,8 +86,7 @@ export const wentSomewhere = (movement, operation) => movement?.method !== "undo
 export async function restandCompany(scene, hex) {
 	const token = findCompanyToken(scene);
 	if (!game.user.isGM || !token || !hex || !isRealmScene(scene)) return;
-	const { x, y } = hexTopLeft(sceneGeometry(scene), hex);
-	await token.update({ x: Math.round(x), y: Math.round(y) }, {
+	await token.update(tokenSpot(sceneGeometry(scene), hex), {
 		animate: false,
 		[NOT_A_MOVE]: true,
 		movement: { [token.id]: { constrainOptions: { ignoreWalls: true } } }
@@ -149,11 +159,9 @@ export async function standCompanyAgain(scene) {
  * @returns {object}
  */
 function companyTokenData(g, hex, { img, name }) {
-	const { x, y } = hexTopLeft(g, hex);
 	return {
 		name,
-		x: Math.round(x),
-		y: Math.round(y),
+		...tokenSpot(g, hex),
 		width: 1,
 		height: 1,
 		texture: { src: img },
@@ -184,8 +192,7 @@ export async function setCompanyHex(scene, hex, { img, name, forced = false, res
 	const standing = findCompanyToken(scene);
 
 	if (standing) {
-		const { x, y } = hexTopLeft(g, hex);
-		await standing.update({ x: Math.round(x), y: Math.round(y) }, forced ? { [FORCED_MOVE]: true } : {});
+		await standing.update(tokenSpot(g, hex), forced ? { [FORCED_MOVE]: true } : {});
 		return standing;
 	}
 
@@ -194,6 +201,31 @@ export async function setCompanyHex(scene, hex, { img, name, forced = false, res
 	// A Company stood on a Realm made without one is on it now, and offered back if its Token goes.
 	if (made && scene.getFlag?.(SYSTEM_ID, NO_COMPANY_FLAG)) await scene.unsetFlag(SYSTEM_ID, NO_COMPANY_FLAG);
 	return made ?? null;
+}
+
+/**
+ * Put the Company's Token back in the hex a move of its set off from, as
+ * Foundry's own Undo (Ctrl+Z) does: a move of the method "undo", which no
+ * Barrier bars and nothing counts as travel, naming the move it takes back so
+ * that move's visits and pace are forgotten with it (journey.js, arrivals.js).
+ * Foundry's Undo is only the mover's own, and only till they reload; this is
+ * any Referee's, for as long as the move is kept. GMs only.
+ * @param {Scene} scene
+ * @param {{col: number, row: number}} hex Where the move set off from.
+ * @param {string} move The id of the Token's move taken back.
+ * @returns {Promise<TokenDocument|null>} Null where no Company Token stands on the Realm.
+ */
+export async function undoCompanyMove(scene, hex, move) {
+	const token = findCompanyToken(scene);
+	if (!game.user.isGM || !token || !hex || !isRealmScene(scene)) return null;
+	await scene.updateEmbeddedDocuments("Token", [{ _id: token.id }], {
+		diff: false,
+		animate: false,
+		isUndo: true,
+		movement: { [token.id]: { waypoints: [{ ...tokenSpot(sceneGeometry(scene), hex), action: "displace" }], method: "undo" } },
+		[UNDOES_MOVE]: { [token.id]: move }
+	});
+	return token;
 }
 
 /**

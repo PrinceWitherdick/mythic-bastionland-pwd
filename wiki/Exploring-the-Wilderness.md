@@ -45,7 +45,7 @@ One Token stands for the whole Company, and every player can move it. While it i
 - **A second hex this Phase** is a Gallop: **Gallop** costs each steed d6 VIG. A third is a Cruise, and further is noted as beyond any way of travelling.
 - **Dire weather** keeps the Company in its hex. **Keep them where they were** moves the Token back.
 
-Nothing is spent until you press a button, so a Token dragged by mistake costs nothing. To take a move back, press `Ctrl`+`Z` as for any Token: the visits and pace it made are forgotten, and whatever it found stays found.
+Nothing is spent until you press a button, so a Token dragged by mistake costs nothing. To take a move back, press **Take the move back** on its card: the Company's Token goes back where it set off, the visits and pace the move made are forgotten, the card goes, and whatever the move found stays found. It takes back the Company's last move only, whoever made it, and only while the Company is still where that move ended. It still works after a reload. Whoever dragged the Token can press `Ctrl`+`Z` instead, as for any Token, until they reload.
 
 The Company can't travel while no Referee is logged in, since nothing of the journey would be kept. A player's move is refused and says so.
 

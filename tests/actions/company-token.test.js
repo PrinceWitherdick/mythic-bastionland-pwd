@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COMPANY_LAST_HEX_FLAG, forcedMove, lastCompanyHex, rememberCompany, setCompanyHex, standCompanyAgain } from "../../module/actions/company.js";
+import { COMPANY_LAST_HEX_FLAG, forcedMove, lastCompanyHex, rememberCompany, setCompanyHex, standCompanyAgain, undoCompanyMove } from "../../module/actions/company.js";
+import { UNDOES_MOVE } from "../../module/canvas/undone-moves.js";
 import { REALM_FLAG } from "../../module/rules/realm.js";
 import { hexTopLeft, realmGeometry } from "../../module/rules/realm-geometry.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -95,6 +96,36 @@ describe("setCompanyHex", () => {
 		await expect(setCompanyHex(realmScene(), null)).resolves.toBeNull();
 		globalThis.game.user.isGM = false;
 		await expect(setCompanyHex(realmScene(), hex)).resolves.toBeNull();
+	});
+});
+
+describe("undoCompanyMove", () => {
+	const hex = { col: 4, row: 3 };
+	const corner = hexTopLeft(g, hex);
+
+	it("puts the Token back as Foundry's own Undo does, naming the move it takes back", async () => {
+		const token = { ...companyToken(), id: "company" };
+		const scene = { ...realmScene([token]), updateEmbeddedDocuments: vi.fn(async () => []) };
+		expect(await undoCompanyMove(scene, hex, "tokMove")).toBe(token);
+		// No Barrier bars a move of the method "undo", and nothing counts it as travel.
+		expect(scene.updateEmbeddedDocuments).toHaveBeenCalledWith("Token", [{ _id: "company" }], {
+			diff: false,
+			animate: false,
+			isUndo: true,
+			movement: { company: { waypoints: [{ x: Math.round(corner.x), y: Math.round(corner.y), action: "displace" }], method: "undo" } },
+			[UNDOES_MOVE]: { company: "tokMove" }
+		});
+	});
+
+	it("moves nothing with no Company Token on the Realm, nowhere to put it, or for a player", async () => {
+		const empty = { ...realmScene(), updateEmbeddedDocuments: vi.fn() };
+		expect(await undoCompanyMove(empty, hex, "tokMove")).toBeNull();
+		const scene = { ...realmScene([{ ...companyToken(), id: "company" }]), updateEmbeddedDocuments: vi.fn() };
+		expect(await undoCompanyMove(scene, null, "tokMove")).toBeNull();
+		game.user.isGM = false;
+		expect(await undoCompanyMove(scene, hex, "tokMove")).toBeNull();
+		expect(scene.updateEmbeddedDocuments).not.toHaveBeenCalled();
+		expect(empty.updateEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 });
 
