@@ -495,6 +495,31 @@ export function editFeature(realm, g, hex, changes, options = {}) {
 }
 
 /**
+ * Put a Myth of the book, or one the Referee wrote, under one of the Realm's
+ * numbers, in its hex. Its Omens start unmet: they belong to the Myth, not to the place.
+ * @param {import("./realm.js").Realm} realm
+ * @param {object} g
+ * @param {{number: number, hex: {col: number, row: number}, d6?: number, d12?: number, own?: string}} myth
+ * @returns {import("./realm.js").Realm}
+ */
+export const placeMyth = (realm, g, { number, hex, d6, d12, own }) => placeFeature(realm, g, hex, { kind: "myth", number, ...(own ? { own } : { d6, d12 }), omen: 0 });
+
+/**
+ * Have a Seer live at the Sanctum in a hex, in place of the one there. They
+ * are placed whole, not merged as editFeature would, since a Seer the Referee
+ * wrote has no roll and one of the book's has nothing else.
+ * @param {import("./realm.js").Realm} realm
+ * @param {object} g
+ * @param {{col: number, row: number}} hex
+ * @param {{own: string}|{d6: number, d12: number}|null} seer
+ * @returns {import("./realm.js").Realm} Unchanged when no Sanctum stands there, or no Seer is given.
+ */
+export function placeSeer(realm, g, hex, seer) {
+	const { landmark } = featureAt(realm, hex);
+	return seer && landmark?.type === "sanctum" ? placeFeature(realm, g, hex, { kind: "landmark", type: landmark.type, seer }) : realm;
+}
+
+/**
  * @param {import("./realm.js").Realm} realm
  * @param {string} edge An edge key.
  * @returns {"none"|"hidden"|"revealed"}

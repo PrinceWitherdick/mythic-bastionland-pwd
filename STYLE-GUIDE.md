@@ -126,6 +126,7 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 - A number that matters is a `.bastionland-box`: 3px ink border for the current value, 2px dotted rule for the maximum (`--max`). **[Knight]**
 - Native inputs, selects, tick boxes and buttons are coloured through Foundry's own variables, already remapped inside `.bastionland-page` and `.bastionland-dialog`. Don't restyle a field per window. **[Knight]**
 - Every `<select>` in a system window drops the parchment list (`module/apps/dropdown.js`). The pointed-at row takes `--bastionland-paper-deep` and rubric, not a bar of another colour. **[Knight]**
+- A `<select>` too long to look down takes `data-search` (the search box's placeholder) and `data-search-none` (what it says when nothing is found): its list then opens with a search box over the rows.
 - **A die that fills a field sits at the field's right end, on the same line**, inside the same `.form-fields`. The general rule already handles it; no per-window fix. **[Owner]**
 - **No text box whose words are thrown away.** A dialog asks for text only if it is stored and read again. **[Owner]**
 

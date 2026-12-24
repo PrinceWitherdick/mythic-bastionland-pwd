@@ -120,7 +120,7 @@ The Wilderness card, and the Landmark tab of a hex in Places, carry what each ki
 | Monument | **Spend a Phase: Restore SPI** | Tick who takes part, steeds and followers included; their SPI is restored in full, as a Sacrament would. The Phase's end comes next. |
 | Hazard | **Push Through** | Asks which Virtue the Hazard takes (most often VIG) from a list, and who pushes through, steeds and followers included; each loses d6 of it. |
 | Hazard | **Go Back** | Sends the Company Token back to the hex it came from. |
-| Ruin | **Echo a Myth** | Rolls a Myth the Realm isn't playing out now, a resolved one included, and whispers it to the Referees, to hint at. Each Ruin gets a Myth of its own: one another Ruin already echoes isn't rolled. |
+| Ruin | **Echo a Myth** | Rolls a Myth the Realm isn't playing out now, a resolved one included, and whispers it to the Referees, to hint at. Each Ruin gets a Myth of its own: one another Ruin already echoes isn't rolled. To choose the Myth yourself, use **Echoes** in [Edit hex](Painting-and-Editing-the-Realm#edit-this-hex). |
 | Curse | | Throws the Company off course: travel in the next Phase is travelling blind. |
 
 A Landmark found by a roll that stayed in its Phase is met as that Phase ends, so a Monument's rest and a Hazard's **Go Back** end that Phase first, then take the next.

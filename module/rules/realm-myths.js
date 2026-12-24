@@ -63,6 +63,19 @@ export function rollFreeMyth(random, myths = []) {
 }
 
 /**
+ * The Myths a Ruin doesn't echo (p14): those the Realm is playing out now, and
+ * those its other Ruins echo, since each hints at a Myth of its own.
+ * @param {{landmarks?: {type: string, echo?: {d6: number, d12: number}}[]}} realm
+ * @param {{myths?: {d6: number, d12: number}[]}} live The Realm without the Myths the Company has resolved, which may come back.
+ * @param {object|null} ruin The Ruin itself, as it stands in the Realm.
+ * @returns {{d6: number, d12: number}[]}
+ */
+export const mythsNotEchoed = (realm, live, ruin) => [
+	...(live.myths ?? []),
+	...(realm.landmarks ?? []).filter((landmark) => landmark.type === "ruin" && landmark.echo && landmark !== ruin).map((landmark) => landmark.echo)
+];
+
+/**
  * A Seer for a Sanctum, rolled on the Knights table (p26), whose spreads run
  * d6 then d12 as the Myths table's do. The Realm's other Sanctums keep their
  * Seers, as a rolled Realm's do.

@@ -20,8 +20,9 @@ import { t } from "../chat/cards.js";
 import { isDie } from "../rules/book-art.js";
 import { isOwnMyth, mythWithOwn } from "../rules/own-myths.js";
 import { freshRandom } from "../rules/random.js";
-import { placeFeature } from "../rules/realm-edits.js";
+import { placeFeature, placeMyth } from "../rules/realm-edits.js";
 import { remoteMythHex } from "../rules/realm-generator.js";
+import { recordOfRef } from "../rules/knight-refs.js";
 import { mythRollKey, mythRolls, mythSlots, mythWithRoll, rollFreeMyth, rollMythsAgain, swappedNumber } from "../rules/realm-myths.js";
 import { searchable } from "../rules/text.js";
 import { templatePath } from "../system-id.js";
@@ -42,16 +43,6 @@ const mythKey = (myth) => myth.id ?? myth.own ?? mythRollKey(myth);
 
 /** The Myths on one d6 result of the table, one for each face of the d12. */
 const D6_RESULT_MYTHS = 12;
-
-/**
- * Put a Myth of the book, or one the Referee wrote, under one of the Realm's
- * numbers, in its hex. Its Omens start unmet: they belong to the Myth, not to the place.
- * @param {object} realm
- * @param {object} g
- * @param {{number: number, hex: object, d6?: number, d12?: number, own?: string}} myth
- * @returns {object} The Realm with it.
- */
-const placeMyth = (realm, g, { number, hex, d6, d12, own }) => placeFeature(realm, g, hex, { kind: "myth", number, ...(own ? { own } : { d6, d12 }), omen: 0 });
 
 /**
  * The Referee's window for which Myths a Realm holds: the Realm's own down one
@@ -522,8 +513,8 @@ export class MythChooser extends BastionlandChooser {
 	 */
 	static #onUseRoll() {
 		if (this.own) return this.#setMyth(this.number, { own: this.own });
-		const roll = mythRolls().find((candidate) => candidate.roll === this.roll);
-		return roll ? this.#setMyth(this.number, { d6: roll.d6, d12: roll.d12 }) : Promise.resolve();
+		const roll = recordOfRef(this.roll);
+		return roll ? this.#setMyth(this.number, roll) : Promise.resolve();
 	}
 
 	/**

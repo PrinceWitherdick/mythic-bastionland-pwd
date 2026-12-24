@@ -113,9 +113,9 @@ Each field saves as soon as you change it.
 - **Terrain**: the hex's terrain.
 - **In this hex**: Nothing, Holding, Myth or Landmark.
 - A **Holding** has its **Style**, its **Name**, a **Seat of Power** tick, and **Disputed**, for a Seat another Holding also claims.
-- A **Myth** has its **Number**, the Myth rolled for it with **Roll** and **Choose**, the Omens seen with **-** and **+**, and whether it is revealed to players. **Choose** opens the Realm's Myths window on this one. A Myth rolled anew with **Roll** starts with no Omens seen; dice you type in by hand are a correction, and keep them.
-- A **Landmark** has its **Type** and its **Name**. A Sanctum also has its Seer, with **Roll**. A Grotto, Fountain or Willow has **Which** of its three it is, with a die to roll it. A Pond has **Leads To**: the other Pond it's paired with, or none, so it leads out of this Realm.
-- **Barriers**: each of the hex's six edges, set to None, Hidden or Revealed.
+- A **Myth** has its **Number**, which **Myth** it is, picked from a list you can search by name, or with **Roll** and **Choose**, the Omens seen with **-** and **+**, and whether it is revealed to players. **Choose** opens the Realm's Myths window on this one. Myths the Realm already has are greyed out in the list. A Myth picked or rolled anew starts with no Omens seen; dice you type in by hand are a correction, and keep them.
+- A **Landmark** has its **Type**. Its name is in the [Lay of the Land](Places-and-the-Lay-of-the-Land). A Sanctum also has its **Seer**: open the list and type part of a name to find one, or use **Roll**. A Seer already living at another Sanctum says where. A Ruin has the Myth it **Echoes**, from a list of those the Realm isn't playing out and no other Ruin echoes. A Grotto, Fountain or Willow has **Which** of its three it is, with a die to roll it. A Pond has **Leads To**: the other Pond it's paired with, or none, so it leads out of this Realm.
+- **Barriers**: which of the hex's six edges are barred. They're only listed here: lay, reveal or remove one with the [Barrier brush](#barriers).
 - **Undo** and **Redo** at the foot.
 
 If you make a hex a Myth when all six of the Realm's Myths already stand on the map, a **Move a Myth Here** window asks which one to move. It keeps its roll and the Omens seen.

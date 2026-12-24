@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageStep, placeDropdown, rowsOf, step, takesOver, typeahead } from "../../module/apps/dropdown.js";
+import { outlasts, pageStep, placeDropdown, rowsOf, siftRows, step, takesOver, typeahead } from "../../module/apps/dropdown.js";
 
 const viewport = { width: 1920, height: 1080 };
 
@@ -57,6 +57,36 @@ describe("step", () => {
 
 	it("comes up from below the last row", () => {
 		expect(step(rows, rows.length, -1)).toBe(5);
+	});
+});
+
+describe("siftRows", () => {
+	const fresh = () => rows.map((row) => ({ ...row }));
+	const seen = (list) => list.filter((row) => !row.hidden).map((row) => row.label);
+
+	it("finds the words anywhere in a name, whatever their case or accents, under their group's name", () => {
+		const list = fresh();
+		expect(siftRows(list, " RAM ")).toBe(1);
+		expect(seen(list)).toEqual(["Spark", "Bramble"]);
+		expect(siftRows(list, "ró")).toBe(1);
+		expect(seen(list)).toEqual(["Omen", "Crow"]);
+	});
+
+	it("leaves nothing where nothing is found, and everything once the words are gone", () => {
+		const list = fresh();
+		expect(siftRows(list, "zz")).toBe(0);
+		expect(seen(list)).toEqual([]);
+		expect(step(list, -1, 1)).toBe(-1);
+		expect(siftRows(list, "")).toBe(4);
+		expect(seen(list)).toHaveLength(rows.length);
+	});
+
+	it("keeps the cursor to the rows it found", () => {
+		const list = fresh();
+		siftRows(list, "r");
+		expect(step(list, -1, 1)).toBe(3);
+		expect(step(list, 3, 1)).toBe(5);
+		expect(step(list, 3, -1)).toBe(3);
 	});
 });
 
@@ -143,6 +173,22 @@ function inWindow({ window: classes = null, card = false, ...rest }) {
 		}
 	};
 }
+
+describe("outlasts", () => {
+	const shown = { isConnected: true };
+	const drawn = (...held) => ({ element: { contains: (node) => held.includes(node) } });
+
+	it("keeps a list up while some other window is drawn or closed", () => {
+		expect(outlasts(shown, drawn())).toBe(true);
+		// A window closed has no element left.
+		expect(outlasts(shown, { element: null })).toBe(true);
+	});
+
+	it("doesn't outlast its own window's drawing, nor its select's going", () => {
+		expect(outlasts(shown, drawn(shown))).toBe(false);
+		expect(outlasts({ isConnected: false }, drawn())).toBe(false);
+	});
+});
 
 describe("takesOver", () => {
 	it("takes the list of a select in one of the system's windows", () => {

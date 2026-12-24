@@ -5506,6 +5506,10 @@
           "ok": "Move Here"
         },
         "seerRoll": "Seer rolled",
+        "echo": "Echoes",
+        "pickNone": "None yet",
+        "pickHeld": "{name} ({where})",
+        "pickAt": "at {hex}",
         "roll": "Roll",
         "reference": "{name}, page {page}",
         "omensSeen": "Omens seen: {omen} of {count}",

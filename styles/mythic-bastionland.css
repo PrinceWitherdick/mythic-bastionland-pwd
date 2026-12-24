@@ -9275,6 +9275,60 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	line-height: 1.35;
 }
 
+/*
+ * A long list with a search box over it. The box stays put while the rows
+ * scroll under it, and the list opens at a height the eye can take in.
+ */
+.bastionland-dropdown.is-searchable {
+	display: flex;
+	flex-direction: column;
+	max-height: 24rem;
+	padding-top: 0;
+	overflow: hidden;
+}
+
+.is-searchable > .bastionland-dropdown__list {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.bastionland-dropdown > .bastionland-dropdown__search,
+.bastionland-dropdown > .bastionland-dropdown__search:focus {
+	flex: none;
+	width: 100%;
+	height: 2.1rem;
+	margin: 0;
+	padding: 0 0.85rem;
+	border: none;
+	border-bottom: 1px solid var(--bastionland-rule);
+	border-radius: 0;
+	outline: none;
+	background: transparent;
+	box-shadow: none;
+	color: var(--bastionland-ink);
+	font-family: var(--bastionland-font-body);
+	font-size: var(--bastionland-font-note);
+}
+
+.bastionland-dropdown__search::placeholder {
+	color: var(--bastionland-ink-soft);
+}
+
+.bastionland-dropdown__none {
+	flex: 1 0 auto;
+	padding: 0.35rem 0.85rem;
+	color: var(--bastionland-ink-soft);
+	font-family: var(--bastionland-font-body);
+	font-size: var(--bastionland-font-note);
+	font-style: italic;
+}
+
+.bastionland-dropdown :is(.bastionland-dropdown__option, .bastionland-dropdown__group, .bastionland-dropdown__none)[hidden] {
+	display: none;
+}
+
 /* Room around each word, which the browser's own list gives none of. */
 .bastionland-dropdown__option {
 	padding: 0.35rem 0.85rem;
