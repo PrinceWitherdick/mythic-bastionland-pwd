@@ -318,7 +318,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 
 	/**
 	 * Hang the header buttons afresh, since which are offered, and what they
-	 * read, follows the actor, and on a Knight's sheet the Domain they rule.
+	 * read, follows the actor, and on a Knight's sheet whether their page of the book was saved.
 	 */
 	refreshHeaderButtons() {
 		hangHeaderButtons(this.element, HEADER_BUTTON, this._headerButtons());

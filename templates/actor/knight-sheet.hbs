@@ -130,9 +130,15 @@
 						<li class="bastionland-empty">{{localize "bastionland.posts.empty"}}</li>
 						{{/each}}
 					</ul>
-					{{#if posts.canTake}}
+					{{!-- Found a Domain shows only while the Knight rules none; the one they rule is its Ruler row above. --}}
+					{{#if (or posts.canTake posts.canFound)}}
 					<div class="bastionland-adds">
+						{{#if posts.canTake}}
 						<button type="button" class="bastionland-button" data-action="takeSeat" data-tooltip="{{localize 'bastionland.posts.takeHint'}}"><i class="fa-solid fa-chair" inert></i> {{localize "bastionland.posts.take"}}</button>
+						{{/if}}
+						{{#if posts.canFound}}
+						<button type="button" class="bastionland-button" data-action="foundDomain" data-tooltip="{{localize 'bastionland.posts.foundHint'}}"><i class="fa-solid fa-chess-rook" inert></i> {{localize "bastionland.posts.found"}}</button>
+						{{/if}}
 					</div>
 					{{/if}}
 				</section>

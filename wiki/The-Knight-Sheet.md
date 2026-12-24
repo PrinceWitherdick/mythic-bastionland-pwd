@@ -43,7 +43,6 @@ The window's title bar carries a few buttons left of Foundry's own:
 
 - **Knight this Squire** shows only on a Squire, and **Choose Their Knight** only on a Squire just Knighted who hasn't chosen yet. See [Choosing a Knight](Choosing-a-Knight).
 - **NPC** (Referee only) makes this an NPC Knight, one the Referee plays, kept out of the Company, or unticked, one of the Company again. A Knight a player holds can't be made one. See [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights).
-- **Domain** opens the Domain this Knight rules, and reads its name once there is one. Until then it is drawn faded and offers to found one; you can also drag a Domain from the Actors tab onto the sheet. See [Domains and Courts](Domains-and-Courts).
 - **Page** opens your Knight's own page of the rulebook, as printed. Scroll to read down it, or widen the window to enlarge it. Anyone who can open the sheet can use it, even when players aren't allowed the whole book, and a Referee's window has a **Show Players** button. It shows once the Referee has [brought in the rulebook](Bringing-In-Your-Rulebook), and only for one of the book's Knights.
 - **Ledger** opens every change ever made to the Knight. See [The Ledger](#the-ledger).
 
@@ -82,6 +81,8 @@ The three dots (**Toggle Controls**) open a menu that also holds:
 - **The ×**, shown to whoever holds that Domain, gives up that one post after a confirmation. Leaving a seat keeps the Knight's place in the Court; the × on a Court place leaves the Court. Ruling passes on by Succession, not from here.
 
 **Take a Seat** gives the Knight a seat on a Council. It opens one list, a group per Domain, with every seat and who holds it now (**Empty**, **Held by** a name, or **Theirs now**). Pick one and press **Take a Seat**.
+
+**Found a Domain** shows while the Knight rules no Domain, to whoever can edit them. It founds one for them to rule; you can also drag a Domain from the Actors tab onto the sheet. Once they rule one, the button goes and the Domain is the **Ruler** line at the top of the list. See [Domains and Courts](Domains-and-Courts).
 
 ![The Seat Sir Corvin Ashby on a Council window, with the Merrow Tower group listing Steward, Marshal, Sheriff and Envoy each held by a Retainer and The Circle with Sir Oswin Hale sitting, Envoy picked, and Take a Seat at the foot](images/the-knight-sheet-take-a-seat.webp)
 

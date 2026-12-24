@@ -679,7 +679,10 @@ describe("centring the letters", () => {
 		expect(posts).toContain('<ul class="bastionland-items bastionland-court">');
 		expect(posts).toContain('<div class="bastionland-item__line">');
 		expect(posts).toMatch(/<button type="button" class="bastionland-icon" data-action="\{\{leave\.action\}\}"/);
-		expect(posts).toMatch(/<div class="bastionland-adds">\s*<button type="button" class="bastionland-button" data-action="takeSeat"/);
+		expect(posts).toMatch(/<div class="bastionland-adds">\s*\{\{#if posts\.canTake\}\}\s*<button type="button" class="bastionland-button" data-action="takeSeat"/);
+		// Found a Domain is the same shared button beside it, spaced by the row's gap: both +0.5px, the small caps'
+		// target, at 1×, 1.25× and 1.5×, and a planted 4px caught (fixture/knight-posts-empty and -found, 2026-12-24).
+		expect(posts).toMatch(/\{\{#if posts\.canFound\}\}\s*<button type="button" class="bastionland-button" data-action="foundDomain"/);
 		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-card--pack|\.bastionland-die\.is-waiting(?![\w-])|data-block="posts"|data-pack-action/.test(selector)
 			|| endsWith(selector, "bastionland-court")));
 		const moved = own.filter(({ body }) => /(^|;|\s)(display|line-height|padding|padding-(top|bottom|block)|vertical-align|margin-block-start|top|translate|transform):/.test(body));

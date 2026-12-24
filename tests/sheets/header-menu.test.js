@@ -76,11 +76,20 @@ describe("the menu", () => {
 		expect(menu).toContain("this.isEditable && !actor.system.isSquire && !isUnchosen(actor) && !isChoosingKnight(actor)");
 	});
 
-	it("follows a title bar with NPC Knight, then Domain, then the Ledger", () => {
+	it("follows a title bar with NPC Knight, then the Ledger", () => {
 		const knight = read("module/sheets/KnightSheet.js");
 		const bar = knight.slice(knight.indexOf("\t_headerButtons() {"), knight.indexOf("\t_getHeaderControls() {"));
-		const places = ['action: "toggleNpcKnight"', 'action: "openDomain"', "buttons.push(ledger)"].map((part) => bar.indexOf(part));
+		const places = ['action: "toggleNpcKnight"', "buttons.push(ledger)"].map((part) => bar.indexOf(part));
 		expect(places[0]).toBeGreaterThan(-1);
 		expect(places).toEqual([...places].sort((a, b) => a - b));
+	});
+
+	// The user's call (2026-12-24): the Domain is opened and founded from the page's Domain Posts.
+	it("keeps the Domain out of the title bar", () => {
+		const knight = read("module/sheets/KnightSheet.js");
+		const bar = knight.slice(knight.indexOf("\t_headerButtons() {"), knight.indexOf("\t_getHeaderControls() {"));
+		expect(bar).not.toMatch(/openDomain|foundDomain|knightDomain/);
+		expect(knight).toContain("canFound: this.isEditable && !knightDomain(this.actor)");
+		expect(knight).not.toContain("registerDomainButtonHooks");
 	});
 });

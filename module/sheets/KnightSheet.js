@@ -99,7 +99,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			pickSeerImage: KnightSheet.#onPickSeerImage,
 			makeSeer: KnightSheet.#onMakeSeer,
 			openPortrait: KnightSheet.#onOpenPortrait,
-			openDomain: KnightSheet.#onOpenDomain,
+			foundDomain: KnightSheet.#onFoundDomain,
 			openPostDomain: KnightSheet.#onOpenPostDomain,
 			takeSeat: KnightSheet.#onTakeSeat,
 			leaveSeat: KnightSheet.#onLeaveSeat,
@@ -328,7 +328,9 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	 * The Posts block: a row for each post the Knight holds, naming the Domain,
 	 * the post, and whether their Rank is worthy of it yet (p6), with a way to
 	 * give up a seat or a place in the Court for whoever holds that Domain.
-	 * @returns {{rows: object[], canTake: boolean}}
+	 * A Knight linked to no Domain may found one from here, or take up one that
+	 * names them its ruler already; the Domain they rule is its Ruler row.
+	 * @returns {{rows: object[], canTake: boolean, canFound: boolean}}
 	 */
 	#postsContext() {
 		// The world read once, for both the posts held and the Domains with a seat to take.
@@ -354,7 +356,11 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 				: post.post === "court" ? { action: "leaveCourt", label: t("posts.leaveCourt") }
 					: { action: "leaveSeat", label: t("posts.leave") }
 		}));
-		return { rows, canTake: this.isEditable && canHoldPost(this.actor) && seatDomains(this.actor, domains, knights).length > 0 };
+		return {
+			rows,
+			canTake: this.isEditable && canHoldPost(this.actor) && seatDomains(this.actor, domains, knights).length > 0,
+			canFound: this.isEditable && !knightDomain(this.actor)
+		};
 	}
 
 	/**
@@ -629,10 +635,10 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 
 	/**
 	 * Knight Squire raises a Squire, and Choose Their Knight finishes one just
-	 * Knighted. New Knight is in the menu, see _getHeaderControls. NPC Knight is
-	 * the Referee's alone. The Domain button opens the Domain this Knight rules,
-	 * the way the Stonetop character sheet opens the steading, and reads its
-	 * name, or just "Domain" while there isn't one. Page opens the Knight's page
+	 * Knighted. New Knight is in the menu, see _getHeaderControls. NPC, which
+	 * makes them an NPC Knight, is the Referee's alone. The Domain a Knight
+	 * rules is opened, or founded, from the page's Domain Posts instead.
+	 * Page opens the Knight's page
 	 * of the rulebook, for anyone who sees the sheet. The Ledger button opens every
 	 * change made to them. A Knight still to be chosen has only the Ledger.
 	 * @override
@@ -641,7 +647,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		const { isSquire } = this.actor.system;
 		// Every change made to the Knight, as the Stonetop character sheet keeps one.
 		const ledger = { action: "openLedger", icon: "fa-solid fa-scroll", label: t("ledger.button"), tooltip: t("ledger.buttonHint") };
-		// A Knight still to be chosen has the chooser on their page, and no Domain yet.
+		// A Knight still to be chosen has the chooser on their page.
 		if (isUnchosen(this.actor)) return [ledger];
 		const buttons = [];
 		if (this.isEditable && isSquire) buttons.push({ action: "knightSquire", icon: "fa-solid fa-khanda", label: t("squire.knight") });
@@ -663,15 +669,6 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 				muted: !npc
 			});
 		}
-		const domain = knightDomain(this.actor);
-		// A Squire rules nothing, and a player who can't found one has nothing to ask for.
-		if (!isSquire && (domain || this.actor.isOwner)) buttons.push({
-			action: "openDomain",
-			icon: "fa-solid fa-chess-rook",
-			label: domain?.name ?? t("domain.button"),
-			tooltip: t(domain ? "domain.openHint" : "domain.foundHint"),
-			muted: !domain
-		});
 		if (this.#bookPage) buttons.push({
 			action: "openBookPage",
 			icon: "fa-solid fa-book-open",
@@ -941,8 +938,11 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		return pickImageInto(this.actor);
 	}
 
-	/** @this {KnightSheet} */
-	static #onOpenDomain() {
+	/**
+	 * Found a Domain for a Knight who rules none, or take up one naming them its ruler.
+	 * @this {KnightSheet}
+	 */
+	static #onFoundDomain() {
 		return openKnightDomain(this.actor);
 	}
 
@@ -1026,22 +1026,4 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	static #onClearSquire() {
 		return releaseSquire(this.actor);
 	}
-}
-
-/**
- * The Domain button on a Knight's sheet reads that Domain's name, so it
- * follows the Domain being renamed or deleted.
- * @param {Actor} actor
- */
-const refreshDomainButtons = (actor) => {
-	if (actor.type !== "domain") return;
-	for (const app of foundry.applications.instances.values()) {
-		if (app instanceof KnightSheet && app.actor.system.domain === actor.uuid) app.refreshHeaderButtons();
-	}
-};
-
-/** Redraw the Domain button on each open Knight sheet when its Domain is renamed or deleted. */
-export function registerDomainButtonHooks() {
-	Hooks.on("updateActor", (actor, changes) => "name" in changes && refreshDomainButtons(actor));
-	Hooks.on("deleteActor", refreshDomainButtons);
 }

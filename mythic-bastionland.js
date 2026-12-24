@@ -138,7 +138,7 @@ import { registerFonts } from "./module/fonts.js";
 import { BastionlandItemSheet } from "./module/sheets/BastionlandItemSheet.js";
 import { DomainSheet } from "./module/sheets/DomainSheet.js";
 import { GmToolkitSheet } from "./module/sheets/GmToolkitSheet.js";
-import { KnightSheet, registerDomainButtonHooks } from "./module/sheets/KnightSheet.js";
+import { KnightSheet } from "./module/sheets/KnightSheet.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
 import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
 import { StructureSheet } from "./module/sheets/StructureSheet.js";
@@ -868,9 +868,6 @@ Hooks.once("ready", async () => {
 	// A new world's GM is welcomed last, on top of any sheets that came back.
 	greetGM();
 });
-
-// The Domain button on a Knight's sheet follows the Domain being renamed or deleted.
-registerDomainButtonHooks();
 
 // New Site sits in the Journal directory for GMs, and the rulebook for GMs and
 // for players the GM offers it to.

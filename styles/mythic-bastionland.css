@@ -250,7 +250,7 @@
 	color: var(--bastionland-ink);
 }
 
-/* The sheets' own header buttons, such as Domain and Knight Squire, and the
+/* The sheets' own header buttons, such as Ledger and Knight Squire, and the
    Realm palette's Appearance, carry a label, where Foundry's header controls
    are bare icons. */
 .bastionland .window-header button.bastionland-header-button {
@@ -266,7 +266,7 @@
 }
 
 /* A minimized window keeps only its title and close, as Foundry hides its own
-   controls there; the rule above would otherwise show NPC Knight, Domain and
+   controls there; the rule above would otherwise show NPC, Page and
    Ledger in the narrow bar, in place of the Knight's name. */
 .bastionland.minimized .window-header button.bastionland-header-button {
 	display: none;

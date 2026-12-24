@@ -400,6 +400,8 @@
       "unproven": "Unproven",
       "take": "Take a Seat",
       "takeHint": "Give this Knight a seat on a Domain’s Council.",
+      "found": "Found a Domain",
+      "foundHint": "This Knight rules no Domain yet. Found one, or drag a Domain here from the Actors tab.",
       "takeTitle": "Seat {name} on a Council",
       "takeIntro": "Which seat does {name} take? Every seat but the Circle goes to one of the Domain’s Retainers, so {name} joins its Court as one if they haven’t already.",
       "seatEmpty": "Empty",
@@ -2334,8 +2336,6 @@
       "muster": "Can muster {count} Warbands. The Marshal decides their training and armament.",
       "notes": "Court & Notes",
       "button": "Domain",
-      "openHint": "Open the Domain this Knight rules",
-      "foundHint": "This Knight rules no Domain yet. Found one, or drag a Domain here from the Actors tab.",
       "noneLinked": "{name} rules no Domain yet.",
       "askTitle": "Found a Domain?",
       "askNamed": "{name} rules no Domain yet, but {domain} names them as its ruler. Make it theirs, or found a new Domain?",
@@ -2431,13 +2431,13 @@
           "influenceTagline": "The Seat of Power",
           "influencePrompt": "A prompt for it: {prompt}.",
           "influenceNoPrompt": "Something wicked has hold of the Seat of Power.",
-          "influenceHint": "One Knight rules a Holding, with the rest of the Company in their Circle (p6). Where the Knights aren’t made yet, found the Domain later from the ruling Knight’s Domain button, ticking the others into the Circle.",
+          "influenceHint": "One Knight rules a Holding, with the rest of the Company in their Circle (p6). Where the Knights aren’t made yet, found the Domain later with Found a Domain on the ruling Knight’s sheet, ticking the others into the Circle.",
           "domainTitle": "Who Rules?",
           "domainQuestion": "One Knight rules a Holding, with the rest of the Company in their Circle (p6). Which Knight rules?",
           "domainWhich": "Which Knight rules",
           "domainOk": "Found the Domain",
           "domainLater": "Decide Later",
-          "domainLaterDetail": "Found it later from the ruling Knight’s Domain button, ticking the others into the Circle."
+          "domainLaterDetail": "Found it later with Found a Domain on the ruling Knight’s sheet, ticking the others into the Circle."
         }
       },
       "begins": "The Company begins at the Seat of Power, {hex}.",
