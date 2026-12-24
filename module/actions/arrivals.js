@@ -14,6 +14,7 @@ import { hexLabel } from "./hex-names.js";
 import { settleBlindTravel } from "./night-travel.js";
 import { hexesReached, keptBackByWeather } from "./held-back.js";
 import { rollFirstArrival } from "./hex-lore.js";
+import { progressRoll, threadArrivalNotes } from "./holding-threads.js";
 import { welcomeHome } from "./homecoming.js";
 import { COMPANY_MOVED_HOOK, COMPANY_MOVES_FLAG, COMPANY_MOVE_UNDONE_HOOK, forgetMoveVisits, heldBack, setHeldBack } from "./journey.js";
 import { liveRealm } from "./myth-notes.js";
@@ -159,8 +160,8 @@ async function arrivalNotes(scene, { entered, ended, from }, now) {
 	// Travelling takes the whole Phase (p18): once the Company stops, the Referee ends it here. Not while dire
 	// weather may be keeping it where it was, which Stay or Onward settles first.
 	const ends = ended && !held;
-	// A Holding's mood only once the Company is there.
-	const notes = joinNotes({ lines, actions }, mythNotes(scene, entered), ends ? holdingNotes(scene, here) : null);
+	// A Holding's mood only once the Company is there, and whether its Thread moved on while it was away.
+	const notes = joinNotes({ lines, actions }, mythNotes(scene, entered), ends ? holdingNotes(scene, here) : null, ends ? await threadArrivalNotes(scene, here, now) : null);
 	if (ends) {
 		const phase = t(`time.phases.${now.phase}`);
 		notes.lines.unshift(t("arrival.travelled", { count: pace.count, phase }));
@@ -466,7 +467,7 @@ const ARRIVAL_ACTIONS = {
 		if (!stillHeld(scene, arrived)) return movedOn();
 		await setHeldBack(scene, []);
 		await reachHeldHexes(scene, entered);
-		const notes = joinNotes(mythNotes(scene, entered), holdingNotes(scene, entered.at(-1)));
+		const notes = joinNotes(mythNotes(scene, entered), holdingNotes(scene, entered.at(-1)), await threadArrivalNotes(scene, entered.at(-1), getCalendar()));
 		if (!notes.lines.length) return true;
 		return postArrivalCard(scene, entered.at(-1), notes, { when: arrived.when, paced: 0 });
 	},
@@ -477,6 +478,8 @@ const ARRIVAL_ACTIONS = {
 		return wildernessRoll({ scene, hex, enteredAt: arrived.when ?? getCalendar() });
 	},
 	mood: () => rollRefereeTable("mood"),
+	// How far the Holding's Thread ran on while the Company was away, where Holding Threads are in use.
+	progress: (scene, hex) => (hex ? progressRoll(scene, hex) : null),
 	// The Phase the Company travelled in ends (p18), in the window that asks how it was spent, ticked as travelling.
 	// A card from a Phase already over has nothing left to end. Closing the window leaves the button to press again.
 	async endPhase(scene, _hex, arrived) {

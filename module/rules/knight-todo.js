@@ -21,16 +21,18 @@ import { tableUnrolled } from "./knight-tables.js";
 /**
  * A Knight who isn't known as any Knight yet has only that to do, since
  * choosing one brings their Ability, Passion and table with it. A Squire has
- * nothing to do until Knighted (p7).
+ * nothing to do until Knighted (p7), and a Raider (rules/raiders.js) takes no
+ * Knight's page, so nothing of one is left for them.
  * @param {{isSquire?: boolean, knightType?: string, bookTable?: object|null}} knight Their system data.
  * @param {object} [has]
  * @param {number} [has.abilities] How many Abilities they hold.
  * @param {number} [has.passions]  How many Passions.
  * @param {boolean} [has.knighting] They're a Squire just Knighted, still to choose the Knight they became.
+ * @param {boolean} [has.raider] They were made a Raider.
  * @returns {ToDoStep[]} In the order to do them.
  */
-export function knightToDo({ isSquire = false, knightType = "", bookTable = null } = {}, { abilities = 0, passions = 0, knighting = false } = {}) {
-	if (isSquire) return [];
+export function knightToDo({ isSquire = false, knightType = "", bookTable = null } = {}, { abilities = 0, passions = 0, knighting = false, raider = false } = {}) {
+	if (isSquire || raider) return [];
 	if (!titleKnightType({ knightType })) {
 		return [knighting ? { key: "knighted", action: "chooseKnighted" } : { key: "knight", action: "chooseKnight" }];
 	}

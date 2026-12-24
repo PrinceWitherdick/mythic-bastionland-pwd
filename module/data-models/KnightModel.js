@@ -2,6 +2,12 @@ import { AGES } from "../config.js";
 import { armourTotal } from "../rules/armour.js";
 import { stanceOf } from "../rules/stances.js";
 import { nextRank, rankForGlory } from "../rules/glory.js";
+import { read } from "../client-settings.js";
+import { SQUIRE_FEAT_FLAG } from "../rules/blog-tables.js";
+import { raiderKnowsFeat } from "../rules/raiders.js";
+import { sceptreBars, sceptresWielded } from "../rules/sceptres.js";
+import { STRANGE_KNIGHTS_SETTING, strangeOrderIn } from "../rules/strange-knights.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { SCORES, clearOutgrownMarks, conditionsFor } from "../rules/virtues.js";
 import { booleanField, characterFields, moraleBrokenField, countField, htmlField, textField } from "./fields.js";
 
@@ -95,10 +101,21 @@ export class KnightModel extends foundry.abstract.TypeDataModel {
 
 	/**
 	 * All three Feats are known to every Knight (p7). A Squire isn't a Knight yet.
+	 * A Raider, made with Raider Mode (actions/raiders.js), is no Knight either,
+	 * and knows only the Feats their choices gave. A Strange Knight, while the
+	 * world has them (actions/strange-knights.js), has their realm's three in
+	 * place of the book's.
+	 * @param {string} [key] One of FEATS' keys.
 	 * @returns {boolean}
 	 */
-	knowsFeat() {
-		return !this.isSquire;
+	knowsFeat(key) {
+		const flags = this.parent?.flags?.[SYSTEM_ID];
+		// But for the one Feat a Squire's own telling gave them, where the world rolls such things (rules/blog-tables.js).
+		if (this.isSquire) return Boolean(key) && flags?.[SQUIRE_FEAT_FLAG] === key;
+		// A Sceptre bars one Feat to whoever wields it (rules/sceptres.js).
+		if (key && sceptreBars(sceptresWielded(this.parent?.items, SYSTEM_ID), key)) return false;
+		if (flags?.raider) return raiderKnowsFeat(flags.raider, key);
+		return !(strangeOrderIn(flags) && read(STRANGE_KNIGHTS_SETTING, false) === true);
 	}
 
 	/**

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyRealm } from "../../module/rules/realm.js";
 import { hexCentre, realmGeometry } from "../../module/rules/realm-geometry.js";
+import { COMPANY_TRACK } from "../../module/rules/timeline.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 const g = realmGeometry();
@@ -64,6 +65,12 @@ vi.mock("../../module/actions/council-tasks.js", () => ({ tasksDueNotices: () =>
 vi.mock("../../module/actions/knight-tables.js", () => ({ tableRenewalNotices: () => [] }));
 vi.mock("../../module/actions/afflictions.js", () => ({ burnMorningAfflictions: vi.fn(), sufferMorningAfflictions: vi.fn() }));
 vi.mock("../../module/actions/ledger.js", () => ({ causedBy: () => ({}) }));
+// What is written on the Timeline, caught before it reaches a journal.
+vi.mock("../../module/actions/timeline-record.js", async (importOriginal) => ({
+	...(await importOriginal()),
+	recordOnTrack: vi.fn(async () => null),
+	recordOnTracks: vi.fn(async () => [])
+}));
 /** Each Knight's steed and followers, by the Knight's id. */
 let companions = new Map();
 vi.mock("../../module/actions/fallen.js", () => ({
@@ -91,6 +98,7 @@ const { announceFallenKnight } = await import("../../module/actions/fallen.js");
 const { burnMorningAfflictions, sufferMorningAfflictions } = await import("../../module/actions/afflictions.js");
 const { chooseDialog } = await import("../../module/apps/ui.js");
 const { wildernessRoll } = await import("../../module/actions/wilderness.js");
+const { recordOnTracks } = await import("../../module/actions/timeline-record.js");
 
 /** A Realm Scene with the Company's own Token standing in a hex. */
 function realmScene(id, where) {
@@ -160,6 +168,7 @@ beforeEach(() => {
 	globalThis.ui = { notifications: { warn: vi.fn() } };
 	vi.mocked(postCard).mockClear();
 	vi.mocked(rollRefereeTable).mockClear();
+	vi.mocked(recordOnTracks).mockClear();
 });
 
 afterEach(() => {
@@ -689,5 +698,84 @@ describe("the day's sky and weather", () => {
 		await advancePhase();
 		expect(asked[2].context.sky).toBe(false);
 		expect(cardsOf("sky-weather")).toHaveLength(0);
+	});
+});
+
+describe("a Holding's Thread as a Morning ends there", () => {
+	const kept = () => ({ name: "A Cold Hearth", omens: ["One", "Two"], met: 0, seen: null });
+
+	/** Stand the Company in the Seat of Power, its Thread kept on the Scene as the writes leave it. */
+	function atCourt(threads = { h1: kept() }) {
+		const scene = standAt(hex(2, 2));
+		const store = { version: 1, holdings: structuredClone(threads) };
+		scene.getFlag = (_scope, key) => (key === "holdingThreads" ? structuredClone(store) : undefined);
+		scene.update = vi.fn(async (changes) => {
+			for (const [path, value] of Object.entries(changes)) {
+				if (path.includes(".holdings.")) store.holdings[path.split(".").at(-1).replace(/^==/, "")] = structuredClone(value);
+			}
+		});
+		return { scene, store };
+	}
+	const rolls = (total) => {
+		globalThis.Roll = class {
+			constructor() {
+				this.total = total;
+			}
+
+			async evaluate() {
+				return this;
+			}
+		};
+	};
+
+	beforeEach(() => {
+		settings.set("holdingThreads", true);
+		answer = (options) => ({ mode: "indoors", thread: options.context.thread });
+	});
+
+	it("offers the Thread Roll, ticked, and makes it as the Phase's own before the calendar moves", async () => {
+		const { scene, store } = atCourt();
+		rolls(2);
+		await advancePhase();
+		expect(asked[0].context.thread).toBe(true);
+		expect(cardsOf("referee-roll").map(([, , context]) => context.name)).toEqual(["holdingThreads.roll.name"]);
+		expect(store.holdings.h1).toMatchObject({ met: 1, seen: { day: 1, phase: "morning" } });
+		// The Omen that came to pass is a row on the Company's thread and the Realm's, without the Referee's words for it.
+		const omens = vi.mocked(recordOnTracks).mock.calls.filter(([, rows]) => [rows].flat().some(({ source }) => source === "omen"));
+		expect(omens).toEqual([[[COMPANY_TRACK, scene], [expect.objectContaining({ source: "omen", title: 'timeline.auto.threadOmen {"number":1}' })]]]);
+		expect(JSON.stringify(omens[0][1])).not.toContain("One");
+		expect(cardsOf("wilderness")).toHaveLength(0);
+		expect(calendar.phase).toBe("afternoon");
+	});
+
+	it("makes no roll with the tick taken off, and still notes the Company at court", async () => {
+		const { store } = atCourt();
+		answer = { mode: "indoors" };
+		await advancePhase();
+		expect(cardsOf("referee-roll")).toHaveLength(0);
+		expect(store.holdings.h1).toMatchObject({ met: 0, seen: { day: 1, phase: "morning" } });
+	});
+
+	it("offers none as an Afternoon or a Night ends, out in the Wilderness, or where no Thread has more to give", async () => {
+		atCourt();
+		calendar.phase = "afternoon";
+		await advancePhase();
+		atCourt({ h1: { ...kept(), met: 2 } });
+		calendar = { ...calendar, day: 2, phase: "morning" };
+		await advancePhase();
+		standAt(hex(6, 6));
+		calendar = { ...calendar, day: 3, phase: "morning" };
+		answer = { mode: "travel" };
+		await advancePhase();
+		expect(asked.map(({ context }) => context.thread)).toEqual([false, false, false]);
+		expect(cardsOf("referee-roll")).toHaveLength(0);
+	});
+
+	it("offers none while Holding Threads aren't in use", async () => {
+		const { scene } = atCourt();
+		settings.set("holdingThreads", false);
+		await advancePhase();
+		expect(asked[0].context.thread).toBe(false);
+		expect(scene.update).not.toHaveBeenCalled();
 	});
 });

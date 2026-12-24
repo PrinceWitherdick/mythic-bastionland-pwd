@@ -18,6 +18,7 @@ import { phaseRollAt } from "./phase-roll.js";
 import { companySituation } from "./wilderness.js";
 import { keptFromMe } from "./solo.js";
 import { companyKnights, inCompany } from "./knights.js";
+import { threadRollOffer } from "./holding-threads.js";
 
 /**
  * The end of a Phase of the day (Travel, p18), asked in one window: how the
@@ -73,6 +74,8 @@ export function registerPhaseEndSettings() {
  * @property {boolean} wilderness Whether the Wilderness Roll follows.
  * @property {boolean} [rollFirst] Make the Wilderness Roll now and leave the Phase standing, for what it brings to be
  *   played out before the calendar moves.
+ * @property {{col: number, row: number}|null} [thread] The Holding's hex where its Thread Roll follows, as a
+ *   Morning ends there (actions/holding-threads.js).
  * @property {boolean} dire Whether the Night's weather was dire.
  * @property {{sky: object, weather: object, page: object}|null} sky The tables the new day's Sky and Weather are rolled on, as the Night ends, or null when they aren't.
  * @property {{actor: Actor, noSleep: boolean, deprived: boolean, companion: boolean}[]} members Those Morning comes to,
@@ -192,7 +195,7 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 	const standing = companySituation(scene);
 	const nightEnds = ending.phase === "night";
 	const wounded = mortallyWounded();
-	if (!standing && !nightEnds && !note && !wounded.length) return { mode: null, scene: null, wilderness: false, dire: false, sky: null, members: [], dying: [] };
+	if (!standing && !nightEnds && !note && !wounded.length) return { mode: null, scene: null, wilderness: false, thread: null, dire: false, sky: null, members: [], dying: [] };
 
 	// A Phase wasted at a Barrier was spent out at it, even setting out from a Holding (p18).
 	const holding = Boolean(standing?.situation.holding) && !atBarrier;
@@ -221,6 +224,8 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 	// As the Company breaks camp, the Referee rolls the day's Sky and Weather (p197), where Import PDF has read them.
 	const sky = nightEnds ? await daySkyTables() : null;
 
+	// In a Holding there's no Wilderness Roll: as a Morning ends there, its Thread may move on, where Threads are in use.
+	const thread = holding ? threadRollOffer(standing.scene, standing.situation.hex, ending) : null;
 	// Whether camping finds a Landmark is the Referee's own table's to say, where they have one.
 	const ownTable = !wildernessByTheBook();
 	const data = await inputDialog({
@@ -248,6 +253,7 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 					members: rows.map(({ actor, included, companion }, index) => ({ index, name: actor.name, included, companion, deprived: !companion && deprived.has(actor.id) }))
 				}
 				: null,
+			thread: Boolean(thread),
 			sky: Boolean(sky),
 			// Ticked, since the Phase outlasts the hour; unticked for anybody tended that the sheet doesn't show.
 			dying: wounded.map((actor, index) => ({ index, name: actor.name }))
@@ -269,6 +275,7 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 		scene: standing?.scene ?? null,
 		wilderness: Boolean(data.wilderness) && wildernessDue({ calls, mode: chosen, atBarrier }),
 		rollFirst: Boolean(first && data.rollFirst) && wildernessDue({ calls, mode: chosen }),
+		thread: thread && data.thread ? thread.hex : null,
 		dire,
 		sky: data.sky ? sky : null,
 		members: rows.flatMap(({ actor, companion }, index) =>

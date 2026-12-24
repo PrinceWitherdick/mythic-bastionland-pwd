@@ -47,6 +47,20 @@ then the die and what it gave under the rule. --}}
 		{{/each}}
 	</div>
 	{{/if}}
+	{{!-- What an optional rule adds for the Referee to roll from this card (actions/referee-extras.js). --}}
+	{{#if refereeActions.length}}
+	<div class="bastionland-card__actions">
+		{{#each refereeActions}}
+		<button type="button" data-referee-action="{{key}}" data-tooltip="{{hint}}"><i class="{{icon}}" inert></i> {{label}}</button>
+		{{/each}}
+	</div>
+	{{/if}}
+	{{!-- A feast's card asks the Referee what each Knight gave it to, where the world has Feast Pursuits. --}}
+	{{#if feastPursuits}}
+	<div class="bastionland-card__actions">
+		<button type="button" data-feast-pursuits data-tooltip="{{localize 'bastionland.feastPursuits.buttonHint'}}"><i class="fa-solid fa-champagne-glasses" inert></i> {{localize "bastionland.feastPursuits.title"}}</button>
+	</div>
+	{{/if}}
 	{{!-- A time advance's card takes it back for the Referee, until a later advance or its falling off the list. --}}
 	{{#if undo}}
 	<div class="bastionland-card__actions">

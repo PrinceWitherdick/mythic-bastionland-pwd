@@ -2075,6 +2075,15 @@ a.button:focus:not(:focus-visible) {
 	display: none;
 }
 
+/* A Strange Knight's Oath is their realm's, written in a line at a time (actions/strange-knights.js). */
+.bastionland-page .bastionland-oath__blank {
+	width: min(100%, 26rem);
+	max-width: none;
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.25rem;
+	text-align: center;
+}
+
 /* ---------------------------------------------------------------- */
 /* Property, Ability, Passion and Scars                             */
 /* ---------------------------------------------------------------- */

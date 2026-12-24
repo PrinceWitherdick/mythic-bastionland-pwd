@@ -185,6 +185,17 @@
 	line-height: 1;
 }
 
+/* A line that is words rather than a score, such as a Squire's d72 entry: a row of its own, at the size the card is read at. */
+.bastionland-card__tally-text {
+	flex: 0 0 100%;
+}
+
+.bastionland-card__tally .bastionland-card__tally-text strong {
+	font-size: inherit;
+	font-weight: normal;
+	line-height: inherit;
+}
+
 .bastionland-card__location {
 	font-family: var(--bastionland-font-caps);
 	letter-spacing: 0.04em;
@@ -2661,6 +2672,13 @@
 .bastionland-session-end textarea {
 	width: 100%;
 	min-height: 3.6rem;
+	resize: vertical;
+	font-family: inherit;
+	font-size: var(--bastionland-font-text);
+}
+
+/* A Holding's Thread: its Omens are written in the page's own face, as a hex's notes are. */
+.bastionland-holding-thread textarea {
 	resize: vertical;
 	font-family: inherit;
 	font-size: var(--bastionland-font-text);

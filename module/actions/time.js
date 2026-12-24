@@ -52,10 +52,13 @@ import { chooseSuccessor, heirOf } from "./succession.js";
 import { burnMorningAfflictions, sufferMorningAfflictions } from "./afflictions.js";
 import { companySituation, omenMetThisPhase, wildernessRoll } from "./wilderness.js";
 import { askPhaseEnd, dieUntended, forgetDeprived, markMorningSettled, takeMorningLosses } from "./phase-end.js";
+import { seenAtHolding, threadRoll } from "./holding-threads.js";
 import { followPursuits, makingsFor } from "./pursuits.js";
 import { markLongAbsences } from "./homecoming.js";
 import { rollVirtueLosses } from "./virtue-loss.js";
 import { direWeatherRisk, forgetWeatherRun, rollRefereeTable } from "./referee-rolls.js";
+import { howTheyDied } from "./blog-tables.js";
+import { refereeCardActions } from "./referee-extras.js";
 import { rollSkyAndWeather } from "./sky-weather.js";
 import { atMercyOfWeather } from "../rules/referee-rolls.js";
 import { showedOmen } from "../rules/wilderness.js";
@@ -361,11 +364,13 @@ async function rollOldAge(actor) {
 	const roll = await new Roll(OLD_AGE_LOSS).evaluate();
 	const from = actor.system.virtues.vig.max;
 	const { max, diesPeacefully } = afterOldAge(from, roll.total);
+	// How they died, where the world has that table (actions/blog-tables.js).
+	const death = diesPeacefully ? await howTheyDied() : null;
 	return {
 		roll,
 		max,
 		diesPeacefully,
-		lines: [t("time.oldAge", { amount: roll.total, from, to: max }), ...(diesPeacefully ? [t("time.diesPeacefully")] : [])],
+		lines: [t("time.oldAge", { amount: roll.total, from, to: max }), ...(diesPeacefully ? [t("time.diesPeacefully"), ...(death ? [death.line] : [])] : [])],
 		died: diesPeacefully ? diedOfAge(actor) : {}
 	};
 }
@@ -504,6 +509,10 @@ async function phaseEnds(ending, answers, known) {
 	const met = answers.wilderness
 		? await rollAtPhaseEnd(ending, answers, { atBarrier: Boolean(known.atBarrier) })
 		: null;
+	// A Morning ended in a Holding moves its Thread on, or doesn't, as the Phase's own roll; with no roll made,
+	// the Company is still noted as there, so its days away are counted from when it leaves.
+	if (answers.thread) await threadRoll(answers.scene, answers.thread, ending);
+	else if (answers.scene && !known.atBarrier) await seenAtHolding(answers.scene, companySituation(answers.scene)?.situation.hex ?? null, ending);
 	// A hostile Omen in the night keeps those camping from proper sleep (p18), met as the Phase ends or
 	// on a roll made for the camp's hex earlier in the Night, whatever another made as it ends shows.
 	const metOmen = showedOmen(met) || omenMetThisPhase(ending);
@@ -691,7 +700,7 @@ export async function closeSeason(after, ended, { kind, title, note = null, roll
 	const restored = t("time.restored");
 	const entries = [...(collection ? [collection] : []), ...knights.map((entry) => ({ ...entry, lines: [restored, ...entry.lines] })), ...others, ...domains];
 	await Promise.all([
-		announceSeason(after, { title, entries, note }, { rolls }),
+		announceSeason(after, { title, entries, note, kind }, { rolls }),
 		recordSeasonTurn(ended, { kind, title, entries, note }),
 		timelineSeasonTurn(ended, { kind, title, note, collection, knights: [...knights, ...others], domains })
 	]);
@@ -824,13 +833,14 @@ function emptySeatNotices(domains) {
  * @param {string|null} [report.note]
  * @param {object} [options] For postCard.
  */
-export async function announceSeason(calendar, { title, entries, note = null }, options) {
+export async function announceSeason(calendar, { title, entries, note = null, kind = null }, options) {
 	const domains = worldDomains();
 	const due = crisisRollsDue(domains, calendar);
 	const drama = dramaRollsDue(domains, calendar);
 	// Council tasks whose Phase, Week or Season is up wait to be settled (p20).
 	const tasks = tasksDueNotices(calendar);
 	const myths = await mythsToReplace();
+	const turnActions = refereeCardActions([kind === "age" ? "betweenAges" : "betweenSeasons"]);
 	return postCard(null, "report", {
 		tone: calendar.season,
 		icon: SEASON_ICONS[calendar.season],
@@ -850,7 +860,9 @@ export async function announceSeason(calendar, { title, entries, note = null }, 
 		],
 		replaceMyths: myths.map((myth) => ({ ...myth, label: t("time.due.replaceMyth", { myth: myth.name }) })),
 		hint: [note, t("time.unresolvedHint")].filter(Boolean).join(" "),
-		undo: true
+		undo: true,
+		// What an optional rule has each Knight roll as the Season or the Age turns (actions/referee-extras.js).
+		...(turnActions.length ? { refereeActions: turnActions } : {})
 	}, options);
 }
 

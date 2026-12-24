@@ -71,7 +71,12 @@
 					</span>
 
 					<div class="bastionland-score">
+						{{!-- A Raider keeps their Gold in the Glory box (actions/raiders.js). --}}
+						{{#if raider}}
+						<label class="bastionland-score__name bastionland-score__name--word" for="{{rootId}}-glory" data-tooltip="{{raider.hint}}">{{raider.label}}</label>
+						{{else}}
 						<label class="bastionland-score__name bastionland-score__name--word" for="{{rootId}}-glory" data-tooltip="{{localize 'bastionland.glory.hint'}}">{{localize "bastionland.glory.label"}}</label>
+						{{/if}}
 						<input id="{{rootId}}-glory" class="bastionland-box" type="number" name="system.glory" value="{{system.glory}}" min="0" step="1">
 					</div>
 				</section>
@@ -91,7 +96,11 @@
 				<div class="bastionland-pair" data-block="age" style="--bastionland-narrow-order: 9">
 					{{> "bastionland.age-choices"}}
 					<section class="bastionland-block">
+						{{#if raider}}
+						<h2 class="bastionland-heading" data-tooltip="{{raider.headingHint}}">{{raider.heading}}</h2>
+						{{else}}
 						<h2 class="bastionland-heading" data-tooltip="{{localize 'bastionland.rank.hint'}}">{{localize "bastionland.rank.label"}}</h2>
+						{{/if}}
 						<ul class="bastionland-choices">
 							{{#each ranks}}
 							<li class="bastionland-choice bastionland-pill bastionland-choice--static{{#if active}} is-active{{/if}}" data-tooltip="{{worthy}}">
@@ -198,6 +207,12 @@
 				<section class="bastionland-block" data-block="feats" style="--bastionland-narrow-order: 5">
 					<h2 class="bastionland-heading" data-tooltip="{{localize 'bastionland.feats.knightHint'}}">{{localize "bastionland.feats.label"}}</h2>
 					{{> "bastionland.feat-list"}}
+					{{!-- A Strange Knight's Feats aren't all performed in an Attack, so the others are used from here (actions/strange-knights.js). --}}
+					{{#if canUseStrangeFeat}}
+					<div class="bastionland-adds">
+						<button type="button" class="bastionland-button" data-action="useStrangeFeat" data-tooltip="{{localize 'bastionland.strangeKnights.use.hint'}}"><i class="fa-solid fa-compass" inert></i> {{localize "bastionland.strangeKnights.use.button"}}</button>
+					</div>
+					{{/if}}
 				</section>
 
 				<section class="bastionland-block" data-block="gambits" style="--bastionland-narrow-order: 6">
@@ -210,10 +225,22 @@
 			</div>
 
 			<section class="bastionland-oath" data-block="oath" style="--bastionland-narrow-order: 12">
+				{{!-- A Strange Knight swears their realm's Oath, written in by hand: its words are a blog post's, not kept here. --}}
+				{{#if strangeOath}}
+				<h2 class="bastionland-heading" data-tooltip="{{strangeOath.hint}}">{{strangeOath.label}}</h2>
+				{{#each strangeOath.lines}}
+				{{#if @root.editable}}
+				<p><input class="bastionland-blank bastionland-oath__blank" type="text" name="{{name}}" value="{{value}}" aria-label="{{label}}" placeholder="{{label}}" autocomplete="off"></p>
+				{{else}}
+				<p>{{value}}</p>
+				{{/if}}
+				{{/each}}
+				{{else}}
 				<h2 class="bastionland-heading" data-tooltip="{{localize 'bastionland.oath.hint'}}">{{localize "bastionland.oath.label"}}</h2>
 				<p>{{localize "bastionland.oath.line1"}}</p>
 				<p>{{localize "bastionland.oath.line2"}}</p>
 				<p>{{localize "bastionland.oath.line3"}}</p>
+				{{/if}}
 			</section>
 		</div>
 	</div>

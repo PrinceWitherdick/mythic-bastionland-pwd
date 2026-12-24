@@ -6,6 +6,7 @@ import { knightPosts, postsByStanding } from "../rules/court.js";
 import { fillKnightFromBook, knightTableRenewal, withTableSentences } from "../actions/knight-tables.js";
 import { openKnighthood } from "../actions/knighthood.js";
 import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer } from "../actions/new-knight.js";
+import { isRaider, raiderStanding } from "../actions/raiders.js";
 import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js";
 import { changesKind, setKnightKind } from "../actions/npc-knights.js";
 import { makeSeer } from "../actions/seers.js";
@@ -190,6 +191,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		const calendar = getCalendar();
 		const steed = this.#steed();
 		const squire = this.#squire();
+		const raider = raiderStanding(this.actor);
 		const successor = heirOf(this.actor);
 		// Only small Companies may take Squires (p7): say so before anyone asks, and leave the Referee a way round it.
 		const companyCount = companySizeNow();
@@ -224,17 +226,19 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			arms: this.#arms(),
 			successor: successor && { name: successor.name, img: successor.img },
 			ages: AGES.map((key) => ({ key, label: t(`age.${key}`), active: system.age === key })),
-			ranks: RANKS.map((rank) => ({
+			// A Raider counts Gold where a Knight counts Glory, and stands among Raiders by it (actions/raiders.js).
+			raider,
+			ranks: raider?.ranks ?? RANKS.map((rank) => ({
 				key: rank.key,
 				glory: rank.glory,
 				label: t(`rank.${rank.key}`),
 				worthy: t(`rank.worthy.${rank.key}`),
 				active: system.rank === rank.key
 			})),
-			worthyOf: system.rank ? t(`rank.worthy.${system.rank}`) : "",
-			nextRank: system.nextRank
+			worthyOf: !raider && system.rank ? t(`rank.worthy.${system.rank}`) : "",
+			nextRank: raider?.next ?? (system.nextRank
 				? t("sheet.toNextRank", { needed: system.nextRank.needed, rank: t(`rank.${system.nextRank.key}`) })
-				: t("sheet.worthiest"),
+				: t("sheet.worthiest")),
 			propertyTypes: PROPERTY_TYPES.map((type) => ({ type, label: game.i18n.localize(`TYPES.Item.${type}`) })),
 			property: propertyRows,
 			// A table about the Knight themself, which no possession points to, gets a row of its own.
@@ -301,7 +305,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	 * @returns {{key: string, action: string, type: string, icon: string, label: string, hint: string}[]}
 	 */
 	#todoContext(abilities, passions) {
-		const steps = knightToDo(this.actor.system, { abilities, passions, knighting: isChoosingKnight(this.actor) });
+		const steps = knightToDo(this.actor.system, { abilities, passions, knighting: isChoosingKnight(this.actor), raider: isRaider(this.actor) });
 		const list = (words) => new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(words);
 		return steps.map(({ key, action, type = "", name, columns }) => {
 			// A table half rolled says which of its columns are left.

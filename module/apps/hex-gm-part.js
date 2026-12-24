@@ -16,6 +16,7 @@ import {
 } from "../actions/hex-lore.js";
 import { hexJournalsOn, openHexJournal } from "../actions/hex-journals.js";
 import { domainsRuling, grantHolding, rulersOf } from "../actions/holding-ruler.js";
+import { holdingThreadView, progressRoll, stepHoldingThread, threadRoll, writeHoldingThread } from "../actions/holding-threads.js";
 import { getHexVisits, heldBackFrom, markHexVisited } from "../actions/journey.js";
 import { landmarkOfferView, markBridgeWon, renameLandmark, rerollLandmarkName, takeLandmarkOffer } from "../actions/landmarks.js";
 import { viewAndShowHex } from "../actions/travels.js";
@@ -39,7 +40,7 @@ import { toldState } from "../rules/hex-shared.js";
 import { MAX_SPARK_NAME, MAX_SPARK_PROMPT, sparkBatches } from "../rules/hex-lore.js";
 import { gatherCast } from "../rules/myth-cast.js";
 import { CIVILISATION_PAGE, PEOPLE_PAGE, personView } from "../rules/people.js";
-import { rulingHolding } from "../rules/dominion.js";
+import { nearestHoldings, rulingHolding } from "../rules/dominion.js";
 import { GUARDED_LANDMARK, OMEN_COUNT, PAIRED_LANDMARK, SEASONAL_LANDMARK, TERRAIN, featureAt, holdingName, seerReference, terrainAt } from "../rules/realm.js";
 import { makeSeer } from "../actions/seers.js";
 import { hexKey, parseHexKey, sameHex } from "../rules/realm-geometry.js";
@@ -228,6 +229,8 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 		holding: held,
 		// Who rules the Holding (p20), and the offer to grant it to a Knight.
 		ruler: holding ? rulerContext(scene, holdingHere) : null,
+		// What unfolds at the Holding while the Company is at court, where Holding Threads are in use.
+		thread: holding ? holdingThreadView(scene, holdingHere) : null,
 		// Out in the wilderness, the nearest Holding's rule (p20).
 		ruledFrom: holding ? null : ruledFrom(scene, entry.realm, g, hex),
 		// What the table has left open here: favours, contacts and unsettled situations tied to this hex.
@@ -328,7 +331,8 @@ function rulerContext(scene, holding) {
 
 /**
  * Whose rule a wilderness hex falls under: the nearest Holding's (p20), and the
- * Domain ruling it where there is one.
+ * Domain ruling it where there is one. As near to two Holdings as to one, it's
+ * disputed between them, and the line says so and whose lands it's counted in.
  * @param {Scene} scene
  * @param {object} realm
  * @param {object} g
@@ -340,6 +344,11 @@ function ruledFrom(scene, realm, g, hex) {
 	if (!holding) return null;
 	const domains = domainsRuling(scene, holding).map((domain) => domain.name);
 	const name = holdingName(holding, t);
+	const rivals = nearestHoldings(realm, g, hex);
+	if (rivals.length > 1) {
+		const others = rivals.filter((each) => each !== holding).map((each) => holdingName(each, t));
+		return t("hexGm.ruledFrom.disputed", { holding: name, others: others.join(t("hexGm.ruledFrom.and")) });
+	}
 	return domains.length ? t("hexGm.ruledFrom.domain", { holding: name, domain: domains.join(", ") }) : t("hexGm.ruledFrom.holding", { holding: name });
 }
 
@@ -643,6 +652,11 @@ export const HEX_GM_ACTIONS = Object.freeze({
 		if (isOwnRecord(seer)) return makeSeer({ roll: ownRef(seer.own) });
 		return isTableRoll(seer) ? makeSeer({ roll: seerReference(seer).roll }) : null;
 	},
+	// The Holding's Thread: written or changed, an Omen stepped by hand, and its two rolls.
+	writeThread: ({ scene, hex }) => writeHoldingThread(scene, hex),
+	threadStep: ({ scene, hex }, target) => stepHoldingThread(scene, hex, Number(target.dataset.step) || 0),
+	threadRoll: ({ scene, hex, state }) => rollOnce(state, () => threadRoll(scene, hex)),
+	progressRoll: ({ scene, hex, state }) => rollOnce(state, () => progressRoll(scene, hex)),
 	// Grant the Holding here to a Knight, through their Domain (p20).
 	grantHolding: ({ scene, hex }) => grantHolding(scene, hex),
 	// A sheet named in the part: one of the Cast, or the Knight or Domain ruling a Holding.

@@ -8,7 +8,7 @@
 	{{#if lines.length}}
 	<ul class="bastionland-card__tally">
 		{{#each lines}}
-		<li><span>{{label}}</span> <strong>{{value}}</strong></li>
+		<li{{#if text}} class="bastionland-card__tally-text"{{/if}}><span>{{label}}</span> <strong>{{value}}</strong></li>
 		{{/each}}
 	</ul>
 	{{/if}}

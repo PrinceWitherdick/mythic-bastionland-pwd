@@ -6,6 +6,7 @@ import { samePhase } from "../rules/time.js";
 import { getCalendar } from "./calendar.js";
 import { sparkPrompt } from "../rules/spark-tables.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { refereeExtras, runRefereeExtra } from "./referee-extras.js";
 
 /** When the Realm's lands suffer dire weather, one of DIRE_WEATHER_RISKS. */
 const DIRE_WEATHER_SETTING = "direWeather";
@@ -143,19 +144,25 @@ export async function rollLuck(odds) {
  */
 export async function openRefereeRolls() {
 	if (!game.user.isGM) return null;
+	const extras = refereeExtras();
 	const data = await inputDialog({
 		title: t("refereeRolls.title"),
 		icon: "fa-solid fa-dice-d6",
 		template: "referee-rolls",
 		context: {
 			intro: t("refereeRolls.intro"),
-			tables: REFEREE_TABLES.map(({ key }) => ({ id: key, name: t(`refereeRolls.tables.${key}.name`), detail: t(`refereeRolls.tables.${key}.hint`) }))
+			tables: [
+				...REFEREE_TABLES.map(({ key }) => ({ id: key, name: t(`refereeRolls.tables.${key}.name`), detail: t(`refereeRolls.tables.${key}.hint`) })),
+				// What the optional rules in use add, each from its own module (actions/referee-extras.js).
+				...extras.map((extra) => ({ id: extra.key, name: t(extra.name), detail: t(extra.detail) }))
+			]
 		},
 		ok: { label: t("refereeRolls.roll"), icon: "fa-solid fa-dice-d6" }
 	});
 	const key = data?.table;
 	// The Luck Roll's odds are asked in its own window, the one a Luck Roll opens anywhere.
 	if (key === "luck") return rollLuck();
+	if (extras.some((extra) => extra.key === key)) return runRefereeExtra(key);
 	return REFEREE_TABLES.some((table) => table.key === key) ? rollRefereeTable(key) : null;
 }
 

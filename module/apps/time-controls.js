@@ -1,9 +1,12 @@
 import { getCalendar, setCalendar } from "../actions/calendar.js";
 import { waitDialog } from "./ui.js";
+import { feastPursuits, feastPursuitsOn } from "../actions/feast-pursuits.js";
 import { awardGlory } from "../actions/glory.js";
+import { callTheGrind, knightlyGrindOn } from "../actions/knightly-grind.js";
 import { offCourseNow, rollTravellingBlind } from "../actions/landmarks.js";
 import { clearOffCourse } from "../actions/off-course.js";
-import { eventLabel, markSeasonEvent, seasonEventsNow, stageLabel } from "../actions/season-events.js";
+import { raiderModeOn, raiderTools } from "../actions/raiders.js";
+import { eventLabel, markSeasonEvent, monthNamesOn, seasonEventsNow, stageLabel } from "../actions/season-events.js";
 import { advancePhase, announcePhase, journeyToDistantRealm, turnAge, turnSeason, weeksPass } from "../actions/time.js";
 import { t } from "../chat/cards.js";
 import { GLORY_BUTTONS } from "../rules/glory.js";
@@ -25,6 +28,9 @@ export const TIME_ACTIONS = Object.freeze({
 	nextPhase: () => advancePhase(),
 	weeksPass: () => weeksPass(),
 	markSeasonEvent: (_event, target) => markSeasonEvent(target.dataset.event),
+	feastPursuits: () => feastPursuits(),
+	callTheGrind: () => callTheGrind(),
+	raiderTools: () => raiderTools(),
 	travellingBlind: () => rollTravellingBlind(),
 	holdCourse: () => clearOffCourse(),
 	turnSeason: () => turnSeason(),
@@ -66,12 +72,21 @@ export function seasonEventLine(event, season) {
 function seasonEventsContext(calendar) {
 	const { events, next } = seasonEventsNow(calendar);
 	const season = t(`time.seasons.${calendar.season}`);
+	// With the months named, the month the Season has reached: the one its last event fell in, or its first.
+	const reached = events.filter((event) => event.passed).at(-1)?.stage ?? events[0]?.stage;
 	return {
+		...(monthNamesOn() && reached ? { month: t("time.months.now", { month: t(`time.months.${calendar.season}.${reached}`) }) } : {}),
 		byname: t(`time.seasonBynames.${calendar.season}`),
 		events: events.map((event) => seasonEventLine(event, calendar.season)),
 		nextLine: next
 			? t(next.collection ? "time.events.nextIsEnd" : "time.events.nextIs", { event: eventLabel(next.key) })
-			: t("time.events.nothingLeft", { season })
+			: t("time.events.nothingLeft", { season }),
+		// What each Knight gave a feast to, where Feast Pursuits are in use.
+		feasts: feastPursuitsOn(),
+		// A Burden to call on, or a Curse's or a Ruin's toll, where the Knightly Grind is in use.
+		grind: knightlyGrindOn(),
+		// The Raiders' Longship to launch, or a Grand Company's lots to draw, where Raider Mode is in use.
+		raiders: raiderModeOn()
 	};
 }
 

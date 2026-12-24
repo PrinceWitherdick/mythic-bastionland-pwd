@@ -184,6 +184,22 @@ describe("noticeArrival", () => {
 		expect(lastCard().actions.map(({ key }) => key)).toEqual(["mood", "endPhase"]);
 	});
 
+	it("offers the Progress Roll at a Holding whose Thread the Company saw begin, after a long time away", async () => {
+		settings.set("holdingThreads", true);
+		const court = realmScene("court", { holdingThreads: { version: 1, holdings: { h1: { name: "A Cold Hearth", omens: ["One", "Two"], met: 1, seen: { ...calendar } } } } });
+		court.update = vi.fn(async () => {});
+		// Back within a few days: only its mood.
+		calendar.day = 3;
+		await noticeArrival(court, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) });
+		expect(lastCard().actions.map(({ key }) => key)).toEqual(["mood", "endPhase"]);
+		calendar.day = 9;
+		await noticeArrival(court, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) });
+		expect(lastCard().lines).toEqual(["arrival.travelled", "arrival.holding", "holdingThreads.arrival.away"]);
+		expect(lastCard().actions.map(({ key, hex: at }) => [key, at])).toEqual([["mood", undefined], ["progress", "2,2"], ["endPhase", undefined]]);
+		// Each arrival notes the Company as there, so its days away are counted from when it last was.
+		expect(court.update).toHaveBeenCalledTimes(2);
+	});
+
 	it("keeps the Company in its hex in dire weather, with no mood for a Holding it may not have reached", async () => {
 		weather = "dire";
 		await noticeArrival(scene, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) });

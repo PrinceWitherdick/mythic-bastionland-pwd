@@ -37,6 +37,17 @@ The **Custom Realm** page gives every piece of the map its own tick box: **Map**
 - **Untick a part** to leave it off the map and draw it yourself with the Realm tools. The rest is rolled to keep clear of it.
 - **Ignore the rules for setup** unlocks the numbers beside each part: the map's columns and rows (3 to 30 a side), the size of terrain clusters, how many lakes, Holdings and Myths (six at most), Landmarks of each type (or a count for each type), and Barriers. Leave it unticked and every number is the book's.
 
+**Start from**, at the top of the page, fills the numbers in for a Realm made to last one session. The three setups follow Mythic One-Shots, a post on the blog of Chris McDowall, who made Mythic Bastionland; they aren't from the book, so choosing one ticks **Ignore the rules for setup**, and every number stays open to change.
+
+| Start from | What it sets |
+| --- | --- |
+| **A typical Realm** | The book's numbers, locked. |
+| **One session: a small Realm with one Myth (6 by 6)** | One Holding, one of each Landmark, one lake at most, and a single Myth. |
+| **One session: more room, still one Myth (9 by 9)** | Two Holdings, one of each Landmark, two lakes at most, and a single Myth. |
+| **One session: a full Realm with two Myths** | The book's map and numbers, with two Myths, which are placed well apart. |
+
+With a single Myth every Omen the Company meets is that Myth's, so its last comes within a session. Once the Realm is made, choose which Myth it is in **The Realm's Myths** (see [Myths and Omens](Myths-and-Omens)).
+
 With **More Landmarks (Blog)** turned on in the world settings, a rolled Realm also gets the blog's six Landmarks, fewer on a smaller map. The book's own Landmarks are rolled just as before, so a seed still gives the same Realm. See [More Landmarks from the blog](Exploring-the-Wilderness#more-landmarks-from-the-blog).
 
 A Realm set up your own way remembers it. **Reroll the Realm** later rolls it the same way and keeps what you draw by hand.

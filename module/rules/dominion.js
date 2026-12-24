@@ -290,6 +290,22 @@ export function rulingHolding(realm, g, hex) {
 }
 
 /**
+ * The Holdings as near a hex as any is. Where there's more than one, the hex
+ * is disputed between them, as the game's author has said of hexes at an even
+ * distance (bastionland.com, "The Tax, the Tithe, and the Levy"): rulingHolding
+ * still names one, so every hex is in somebody's lands.
+ * @param {{holdings: {hex: {col: number, row: number}}[]}} realm
+ * @param {object} g
+ * @param {{col: number, row: number}} hex
+ * @returns {object[]} The Realm's Holdings nearest it, in the Realm's order; none for a Realm with none.
+ */
+export function nearestHoldings(realm, g, hex) {
+	const distances = realm.holdings.map((holding) => hexDistance(g, holding.hex, hex));
+	const nearest = Math.min(...distances);
+	return realm.holdings.filter((_holding, index) => distances[index] === nearest);
+}
+
+/**
  * What a Holding rules beyond its walls (p20): the wilderness hexes nearer it
  * than any other Holding, and the Landmarks in them.
  * @param {{holdings: object[], landmarks: {hex: {col: number, row: number}}[]}} realm

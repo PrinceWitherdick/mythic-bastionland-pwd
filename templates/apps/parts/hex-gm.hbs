@@ -282,6 +282,38 @@
 		</div>
 	</div>
 	{{/with}}
+	{{!-- Its Thread, where Holding Threads are in use (actions/holding-threads.js): laid out as a Myth's Omens are. --}}
+	{{#with thread}}
+	<div class="form-group bastionland-hex-lore__landmark">
+		<label>{{localize "bastionland.holdingThreads.label"}}</label>
+		<div class="form-fields">
+			{{#if written}}<span>{{name}}</span>{{else}}<span class="bastionland-hex-lore__hint">{{localize "bastionland.holdingThreads.none"}}</span>{{/if}}
+		</div>
+	</div>
+	{{#if written}}
+	<div class="bastionland-hex-lore__omen-count">
+		<span>{{seen}}</span>
+		<button type="button" class="bastionland-icon" data-action="threadStep" data-step="-1" {{disabled none}} aria-label="{{localize "bastionland.holdingThreads.omenLess"}}" data-tooltip="{{localize "bastionland.holdingThreads.omenLess"}}"><i class="fa-solid fa-minus" inert></i></button>
+		<button type="button" class="bastionland-icon" data-action="threadStep" data-step="1" {{disabled all}} aria-label="{{localize "bastionland.holdingThreads.omenMore"}}" data-tooltip="{{localize "bastionland.holdingThreads.omenMore"}}"><i class="fa-solid fa-plus" inert></i></button>
+	</div>
+	<ul class="bastionland-hex-lore__omens">
+		{{#each omens}}
+		<li><span class="bastionland-hex-lore__omen-label">{{label}}</span> {{text}}</li>
+		{{else}}
+		<li class="bastionland-hex-lore__hint">{{localize "bastionland.holdingThreads.noOmens"}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	<div class="bastionland-hex-lore__grid">
+		<button type="button" data-action="writeThread" data-tooltip="{{localize "bastionland.holdingThreads.write.hint"}}"><i class="fa-solid fa-scroll" inert></i> {{write}}</button>
+		{{#if written}}
+		<button type="button" data-action="threadRoll" data-tooltip="{{localize "bastionland.holdingThreads.roll.hint"}}"><i class="fa-solid fa-dice-d6" inert></i> {{localize "bastionland.holdingThreads.roll.name"}}</button>
+		{{#if progress}}
+		<button type="button" data-action="progressRoll" data-tooltip="{{localize "bastionland.holdingThreads.progress.hint"}}"><i class="fa-solid fa-hourglass-half" inert></i> {{localize "bastionland.holdingThreads.progress.name"}}</button>
+		{{/if}}
+		{{/if}}
+	</div>
+	{{/with}}
 	{{#with holding}}{{> keptRolls empty=(localize "bastionland.hexGm.noHolding")}}{{/with}}
 	<div class="bastionland-hex-lore__grid">
 		{{#unless notice}}

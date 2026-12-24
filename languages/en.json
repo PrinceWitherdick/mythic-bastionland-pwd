@@ -86,6 +86,731 @@
         "hint": "Adds the Bridge, Pond, Chapel, Grotto, Fountain and Willow to new Realms and to the Referee’s pickers. These aren’t from the book: they come from More Landmarks, a post on the blog of Chris McDowall, who made Mythic Bastionland. Landmarks already placed stay either way."
       }
     },
+    "knightlyGrind": {
+      "setting": {
+        "name": "The Knightly Grind (Blog)",
+        "hint": "Wears the Knights down harder: Burdens the Referee calls on from the Referee Toolkit’s Time page, a toll for finding a Curse or a Ruin, and three costly actions in a Knight’s sheet menu. Each costs a d6 from one Virtue. None of it is from the book: it comes from The Knightly Grind, a post on the blog of Chris McDowall, who made Mythic Bastionland, who calls it mostly untested and likely to break."
+      },
+      "title": "The Knightly Grind",
+      "buttonHint": "Call on a Burden, or take the toll of a Curse or a Ruin the Company has found.",
+      "which": "What weighs on them?",
+      "intro": "Each costs a d6 from one Virtue of everybody who suffers it. None of it is Damage.",
+      "choose": "Choose Who Suffers It",
+      "burdens": {
+        "sorrow": { "name": "Sorrow", "detail": "Something bad happened: they are reminded of an awful thing behind them. d6 {virtue}." },
+        "ache": { "name": "Ache", "detail": "Something bad is happening: they are having a hard time of it right now. d6 {virtue}." },
+        "dread": { "name": "Dread", "detail": "Something bad is coming: dark days lie ahead, and hope is hard to see. d6 {virtue}." }
+      },
+      "tolls": {
+        "curse": { "name": "A Curse’s Toll", "detail": "Beside throwing the Company off course, finding a Curse costs d6 {virtue}." },
+        "ruin": { "name": "A Ruin’s Toll", "detail": "Beside its echo of a Myth, finding a Ruin costs d6 {virtue}." }
+      },
+      "costly": {
+        "menu": "Costly Action",
+        "title": "{name}: a Costly Action",
+        "which": "What do they pay for?",
+        "intro": "Each costs a d6 from one Virtue, paid first. If that leaves the Virtue at 0, the attempt fails.",
+        "pay": "Pay for It",
+        "paid": "{name} pays for {action}: {amount} {virtue}, {from} → {to}.",
+        "fails": "That leaves their {virtue} at 0, so the attempt fails.",
+        "rallyWho": "Whose Fatigue do they lift?",
+        "rallyNobody": "No other Knight of the Company is Fatigued, so {name} has nobody to Rally, and pays nothing.",
+        "rallyNeedsReferee": "No Referee is here to lift Fatigue from {name}, so their player unticks it.",
+        "rallied": "It takes their action, and {name} is no longer Fatigued.",
+        "rallyTold": "It takes their action. {name} is no longer Fatigued: their player unticks it.",
+        "communeSeer": "They sleep a Phase away, and {seer} sends a cryptic dream.",
+        "kinds": {
+          "exert": { "name": "Exert", "detail": "Lose d6 {virtue}. One Gambit they perform counts as a Strong Gambit.", "done": "One Gambit of their next Attack counts as a Strong Gambit: its window opens with Strong Gambits ticked." },
+          "commune": { "name": "Commune", "detail": "Spend a Phase asleep and lose d6 {virtue}. A Seer they know sends a cryptic dream.", "done": "They sleep a Phase away, and a Seer they know sends a cryptic dream." },
+          "rally": { "name": "Rally", "detail": "It takes an action and costs d6 {virtue}. One ally is no longer Fatigued.", "done": "It takes their action, and one ally is no longer Fatigued." }
+        }
+      }
+    },
+    "blogTables": {
+      "credit": "From the blog of Chris McDowall, who made Mythic Bastionland. Not from the book.",
+      "d66": "d66 {d66}: {text}",
+      "settings": {
+        "betweenEvents": {
+          "name": "Between the Seasons and Ages (Blog)",
+          "hint": "Gives the card of a Season’s or an Age’s turn a button for the Referee, and Referee Rolls two tables: each Knight rolls a d66 for something that befell them meanwhile, to talk over as the new Season or Age begins. What an entry calls for is the table’s to roll. Not from the book: the tables are Between the Seasons and Between the Ages, posts on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
+        },
+        "howTheyDied": {
+          "name": "How Did They Die? (Blog)",
+          "hint": "Says how anybody who dies of old age as an Age turns met their end, on a d66, and adds the table to Referee Rolls. Not from the book: the table is How Did they Die?, a post on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
+        },
+        "squireDetails": {
+          "name": "d72 Squires (Blog)",
+          "hint": "Rolls a d6 and a d12 for each new Squire, for something more about them: a thing they brought, a knack, their home, a companion, what sets them apart, or a prophecy. It is written on their sheet as an Ability, and what it gives that a sheet can hold is put there: a piece of armour, a crossbow, a Remedy, a Virtue raised to 12, a Feat, a pony that tramples. Not from the book: the table is d72 Squires, a post on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
+        }
+      },
+      "between": {
+        "intro": "Tick who rolls. Each rolls a d66, and one card tells what befell them. Nothing is taken off a sheet: what an entry calls for is yours to roll and write.",
+        "roll": "Roll for Each",
+        "hint": "Talk each over as a table as the new {span} begins. They aren’t meant to be played out in full.",
+        "spans": {
+          "betweenSeasons": "Season",
+          "betweenAges": "Age"
+        }
+      },
+      "betweenSeasons": {
+        "name": "Between the Seasons",
+        "detail": "Each Knight rolls a d66 for what befell them as the Season turned.",
+        "entries": {
+          "11": "An old Knight offers you their longsword (2d8) if you pledge to train their grandchild as a squire.",
+          "12": "A random Seer of the Realm is dying, and you are summoned to ask them one last question.",
+          "13": "You become ill, roll an ailment.",
+          "14": "You are assigned an important role at a wedding.",
+          "15": "The ruler of a nearby holding has openly spoken ill of you.",
+          "16": "While camping, one of your weapons, shields, or pieces of armour was stolen.",
+          "21": "A messenger from a distant realm brings news, with a loose connection to you.",
+          "22": "Your steed suddenly dies.",
+          "23": "Local farmers provide you with sustenance.",
+          "24": "A merchant from a neighbouring realm provides you with stimulant.",
+          "25": "A band of pilgrims offer you sacrament.",
+          "26": "Somebody close to you becomes ill, roll an ailment.",
+          "31": "You learn of a new Landmark in the Realm. Roll and place it randomly.",
+          "32": "You witness a ghost from your past.",
+          "33": "You meet a travelling bard. Roll SPI. If you pass, they write a complimentary song about you, granting 1 Glory. If you fail they mock you, losing 1 Glory until you prove them wrong.",
+          "34": "You meet a new successor, potentially more promising than your own if you have one.",
+          "35": "You meet a potential romantic partner. Pass a SPI Save to see if the affection is mutual.",
+          "36": "You indirectly cause a great fire, wiping out a hex of forest or other greenery.",
+          "41": "A visiting Knight wishes to duel you.",
+          "42": "You discover a raiding party from a neighbouring Realm.",
+          "43": "You stumbled upon a wild beast. It gave you a Scar (d12) before leaving you for dead. Any Virtue loss caused by this is still active at the start of the next Season.",
+          "44": "A wandering Seer from a distant Realm offers you cryptic guidance.",
+          "45": "You learn the location of a legendarily powerful longsword (3d8 hefty), but it’s in the most inconvenient place.",
+          "46": "You encounter a Knight sworn to an enemy Realm, but they’re pleading for sanctuary and passage to the Seat of Power.",
+          "51": "You are called to adjudicate between a truthful but vindictive ruler and a dishonest but desperate vassal.",
+          "52": "You learn of a secret Drama in court.",
+          "53": "A Seer personally calls you for a Task.",
+          "54": "You are at the centre of a new Conflict between two holdings.",
+          "55": "You witness a Wonder in a hex near to your most significant holding.",
+          "56": "You dream of an Otherworld.",
+          "61": "You are accused of a crime you did not commit.",
+          "62": "You are swept up within a peoples’ revolt in the Realm.",
+          "63": "You find a band of artisans from a distant Realm. You escort them to set up shop in a holding.",
+          "64": "You offended a strange hermit and they swore a curse upon you. Seers predict grave things for you.",
+          "65": "You are with a random ruler as they die suddenly.",
+          "66": "A ruler abandons their holding, calling you to aid in establishing a new ruler."
+        }
+      },
+      "betweenAges": {
+        "name": "Between the Ages",
+        "detail": "Each Knight rolls a d66 for what befell them as the Age turned.",
+        "entries": {
+          "11": "You suffered a great failure and must re-pledge your Oath in order to retain your Knighthood.",
+          "12": "You have been in a nearby Realm on diplomatic duty. Roll a Spirit Save. On a pass, you are now well-esteemed there. On a fail you triggered a war with them.",
+          "13": "You have become deathly ill. You know that you will die before the next Age without supernatural intervention.",
+          "14": "You saved the life of a Seer, so they owe you a favour.",
+          "15": "You have been named as heir to a Seat of Power.",
+          "16": "You gain an especially loyal pet.",
+          "21": "The most important non-player character to you dies suddenly. You are with them in their last moments.",
+          "22": "You have spent years trapped in an Otherworld.",
+          "23": "You brokered peace with raiders from beyond your borders, who have set up a Holding of their own in the Realm.",
+          "24": "You won a great battle. Choose its location and roll a Vigour Save. On a pass you won, placing a Monument there. Otherwise you lost, placing a Curse there.",
+          "25": "A distant or estranged relative has come to the Realm, finding a place in court.",
+          "26": "An enemy or rival from your past has found a place in court.",
+          "31": "You inherit a piece of armour (your choice) belonging to a Knight-Radiant, who has left to find the city. Old knights hold you in high regard when you wear it.",
+          "32": "Roll a Clarity Save. On a pass you helped depose an unjust ruler, who seeks petty revenge against you. On a fail you unwittingly helped to make them a ruler.",
+          "33": "A defeated foe has placed a sizeable bounty on your head.",
+          "34": "You received prophetic dreams of a new Myth in the realm. The dreams relate to its final Omen.",
+          "35": "You helped a new Seer find their sanctuary. Place it anywhere you wish.",
+          "36": "A random visiting Knight gifts you their steed before they leave.",
+          "41": "Justifiable or not, the vassals have taken to calling you “The Wicked”.",
+          "42": "Justifiable or not, the vassals have taken to calling you “The Great”.",
+          "43": "You are offered a new Knightly title. Roll a new Knight type and decide if you wish to exchange your gear and ability for the new one.",
+          "44": "As a diplomatic gesture you have been barred from visiting the Seat of Power.",
+          "45": "You fight in a battle that sees the destruction of a random holding. Decide which side you were on.",
+          "46": "You set up a modest home for yourself that has grown into a dwelling. Place it wherever you choose.",
+          "51": "Illness plagues those close to you. Choose three non-player characters close to you. They must each pass a Vigour Save or die.",
+          "52": "A ghost from a previous encounter still haunts you. You cannot sleep alone.",
+          "53": "You have been exiled from the Realm. If you stay you are doing so under a false identity.",
+          "54": "You were sent to fight against a nearby Realm, earning a bloody reputation amongst its loyal Knights. They swore to come for you one day.",
+          "55": "You helped a young protegee become a full Knight. Roll their Knight type at random, and they are now roaming the Realm on their own quest.",
+          "56": "Time has been cruel to you. If you are Mature, immediately age to Old. If you are Old, lose d6 Vigour to a minimum of 2.",
+          "61": "Time has been good to you. If you would age to Old, remain as Mature instead. If you would age to Mature you may increase any one Virtue by d6 to a maximum of 18.",
+          "62": "You earn a reputation in tournaments. Gain d6 Maximum Guard to a maximum of 18.",
+          "63": "You were embroiled in a blood feud with a ruler of the Realm. Decide somebody close to you who died in the conflict, and also somebody close to them.",
+          "64": "A particularly harrowing battle leaves you with little appetite for combat. Lose d6 Maximum Guard to a minimum of 1.",
+          "65": "Another Knight bearing your title has entered the Realm, seeking to usurp your position.",
+          "66": "A holding unexpectedly fell into your rule."
+        }
+      },
+      "howTheyDied": {
+        "name": "How Did They Die?",
+        "detail": "A d66 for how somebody who died of old age met their end.",
+        "cardHint": "For somebody who died of old age, away from the table.",
+        "line": "How they died (d66 {d66}): {text}.",
+        "entries": {
+          "11": "The life was coughed out of their rattling lungs",
+          "12": "Their body wasted away to bone and shadow",
+          "13": "Gnawed on too much numbing bark for their pain",
+          "14": "Strangled in wrath with little fight",
+          "15": "Fell from a height and scattered their innards",
+          "16": "Faded with their appetite, withered beside a full plate",
+          "21": "Sank in a mire and not wholly found",
+          "22": "Left to bleed on the roadside",
+          "23": "A malady in their last meal turned their belly to rot",
+          "24": "Trampled beneath horses",
+          "25": "Spat out their blood in the night",
+          "26": "Perished in weak murmurs, none heard or came",
+          "31": "Burned in a fire brought by a neighbour",
+          "32": "Torn apart by maddened hounds",
+          "33": "Swollen to bursting by the old plagues’ return",
+          "34": "Smote by lightning atop a hill",
+          "35": "Rode out with trembling hands, never found",
+          "36": "Their mind was hot with raving till their soul slipped free",
+          "41": "Slipped on the ground and cracked their skull",
+          "42": "Lost their words, then their breath",
+          "43": "Half-woke at dawn, still in their dream, dead by nightfall",
+          "44": "Their body left clenched and contorted from wicked grain",
+          "45": "Bitten by invisible mites, dying puffed and sputtering",
+          "46": "Fell in a field, unable to drag themselves back",
+          "51": "Wandered too far and grew cold, dying beneath their blanket",
+          "52": "Found sitting stiff, watching the sky",
+          "53": "Hollowed out by belly worms and left pale",
+          "54": "Rendered silent by sun sickness",
+          "55": "Bitten by a coughing wind, which spread deep",
+          "56": "Dreamt too deeply, never to wake",
+          "61": "Split open in a petty feud",
+          "62": "Fed false herbs by will or chance, cold and blue",
+          "63": "Hacked down by uncaring raiders",
+          "64": "Choked on a bone at their evening meal",
+          "65": "Screamed out their last breaths in the night",
+          "66": "Drank deep of cursed water, leaving a yellowed corpse"
+        }
+      },
+      "squire": {
+        "rolled": "d6 {d6}, d12 {d12}",
+        "trample": "Trample",
+        "items": {
+          "1-1": "Somewhat Grand Helm",
+          "1-4": "Homemade Shield",
+          "1-6": "Padded Clothes",
+          "1-7": "Crossbow",
+          "1-8": "Mail",
+          "1-10": "Sustenance",
+          "1-11": "Stimulant",
+          "1-12": "Sacrament"
+        },
+        "sets": {
+          "1": {
+            "title": "They brought something with them",
+            "entries": {
+              "1": "A somewhat grand helm (A1) that’s a bit too big for them.",
+              "2": "They’re always playing a shrill flute.",
+              "3": "They have fine clothes and a pouch of coins.",
+              "4": "A homemade shield (A1).",
+              "5": "A small barrel of low quality mead.",
+              "6": "Layers and layers of padded clothes (A1).",
+              "7": "Somehow, they got a crossbow (2d8 slow).",
+              "8": "They somehow got hold of some mail (A1). Do they think they’re a Knight already??",
+              "9": "A tiny, low quality mirror.",
+              "10": "Their parents loaded them up with Sustenance.",
+              "11": "They’ve foraged enough Stimulant to go around.",
+              "12": "A Seer provided them with Sacrament."
+            }
+          },
+          "2": {
+            "title": "They have an aptitude",
+            "entries": {
+              "1": "They can sprint like a horse.",
+              "2": "They can climb like a squirrel.",
+              "3": "They can sing like a nightingale.",
+              "4": "They can swim like a fish.",
+              "5": "They can eavesdrop like a bat.",
+              "6": "They’re a great judge of character.",
+              "7": "They’re a captivating storyteller.",
+              "8": "They have a perfect sense of direction.",
+              "9": "They were highly educated.",
+              "10": "They’re great with horses.",
+              "11": "They were an apprentice herbalist.",
+              "12": "They’re a decent hunter."
+            }
+          },
+          "3": {
+            "title": "Their home is notable",
+            "entries": {
+              "1": "It’s far away. They only know a language that nobody in this Realm understands.",
+              "2": "They’re a middling relative of the Realm’s Ruler.",
+              "3": "They’re heir to one of the Holdings.",
+              "4": "They’re already a successor to one of the Knights.",
+              "5": "They were raised by a Seer of this Realm.",
+              "6": "Their family sprawls all over this Realm.",
+              "7": "They have a secret claim to the Seat of Power.",
+              "8": "Their family was wiped out for treason, so they use a false name.",
+              "9": "They grew up in the wilds, so their snarls are vaguely understood by animals.",
+              "10": "They come from the frozen peaks, ignoring any hardship of Winter.",
+              "11": "They come from a realm of darkness, ignoring any problems with night.",
+              "12": "They floated up from a body of water, not needing air to breathe."
+            }
+          },
+          "4": {
+            "title": "They’re not alone",
+            "entries": {
+              "1": "They have an old but loyal hound (VIG 5, CLA 7, SPI 6, 4gd, d6 bite).",
+              "2": "They have a pet rat that they think understands them.",
+              "3": "They’re accompanied by an overbearing parent (rolled as another Squire, but they do not get a weapon).",
+              "4": "They’re a pair of twins, identical in every way.",
+              "5": "They have a kestrel (VIG 4, CLA 15, SPI 5, 3gd, d4 talons).",
+              "6": "Their pony is especially violent (d6 trample).",
+              "7": "They guard a younger sibling (roll as a Squire, but too young to fight or be useful at all).",
+              "8": "They carry their mother’s ashes in a wooden urn.",
+              "9": "They have an embarrassing cloth doll.",
+              "10": "They speak to their father’s skull, kept in secret.",
+              "11": "Their older sibling is a successful Knight, only occasionally coming by to check on them.",
+              "12": "They claim to have an invisible friend. 50% chance of whether this ever manifests into anything."
+            }
+          },
+          "5": {
+            "title": "They’re not like the other Squires",
+            "entries": {
+              "1": "They’re old.",
+              "2": "They’re big. Increase VIG to 12.",
+              "3": "They’re smart. Increase CLA to 12.",
+              "4": "They’re bold. Increase SPI to 12.",
+              "5": "They claim to be a Knight reborn. They can Smite.",
+              "6": "They fought from birth. They can Focus.",
+              "7": "They cheated death. They can Deny.",
+              "8": "They secretly hate the Seers.",
+              "9": "They will not eat meat.",
+              "10": "They cannot lie.",
+              "11": "They hate horses.",
+              "12": "They’ve already seen battle. Roll d12 on the Scar table."
+            }
+          },
+          "6": {
+            "title": "The Seers made a prophecy that must be honoured",
+            "entries": {
+              "1": "This Squire must not fight until Knighted.",
+              "2": "This Squire must die so that another can rise.",
+              "3": "This Squire will find the City.",
+              "4": "This Squire must visit every Seer.",
+              "5": "This Squire must kill a Knight to become a Knight.",
+              "6": "This Squire will become a Seer.",
+              "7": "This Squire must kill a Seer.",
+              "8": "This Squire will find the next ruler of the Realm.",
+              "9": "This Squire must not ride a steed.",
+              "10": "This Squire must live in poverty.",
+              "11": "This Squire must never be Knighted.",
+              "12": "This Squire will achieve nothing of worth."
+            }
+          }
+        }
+      }
+    },
+    "mythicRivers": {
+      "setting": {
+        "name": "Mythic Rivers (Blog)",
+        "hint": "Adds River Travel, River Crossing and Rough Crossing to Referee Rolls, for rivers that are harder to ride and to cross than the book’s. A Rough Crossing takes its VIG from whoever makes it, steeds too, and says where the river leaves anybody it sweeps away. Which way each river flows, and where its known crossings are, is yours to say. None of it is from the book: it comes from Mythic Rivers, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+      },
+      "credit": "From Mythic Rivers, on the author’s blog.",
+      "rolled": "Then a {d6}: {text}",
+      "riverTravel": {
+        "name": "River Travel",
+        "detail": "Rolled as the Company sets out to cruise a small or wild river. A wide, easy river needs no roll.",
+        "hint": "Rolled as the Company sets out to cruise a small or wild river."
+      },
+      "riverCrossing": {
+        "name": "River Crossing",
+        "detail": "Rolled where the Company tries to cross a river and knows of no crossing.",
+        "hint": "Rolled where no crossing is known."
+      },
+      "roughCrossing": {
+        "name": "Rough Crossing",
+        "detail": "Everybody making it loses d6 VIG, steeds too, with a 6 rolled again and added. Whoever is left at VIG 0 is swept away.",
+        "intro": "Tick everybody who makes the crossing, steeds and followers too. Each loses d6 VIG, and a 6 is rolled again and added.",
+        "roll": "Make the Crossing",
+        "again": "A 6 is rolled again: {dice}.",
+        "hint": "VIG lost to the river isn’t Damage. Whoever is swept away is Exhausted where they wash up."
+      },
+      "swept": {
+        "away": "At VIG 0 they are swept away.",
+        "near": "They come ashore one hex downstream.",
+        "far": "They wash up {hexes} hexes downstream."
+      },
+      "mercy": {
+        "dead": "The river has no mercy: they wash up dead.",
+        "wakes": "They wake {phases} Phases later. Roll a d6 for each thing of note they carried: on a 1 to 3 the river keeps it.",
+        "spared": "The river is merciful: they wash up with all they carried."
+      },
+      "tables": {
+        "travel": {
+          "disaster": "A Boat Disaster.",
+          "problem": "A Boat Problem.",
+          "kind": "The river lets them by, and the cruise goes as the book has it."
+        },
+        "problem": {
+          "choked": "The river is choked with growth, or run dry. The Company moves one hex and no more.",
+          "dangerous": "The going is dangerous. Move one hex, or try for the whole distance and roll River Travel again: this same result a second time counts as a 1.",
+          "rough": "The water is rough and no worse. The Company moves two hexes at most."
+        },
+        "disaster": {
+          "destroyed": "The boat is wrecked before it leaves the hex. Everybody aboard makes a Rough Crossing.",
+          "damaged": "The boat is holed before it leaves the hex, and mending it takes a Phase. Sailed on unmended, any later Boat Problem or Boat Disaster roll of 2 or 3 counts as a 1.",
+          "stuck": "The boat sticks fast, and freeing it takes what is left of the Phase. The Company gets nowhere."
+        },
+        "crossing": {
+          "none": "Nowhere in this hex is safe to cross. Even with ropes or a raft made ready, it is a Rough Crossing.",
+          "hard": "Make a Rough Crossing now, or spend a whole Phase more on ropes or a raft and cross safely.",
+          "safe": "A safe crossing is found, though nobody stays dry. It may be gone when the Company comes back."
+        }
+      }
+    },
+    "bigCompanies": {
+      "notOffered": "Not offered now, by this world’s limits on Gambits: {gambits}.",
+      "naturalNote": "Their weapons are natural ones, which the Impair Gambit can’t take. A Strong Gambit’s Greater effect may try it, and they Save as usual.",
+      "noGambitStacking": {
+        "name": "No Gambit Stacking (Blog)",
+        "hint": "A foe is the target of each kind of Gambit once a turn: once an Attack has tried to Impair, Stop, Trap, Repel or Dismount them, that kind isn’t offered against them again that round, on that card or another. Bolster and Move are never limited. Not from the book: a lever from Impairing Impairing, a post on the blog of Chris McDowall, who made Mythic Bastionland, for Companies of four or more."
+      },
+      "naturalWeaponsResist": {
+        "name": "Natural Weapons Resist Impair (Blog)",
+        "hint": "The Impair Gambit isn’t offered against a foe whose every weapon is a natural one: a trample, a weapon named for a part of the body such as Bite, Claws or Horns, or anything wielded by an NPC whose sheet has Wields set to All at once. A Strong Gambit’s Greater effect may still try it, with a Save. The same post advises giving a lone great foe with a single attack a second, weaker one, such as a d8 slam: add it on their sheet. Not from the book: a lever from Impairing Impairing, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+      },
+      "uncertainInitiative": {
+        "name": "Uncertain Initiative (Blog)",
+        "hint": "In a fight where both sides see each other coming, each Knight makes a CLA Save or misses the first turn. As a Combat begins, Roll Surprise opens for the Referee with the players’ own ticked: untick them all where the Knights have the drop on their foe, and roll nothing. Not from the book: a lever from Impairing Impairing, a post on the blog of Chris McDowall, who made Mythic Bastionland.",
+        "window": "Initiative is uncertain in this world, so the players’ own come ticked for a plain fight. Untick them all where they have the drop on their foe."
+      },
+      "rookieKnights": {
+        "name": "Rookie Knights (Blog)",
+        "hint": "For a Company of five or more: a new Young Knight rolls each Virtue on 2d6 in place of d12+d6, and any one Attack may aim a single Gambit at its foe, however many made it. Bolster and Move don’t count. Knights already made keep their Virtues. Not from the book: it comes from Big Companies, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+      }
+    },
+    "sceptres": {
+      "setting": {
+        "name": "The d6 Sceptres (Blog)",
+        "hint": "Adds A Sceptre to Referee Rolls, which gives a Knight one of six great weapons, named or rolled on a d6. Each betters one Feat for whoever wields it and bars another: a Smite with both its d12 and its Blast, or one that strikes past Armour; a Focus that buys a Strong Gambit, or two Gambits; a Deny that destroys the attacker’s weapon, or gives a Move at once. None of it is from the book: they come from The d6 Sceptres, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+      },
+      "credit": "One of the d6 Sceptres, from the author’s blog.",
+      "barred": "Whoever wields it cannot {feat}.",
+      "secondGambit": "{name}’s Focus buys a second Gambit",
+      "give": {
+        "name": "A Sceptre",
+        "detail": "Give a Knight one of the six Sceptres, named or rolled on a d6.",
+        "which": "Which Sceptre?",
+        "roll": "Roll a d6",
+        "rollDetail": "Let the die say which of the six it is.",
+        "next": "Choose Whose It Is",
+        "whose": "Whose is it?",
+        "ok": "Give It to Them",
+        "nobody": "No Knight rides with the Company to be given one.",
+        "given": "{name} is given {sceptre}. It is among their weapons, and does its work once they wield it."
+      },
+      "told": {
+        "theAttacker": "the attacker",
+        "destroys": "{name} Denies with the Smithie’s Maul: {attacker}’s weapon is destroyed.",
+        "move": "{name} Denies with the Gust Wand, and may Move at once, for nothing."
+      },
+      "kinds": {
+        "bludgeon": {
+          "name": "The Butcher’s Bludgeon",
+          "text": "When they Smite with it, the Attack has both the d12 and the Blast."
+        },
+        "deathsHead": {
+          "name": "Death’s Head",
+          "text": "When they Smite with it, the blow lands as if its target wore no Armour."
+        },
+        "masterMace": {
+          "name": "The Master Mace",
+          "text": "When they Focus, the Gambit it buys is a Strong Gambit."
+        },
+        "duellistsRod": {
+          "name": "The Duellist’s Rod",
+          "text": "When they Focus, it buys two Gambits in place of one."
+        },
+        "smithiesMaul": {
+          "name": "The Smithie’s Maul",
+          "text": "When they Deny a melee Attack, the attacker’s weapon is destroyed."
+        },
+        "gustWand": {
+          "name": "The Gust Wand",
+          "text": "When they Deny, they Move at once, for nothing."
+        }
+      }
+    },
+    "strangeKnights": {
+      "setting": {
+        "name": "Strange Knights (Blog)",
+        "hint": "Lets a Knight be of one of three far realms, the Fens, the Isles or the Tundra, chosen from the Knight’s sheet menu. Their sheet then lists that realm’s three Feats in place of Smite, Focus and Deny: one is ticked in the Attack window, and the others are used from the sheet. What a Feat costs is taken off the sheet, and what the system can’t do for it is told for the table to play. Each realm’s Oath is in the post, and is written onto the sheet by hand. None of it is from the book: it comes from Strange Knights, a post on the blog of Chris McDowall, who made Mythic Bastionland, who calls them neither polished nor tested."
+      },
+      "menu": "Strange Knights",
+      "orders": {
+        "fens": { "name": "Knights of the Fens", "oath": "Oath of the Fens", "detail": "Of a shifting realm of night that no Seer sees into. Each of their Feats costs a d6 from a Virtue, paid before it’s used." },
+        "isles": { "name": "Knights of the Isles", "oath": "Oath of the Isles", "detail": "They would sooner be known by name and deed than be called Knights. Each of their Feats leaves them Fatigued." },
+        "tundra": { "name": "Knights of the Tundra", "oath": "Oath of the Tundra", "detail": "Of a land at war, where even castles move with the wind. Each of their Feats is a gamble on a d6." }
+      },
+      "none": { "name": "A Knight of the book", "detail": "Smite, Focus and Deny, as every Knight knows them." },
+      "choose": {
+        "title": "{name}: Which Realm?",
+        "which": "Which realm are they of?",
+        "intro": "A Strange Knight keeps their realm’s Oath, which is in the post, and has its three Feats in place of Smite, Focus and Deny. Their sheet lists them, with blank lines for the Oath.",
+        "ok": "Make Them So"
+      },
+      "use": {
+        "title": "{name}: {order}",
+        "which": "Which Feat?",
+        "intro": "Its cost is paid at once, and a card says what it does. {feat} isn’t listed: it’s ticked in the Attack window as the blow is made.",
+        "button": "Use a Feat",
+        "hint": "Use one of their realm’s Feats that isn’t performed in an Attack, and pay what it costs.",
+        "ok": "Use It"
+      },
+      "oath": {
+        "hint": "Sworn by every Knight of their realm. Its three lines are in the post: write them in here.",
+        "line": "Line {number} of their realm’s Oath"
+      },
+      "sheetCosts": {
+        "loss": "Lose d6 {virtue} before use.",
+        "fatigue": "Fatigued after use.",
+        "gamble": "Roll a d6 before use: a 1 loses it, a 2 or 3 leaves them Fatigued."
+      },
+      "attack": {
+        "use": "{feat}: {does}",
+        "rampage": "+d12 and Blast, sparing nobody in reach",
+        "strike": "on a charge, every die of theirs is rolled twice over",
+        "illuminate": "one true yes or no about the target",
+        "needsCharge": "{feat} is only for a charging Attack, so this blow is made without it and it costs nothing."
+      },
+      "hate": {
+        "title": "{name}: Hate",
+        "which": "Who Wounded them?",
+        "ok": "Turn It on Them",
+        "die": "Hate, for one blow",
+        "kept": "Their next Attack at {name} gets +d{faces}, ticked in the Attack window."
+      },
+      "costs": {
+        "loss": "Lose d6 {virtue} before use.",
+        "fatigue": "Become Fatigued after use.",
+        "gamble": "Roll a d6 before use: on a 1 the Feat is lost, they are Fatigued and their {virtue} falls to 0; on a 2 or 3 they are Fatigued after; otherwise it costs nothing."
+      },
+      "barredWhen": "Not while {condition}.",
+      "barred": "{name} can’t use {feat} while {condition}.",
+      "used": "{name} uses {feat}.",
+      "paid": {
+        "loss": "It costs {amount} {virtue}: {from} → {to}.",
+        "fatigue": "It leaves them Fatigued.",
+        "gamble": {
+          "ruin": "The d6 shows {d6}: the Feat is lost, they are Fatigued, and their {virtue} falls to 0.",
+          "fatigue": "The d6 shows {d6}: they are Fatigued once it’s done.",
+          "free": "The d6 shows {d6}: it costs them nothing."
+        }
+      },
+      "guard": "Guard {from} → {to}.",
+      "feats": {
+        "dominate": { "name": "Dominate", "detail": "Used when a blow of theirs leaves a target Mortally Wounded or Slain: they attack that target again at once." },
+        "illuminate": { "name": "Illuminate", "detail": "Used when they attack a target: they ask the Referee one question about that target with a yes or a no for an answer, and are answered truly." },
+        "hate": { "name": "Hate", "detail": "Used when they take a Wound: they regain d6 Guard, up to their most, and their next Attack on whoever Wounded them gets +d12." },
+        "rampage": { "name": "Rampage", "detail": "Their Attack gets +d12 and Blast, and spares nobody in its reach." },
+        "curse": { "name": "Curse", "detail": "Used as their action: come their next turn, the one they cursed counts as Exposed until that one’s own turn comes round." },
+        "breathe": { "name": "Breathe", "detail": "Used as their move: their Guard is restored in full." },
+        "strike": { "name": "Strike", "detail": "Used on a charging Attack: every die of theirs is rolled twice over." },
+        "gust": { "name": "Gust", "detail": "Used as their move: they are at once anywhere they can see." },
+        "roar": { "name": "Roar", "detail": "Used as their action: every ally gains a point of Armour and a d6 on their Attacks, until the Knight’s next turn begins. More than one Roar can hold at once." }
+      }
+    },
+    "raiders": {
+      "setting": {
+        "name": "Raider Mode (Blog)",
+        "hint": "Adds Make Them a Raider to a Knight’s sheet menu, for playing a Raider come from over the sea in place of a Knight: three choices in place of a Knight’s page, Feats only where a choice gives one, and Gold counted where a Knight counts Glory. The Referee Toolkit’s Time page gains Raider Mode, which launches the Longship they serve on and draws a Grand Company’s lots. None of it is from the book: it comes from Raider Mode, a post on the blog of Chris McDowall, who made Mythic Bastionland, written before the book was finished and called untested by him, and from his later post Big Companies."
+      },
+      "new": {
+        "button": "Make Them a Raider",
+        "title": "Make Them a Raider",
+        "intro": "Choice {step} of {steps}. A Raider takes no Knight’s page: what they choose is who they are.",
+        "next": "Next",
+        "make": "Make the Raider",
+        "made": "{name} is a Raider: {knacks}. {scores}.",
+        "madeUnrolled": "{name} is a Raider: {knacks}. Their Virtues and Guard stay as they were.",
+        "same": "They chose just as {names} did, so the two fight at once, and the loser changes one choice."
+      },
+      "lists": {
+        "birth": "What were they born of?",
+        "childhood": "What was their childhood?",
+        "now": "What are they now?"
+      },
+      "choices": {
+        "ice": { "name": "Born of Ice", "detail": "They wear monstrous furs: Armour 1, counted as plates." },
+        "stone": { "name": "Born of Stone", "detail": "They know Focus." },
+        "sea": { "name": "Born of the Sea", "detail": "They can drink salt water." },
+        "toil": { "name": "A Childhood of Toil", "detail": "They know Deny." },
+        "travel": { "name": "A Childhood of Travel", "detail": "They can Gallop as a steed does." },
+        "thorns": { "name": "A Childhood of Thorns", "detail": "Unarmed, they attack with 3d6." },
+        "slaughter": { "name": "Now, Slaughter", "detail": "They know Smite." },
+        "sail": { "name": "Now, Sail", "detail": "They can speak with the spirit of their ship." },
+        "stories": { "name": "Now, Stories", "detail": "They carry a horn and wear a masked helm, Armour 1. The beast the mask shows respects them." }
+      },
+      "items": {
+        "blade": "Hidden Blade",
+        "axe": "Axe",
+        "shield": "Shield",
+        "javelins": "Javelins",
+        "furs": "Monstrous Furs",
+        "thorns": "Bare Hands",
+        "horn": "Horn",
+        "mask": "Masked Helm"
+      },
+      "gold": {
+        "name": "Gold, not Glory",
+        "text": "A Raider counts Gold where a Knight counts Glory, in the same box on their sheet. Raiding a Holding wins 1 Gold, or 2 for a Seat of Power and rich plunder. Killing a Raider of more Gold and taking what was theirs wins 1, or 2 for shaming them utterly. Trade and hired work pay, but win no Gold.",
+        "label": "Gold",
+        "hint": "Won by raiding a Holding, or by killing a Raider of more Gold and taking what was theirs. Trade and hired work win none. It’s a name for dread as much as for riches, and it stays once the riches are spent.",
+        "standing": "Standing",
+        "standingHint": "How other Raiders see them, by their Gold.",
+        "toNext": "{needed} more Gold to {rank}",
+        "highest": "No Raider stands higher",
+        "worth": {
+          "worm": "Other Raiders would spend their life without a thought.",
+          "crow": "A few Raiders know their name, and somebody will see them buried, after a fashion.",
+          "wolf": "The greatest Raiders know their name, and would have them aboard.",
+          "bear": "Owed a true funeral, and told of in a story or two.",
+          "hawk": "Long past due a death. Raiders wonder why they aren’t looking for one."
+        },
+        "rank": "{gold}: {rank}.",
+        "ranks": { "worm": "Sea Worm", "crow": "Sea Crow", "wolf": "Sea Wolf", "bear": "Sea Bear", "hawk": "Sea Hawk" }
+      },
+      "unmake": {
+        "button": "No Longer a Raider",
+        "title": "{name}: No Longer a Raider?",
+        "message": "<p><strong>{name}</strong> becomes a Knight again: every Feat is theirs, and a Knight’s page can be chosen for them. They keep what they carry, their Virtues, and their Gold as Glory. The knacks their three choices gave are taken off their sheet.</p>",
+        "done": "{name} is a Raider no longer. They keep what they carry, and their Gold counts as Glory."
+      },
+      "tools": {
+        "button": "Raider Mode",
+        "hint": "Launch the Longship the Raiders serve on, or draw a Grand Company’s lots.",
+        "title": "Raider Mode",
+        "which": "What’s wanted?",
+        "ok": "Do It"
+      },
+      "ship": {
+        "name": "Longship",
+        "detail": "Makes the ship the Raiders serve on (7GD, Armour 1), the Sea Wolf who leads it, their Virtues and Guard rolled, and the rest of the crew as one Warband, all armed from what the ship holds.",
+        "carries": "A Sea Wolf, the Raiders, and a Warband of crew, with axes, shields and javelins enough for all",
+        "wolf": "Sea Wolf",
+        "wolfNote": "Leads the Longship the Raiders serve on. A Sea Wolf has at least {gold} Gold.",
+        "crew": "Longship Crew",
+        "made": "A Longship is launched, with its crew aboard as a Warband. The Sea Wolf who leads it: {scores}.",
+        "already": "A Longship already sails: {names}."
+      },
+      "grand": {
+        "name": "Grand Company",
+        "detail": "For a table of many players: each draws a lot to play a Knight, a Squire or a Raider, with each kind somebody’s where there are players enough.",
+        "tagline": "Each player has drawn a lot.",
+        "nobody": "Nobody but the Referee is in this world, so there are no lots to draw.",
+        "hint": "A Squire may yet be Knighted, and a Raider and a Knight see the world very differently. Play on it.",
+        "kinds": {
+          "knight": { "name": "A Knight", "made": "Made as any Knight is." },
+          "squire": { "name": "A Squire", "made": "Made as a Knight’s Squire is, from a Knight’s sheet." },
+          "raider": { "name": "A Raider", "made": "Made with Make Them a Raider. They heed the Seers but have sworn no Oath, count Gold, and hire out more than they raid. They serve on no ship: they ride a pony, and carry what every Raider does." }
+        }
+      }
+    },
+    "feastPursuits": {
+      "setting": {
+        "name": "Feast Pursuits (Blog)",
+        "hint": "Adds Feast Pursuits to the Referee Toolkit’s Time page: each Knight says what they gave a feast to, Mirth, Whispers or Charm, and a d6 says how it went. These aren’t from the book: they come from Mythic Feasts, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+      },
+      "title": "Feast Pursuits",
+      "buttonHint": "Once the feast’s great moments are played, ask what each Knight gave the rest of it to, and roll how it went.",
+      "intro": "Tick who is at the feast, and choose what each gave the rest of it to. Each rolls a d6: a 1 goes badly, a 2 or 3 middling, and 4 or more well.",
+      "roll": "Roll for Each",
+      "nobody": "Nobody was given a pursuit, so nothing was rolled.",
+      "line": "{pursuit}, rolled {d6}. {result}",
+      "hint": "Each Save a result calls for is rolled here, but the one the Referee makes unseen. Virtues lost to a feast aren’t Damage.",
+      "unseen": {
+        "title": "Feast Pursuits, Unseen",
+        "hint": "Made for them where the table can’t see. Only the Referees are shown this."
+      },
+      "saves": {
+        "mirth": {
+          "middling": { "passed": "{virtue} Save, {total} against {target}: passed, and nothing of them is remembered amiss.", "failed": "{virtue} Save, {total} against {target}: failed, and one small embarrassment is remembered." }
+        },
+        "whispers": {
+          "middling": { "passed": "{virtue} Save, {total} against {target}: passed, and nobody marked them at it.", "failed": "{virtue} Save, {total} against {target}: failed, and they looked furtive all feast long." }
+        },
+        "charm": {
+          "worst": { "passed": "{virtue} Save, {total} against {target}: passed, so a rival set them up for it.", "failed": "{virtue} Save, {total} against {target}: failed, so the blunder was their own." },
+          "best": { "passed": "{virtue} Save, {total} against {target}: passed. The liking is real.", "failed": "{virtue} Save, {total} against {target}: failed. That person means to make use of them." }
+        }
+      },
+      "results": {
+        "mirth": {
+          "worst": "They took it a good deal too far, and wake having lost d12 from each Virtue.",
+          "middling": "They were welcome company. A VIG Save, or they are remembered for one small embarrassment.",
+          "best": "They feasted with a will. Good word of them goes round the Holding, and the next feast will want them there."
+        },
+        "whispers": {
+          "worst": "They were caught somewhere they had no business being. Word goes round that they aren’t to be trusted.",
+          "middling": "They heard a muddle of talk. They may ask the Referee one question with a yes or a no for an answer, of something they could have looked into, and have only hearsay for it. A CLA Save, or they looked furtive all feast long.",
+          "best": "They came away with real gossip. They may ask the Referee one question with a yes or a no for an answer, and have something to show for it."
+        },
+        "charm": {
+          "worst": "They said quite the wrong thing. A SPI Save: failed, the blunder was their own; passed, a rival set them up for it.",
+          "middling": "They stand a little higher with that person, and somebody else after the same regard now counts them a rival.",
+          "best": "They stand higher with that person, and have another meeting agreed. A SPI Save is made for them by the Referee, unseen: passed, the liking is real; failed, that person means to make use of them."
+        }
+      }
+    },
+    "holdingThreads": {
+      "setting": {
+        "name": "Holding Threads (Blog)",
+        "hint": "Gives each Holding a Thread of its own: up to six Omens you write, which come to pass in order while the Company is at court. A Thread Roll is offered as a Morning ends in a Holding, and a Progress Roll when the Company comes back after more than a few days away. These aren’t from the book: they come from Holding Threads, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+      },
+      "label": "Thread",
+      "none": "No Thread is written for this Holding.",
+      "unnamed": "A Thread with no name",
+      "omensMet": "{met} of {count} Omens come to pass",
+      "omenLess": "Take the last Omen back",
+      "omenMore": "The next Omen comes to pass",
+      "noOmens": "No Omens are written for it yet.",
+      "write": {
+        "new": "Write a Thread",
+        "change": "Change the Thread",
+        "hint": "What unfolds at this Holding while the Company is at court, in up to six Omens.",
+        "title": "The Thread of the Holding at {hex}",
+        "intro": "Write what unfolds at this Holding, one Omen after another, as a Myth’s Omens run. It needn’t threaten the Realm: trouble at court does as well.",
+        "name": "Name",
+        "namePlaceholder": "What the Thread is called",
+        "omen": "Omen {number}",
+        "fewer": "Fewer than six Omens is fine. Blanks are left out, and an Omen that has come to pass stays so. Clear the name and every Omen to take the Thread away.",
+        "keep": "Keep the Thread"
+      },
+      "roll": {
+        "name": "Thread Roll",
+        "hint": "Roll a d6 as a Morning ends here. On a 1, news comes of the next Omen of the Seat of Power’s Thread. On 2–3, this Holding’s next Omen comes to pass. Otherwise court is quiet.",
+        "at": "Made at the Holding at {hex}, as the Morning ends.",
+        "results": {
+          "seat": "News arrives from the Seat of Power at {seat}: the next Omen of its Thread has come to pass.",
+          "seatHere": "This Holding is the Seat of Power, and the next Omen of its own Thread comes to pass.",
+          "seatNone": "News would have come of the Seat of Power’s Thread, but it has no Omen left to give. Court is quiet.",
+          "omen": "The next Omen of this Holding’s Thread comes to pass.",
+          "omenNone": "This Holding’s Thread has no Omen left to give. Court is quiet.",
+          "quiet": "Nothing stirs at court this Morning."
+        }
+      },
+      "progress": {
+        "name": "Progress Roll",
+        "hint": "Roll a d6 when the Company comes back after more than a few days away. On a 1, the Thread’s next two Omens came to pass meanwhile. On 2–3, the next one did. Otherwise none did.",
+        "at": "Made at the Holding at {hex}, as the Company comes back.",
+        "results": {
+          "two": "The next two Omens came to pass while the Company was away, and it is told of them now.",
+          "one": "The next Omen came to pass while the Company was away, and it is told of it now.",
+          "spent": "The Thread had no Omen left to give, so nothing more came to pass.",
+          "none": "No Omen came to pass while the Company was away."
+        }
+      },
+      "card": {
+        "omen": "Omen {number}: {text}"
+      },
+      "arrival": {
+        "away": "The Company has been gone from the Holding at {hex} more than a few days. Its Thread may have moved on without them."
+      },
+      "phaseEnd": {
+        "legend": "The Holding’s Thread",
+        "tick": "Make the Thread Roll",
+        "hint": "No Wilderness Roll is made in a Holding. As a Morning ends there, a Thread Roll says whether its Thread, or the Seat of Power’s, moves on."
+      }
+    },
     "duplicateKnights": {
       "setting": {
         "name": "Allow the Same Knight Twice",
@@ -619,6 +1344,7 @@
         "feat": "a Feat",
         "glory": "Glory",
         "hardship": "a Season's hardship",
+        "feast": "a feast",
         "attack": "an Attack",
         "gambit": "a Gambit",
         "landmark": "a Landmark",
@@ -1630,6 +2356,7 @@
       "also": "Also open, from the Realm",
       "alsoHint": "Read from what the Realm already keeps. Each is settled in its own place.",
       "alsoMyth": "{name} · {omen} of {count} Omens seen",
+      "alsoThread": "{name} · {met} of {count} Omens come to pass at {hex}",
       "alsoCrises": "{name} · a Crisis unresolved",
       "alsoCrisesMany": "{name} · {count} Crises unresolved",
       "alsoTasks": "{name} · a Council task in hand",
@@ -1730,6 +2457,18 @@
       "pursuit": "Pursuit",
       "noCompany": "There are no Knights in this world yet, and no tokens are selected.",
       "pursuits": {
+        "mirth": {
+          "label": "Mirth",
+          "hint": "Being a good and lively guest."
+        },
+        "whispers": {
+          "label": "Whispers",
+          "hint": "Gathering what’s said, at the risk of a breach of manners."
+        },
+        "charm": {
+          "label": "Charm",
+          "hint": "Making an impression on one person at the feast."
+        },
         "pilgrimage": {
           "label": "Pilgrimage"
         },
@@ -1853,6 +2592,17 @@
         "spring": "The Green Season",
         "harvest": "The Gold Season",
         "winter": "The Grey Season"
+      },
+      "months": {
+        "setting": {
+          "name": "Name the Months (Blog)",
+          "hint": "Names the three months of each Season beside its events, such as Sprouts for the month Spring begins in, and says on the Referee Toolkit’s Time page which month the Season has reached. The book names no months: these come from A Mythic Calendar, a post on the blog of Chris McDowall, who made Mythic Bastionland. A month has no set length, as a Season has none."
+        },
+        "stage": "{month} · {stage}",
+        "now": "It is {month}.",
+        "spring": { "begins": "Sprouts", "middle": "Petals", "ends": "Leaves" },
+        "harvest": { "begins": "Bales", "middle": "Bushels", "ends": "Barrels" },
+        "winter": { "begins": "Pyres", "middle": "Hearths", "ends": "Candles" }
       },
       "seasonMidpoints": {
         "spring": "Midspring",
@@ -2501,6 +3251,8 @@
       "wildHint": "Roll the land, its weather and one feature on the Nature Spark Tables, and keep them in this hex.",
       "ruledFrom": {
         "holding": "Under the rule of {holding}, the nearest Holding.",
+        "disputed": "Disputed: this hex is as near to {others} as to {holding}. It’s counted among the lands of {holding}.",
+        "and": " and ",
         "domain": "Under the rule of {holding}, the nearest Holding, and so of {domain}."
       },
       "tabs": {
@@ -2967,6 +3719,8 @@
         "heir": "Named {name} Successor",
         "omen": "An Omen of Myth {number}",
         "omenNews": "News of an Omen of Myth {number}",
+        "threadOmen": "Omen {number} of the Holding’s Thread",
+        "threadLast": "The Last Omen of the Holding’s Thread",
         "found": "Found {place}",
         "crisisResolved": "{crisis} Resolved",
         "courtier": "{name}, {role}",
@@ -3562,6 +4316,11 @@
         "rollHint": "Roll Unresolved Situations for this one.",
         "remove": "Leave this one out this time. It stays on the Toolkit’s list",
         "share": "Show the players"
+      },
+      "threads": {
+        "title": "Threads at Court",
+        "hint": "Holdings’ Threads that have begun and have Omens still to come. Nothing here is rolled: they move on at a Morning’s end in a Holding, or while the Company is away.",
+        "line": "{met} of {count} Omens come to pass at {hex}"
       },
       "crises": {
         "title": "Crisis Rolls still owed",
@@ -5136,6 +5895,14 @@
         "sizeTitle": "Map size",
         "sizeIntro": "A typical Realm is 12 by 12 hexes (p14). Tick Ignore the rules for setup to choose another size.",
         "intro": "Everything below is rolled as Creating a Realm (p14) describes. Untick a part to leave it off the map and draw it yourself with the Realm tools.",
+        "starts": {
+          "label": "Start from",
+          "typical": "A typical Realm",
+          "speedSmall": "One session: a small Realm with one Myth (6 by 6)",
+          "speedLarge": "One session: more room, still one Myth (9 by 9)",
+          "smart": "One session: a full Realm with two Myths",
+          "hint": "The Realms for one session follow Mythic One-Shots, a post on the blog of Chris McDowall, who made Mythic Bastionland. With a single Myth every Omen met is its own, so the last comes within a session. Once the Realm is made, The Realm’s Myths lets you choose which Myth it is."
+        },
         "ignoreRules": "Ignore the rules for setup",
         "ignoreRulesHint": "The book’s numbers make a typical Realm, and yours needn’t be one (p14). Tick to set your own numbers.",
         "parts": {

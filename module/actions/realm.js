@@ -67,7 +67,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { hexNumbering } from "../rules/hex-numbers.js";
 import { NOT_A_MOVE, NO_COMPANY_FLAG, companyTokenHex, placeCompanyAtStart, restandCompany } from "./company.js";
 import { announceStart } from "./starts.js";
-import { setupParts, wireSetupFields } from "../apps/realm-setup-fields.js";
+import { setupParts, setupStarts, wireSetupFields } from "../apps/realm-setup-fields.js";
 import { wireMapSizeFields } from "../apps/map-size-fields.js";
 import { closeMapSizeWindow, openMapSizeWindow } from "../apps/map-size-window.js";
 import { wireDialogRail } from "../apps/dialog-rail.js";
@@ -898,6 +898,7 @@ export async function newRealm() {
 			seed: randomSeed(),
 			// Drawn by hand, only the map's size is left to set.
 			setupParts: draw ? setupParts().filter((part) => !part.rollable) : setupParts(),
+			setupStarts: setupStarts(),
 			...(traced ? mapPictureContext(null, { bareHint: t("realm.picture.bare.sizeNext") }) : {}),
 			// How far a map of the GM's own may run, for the Map size page to say.
 			sizeLimits: { side: Math.max(OWN_SIZE_LIMITS.cols.max, OWN_SIZE_LIMITS.rows.max), hexes: OWN_SIZE_LIMITS.hexes },

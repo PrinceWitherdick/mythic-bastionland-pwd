@@ -32,6 +32,21 @@ Only one setting needs a reload: **Campaign Timeline**. Foundry asks you to relo
 | **Show Hex Column and Row** | On | Pointing at a hex of a Realm names its column and row, such as (5, 7), before what is there. Everyone at the table sees them. |
 | **Dire Weather** | In Winter, as in most Realms | When the Realm suffers dire weather: **Never**, **In Winter, as in most Realms** or **All year round**. Dire Weather is then rolled as each Phase begins, unless the Company is in a Holding. See [Time, Phases and Seasons](Time-Phases-and-Seasons). |
 | **More Landmarks (Blog)** | Off | Adds the Bridge, Pond, Chapel, Grotto, Fountain and Willow from Chris McDowall's blog post More Landmarks to new Realms and to the Referee's Landmark pickers. Landmarks already placed stay either way. See [Exploring the Wilderness](Exploring-the-Wilderness#more-landmarks-from-the-blog). |
+| **Holding Threads (Blog)** | Off | Gives each Holding a Thread of up to six Omens you write, from Chris McDowall's blog post Holding Threads. A Thread Roll is offered as a Morning ends in a Holding, and a Progress Roll when the Company comes back after a long time away. See [Time, Phases and Seasons](Time-Phases-and-Seasons#holding-threads). |
+| **Feast Pursuits (Blog)** | Off | Adds **Feast Pursuits** to the Referee Toolkit's Time page and to a feast's own card: each Knight gives a feast to Mirth, Whispers or Charm, a d6 says how it went, and the Saves it calls for are rolled. See [Rules from the author's blog](Time-Phases-and-Seasons#rules-from-the-authors-blog). |
+| **Name the Months (Blog)** | Off | Names the three months of each Season beside its events, such as Sprouts for the month Spring begins in, and says on the Time page which month the Season has reached. A month has no set length. |
+| **The Knightly Grind (Blog)** | Off | Burdens the Referee calls on from the Time page, a toll offered where a Curse or a Ruin is found, and three costly actions in a Knight's sheet menu, each costing a d6 from a Virtue. The author calls it mostly untested. |
+| **Strange Knights (Blog)** | Off | Lets a Knight be of the Fens, the Isles or the Tundra, chosen from their sheet menu. Their sheet lists that realm's three Feats in place of Smite, Focus and Deny, one of them a tick in the Attack window, and has blank lines for its Oath. The author calls them neither polished nor tested. |
+| **Raider Mode (Blog)** | Off | Adds **Make Them a Raider** to a Knight's sheet menu: three choices in place of a Knight's page, Feats only where a choice gives one, and Gold in place of Glory. The Time page gains **Raider Mode**, for the Longship and its crew and for a Grand Company's lots. Written before the book was finished, and untested. |
+| **Between the Seasons and Ages (Blog)** | Off | Each Knight rolls a d66 for what befell them as a Season or an Age turns, from a button on the turn's card or from Referee Rolls. The entries are the author's own. |
+| **How Did They Die? (Blog)** | Off | Says how anybody who dies of old age as an Age turns met their end, on a d66, and adds the table to Referee Rolls. |
+| **d72 Squires (Blog)** | Off | Rolls a d6 and a d12 for each new Squire, for something more about them, written on their sheet as an Ability with whatever it gives them. |
+| **Mythic Rivers (Blog)** | Off | Adds River Travel, River Crossing and Rough Crossing to Referee Rolls, for rivers harder to ride and to cross than the book's. |
+| **The d6 Sceptres (Blog)** | Off | Adds **A Sceptre** to Referee Rolls: six great weapons, each bettering one Feat for its wielder and barring another. |
+| **No Gambit Stacking (Blog)** | Off | A foe is the target of each kind of Gambit once a round. Bolster and Move are never limited. For Companies of four or more. |
+| **Natural Weapons Resist Impair (Blog)** | Off | The Impair Gambit isn't offered against a foe whose every weapon is a natural one: a trample, one named for a part of the body, or an NPC set to wield All at once. |
+| **Uncertain Initiative (Blog)** | Off | As a Combat begins, Roll Surprise opens with the players' own ticked: each Saves CLA or misses the first turn of a plain fight. |
+| **Rookie Knights (Blog)** | Off | A new Young Knight rolls each Virtue on 2d6, and any one Attack aims a single Gambit at its foe. For Companies of five or more. |
 
 ### Weather on the map
 

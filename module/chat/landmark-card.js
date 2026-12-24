@@ -5,7 +5,7 @@
  * to the Referee, so only a GM sees the button at all.
  */
 import { takeLandmarkOffer } from "../actions/landmarks.js";
-import { LANDMARK_OFFERS } from "../rules/landmarks.js";
+import { isLandmarkOffer } from "../rules/landmarks.js";
 import { registerCardButtons, warn } from "./cards.js";
 import { cardHexes } from "./card-hexes.js";
 
@@ -16,7 +16,7 @@ export function registerLandmarkCards() {
 		gmOnly: true,
 		handler: async (button, message) => {
 			const offer = button.dataset.landmarkOffer;
-			if (!LANDMARK_OFFERS.includes(offer)) return;
+			if (!isLandmarkOffer(offer)) return;
 			// The card names the Realm it was rolled for; without one, whatever Scene is on the canvas.
 			const scene = game.scenes.get(button.dataset.landmarkScene) ?? canvas.scene;
 			// A card posted before the map grew names the hex as it was numbered then.

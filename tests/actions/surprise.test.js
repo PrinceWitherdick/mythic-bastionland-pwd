@@ -79,3 +79,32 @@ describe("Surprise rolled once the fight is under way (p8)", () => {
 		}
 	});
 });
+
+describe("uncertain initiative, a lever from the author's blog", () => {
+	it("ticks the players' own in the Surprise window, and opens it as a Combat begins, only where the world has it", async () => {
+		const { registerSurpriseHooks } = await import("../../module/actions/surprise.js");
+		const combat = fight({ started: false, round: 0, turnOf: null });
+		combat.combatants[0].actor.hasPlayerOwner = true;
+		const hooks = {};
+		globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
+		registerSurpriseHooks();
+		const drawn = () => inputDialog.mock.calls.at(-1)[0].context;
+		await rollSurprise(combat);
+		expect(drawn()).toMatchObject({ uncertain: false, combatants: [{ name: "Moss", checked: false }, { name: "Bandit", checked: false }] });
+		// Off, a Combat beginning opens nothing.
+		inputDialog.mockClear();
+		game.users = { activeGM: { isSelf: true } };
+		hooks.combatStart(combat);
+		expect(inputDialog).not.toHaveBeenCalled();
+		game.settings = { get: (_scope, key) => key === "uncertainInitiative" };
+		hooks.combatStart(combat);
+		await Promise.resolve();
+		expect(drawn()).toMatchObject({ uncertain: true, combatants: [{ name: "Moss", checked: true }, { name: "Bandit", checked: false }] });
+		// Only the Referee who is the active one is shown it.
+		inputDialog.mockClear();
+		game.users = { activeGM: { isSelf: false } };
+		hooks.combatStart(combat);
+		expect(inputDialog).not.toHaveBeenCalled();
+		delete globalThis.Hooks;
+	});
+});

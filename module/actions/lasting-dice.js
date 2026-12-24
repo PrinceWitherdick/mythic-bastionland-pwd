@@ -5,7 +5,7 @@ import { spendUse } from "./abilities.js";
 import { isUsedUp } from "../rules/restock.js";
 import { serialWrites } from "../rules/queue.js";
 import { parseDice } from "../rules/attack.js";
-import { lastingOf, withLasting, withoutLasting } from "../rules/lasting-dice.js";
+import { lastingOf, withLasting, withoutLasting, withoutSpent } from "../rules/lasting-dice.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerQuery } from "../queries.js";
 
@@ -80,6 +80,17 @@ export async function dropLastingDie(actor, index) {
 	const combatant = combatantOf(actor);
 	if (!combatant) return;
 	await combatant.setFlag(SYSTEM_ID, LASTING_FLAG, withoutLasting(combatant.getFlag(SYSTEM_ID, LASTING_FLAG), index));
+}
+
+/**
+ * Drop the dice a blow has had that were theirs for one blow only.
+ * @param {Actor} actor
+ * @param {import("../rules/lasting-dice.js").LastingDie[]} dice
+ */
+export async function dropSpentDice(actor, dice) {
+	const combatant = combatantOf(actor);
+	if (!combatant || !dice.length) return;
+	await combatant.setFlag(SYSTEM_ID, LASTING_FLAG, withoutSpent(combatant.getFlag(SYSTEM_ID, LASTING_FLAG), dice));
 }
 
 /**

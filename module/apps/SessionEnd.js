@@ -1,6 +1,8 @@
 import { getCalendar } from "../actions/calendar.js";
 import { crisisRoll, worldDomains } from "../actions/dominion.js";
 import { awardGlory } from "../actions/glory.js";
+import { threadsUnderWay } from "../actions/holding-threads.js";
+import { isRealmScene } from "../actions/realm.js";
 import { rollRefereeTable } from "../actions/referee-rolls.js";
 import { endTheSession, getSessionEnd } from "../actions/session-end.js";
 import { THREADS_CHANGED_HOOK, leaveOpen, openThreads } from "../actions/threads.js";
@@ -135,6 +137,9 @@ export class SessionEnd extends HandlebarsApplicationMixin(ApplicationV2) {
 				awarded: this.#glory.filter((award) => award.key === key).map((award) => award.names)
 			})),
 			crises: crisisRollsDue(worldDomains(), getCalendar()).map((domain) => ({ id: domain.id, name: domain.name })),
+			// Holdings' Threads under way, where the world has them (actions/holding-threads.js): the Realm on the canvas, or else the first there is.
+			courtThreads: threadsUnderWay([canvas?.scene, ...(game.scenes ?? [])].find((scene) => isRealmScene(scene)) ?? null)
+				.map((thread) => ({ name: thread.name, said: t("sessionEnd.threads.line", thread) })),
 			plans: this.#plans,
 			recap: this.#recap,
 			shareRecap: this.#shareRecap,

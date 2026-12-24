@@ -126,6 +126,14 @@
 	</div>
 	{{/if}}
 
+	{{!-- A Strange Knight's own Feat for an Attack, in Smite's place (actions/strange-knights.js). --}}
+	{{#if strangeFeat}}
+	<label class="bastionland-check" data-tooltip="{{strangeFeat.hint}}">
+		<input type="checkbox" name="strange" {{disabled strangeFeat.disabled}}>
+		<span class="bastionland-check__label">{{strangeFeat.label}}</span>
+	</label>
+	{{/if}}
+
 	{{!-- What an Ability lends this one blow, named for it. Never carried to the next. --}}
 	{{#if abilityOffers.length}}
 	<fieldset>
@@ -173,7 +181,7 @@
 		</label>
 		{{#each declarations}}
 		<label class="bastionland-check" data-tooltip="{{hint}}">
-			<input type="checkbox" name="declare.{{key}}">
+			<input type="checkbox" name="declare.{{key}}" {{checked checked}}>
 			<span class="bastionland-check__label">{{label}}</span>
 		</label>
 		{{/each}}

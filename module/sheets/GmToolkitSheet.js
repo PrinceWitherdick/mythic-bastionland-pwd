@@ -4,6 +4,7 @@ import { CITY_QUEST_HOOK, cityOmensSeen, cityQuestSetWorthy, resetCityQuest, rol
 import { COMPANY_FLAG, NO_COMPANY_FLAG, companyTokenHex, findCompanyToken } from "../actions/company.js";
 import { crisisRoll, worldDomains } from "../actions/dominion.js";
 import { editThread, leaveOpen, openThreads, settleThread, threadView } from "../actions/threads.js";
+import { threadsUnderWay } from "../actions/holding-threads.js";
 import { inCompany, worldKnights } from "../actions/knights.js";
 import { getHexLore, sparkWhen } from "../actions/hex-lore.js";
 import { hexLabel, hexName } from "../actions/hex-names.js";
@@ -944,7 +945,8 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	/**
 	 * What the table has left open (actions/threads.js), and under it what the
 	 * Realm itself still holds open, read from where each is kept: Myths whose
-	 * Omens have begun, Crises a Domain hasn't resolved, and Council tasks in hand.
+	 * Omens have begun, Holdings' Threads under way, Crises a Domain hasn't
+	 * resolved, and Council tasks in hand.
 	 * @param {object|null} data The Realm on show.
 	 * @param {object[]} resolved Its Myths already resolved.
 	 * @param {Actor[]} domains The world's Domains.
@@ -966,7 +968,8 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			const tasks = taskCount(domain.system.tasks);
 			return [crises ? counted("alsoCrises", domain.name, crises) : null, tasks ? counted("alsoTasks", domain.name, tasks) : null].filter(Boolean);
 		});
-		return { list: openThreads().map((thread) => threadView(thread, { scene })), also: [...myths, ...held] };
+		const courts = threadsUnderWay(scene).map((thread) => t("threads.alsoThread", thread));
+		return { list: openThreads().map((thread) => threadView(thread, { scene })), also: [...myths, ...courts, ...held] };
 	}
 
 	/**

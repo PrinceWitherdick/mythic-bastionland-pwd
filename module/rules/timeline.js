@@ -152,6 +152,8 @@ export const timelineKeys = Object.freeze({
 	aged: (age) => `aged:${age}`,
 	// The Myth's id is completedMythId's, so the Myth that replaces it counts its Omens afresh.
 	omen: (mythId, omen) => `omen:${mythId}:${omen}`,
+	// An Omen of a Holding's Thread (rules/holding-threads.js), by the Holding's id.
+	threadOmen: (sceneId, holdingId, omen) => `threadOmen:${sceneId}:${holdingId}:${omen}`,
 	task: (taskId) => `task:${taskId}`,
 	design: (designId) => `design:${designId}`,
 	court: (memberId) => `court:${memberId}`,

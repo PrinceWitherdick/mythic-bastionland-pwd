@@ -502,6 +502,30 @@ export async function timelineOmens(scene, myth, { from, to, hex = null, news = 
 }
 
 /**
+ * Omens of a Holding's Thread come to pass, or are taken back
+ * (actions/holding-threads.js): one row for each, on the Company's thread and
+ * the Realm's. The players are told of each as it comes, at court or as news,
+ * so the row says where and which, and never the Referee's words for it.
+ * @param {Scene} scene
+ * @param {{id: string, hex: {col: number, row: number}}} holding
+ * @param {object} omens
+ * @param {number} omens.from How many had come to pass.
+ * @param {number} omens.to How many have now.
+ * @param {number} omens.count How many the Thread has.
+ */
+export async function timelineThreadOmens(scene, holding, { from, to, count }) {
+	const key = (omen) => timelineKeys.threadOmen(scene.id, holding.id, omen);
+	if (to < from) await forgetEverywhere(Array.from({ length: from - to }, (_, index) => key(to + index + 1)), [COMPANY_TRACK, scene]);
+	if (to <= from) return;
+	const { place } = placeOf(scene, holding.hex);
+	const met = Array.from({ length: to - from }, (_, index) => {
+		const number = from + index + 1;
+		return { source: "omen", key: key(number), title: t(number >= count ? "timeline.auto.threadLast" : "timeline.auto.threadOmen", { number }), place };
+	});
+	await recordOnTracks([COMPANY_TRACK, scene], met);
+}
+
+/**
  * The Company comes on a Landmark: on the Company's thread and the Realm's,
  * as the players know it now it's revealed. Written in its arrival's place,
  * so no arrival there is written again.

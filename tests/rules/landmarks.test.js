@@ -8,6 +8,7 @@ import {
 	landmarkEffect,
 	landmarkLabelKey,
 	landmarkMet,
+	isLandmarkOffer,
 	landmarkOffers,
 	landmarkPrompt,
 	landmarkSeen,
@@ -72,6 +73,14 @@ describe("landmarkOffers", () => {
 		expect(landmarkOffers("monument")).toEqual(["restoreSpirit"]);
 		expect(landmarkOffers("dwelling")).toEqual([]);
 		expect(landmarkOffers(undefined)).toEqual([]);
+	});
+
+	it("adds the Knightly Grind's toll to a Curse and a Ruin, last, only where the world has it", () => {
+		expect(landmarkOffers("ruin", { grind: true })).toEqual(["echoMyth", "grindToll"]);
+		expect(landmarkOffers("curse", { grind: true })).toEqual(["grindToll"]);
+		expect(landmarkOffers("hazard", { grind: true })).toEqual(["pushThrough", "goBack"]);
+		expect([landmarkOffers("curse"), landmarkOffers(undefined, { grind: true })]).toEqual([[], []]);
+		expect(["grindToll", "echoMyth", "burnItDown", undefined].map(isLandmarkOffer)).toEqual([true, true, false, false]);
 	});
 });
 

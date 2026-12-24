@@ -28,6 +28,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { COMPANY_KNIGHT_FLAG, companyKnights, inCompany, servesNpcKnight, worldKnights } from "./knights.js";
 import { SOLO_CHANGED_HOOK, isSolo } from "./solo.js";
 import { timelineKnighted, timelineSquireTaken } from "./timeline-events.js";
+import { rollSquireDetail } from "./blog-tables.js";
 import { isKnight } from "../rules/knight-types.js";
 import { registerQuery } from "../queries.js";
 
@@ -286,6 +287,10 @@ async function makeSquire(knight) {
 	}
 	lines.push({ label: t("guard.abbr"), value: SQUIRE_GUARD });
 
+	// Something more about them, where the world has that table (actions/blog-tables.js).
+	const more = await rollSquireDetail(virtues);
+	if (more) rolls.push(...more.rolls);
+
 	const equipmentRoll = await new Roll("1d6").evaluate();
 	rolls.push(equipmentRoll);
 	const names = { dagger: t("chooser.kit.dagger"), ...Object.fromEntries(SQUIRE_EQUIPMENT.map(({ key }) => [key, t(`squire.equipment.${key}`)])) };
@@ -296,20 +301,22 @@ async function makeSquire(knight) {
 	// The pony comes first, so the Squire is created already riding it.
 	// Named as the Knight chooser's die names a Knight, never as one already in the world while another name is left.
 	const name = rollKnightName(Math.random, worldKnights().map((actor) => actor.name));
-	const pony = await Actor.implementation.create({ ...shared, name: t("squire.pony", { name }), type: "npc", system: ponySystem() });
+	const pony = await Actor.implementation.create({ ...shared, name: t("squire.pony", { name }), type: "npc", system: ponySystem(), ...(more?.ponyItems.length ? { items: more.ponyItems } : {}) });
 	const squire = await Actor.implementation.create({
 		...shared,
 		name,
 		type: "knight",
 		img: SQUIRE_IMAGE,
-		system: { ...squireSystem(virtues), serves: knight.uuid, steed: pony?.uuid ?? "" },
-		items: squireItems(equipmentRoll.total, names)
+		system: { ...squireSystem(more?.virtues ?? virtues), serves: knight.uuid, steed: pony?.uuid ?? "" },
+		items: [...squireItems(equipmentRoll.total, names), ...(more?.items ?? [])],
+		...(more && Object.keys(more.flags).length ? { flags: more.flags } : {})
 	});
 	if (!squire) {
 		await pony?.delete();
 		return null;
 	}
 	if (pony) lines.push({ label: t("steed.label"), value: pony.name });
+	if (more) lines.push(more.line);
 	await knight.update({ "system.squire": squire.uuid });
 	await shareMade([squire, pony], knight);
 	await Promise.all([

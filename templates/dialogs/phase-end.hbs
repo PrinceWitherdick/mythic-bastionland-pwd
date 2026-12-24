@@ -29,6 +29,17 @@
 	</fieldset>
 	{{/if}}
 
+	{{#if thread}}
+	<fieldset>
+		<legend>{{localize "bastionland.holdingThreads.phaseEnd.legend"}}</legend>
+		<label class="bastionland-check">
+			<input type="checkbox" name="thread" checked>
+			<span class="bastionland-check__label">{{localize "bastionland.holdingThreads.phaseEnd.tick"}}</span>
+		</label>
+		<p class="hint">{{localize "bastionland.holdingThreads.phaseEnd.hint"}}</p>
+	</fieldset>
+	{{/if}}
+
 	{{#if morning}}
 	<fieldset>
 		<legend>{{localize "bastionland.phaseEnd.morning.legend"}}</legend>

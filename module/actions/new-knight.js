@@ -9,6 +9,7 @@
 import { OFFERED_FLAG, UNCHOSEN_FLAG, isBlankKnightData, ownershipGivenTo, playerHolding } from "../rules/unchosen-knight.js";
 import { SCORES, clampVirtue } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { rookieStart } from "./big-companies.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { makeCompanions, markCompanions } from "./property.js";
 import { timelineJoined } from "./timeline-events.js";
@@ -22,8 +23,10 @@ import { KNIGHT_TYPE, isKnight } from "../rules/knight-types.js";
 export async function rollStartScores(start) {
 	const scores = {};
 	const rolls = [];
+	// A Rookie Knight's Virtues come on smaller dice, where the world has them (actions/big-companies.js).
+	const dice = rookieStart(start);
 	for (const key of SCORES) {
-		const roll = await new Roll(key === "guard" ? start.guard : start.virtues).evaluate();
+		const roll = await new Roll(key === "guard" ? dice.guard : dice.virtues).evaluate();
 		rolls.push(roll);
 		scores[key] = key === "guard" ? roll.total : clampVirtue(roll.total);
 	}

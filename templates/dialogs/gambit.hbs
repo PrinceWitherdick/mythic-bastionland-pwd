@@ -10,6 +10,8 @@
 		</label>
 		{{/each}}
 		<p class="hint">{{localize "bastionland.gambits.hint"}}</p>
+		{{!-- What a big Company's limits keep off this Attack, where the world has any (actions/big-companies.js). --}}
+		{{#if limits}}<p class="hint">{{limits}}</p>{{/if}}
 	</fieldset>
 
 	{{!-- An Impair holds one weapon, as the crocodile's jaw (p186), or the foe's whole next Attack. Shown while Impair is picked. --}}

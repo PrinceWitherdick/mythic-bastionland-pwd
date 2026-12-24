@@ -1,4 +1,5 @@
 import { attack } from "../actions/attack.js";
+import { strangeFeatRows, strangeKnight, strangeOath } from "../actions/strange-knights.js";
 import { takeDamage } from "../actions/damage.js";
 import { challengeToDuel } from "../actions/duel.js";
 import { armourConditionText, itemTags, postItem, quantityText } from "../actions/items.js";
@@ -171,7 +172,8 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 			itemAction: BastionlandActorSheet.#onItemAction,
 			dropLastingDie: BastionlandActorSheet.#onDropLastingDie,
 			clearMoraleBreak: BastionlandActorSheet.#onClearMoraleBreak,
-			endStance: BastionlandActorSheet.#onEndStance
+			endStance: BastionlandActorSheet.#onEndStance,
+			useStrangeFeat: BastionlandActorSheet.#onUseStrangeFeat
 		}
 	};
 
@@ -184,6 +186,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 		const actor = this.actor;
 		const system = actor.system;
 		this.#combatant = combatantOf(actor);
+		const strangeRows = strangeFeatRows(actor);
 
 		return Object.assign(context, {
 			actor,
@@ -238,12 +241,16 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 				label: item.name,
 				hint: t(item.system.oath ? "stance.fulfil" : "stance.end")
 			}))),
-			feats: FEATS.filter(({ key }) => system.knowsFeat(key)).map(({ key, virtue }) => ({
+			// A Strange Knight's realm gives them three Feats of its own in place of the book's (actions/strange-knights.js).
+			feats: strangeRows ?? FEATS.filter(({ key }) => system.knowsFeat(key)).map(({ key, virtue }) => ({
 				name: t(`feats.${key}.name`),
 				summary: t(`feats.${key}.summary`),
 				cost: t("feats.saveOrFatigue", { virtue: t(`virtues.${virtue}.abbr`) }),
 				where: t(`feats.${key}.where`)
 			})),
+			// Those aren't all performed in an Attack, so the sheet has a way to use one.
+			canUseStrangeFeat: Boolean(strangeRows) && this.isEditable,
+			strangeOath: strangeOath(actor),
 			// Fled or surrendered after a failed Morale Save (p10), until the × clears it.
 			moraleBroken: isMoraleBreak(system.moraleBroken)
 				? { label: t(`morale.broke.${system.moraleBroken}.label`), hint: t("morale.broke.clear") }
@@ -504,6 +511,10 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 	}
 
 	/** @this {BastionlandActorSheet} */
+	static #onUseStrangeFeat() {
+		return strangeKnight(this.actor);
+	}
+
 	static #onAttack() {
 		return attack(this.actor);
 	}

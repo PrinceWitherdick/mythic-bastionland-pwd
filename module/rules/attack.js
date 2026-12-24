@@ -1247,13 +1247,16 @@ export function changeAttack(attack, change) {
 			return { ...attack, gambits: attack.gambits.toSpliced(index, 1) };
 		}
 		case "focus": {
+			// One Focus buys one Gambit, but for a weapon that has it buy a second (rules/sceptres.js): `again`, once.
+			const focused = attack.feats.filter((feat) => feat.key === "focus" && feat.actor === change.actor).length;
+			const second = change.again === true && focused === 1;
 			// Impaired Attacks can't benefit from Feats (p8), so in a joint Attack it's the one Focusing whose share counts.
-			if (attackerImpaired(attack, change.actor) || !GAMBITS.includes(change.key) || hasUsedFeat(attack, "focus", change.actor)) return null;
+			if (attackerImpaired(attack, change.actor) || !GAMBITS.includes(change.key) || (hasUsedFeat(attack, "focus", change.actor) && !second)) return null;
 			return {
 				...attack,
 				declared: true,
 				// `payer` is whoever Focused, whose mark it is (p10).
-				gambits: [...attack.gambits, { key: change.key, die: null, strong: STRONG_GAMBITS.includes(change.strong) && gambitCanBeStrong(change.key) && focusCanBeStrong(attack, change.actor) ? change.strong : null, bonus: dismountBonus(change), save: null, dismissed: false, focus: focusSave(change.save), payer: change.actor ?? null, ...saveInOf(change), ...impairedWeaponOf(change) }],
+				gambits: [...attack.gambits, { key: change.key, die: null, strong: STRONG_GAMBITS.includes(change.strong) && gambitCanBeStrong(change.key) && (focusCanBeStrong(attack, change.actor) || change.strongFocus === true) ? change.strong : null, bonus: dismountBonus(change), save: null, dismissed: false, focus: focusSave(change.save), payer: change.actor ?? null, ...saveInOf(change), ...impairedWeaponOf(change) }],
 				feats: [...attack.feats, { key: "focus", actor: change.actor }]
 			};
 		}

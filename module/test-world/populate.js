@@ -42,6 +42,7 @@ import { endTheSession } from "../actions/session-end.js";
 import { addThread, keepThreadRoll } from "../actions/threads.js";
 import { nameSuccessor } from "../actions/succession.js";
 import { deleteHexJournals } from "../actions/hex-journals.js";
+import { HOLDING_THREADS_SETTING, setHoldingThread } from "../actions/holding-threads.js";
 import { SITE_JOURNALS_SETTING, deleteSiteJournals, keepSiteJournal } from "../actions/site-journals.js";
 import { writeSightings } from "../actions/sighted.js";
 import { SITE_FLAG, SITE_SHEET_CLASS } from "../actions/sites.js";
@@ -381,7 +382,7 @@ const FOLLOW_UPS_A_SEASON = 2;
 const SIGHTINGS = Object.freeze(["Smoke, and a tower behind it", "Something tall and pale on the ridge", "Lights after dark"]);
 
 /** The world settings the story changes, to put back as they were. */
-const SETTINGS = Object.freeze(["weather", "cityQuest", "sessionEnd", SITE_JOURNALS_SETTING]);
+const SETTINGS = Object.freeze(["weather", "cityQuest", "sessionEnd", SITE_JOURNALS_SETTING, HOLDING_THREADS_SETTING]);
 
 /** The weather the Company is left in. */
 const WEATHER_NOW = "rain";
@@ -585,6 +586,8 @@ async function buildTestWorld() {
 	await ensureTimelineJournal();
 	// So its Sites get their Journal entries, whatever this world had chosen. Removing it puts the setting back.
 	await game.settings.set(SYSTEM_ID, SITE_JOURNALS_SETTING, true);
+	// And so the Seat's Thread shows, a rule from the author's blog that is off until a world asks for it.
+	await game.settings.set(SYSTEM_ID, HOLDING_THREADS_SETTING, true);
 
 	const hook = Hooks.on("preCreateChatMessage", tagMessage);
 	try {
@@ -1442,6 +1445,17 @@ class TestGame {
 		// Written over in Winter and not told again: their Travels still hold what they were told in Spring, and the GM's line reads out of date.
 		await this.note(this.places.seat?.hex, `The Court of ${this.names.seat}. The steward keeps a cold hall, and has sold the good candlesticks. The cook talks.`);
 		await this.secret(this.places.seat?.hex, "The steward owes money all over the Realm, and the envoy knows to whom.");
+		// The Seat's Thread (actions/holding-threads.js), begun: its first Omen is what the Company found at court.
+		await setHoldingThread(this.scene, this.places.seat?.hex, {
+			name: "The Steward’s Debts",
+			omens: [
+				"The hall is cold and the good candlesticks are gone. The steward says they are away being mended.",
+				"A moneylender’s riders wait at the gate and will not say for whom.",
+				"The steward is missing at open court, and so is the Realm’s seal.",
+				"A stranger holds court with the seal in hand, and reads out what the Realm now owes."
+			],
+			met: 1
+		});
 		await hardshipFor(HARDSHIPS.find(({ key }) => key === "winter"), this.company);
 		const road = seasonRoad(this.realm, this.g, this.here, mythHex ? [{ name: "myth", hex: mythHex }] : []);
 		await this.travel(road, {

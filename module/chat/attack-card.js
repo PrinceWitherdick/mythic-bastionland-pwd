@@ -50,6 +50,8 @@ import { ATTACK_FLAG, attackOf, ownsAnAttacker, targeted } from "./attack-flag.j
 import { cardTarget, dieLabel, renderAttackCard } from "./attack-view.js";
 import { guardedChanges, keepsRolls, onCardClick, ownedBy, plural, rollDicePool, statefulCard, t, warn } from "./cards.js";
 import { causedBy } from "../actions/ledger.js";
+import { gambitBars, impairResisted } from "../actions/big-companies.js";
+import { sceptreFeat, tellSceptreDeny } from "../actions/sceptres.js";
 import { askRuneTurn, slay, spendUse } from "../actions/abilities.js";
 import { worldKnights } from "../actions/knights.js";
 import { KNIGHT_TYPES } from "../rules/knight-types.js";
@@ -372,13 +374,26 @@ async function chooseGambit({ attack, source, strong }) {
 	if (!(await confirmBeforeDeny(attack))) return null;
 	const virtue = (key) => t(`virtues.${key}.abbr`);
 	const weapons = impairOptions(attack);
+	// What a big Company's limits keep off this Attack, where the world has any (actions/big-companies.js).
+	const barred = gambitBars(attack, seenAttacks());
+	const resisted = impairResisted(aimedFoes(attack).map((foe) => {
+		const carried = [...(foe.items ?? [])].filter((item) => item.system?.equipped && parseDice(item.system.damage).length);
+		return { free: foe.system?.wields === "free", weapons: carried.map((item) => ({ name: item.name, trample: Boolean(item.system.trample) })) };
+	}));
+	const offered = GAMBITS.filter((key) => offersGambit(attack, key));
+	const kept = offered.filter((key) => barred(key) || (key === "impair" && resisted));
+	const limits = [
+		kept.some((key) => barred(key)) ? t("bigCompanies.notOffered", { gambits: kept.filter((key) => barred(key)).map((key) => t(`gambits.names.${key}`)).join(", ") }) : null,
+		resisted ? t("bigCompanies.naturalNote") : null
+	].filter(Boolean).join(" ");
 	const data = await inputDialog({
 		title: t("gambits.label"),
 		icon: "fa-solid fa-chess-knight",
 		template: "gambit",
 		context: {
 			source,
-			gambits: GAMBITS.filter((key) => offersGambit(attack, key)).map((key) => ({ key, label: t(`gambits.${key}`) })),
+			limits,
+			gambits: offered.filter((key) => !kept.includes(key)).map((key) => ({ key, label: t(`gambits.${key}`) })),
 			strong: strong ? STRONG_GAMBITS.map((key) => ({ key, label: t(`attack.strong.${key}`) })) : null,
 			saves: SAVE_VIRTUES.map((key, index) => ({ key, label: t("attack.saveIn", { virtue: virtue(key) }), selected: index === 0 })),
 			weapons: weapons.map(({ value, label }) => ({ value, label }))
@@ -497,7 +512,10 @@ async function onFocus(message) {
 	const attacker = await chooseActor(able, { title: t("feats.focus.name"), message: t("attack.whoFocuses"), icon: "fa-solid fa-eye" });
 	if (!attacker) return;
 
-	const choice = await chooseGambit({ attack, source: t("attack.focusSource", { name: attacker.name }), strong: focusCanBeStrong(attack, attacker.uuid) });
+	// A Sceptre they wield may make the Gambit a Strong one, or have the Focus buy two (actions/sceptres.js).
+	const sceptre = sceptreFeat(attacker, "focus");
+	const strongFocus = sceptre.includes("strong");
+	const choice = await chooseGambit({ attack, source: t("attack.focusSource", { name: attacker.name }), strong: strongFocus || focusCanBeStrong(attack, attacker.uuid) });
 	if (!choice) return;
 	// The CLA Save is rolled now, for the card to keep, but Fatigue follows only once the card takes the Focus.
 	const save = await rollFeat(attacker, "focus");
@@ -509,13 +527,33 @@ async function onFocus(message) {
 		saveIn: choice.saveIn,
 		actor: attacker.uuid,
 		bonus: await rollDismount(choice.key),
-		save: { by: attacker.name, total: save.roll.total, target: save.value, passed: save.passed }
+		save: { by: attacker.name, total: save.roll.total, target: save.value, passed: save.passed },
+		strongFocus
 	});
 	if (!saved) return;
 	await payFeat(attacker, save);
 	await postFeat(attacker, "focus", save);
 	showDismount(choice.key);
 	if (choice.key === "move") await takeStanceOnMove(attacker);
+	// The second Gambit of the same Focus: no Save of its own, and nothing more to pay.
+	if (!sceptre.includes("two")) return;
+	const now = attackOf(message);
+	const second = now ? await chooseGambit({ attack: now, source: t("sceptres.secondGambit", { name: attacker.name }), strong: strongFocus || focusCanBeStrong(now, attacker.uuid) }) : null;
+	if (!second) return;
+	const added = await saveChange(message, {
+		type: "focus",
+		key: second.key,
+		strong: second.strong,
+		saveIn: second.saveIn,
+		actor: attacker.uuid,
+		bonus: await rollDismount(second.key),
+		save: { by: attacker.name, total: save.roll.total, target: save.value, passed: save.passed },
+		strongFocus,
+		again: true
+	});
+	if (!added) return;
+	showDismount(second.key);
+	if (second.key === "move") await takeStanceOnMove(attacker);
 }
 
 /**
@@ -691,6 +729,8 @@ async function onDeny(message) {
 	if (!save || !(await saveChange(message, { type: "deny", die, actor: denier.uuid, name: denier.name }))) return;
 	await payFeat(denier, save, "deny");
 	await postFeat(denier, "deny", save);
+	// A Sceptre they wield may make more of it (actions/sceptres.js).
+	await tellSceptreDeny(denier, attack);
 }
 
 /**

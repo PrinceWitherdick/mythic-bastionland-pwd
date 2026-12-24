@@ -550,6 +550,27 @@ describe("KnightModel", () => {
 		expect(model.knowsFeat("deny")).toBe(true);
 	});
 
+	it("knows every Feat as a Knight, none as a Squire, and as a Raider only those their choices gave", () => {
+		const { knight: KnightModel } = CONFIG.Actor.dataModels;
+		const model = (more) => Object.assign(new KnightModel(), { isSquire: false, ...more });
+		expect(["smite", "focus", "deny"].map((key) => model({}).knowsFeat(key))).toEqual([true, true, true]);
+		expect(model({ isSquire: true }).knowsFeat("smite")).toBe(false);
+		const raider = model({ parent: { flags: { [SYSTEM_ID]: { raider: { feats: ["deny"] } } } } });
+		expect(["smite", "focus", "deny"].map((key) => raider.knowsFeat(key))).toEqual([false, false, true]);
+	});
+
+	it("lets a Squire perform the one Feat their own telling gave, and bars a Sceptre's wielder the Feat it bars", () => {
+		const { knight: KnightModel } = CONFIG.Actor.dataModels;
+		const model = (more) => Object.assign(new KnightModel(), { isSquire: false, ...more });
+		const squire = model({ isSquire: true, parent: { flags: { [SYSTEM_ID]: { squireFeat: "focus" } } } });
+		expect(["smite", "focus", "deny"].map((key) => squire.knowsFeat(key))).toEqual([false, true, false]);
+		const mace = (equipped) => ({ type: "weapon", system: { equipped }, flags: { [SYSTEM_ID]: { sceptre: "masterMace" } } });
+		const wielder = model({ parent: { flags: {}, items: [mace(true)] } });
+		expect(["smite", "focus", "deny"].map((key) => wielder.knowsFeat(key))).toEqual([false, true, true]);
+		// Carried and not wielded, it bars nothing.
+		expect(model({ parent: { flags: {}, items: [mace(false)] } }).knowsFeat("smite")).toBe(true);
+	});
+
 	it("is Exposed at CLA 0 even when not marked", () => {
 		const { knight: KnightModel } = CONFIG.Actor.dataModels;
 		const model = Object.assign(new KnightModel(), {

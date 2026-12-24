@@ -218,6 +218,19 @@ describe("announceSeasonEvent and collectionEntry", () => {
 		await announceSeasonEvent(findEvent("feastOfTheMoon"), "winter");
 		expect(lastCard().due).toEqual([]);
 	});
+
+	it("gives a feast's or a mass's card the Feast Pursuits button where the world has them, never a collection's", async () => {
+		await announceSeasonEvent(findEvent("feastOfTheMoon"), "winter");
+		expect(lastCard()).not.toHaveProperty("feastPursuits");
+		const settings = game.settings.get;
+		game.settings.get = (scope, key) => (key === "feastPursuits" ? true : settings(scope, key));
+		await announceSeasonEvent(findEvent("feastOfTheMoon"), "winter");
+		expect(lastCard().feastPursuits).toBe(true);
+		await announceSeasonEvent(findEvent("kindlemass"), "winter");
+		expect(lastCard().feastPursuits).toBe(true);
+		await announceSeasonEvent(findEvent("levy"), "winter");
+		expect(lastCard()).not.toHaveProperty("feastPursuits");
+	});
 });
 
 describe("the words an event is printed under", () => {
@@ -225,6 +238,18 @@ describe("the words an event is printed under", () => {
 		expect(stageLabel("begins", "winter")).toBe(format("bastionland.time.events.stages.begins", { season: lookup("bastionland.time.seasons.winter") }));
 		expect(stageLabel(MIDPOINT_STAGE, "winter")).toBe(lookup("bastionland.time.seasonMidpoints.winter"));
 		expect(stageLabel("ends", "spring")).toBe(format("bastionland.time.events.stages.ends", { season: lookup("bastionland.time.seasons.spring") }));
+	});
+
+	it("leads it with the month's name where the months are named", () => {
+		const settings = game.settings.get;
+		game.settings.get = (scope, key) => (key === "monthNames" ? true : settings(scope, key));
+		expect(stageLabel("begins", "spring")).toBe("Sprouts · Spring begins");
+		expect(stageLabel(MIDPOINT_STAGE, "harvest")).toBe("Bushels · Midharvest");
+		expect(stageLabel("ends", "winter")).toBe("Candles · Winter ends");
+		// Every Season has a name for each of its three stages.
+		for (const season of ["spring", "harvest", "winter"]) {
+			for (const stage of ["begins", "middle", "ends"]) expect(lookup(`bastionland.time.months.${season}.${stage}`)).toEqual(expect.any(String));
+		}
 	});
 
 	it("names each event as the book prints it", () => {

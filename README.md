@@ -118,6 +118,10 @@ The map looks like the Realm Sheets, traced from the Blank Realm legend. **Realm
 
 Buttons in the Roll Tables tab roll the book's quick tables (the Luck Roll, Passage of Time, Travelling Blind, Dire Weather and more) and open the **Spark Tables**. Each Referee's hotbar gets the Toolkit, the Rulebook, End the Session, New Site, the Luck Roll and Attack; each player's gets Attack, Places, the Timeline and the Luck Roll.
 
+#### Rules from the author's blog
+
+Chris McDowall has posted more rules on his blog than the book holds. Many of them are here, each a world setting that is off until the Referee turns it on: Blog Landmarks, Holding Threads, Feast Pursuits, the months' names, the Knightly Grind, Strange Knights, Raider Mode, his d66 tables for what happens between Seasons and Ages and for how the old die, d72 Squires, Mythic Rivers, the d6 Sceptres, and four levers for big Companies. None is from the book, and he calls several of them untested. The wiki's Time, Phases and Seasons page says what each does.
+
 ### Art and text from your own book
 
 None of Chris McDowall's text ships with the system, and of his art only the free Blank Realm sheet's legend does. If you own the rulebook PDF, the **Import PDF** macro (or the **Welcome** window a new world opens with) reads your copy, locally in your browser, and brings in:

@@ -2,6 +2,7 @@ import { inputDialog } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import { contextMenuEntry } from "../compat.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { uncertainInitiativeOn } from "./big-companies.js";
 import { evaluateSave, saveContext } from "./saves.js";
 
 /**
@@ -27,12 +28,17 @@ export async function rollSurprise(combat = game.combat) {
 		ui.notifications.warn(t("surprise.noCombatants"));
 		return null;
 	}
+	const uncertain = uncertainInitiativeOn();
 
 	const data = await inputDialog({
 		title: t("surprise.title"),
 		icon: "fa-solid fa-bolt",
 		template: "surprise",
-		context: { combatants: combatants.map(({ name }, index) => ({ index, name })) },
+		// With initiative uncertain, the players' own come ticked: in a plain fight each Saves or misses the first turn (actions/big-companies.js).
+		context: {
+			combatants: combatants.map(({ name, actor }, index) => ({ index, name, checked: uncertain && Boolean(actor.hasPlayerOwner) })),
+			uncertain
+		},
 		ok: { label: t("surprise.roll"), icon: "fa-solid fa-dice" }
 	});
 	if (!data) return null;
@@ -81,6 +87,10 @@ async function skipSurprised(combat) {
 export function registerSurpriseHooks() {
 	// Round 0 becoming 1 is a turn change too; combatStart comes before the Combat has started.
 	Hooks.on("combatTurnChange", (combat) => skipSurprised(combat));
+	// With initiative uncertain, every fight opens on the Surprise window, for the Referee who began it.
+	Hooks.on("combatStart", (combat) => {
+		if (uncertainInitiativeOn() && game.users.activeGM?.isSelf) rollSurprise(combat);
+	});
 }
 
 /**
