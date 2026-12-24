@@ -29,7 +29,7 @@ A window asks how to read the die:
 
 **Feats** on the Knight sheet lists Smite, Focus and Deny, each with the Virtue Save it costs ("VIG Save or become Fatigued").
 
-- **You perform a Feat during an Attack, not from the sheet.** Hover one on the sheet to see where.
+- **You perform a Feat during an Attack, not from the sheet.**
 - **Smite** is ticked in the Attack window, which makes its Save.
 - **Focus** and **Deny** are pressed on an Attack card, which makes their Save.
 

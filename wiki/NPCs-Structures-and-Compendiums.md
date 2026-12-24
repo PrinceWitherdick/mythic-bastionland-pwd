@@ -102,7 +102,7 @@ Warbands take no Scars. Warbands raised by a Domain are covered in [Domains and 
 
 An **NPC Knight** is a Knight the Referee plays: a Holding's ruler, a rival to duel, a Knight met on the road. It has the whole Knight sheet, with its Property, Ability, Passion and Seer, but it is never one of the Company.
 
-- **Making one.** Create an actor of the type **Knight** from the Actors sidebar and pick **The Referee** under *Who plays this Knight?*, or tick **NPC Knight** in the title bar of a Knight's sheet. Untick it to make them a Knight of the Company again. Only a Referee sees the tick, and a Knight a player holds can't be made one.
+- **Making one.** Create an actor of the type **Knight** from the Actors sidebar and pick **The Referee** under *Who plays this Knight?*, or tick **NPC** in the title bar of a Knight's sheet. Untick it to make them a Knight of the Company again. Only a Referee sees the tick, and a Knight a player holds can't be made one.
 - **Left out of the Company.** Mornings, the Season's pursuits, the end of a Phase, Search, and the Company's size leave NPC Knights out, even when their Tokens are selected. In a fight they make Morale Saves as NPCs do.
 - **Squires, but no Travels.** An NPC Knight can take a Squire, and a Knight a Squire serves can be made one. The Company's size doesn't limit their Squires. Their Squire is yours to play too: kept out of the Company's rolls, filed with them, and wavering as NPCs do. A Squire a player owns stays one of the Company whoever they serve. The sheet has no Travels page.
 - **Where they're kept.** NPC Knights are filed in the Actors sidebar's NPCs folder, and their Tokens keep Foundry's usual name display.

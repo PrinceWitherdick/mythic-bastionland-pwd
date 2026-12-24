@@ -189,6 +189,20 @@ describe("markText", () => {
 		expect(html(root)).toBe('<p><span class="bastionland-keyword">Scars</span> from <span class="bastionland-as-named">Scars of the Sack</span></p>');
 	});
 
+	it("leaves a sheet's Feats and Gambits unmarked, but not the hints under them", () => {
+		marks.addTextMark(keywords.KEYWORD_TIPS);
+		const root = el("div", {},
+			el("ul", { classes: ["bastionland-feats", keywords.AS_NAMED_CLASS] }, el("li", {}, "A Gambit that costs no die.")),
+			el("ul", { classes: ["bastionland-gambits", keywords.AS_NAMED_CLASS] }, el("li", {}, el("strong", {}, "Bolster"), ": +1 total Damage")),
+			el("p", { classes: ["bastionland-hint"] }, "Each Gambit spends one die."));
+		marks.markText(root);
+		expect(html(root)).toBe("<div>"
+			+ '<ul class="bastionland-feats bastionland-as-named"><li>A Gambit that costs no die.</li></ul>'
+			+ '<ul class="bastionland-gambits bastionland-as-named"><li><strong>Bolster</strong>: +1 total Damage</li></ul>'
+			+ '<p class="bastionland-hint">Each <span class="bastionland-keyword">Gambit</span> spends one die.</p>'
+			+ "</div>");
+	});
+
 	it("never marks words twice", () => {
 		marks.addTextMark(PAGES);
 		marks.addTextMark(keywords.KEYWORD_TIPS);

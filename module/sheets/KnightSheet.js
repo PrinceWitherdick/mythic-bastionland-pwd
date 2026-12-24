@@ -23,7 +23,7 @@ import { actorFrame } from "../apps/PortraitFrame.js";
 import { openLedger } from "../apps/LedgerWindow.js";
 import { pickImageInto } from "../book-art/files.js";
 import { t } from "../chat/cards.js";
-import { AGES, GAMBIT_DETAILS, GAMBITS, LINKED_ACTORS, PROPERTY_TYPES } from "../config.js";
+import { AGES, GAMBITS, LINKED_ACTORS, PROPERTY_TYPES } from "../config.js";
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy, titleKnightType } from "../rules/creation.js";
 import { canHoldPost } from "../rules/dominion.js";
 import { RANKS } from "../rules/glory.js";
@@ -271,7 +271,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			},
 			// Who follows them besides their steed and Squire, as a hawk made from their Property.
 			companions: this.#companionsContext(),
-			gambits: GAMBITS.map((key) => ({ label: t(`gambits.${key}`), detail: GAMBIT_DETAILS.includes(key) ? t(`gambits.details.${key}`) : null })),
+			gambits: GAMBITS.map((key) => ({ label: t(`gambits.${key}`) })),
 			seerStats: seer && this.#seerScores(seer),
 			// The Referee may bring the Seer into the world as an NPC of their own, whose harm is theirs.
 			canMakeSeer: game.user.isGM && Boolean(seer && system.seer),

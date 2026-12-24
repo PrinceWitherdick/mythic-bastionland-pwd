@@ -30,8 +30,23 @@ describe("the sheets' labelled header buttons", () => {
 	});
 
 	// Foundry hides every header control but close on a minimized window; the
-	// rule above would keep NPC Knight, Domain and Ledger there, over the name.
+	// rule above would keep NPC, Domain and Ledger there, over the name.
 	it("are hidden on a minimized window, so the title shows", () => {
 		expect(rule(".bastionland.minimized .window-header button.bastionland-header-button").display).toBe("none");
+	});
+
+	/*
+	 * The label is 14px Signika on a 17px line, and the button is 24px. An icon
+	 * the label's size sat in a 14px box, half a pixel off the words' rounding:
+	 * the NPC tick box reached 1px over the capitals and 2px under them, or the
+	 * reverse, by where the window lay. At 13px it measures 1px each way at 1×,
+	 * 0.8px at 1.25× and 0.67px at 1.5×, wherever the window lies; the scroll,
+	 * the rook and the book sit as evenly (measured offline, 2026-12-22).
+	 */
+	it("draw their icon a pixel under the label, so both round to the same pixel", () => {
+		expect(rule(".bastionland .window-header button.bastionland-header-button")["font-size"]).toBe("var(--bastionland-font-floor)");
+		expect(rule(".bastionland-header-button > i")).toEqual({ "font-size": "calc(var(--bastionland-font-floor) - 1px)" });
+		// The words move by no nudge of their own: the row's centring places them.
+		expect(rule(".bastionland-header-button span")).toEqual({ overflow: "hidden", "text-overflow": "ellipsis" });
 	});
 });

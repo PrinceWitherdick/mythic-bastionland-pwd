@@ -138,7 +138,7 @@ Each is an Ability or item setting that can also be ticked by hand. A Knight cho
 - [ ] **T-107** An NPC sheet with a Mortal Wound (not a Warband) shows **Patch Up**. (p8)
 - [ ] **T-108** Using a Remedy, the Referee gets the Phase's end window, and a player's use whispers the Referee a "Move on a Phase for the Remedy" card. A Monument's Sacrament also offers the Phase's end. Closing the window lets the Phase stand. (p9, p14)
 - [ ] **T-109** In a running Combat, someone whose last Attack used a Long or Slow weapon takes Damage with "Their last blow was two-handed…" ticked: the shield's Armour doesn't count. A one-handed Attack since, or a different Combat, leaves it unticked. (p12)
-- [ ] **T-110** A Knight's Seer page and a Sanctum's Seer row have **Make this Seer** for the Referee, once Import PDF has read the stat block. It makes the Seer as an NPC in the NPCs folder, or opens the one made already.
+- [ ] **T-110** A Knight's Seer page and a Sanctum's Seer row have **Make NPC Sheet** for the Referee, once Import PDF has read the stat block. It makes the Seer as an NPC in the NPCs folder, or opens the one made already.
 
 ### Knight Abilities with book effects (2026-10-29)
 - [ ] **T-111** After loading, an Iron or Fanged Knight made from an older import shows their Ability's bulleted choices; a description edited by hand is left alone. The Knight chooser shows the choices too, once the book is imported again. Without the rulebook kept for the reader, it waits for a later load. (p114, p166)
@@ -374,6 +374,10 @@ From the Knight Abilities of 2026-10-29, the Forge Knight's die tied to its weap
 Left to the Referee from those Abilities: falling Damage, which p106 waives and the system never deals; whether the Banner Knight carries a banner (p62), which the system can't see; and Sleep itself, which has no condition of its own. The Horde Knight's ally attacking alongside (p56) is seen since 2026-11-11 (T-262): allies join a Pack card before the roll, and the Knight joins only with somebody there.
 
 Not taken up from the examples, because they're the Referee's call or are already covered: the Action Procedure (see **Decided against**), reckless fighting (Bonus dice covers it), improvised weapons such as p194's shortspears, the Realm's changes over an Age (p203 has Ref roll them in private; the book gives no table), and a named Seer's-guidance or hospitality button (the Recovery block's Restore does it).
+
+From play on 2026-12-23:
+
+- 💡 **C-39 Keep a Holding's Local Mood.** The roll is only a chat card, so a Referee who stops mid-visit has to hunt for it. Keep the last result and when it was rolled on the hex, and show it beside **Local Mood** on the Holding tab in Places, to Referees only. Record it from the arrival card, the Holding tab and the travel rules panel; a new roll replaces it, with no history. What the woe is stays in Referee's Notes. (p18)
 
 ## 4. Parked ⏸
 

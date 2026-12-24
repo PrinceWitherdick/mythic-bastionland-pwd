@@ -431,8 +431,8 @@
       "unnamed": "Write the Seer who knighted them above, beside “Knighted by”. A Seer from the book fills in their picture and what the book says.",
       "portrait": "Choose the Seer’s picture",
       "infoEmpty": "Filled in from the book once the Seer beside “Knighted by” is one of the book’s and Import PDF has been run.",
-      "make": "Make this Seer",
-      "makeHint": "Bring this Seer into the world as an NPC of their own, from the book’s stat block, or open the one made already.",
+      "make": "Make NPC Sheet",
+      "makeHint": "Makes an NPC sheet for this Seer, with their stats filled in, and puts it in the Actors tab. If they already have one, this opens it.",
       "noStatBlock": "The book gives this Seer no stat block, or Import PDF hasn’t read it yet.",
       "notes": "Notes"
     },
@@ -1014,21 +1014,17 @@
     },
     "feats": {
       "label": "Feats",
-      "knightHint": "All three Feats are known to every Knight.",
       "smite": {
         "name": "Smite",
-        "summary": "A melee Attack gains d12, or Blast.",
-        "where": "Smite is chosen in the Attack window, which makes its Save."
+        "summary": "A melee Attack gains d12, or Blast."
       },
       "focus": {
         "name": "Focus",
-        "summary": "A Gambit that costs no die.",
-        "where": "Focus is pressed on the Attack card, which makes its Save."
+        "summary": "A Gambit that costs no die."
       },
       "deny": {
         "name": "Deny",
-        "summary": "Strike out one die of an Attack on you or an ally beside you.",
-        "where": "Deny is pressed on the Attack card, which makes its Save."
+        "summary": "Strike out one die of an Attack on you or an ally beside you."
       },
       "saveOrFatigue": "{virtue} Save or become Fatigued.",
       "alreadyFatigued": "{name} is Fatigued: no Feats again until they’ve rested.",
@@ -1058,7 +1054,6 @@
         "dismount": "Dismount",
         "other": "Other effect"
       },
-      "target": "A Gambit can only affect somebody the Attack was aimed at.",
       "marks": {
         "someone": "a foe",
         "impair": "{name}'s Impair Gambit Impairs a weapon of yours for your next turn.",
@@ -1066,10 +1061,6 @@
         "trap": "{name}'s Trap Gambit holds a shield of yours until their next turn, so leave it out of this Attack.",
         "impairWeapon": "{name}'s Impair Gambit Impairs your {weapon} for your next turn: an Attack with it rolls a single d4, but your other weapons still fight.",
         "clear": "Clear this once it has run its course."
-      },
-      "details": {
-        "move": "A Move that works even after moving, or when movement is otherwise barred.",
-        "dismount": "A rider knocked from the saddle takes d6 Damage, added to the Attack’s dice in combat."
       }
     },
     "save": {
@@ -4653,7 +4644,7 @@
     },
     "npcKnight": {
       "toggle": {
-        "label": "NPC Knight",
+        "label": "NPC",
         "isNpc": "An NPC Knight, played by the Referee, as is a Squire of theirs no player owns: kept out of the Company's rolls, mornings and pursuits, and wavering as NPCs do. Click to make them a Knight of the Company's.",
         "isCompany": "A Knight of the Company's, or one a player may take up. Click to make them an NPC Knight, played by the Referee, such as a Holding's ruler or a rival to duel."
       },

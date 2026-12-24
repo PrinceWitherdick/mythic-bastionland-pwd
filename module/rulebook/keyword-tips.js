@@ -19,7 +19,8 @@ const KEYWORD_CLASS = "bastionland-keyword";
 /**
  * Set on a name told in running text, such as a Knight's or their table's, whose
  * words aren't rule words however they read: "Scars" in the name of a table
- * isn't the rule.
+ * isn't the rule. The sheets' lists of Feats and Gambits have it too, as they
+ * are read without a hover: each row is the rule itself.
  */
 export const AS_NAMED_CLASS = "bastionland-as-named";
 

@@ -64,8 +64,18 @@ describe("the Feats and Gambits on a sheet", () => {
 		for (const name of ["feat-list", "gambit-list"]) {
 			const list = readFileSync(join(root, `templates/actor/parts/${name}.hbs`), "utf8");
 			expect(list, name).not.toMatch(/<button|data-action/);
-			expect(list, `${name} keeps its tooltips`).toMatch(/<li[^\n]*data-tooltip/);
 		}
+	});
+
+	it("say nothing more on hover, but for the rule words in the hints under the Gambits", () => {
+		const read = (path) => readFileSync(join(root, path), "utf8");
+		for (const name of ["feat-list", "gambit-list"]) expect(read(`templates/actor/parts/${name}.hbs`), name).not.toContain("data-tooltip");
+		// The Feats' heading is the Knight sheet's own.
+		expect(read("templates/actor/knight-sheet.hbs")).toMatch(/<h2 class="bastionland-heading">\{\{localize "bastionland\.feats\.label"\}\}/);
+		// The hints are outside the list, which is all the rule-word popups pass over.
+		const gambits = read("templates/actor/parts/gambit-list.hbs");
+		expect(gambits.indexOf("bastionland-hint")).toBeGreaterThan(gambits.indexOf("</ul>"));
+		for (const name of ["feat", "gambit"]) expect(read(`templates/actor/parts/${name}-list.hbs`)).toContain(`<ul class="bastionland-${name}s bastionland-as-named">`);
 	});
 });
 

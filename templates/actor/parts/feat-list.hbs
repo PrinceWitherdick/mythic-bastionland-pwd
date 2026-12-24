@@ -1,7 +1,7 @@
-{{!-- Read, not clicked: a Feat is performed in an Attack, where its Save is made. Each row's tooltip says where. --}}
-<ul class="bastionland-feats">
+{{!-- Read, not clicked: a Feat is performed in an Attack, where its Save is made. --}}
+<ul class="bastionland-feats bastionland-as-named">
 	{{#each feats}}
-	<li data-tooltip="{{where}}">
+	<li>
 		<span class="bastionland-feat">{{name}}</span> – {{summary}}
 		<span class="bastionland-feat__cost">{{cost}}</span>
 	</li>

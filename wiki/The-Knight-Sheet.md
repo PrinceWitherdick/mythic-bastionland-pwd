@@ -42,7 +42,7 @@ Under the header is the action bar, shown to anyone who can edit the Knight:
 The window's title bar carries a few buttons left of Foundry's own:
 
 - **Knight this Squire** shows only on a Squire, and **Choose Their Knight** only on a Squire just Knighted who hasn't chosen yet. See [Choosing a Knight](Choosing-a-Knight).
-- **NPC Knight** (Referee only) makes this a Knight the Referee plays, kept out of the Company, or unticked, one of the Company again. A Knight a player holds can't be made one. See [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights).
+- **NPC** (Referee only) makes this an NPC Knight, one the Referee plays, kept out of the Company, or unticked, one of the Company again. A Knight a player holds can't be made one. See [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights).
 - **Domain** opens the Domain this Knight rules, and reads its name once there is one. Until then it is drawn faded and offers to found one; you can also drag a Domain from the Actors tab onto the sheet. See [Domains and Courts](Domains-and-Courts).
 - **Ledger** opens every change ever made to the Knight. See [The Ledger](#the-ledger).
 
@@ -107,8 +107,8 @@ See [Scars, Death and Successors](Scars-Death-and-Successors#successors).
 - **Ability** and **Passion** are rows like any possession: click the name to show it in chat, and hover for the pencil that opens it. A Passion's row has a wine glass to indulge it and restore SPI. A Knight with no Ability or Passion has **+ Ability** / **+ Passion** buttons.
 - **Stances.** An Ability that takes up a stance or swears a quest has a button on its row: **Take up this stance** or **Swear the quest**. While it holds, it shows as a pill among the Conditions, and the Armour total counts it. It ends by its own rule (some as the Knight's next turn starts), from its row again, or with the × on its pill. While a quest is sworn, resting brings back no GD.
 - Some Abilities add other buttons to their row, such as a horn to blow in a Combat.
-- **Feats** lists Smite, Focus and Deny. They are there to read: each is performed during an Attack, and hovering one says where. See [Saves, Luck and Feats](Saves-Luck-and-Feats#feats).
-- **Gambits** lists every Gambit. They are there to read too: you spend a die on one from the Attack card. Hover Move or Dismount for the rest of its rule. See [Combat for Players](Combat-for-Players#gambits).
+- **Feats** lists Smite, Focus and Deny. They are there to read: each is performed during an Attack. See [Saves, Luck and Feats](Saves-Luck-and-Feats#feats).
+- **Gambits** lists every Gambit. They are there to read too: you spend a die on one from the Attack card. Hover a bold rule word in the two lines under them to see what it means. See [Combat for Players](Combat-for-Players#gambits).
 
 ### Scars and the Oath
 

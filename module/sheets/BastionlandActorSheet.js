@@ -241,8 +241,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 			feats: FEATS.filter(({ key }) => system.knowsFeat(key)).map(({ key, virtue }) => ({
 				name: t(`feats.${key}.name`),
 				summary: t(`feats.${key}.summary`),
-				cost: t("feats.saveOrFatigue", { virtue: t(`virtues.${virtue}.abbr`) }),
-				where: t(`feats.${key}.where`)
+				cost: t("feats.saveOrFatigue", { virtue: t(`virtues.${virtue}.abbr`) })
 			})),
 			// Fled or surrendered after a failed Morale Save (p10), until the × clears it.
 			moraleBroken: isMoraleBreak(system.moraleBroken)

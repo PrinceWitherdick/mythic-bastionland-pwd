@@ -1,8 +1,8 @@
 {{!-- The Gambits anyone may spend an Attack die on, Knighted or not. Read, not clicked: the die is spent on the Attack card. --}}
-					<h2 class="bastionland-heading" data-tooltip="{{localize 'bastionland.gambits.target'}}">{{localize "bastionland.gambits.label"}}</h2>
-					<ul class="bastionland-gambits">
+					<h2 class="bastionland-heading">{{localize "bastionland.gambits.label"}}</h2>
+					<ul class="bastionland-gambits bastionland-as-named">
 						{{#each gambits}}
-						<li{{#if detail}} data-tooltip="{{detail}}"{{/if}}>{{{label}}}</li>
+						<li>{{{label}}}</li>
 						{{/each}}
 					</ul>
 					<p class="bastionland-hint">{{localize "bastionland.gambits.hint"}}</p>

@@ -578,6 +578,8 @@ describe("centring the letters", () => {
 	it("centres a radio or tick box on the first line of a two-line choice, with no fixed nudge", () => {
 		// The body font's line box is centred on its capitals, so the box's middle on the line's
 		// middle is its capitals' too. A fixed em nudge set it 2–3px low (measured 2026-10-25).
+		// With none chosen, Foundry would paint a radio's ring in the paper's own colour.
+		expect(rule("mythic-bastionland.css", ':is(.bastionland-page, .bastionland-dialog .window-content) input[type="radio"]:indeterminate::before')).toMatchObject({ color: "var(--checkbox-background-color)", position: "static" });
 		const input = rule("chat.css", ".bastionland-check:has(.bastionland-check__detail) > input");
 		expect(input["line-height"]).toBe("inherit");
 		expect(input["margin-block-start"]).toBe("calc((1lh - var(--checkbox-size)) / 2)");
