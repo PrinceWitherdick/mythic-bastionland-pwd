@@ -45,6 +45,7 @@ The coloured cards for the Phase and the Season keep their own inks under a dark
 | **Larger Art on Hover** | On | Shows a larger copy of a Knight's, Seer's or Myth's picture beside it while the pointer is over it. |
 | **Reopen Sheets on Reload** | On | Reopens the Knight, item and journal sheets and the rulebook you had open, where you left them, when you reload Foundry. |
 | **Phase, Season and Age at the Top of the Screen** | On | The bar at the top of the screen with the time of day, the Season and the Age. See [Time, Phases and Seasons](Time-Phases-and-Seasons). |
+| **Basic Rules while Paused** | On | While the game is paused, the book's Basic Rules come up in the Game Paused banner, one at a time, changing every half a minute. See [The Rulebook Reader](The-Rulebook-Reader#rules-while-paused). |
 | **Travel Rules beside the Realm Map** | On | Travel on the left of a Realm's map and Rest and Exploration on its right. A Referee who hides them hides the roll buttons they hold too. See [Exploring the Wilderness](Exploring-the-Wilderness). |
 | **Name the Realm Hex under the Pointer** | On | The label under the map naming the terrain of the hex you point at, and what stands there. |
 | **Mark the Hexes the Company Has Been To** | On | The marks on every hex of a Realm the Company has come into. The footprints button beside the sidebar does the same. |

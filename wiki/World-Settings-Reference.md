@@ -66,6 +66,7 @@ These are saved per browser, and each person sets their own. They sit in the sam
 | **Larger Art on Hover** | On | A larger copy of a Knight's, Seer's or Myth's picture beside it while the pointer is over it. |
 | **Reopen Sheets on Reload** | On | Reopens the sheets and the rulebook you had open when you reload Foundry. |
 | **Phase, Season and Age at the Top of the Screen** | On | The time bar at the top of the screen. |
+| **Basic Rules while Paused** | On | The book's Basic Rules, one at a time, in the Game Paused banner. |
 | **Travel Rules beside the Realm Map** | On | Travel on the left of a Realm's map, Rest and Exploration on its right. |
 | **Name the Realm Hex under the Pointer** | On | The label under the map naming the hex you point at. |
 | **Mark the Hexes the Company Has Been To** | On | The marks on every hex the Company has come into. |

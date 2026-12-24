@@ -6318,6 +6318,10 @@
         "name": "Rule Word Popups",
         "hint": "Hovering a rule word, such as Exposed, Hefty or Gambit, in Mythic Bastionland’s windows and chat cards shows what the book says it means."
       },
+      "pauseRules": {
+        "name": "Basic Rules while Paused",
+        "hint": "While the game is paused, show the book’s Basic Rules in the Game Paused banner, one at a time and changing slowly. Everyone at the table sees the same one. They are read from your rulebook PDF, so there are none until it’s imported. Untick to hide them in this browser only: everyone else keeps theirs."
+      },
       "artPreviews": {
         "name": "Larger Art on Hover",
         "hint": "Show a larger copy of a Knight’s, Seer’s or Myth’s picture beside it while the pointer is over it."
@@ -6331,6 +6335,26 @@
       "roll": "Roll {dice} for a suggestion",
       "again": "{dice} gave {total} — click to roll it again",
       "result": "→ {total}"
+    },
+    "pauseRules": {
+      "next": "Click for next rule",
+      "cards": {
+        "saves": { "title": "Saves" },
+        "virtues": { "title": "Virtues" },
+        "turns": { "title": "Turns" },
+        "surprise": { "title": "Surprise" },
+        "reaction": { "title": "Reaction" },
+        "exposed": { "title": "Exposed" },
+        "feats": { "title": "Feats" },
+        "death": { "title": "Death" },
+        "impaired": { "title": "Impaired" },
+        "blast": { "title": "Blast" },
+        "evade": { "title": "Damage: Evaded" },
+        "scar": { "title": "Damage: A Scar" },
+        "wounded": { "title": "Damage: Wounded" },
+        "mortalWound": { "title": "Damage: A Mortal Wound" },
+        "slain": { "title": "Damage: Slain" }
+      }
     },
     "keywords": {
       "unread": "Import your rulebook PDF to read what this means here."

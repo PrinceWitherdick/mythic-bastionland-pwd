@@ -69,6 +69,7 @@ import { SiteSheet } from "./module/apps/SiteSheet.js";
 import { OwnKnightSheet } from "./module/apps/OwnKnightSheet.js";
 import { OwnMythSheet } from "./module/apps/OwnMythSheet.js";
 import { openSparkTables, registerSparkTablesSetting, toggleSparkTables } from "./module/apps/SparkTables.js";
+import { registerPauseRules, showPauseRules } from "./module/apps/pause-rules.js";
 import { registerPhaseBanner, showPhaseBanner } from "./module/apps/PhaseBanner.js";
 import { registerRealmTour, registerToursSetting } from "./module/apps/realm-tour.js";
 import { registerTravelRulesSetting } from "./module/apps/TravelRules.js";
@@ -509,6 +510,8 @@ Hooks.once("init", () => {
 	registerArtIndexStamp();
 	// The rules text the system shows is the book's own, read from the GM's PDF.
 	registerBookText();
+	// The Basic Rules, one at a time while the game is paused.
+	registerPauseRules();
 	game.keybindings.register(SYSTEM_ID, "openRulebook", {
 		name: "bastionland.rulebook.keybinding.name",
 		hint: "bastionland.rulebook.keybinding.hint",
@@ -801,6 +804,8 @@ Hooks.once("ready", async () => {
 	watchWrites();
 	// The Phase at the top of the screen, for everyone at the table.
 	showPhaseBanner();
+	// A world often loads paused.
+	showPauseRules();
 	// Each kind of Timeline entry in the colour the Referee chose for it.
 	applyKindColours();
 	// A world from when the Timeline was on or off has that as a choice of where it shows.

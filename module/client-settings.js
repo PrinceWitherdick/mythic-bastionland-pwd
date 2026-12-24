@@ -211,7 +211,9 @@ const CLIENT_SETTINGS = Object.freeze({
 	reduceMotion: { type: Boolean, default: false, apply: applyReduceMotion },
 	keywordTips: { type: Boolean, default: true, apply: applyKeywordTips },
 	// Read as each preview is about to show.
-	artPreviews: { type: Boolean, default: true }
+	artPreviews: { type: Boolean, default: true },
+	// module/apps/pause-rules.js hears it change.
+	pauseRules: { type: Boolean, default: true }
 });
 
 /** Register the settings and apply them. Called during init, so the first window drawn already has them. */

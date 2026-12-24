@@ -31,6 +31,7 @@ A cheat sheet of the things you would never find by looking: keys, things you ca
 - **Hover a hex chip** on a card, such as a Wilderness Roll's, to ring that hex in green on the map. [More](Exploring-the-Wilderness)
 - **Click a hex chip** to take your own map to that Realm and hex. Nobody else's view moves. [More](Exploring-the-Wilderness)
 - **Click a page number** such as "(p16)" or "page 151" to open the rulebook there. [More](The-Rulebook-Reader#page-links)
+- **Click the rule shown while the game is paused** to bring up another, or keep the pointer on it to keep it up. [More](The-Rulebook-Reader#rules-while-paused)
 - **Hover a bold rule word** such as Exposed, Hefty or VIG to see what it means. [More](The-Rulebook-Reader#rule-word-popups)
 
 ## The Realm map

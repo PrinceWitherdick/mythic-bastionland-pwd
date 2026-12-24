@@ -28,8 +28,9 @@ export const INDEX_FILE = "index.json";
  * 15 read the list of choices an Ability or Passion ends on. 16 kept a Seer's trait whole where it runs
  * on to a second sentence. 17 stopped reading dice that count something in a Seer's trait as an attack,
  * so the Seers compendium is made again without it. 18 added a picture of each Knight's whole page.
+ * 19 added the book's words for the Basic Rules shown while the game is paused.
  */
-export const INDEX_VERSION = 18;
+export const INDEX_VERSION = 19;
 
 /** The first index version with the prompts along the foot of each Knight's page, kept on their Seer. */
 export const SEER_PROMPTS_VERSION = 7;

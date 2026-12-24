@@ -122,7 +122,7 @@ Buttons in the Roll Tables tab roll the book's quick tables (the Luck Roll, Pass
 
 None of Chris McDowall's text ships with the system, and of his art only the free Blank Realm sheet's legend does. If you own the rulebook PDF, the **Import PDF** macro (or the **Welcome** window a new world opens with) reads your copy, locally in your browser, and brings in:
 
-- the book's own words for the rules the system shows: Travel and Exploration beside the map, the Knighthood page, the rule word tips, the Scars, the seasonal events, and the Council and Court. Until then each shows the system's own short line or nothing, with the page to read;
+- the book's own words for the rules the system shows: Travel and Exploration beside the map, the Knighthood page, the rule word tips, the Basic Rules shown while the game is paused, the Scars, the seasonal events, and the Council and Court. Until then each shows the system's own short line or nothing, with the page to read;
 - every Knight's and Seer's portrait and every Myth's illustration;
 - a picture of each Knight's page, which a player opens from their own sheet;
 - each Knight's verse, Property, Ability, Passion and table, each Seer's traits, each Myth's Omens, Cast and table, the Spark Tables and the City Quest;

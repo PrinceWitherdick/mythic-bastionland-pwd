@@ -52,7 +52,7 @@ The import reads the PDF in your browser. Nothing is uploaded anywhere except in
 
 **Rules text laid over the interface**
 
-Wherever the system shows a rule in the book's own words, it reads those words from your copy: Travel and Exploration beside the Realm map, the Knighthood help, the rule word popups, the Scars, the seasonal events, the Council and the Court, and more. Until the book is in, each of these shows a short line of the system's own, or nothing, with the page to read.
+Wherever the system shows a rule in the book's own words, it reads those words from your copy: Travel and Exploration beside the Realm map, the Knighthood help, the rule word popups, the Basic Rules shown while the game is paused, the Scars, the seasonal events, the Council and the Court, and more. Until the book is in, each of these shows a short line of the system's own, or nothing, with the page to read.
 
 **Compendiums (world compendiums, made by the import)**
 

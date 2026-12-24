@@ -5217,6 +5217,94 @@ a.button:focus:not(:focus-visible) {
 }
 
 /*
+ * The Basic Rules shown while the game is paused (module/apps/pause-rules.js):
+ * one dark band behind both Foundry's Game Paused banner and the rule under it,
+ * so they read as one thing. The band is Foundry's own, drawn darker and tall
+ * enough for the two; its banner gives up its band, its turning clock
+ * and its swelling and shrinking, and its words stand still in the top of this one. The
+ * writing is light in every Colour Scheme, as the band is dark in each.
+ *
+ * The pointer goes through the band to the map; a tap on the rule brings the
+ * next and a hover keeps it up. The fades are FADE_MS and TAPPED_FADE_MS there.
+ */
+.bastionland-pause-rules {
+	/* Clear of the banner's words, and up by half of what they and the rule come to, about the middle of the screen. */
+	padding: 80px 1rem 1rem;
+	position: fixed;
+	z-index: calc(var(--z-index-canvas, 0) + 1);
+	top: calc(50vh - 129px);
+	right: 0;
+	left: 0;
+	display: flex;
+	justify-content: center;
+	background: linear-gradient(
+		to right,
+		transparent,
+		var(--color-cool-5-75) calc(50% - 22rem * var(--bastionland-text-size, 1)),
+		var(--color-cool-5-75) calc(50% + 22rem * var(--bastionland-text-size, 1)),
+		transparent
+	);
+	pointer-events: none;
+}
+
+/* Foundry gives every figure a margin, which would stand the banner below the band's top. */
+.bastionland-pause-rules ~ #pause {
+	top: calc(50vh - 129px);
+	height: 72px;
+	margin: 0;
+	background: none;
+	animation: none;
+}
+
+.bastionland-pause-rules ~ #pause > img {
+	display: none;
+}
+
+.bastionland-pause-rules__card {
+	flex: 0 1 40rem;
+	color: var(--color-light-2);
+	cursor: pointer;
+	font-family: var(--bastionland-font-body);
+	font-size: 1.15rem;
+	font-variant-numeric: lining-nums;
+	line-height: 1.35;
+	pointer-events: auto;
+	text-align: center;
+}
+
+/* As tall as the longest rule whichever is up, so the band keeps its height, and the line under it its place, as they change. */
+.bastionland-pause-rules__rule {
+	box-sizing: border-box;
+	min-height: 8.25rem;
+	/* How long is the script's to say. */
+	transition: opacity var(--bastionland-pause-fade) ease-in-out;
+}
+
+.bastionland-pause-rules.is-fading .bastionland-pause-rules__rule {
+	opacity: 0;
+}
+
+.bastionland-pause-rules__rule > .bastionland-heading {
+	justify-content: center;
+	color: var(--color-light-3);
+}
+
+/* Centred, a heading has no margin to run a line out to. */
+.bastionland-pause-rules__rule > .bastionland-heading::after {
+	content: none;
+}
+
+.bastionland-pause-rules__words {
+	margin: 0;
+	text-wrap: balance;
+}
+
+.bastionland-pause-rules__card > .bastionland-pause-rules__next {
+	margin: 0.4rem 0 0;
+	color: var(--color-light-3);
+}
+
+/*
  * Travel and Exploration down the sides of the screen while a Realm Scene is
  * up, as the Blank Realm sheet prints them beside its map, from its top to its
  * foot: where they stand, and how tall they may grow, is set from the map on
