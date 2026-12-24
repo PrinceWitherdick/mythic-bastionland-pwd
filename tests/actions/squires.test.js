@@ -143,7 +143,7 @@ describe("takeSquire", () => {
 		try {
 			const ned = await takeSquire(sir);
 			expect(ned.name).toBe(KNIGHT_NAMES[0]);
-			expect(Actor.implementation.create).toHaveBeenCalledWith(expect.objectContaining({ name: `squire.pony ${JSON.stringify({ name: KNIGHT_NAMES[0] })}`, type: "npc", flags: { [SYSTEM_ID]: { ponyName: `squire.pony ${JSON.stringify({ name: KNIGHT_NAMES[0] })}` } } }));
+			expect(Actor.implementation.create).toHaveBeenCalledWith(expect.objectContaining({ name: `squire.pony ${JSON.stringify({ name: KNIGHT_NAMES[0] })}`, type: "npc", prototypeToken: { actorLink: true }, flags: { [SYSTEM_ID]: { ponyName: `squire.pony ${JSON.stringify({ name: KNIGHT_NAMES[0] })}` } } }));
 		} finally {
 			random.mockRestore();
 		}

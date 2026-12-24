@@ -79,6 +79,14 @@ export function servingSquire(knight, options) {
 export const madeOwnership = (from) => (game.user.isGM ? { ownership: foundry.utils.deepClone(from.ownership) } : {});
 
 /**
+ * A steed or follower is one creature, so its Token is its sheet from the
+ * start. One already in the world is linked as it's taken on (knight-token-link.js).
+ * @param {object} [prototypeToken] What it's made from says of its Token.
+ * @returns {{prototypeToken: object}} Part of the creation data.
+ */
+export const madeLinked = (prototypeToken) => ({ prototypeToken: { ...prototypeToken, actorLink: true } });
+
+/**
  * The ownership a Knight's companion is given when the Referee links them:
  * what they had, raised to whatever the Knight's players have, so a player
  * can see and play the Squire, steed or follower their Knight was given.

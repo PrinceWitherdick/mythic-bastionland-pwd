@@ -10,7 +10,7 @@ import { chooseCompany } from "./time.js";
 import { escapeHTML } from "../rules/text.js";
 import { isKnight } from "../rules/knight-types.js";
 import { COMPANION_FLAG, FOLLOWER_FLAG } from "./property.js";
-import { linkedActor, madeOwnership, shareMade, sharedOwnership } from "./belonging.js";
+import { linkedActor, madeLinked, madeOwnership, shareMade, sharedOwnership } from "./belonging.js";
 import { ponyRider, ponyUnnamed } from "./squires.js";
 import { deletionEntry } from "../compat.js";
 
@@ -125,6 +125,7 @@ export async function takeSteed(knight) {
 		name,
 		...(epithet ? { system: { ...data.system, epithet } } : {}),
 		folder: knight.folder?.id ?? null,
+		...madeLinked(data.prototypeToken),
 		...madeOwnership(knight)
 	});
 	if (!steed) return null;
@@ -288,9 +289,11 @@ async function fromCompendium(npc, knight) {
 		ui.notifications.warn(t("follower.fromDirectory"));
 		return null;
 	}
+	const data = game.actors.fromCompendium(npc);
 	return Actor.implementation.create({
-		...game.actors.fromCompendium(npc),
+		...data,
 		folder: knight.folder?.id ?? null,
+		...madeLinked(data.prototypeToken),
 		...madeOwnership(knight)
 	});
 }

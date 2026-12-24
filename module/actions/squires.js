@@ -1,7 +1,7 @@
 import { oncePerKey } from "../rules/queue.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
-import { linkedActor, madeOwnership, registerShareQuery, servingSquire, shareMade, sharedOwnership, writesAfter } from "./belonging.js";
+import { linkedActor, madeLinked, madeOwnership, registerShareQuery, servingSquire, shareMade, sharedOwnership, writesAfter } from "./belonging.js";
 import { confirmDialog } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import {
@@ -417,7 +417,7 @@ async function makeSquire(knight) {
 	// Named as the Knight chooser's die names a Knight, never as one already in the world while another name is left.
 	const name = rollKnightName(Math.random, worldKnights().map((actor) => actor.name));
 	const ponyName = t("squire.pony", { name });
-	const pony = await Actor.implementation.create({ ...shared, name: ponyName, type: "npc", system: ponySystem(), flags: { [SYSTEM_ID]: { [PONY_NAME_FLAG]: ponyName } } });
+	const pony = await Actor.implementation.create({ ...shared, name: ponyName, type: "npc", system: ponySystem(), flags: { [SYSTEM_ID]: { [PONY_NAME_FLAG]: ponyName } }, ...madeLinked() });
 	const squire = await Actor.implementation.create({
 		...shared,
 		name,

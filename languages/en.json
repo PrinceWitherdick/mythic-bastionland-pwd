@@ -4654,6 +4654,9 @@
     "knightTokenLink": {
       "differed": "Knight tokens now share their Knight’s sheet. These tokens had marks of their own that no longer show, so check their sheets: {names}."
     },
+    "companionTokenLink": {
+      "differed": "The tokens of a Knight’s steed and followers now share their sheets. These tokens had marks of their own that no longer show, so check their sheets: {names}."
+    },
     "muster": {
       "button": "Bring the Company onto this Scene and into the fight",
       "brought": "Brought into the fight: {names}.",

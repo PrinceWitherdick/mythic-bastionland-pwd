@@ -93,7 +93,7 @@ Some tables come round again, each new Season, each night or each day. For those
 
 ## Steeds
 
-A steed is an NPC of its own that the Knight rides: it has its own sheet, can be targeted in combat, and its Trample joins a mounted charge.
+A steed is an NPC of its own that the Knight rides: it has its own sheet, can be targeted in combat, and its Trample joins a mounted charge. Its Token shares that sheet, as a Knight's does, so Damage to the Token shows under the steed's name on the Knight's page.
 
 - **Click Take a Steed** in the empty Steed box. Pick one of the book's steeds (once the rulebook is imported), or **No stats yet** for one to fill in yourself, and give it a name or leave the box empty to name it later. The steed is made in the Knight's folder and its sheet opens.
 - **Or drag an NPC** from the Actors tab onto the Knight's sheet to ride it. (Drag from the Actors tab, not a compendium, so it can be targeted.)
@@ -108,7 +108,7 @@ A Knight whose book Property includes a steed or a beast companion (a hawk, a ho
 
 ### Followers
 
-Anyone else who follows the Knight, a companion from their Property or an NPC dropped on the sheet as a follower, is listed under **Followers**, below the Squire. The block shows only while there is one. **Click a follower's name** to open their sheet, or the × to let them go (they're kept in the Actors tab, no longer this Knight's).
+Anyone else who follows the Knight, a companion from their Property or an NPC dropped on the sheet as a follower, is listed under **Followers**, below the Squire. The block shows only while there is one. **Click a follower's name** to open their sheet, or the × to let them go (they're kept in the Actors tab, no longer this Knight's). A follower's Token shares their sheet, as a steed's does.
 
 ## Squires
 

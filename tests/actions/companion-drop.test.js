@@ -280,7 +280,7 @@ describe("dropCompanion", () => {
 		const hireling = actor({ id: "c1", name: "Torchbearer", pack: "world.bastionland-beasts-and-hirelings" });
 		role = "follower";
 		const taken = await dropCompanion(sir, hireling);
-		expect(Actor.implementation.create).toHaveBeenCalledWith(expect.objectContaining({ name: "Torchbearer", ownership: { default: 0, alys: 3 } }));
+		expect(Actor.implementation.create).toHaveBeenCalledWith(expect.objectContaining({ name: "Torchbearer", ownership: { default: 0, alys: 3 }, prototypeToken: { actorLink: true } }));
 		expect(taken).not.toBe(hireling);
 		expect(taken.getFlag(SYSTEM_ID, "companionOf")).toBe("k1");
 	});

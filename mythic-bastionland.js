@@ -16,7 +16,7 @@ import { openOfferedKnights, registerUnchosenKnightHooks } from "./module/action
 import { watchTableRenewals } from "./module/actions/knight-tables.js";
 import { watchRestocks } from "./module/actions/restock.js";
 import { KNIGHT_TOKEN_NAMES_STEP, registerKnightTokenNames, showExistingKnightNames } from "./module/actions/knight-token-names.js";
-import { KNIGHT_TOKEN_LINK_STEP, linkExistingKnightTokens, registerKnightTokenLink } from "./module/actions/knight-token-link.js";
+import { FOLLOWER_TOKEN_LINK_STEP, KNIGHT_TOKEN_LINK_STEP, STEED_TOKEN_LINK_STEP, linkExistingFollowerTokens, linkExistingKnightTokens, linkExistingSteedTokens, registerCompanionTokenLink, registerKnightTokenLink } from "./module/actions/knight-token-link.js";
 import { registerThreadsWatch } from "./module/actions/threads.js";
 import { registerMuster } from "./module/actions/muster.js";
 import { markTheSlain, SLAIN_STEP } from "./module/actions/slain.js";
@@ -649,6 +649,8 @@ Hooks.once("init", () => {
 	registerKnightTokenNames();
 	// A Knight's Token is the Knight: what lands on it lands on their sheet.
 	registerKnightTokenLink();
+	// So are the Tokens of the steed they ride and of their followers.
+	registerCompanionTokenLink();
 	// The Combat tracker's button that brings the Company onto the Scene and into the fight.
 	registerMuster();
 	// What's left open is drawn again on every client once the Toolkit's list of it changes.
@@ -781,6 +783,10 @@ const WORLD_SETUP = Object.freeze([
 	{ key: KNIGHT_TOKEN_NAMES_STEP, run: showExistingKnightNames },
 	// Knights made while their Tokens took a copy of them, so a blow on the map never reached the sheet.
 	{ key: KNIGHT_TOKEN_LINK_STEP, run: linkExistingKnightTokens },
+	// Steeds taken while their Tokens took a copy of them, so a blow on the map never reached the rider's page.
+	{ key: STEED_TOKEN_LINK_STEP, run: linkExistingSteedTokens },
+	// And their followers, such as a hawk from a Knight's Property.
+	{ key: FOLLOWER_TOKEN_LINK_STEP, run: linkExistingFollowerTokens },
 	// Worlds from before Slain was a mark, when VIG 0 alone told the dead.
 	{ key: SLAIN_STEP, run: markTheSlain },
 	// Domains from before the Council was filled from the Court, when its seats were names written in.
