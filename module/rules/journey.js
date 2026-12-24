@@ -7,7 +7,7 @@
  */
 import { normaliseWhen } from "./hex-lore.js";
 import { hexDistance, hexKey, hexRecords, parseHexKey, sameHex } from "./realm-geometry.js";
-import { openWay } from "./realm-movement.js";
+import { openWay, wayOpen } from "./realm-movement.js";
 import { samePhase } from "./time.js";
 
 export const JOURNEY_VERSION = 1;
@@ -180,6 +180,38 @@ export function hexesEntered(path, from = null, { walkedAcross = null, barriers 
 		here = hex;
 	}
 	return entered;
+}
+
+/**
+ * The hexes under a walked move's steps, as hexesEntered takes them. Foundry
+ * fills in the hexes between two waypoints itself, by a rule of its own that
+ * knows neither the Realm's edge nor its Barriers: a move two hexes along the
+ * edge may be filled in with a hex off the Realm, and one beside a Barrier with
+ * the hex behind it, though the move was let go another of the shortest ways
+ * (realmMoveProblem). Those hexes are kept where the move can have gone that
+ * way, as the ruler showed it, and left out where it can't, so the way is
+ * found between the waypoints instead (openWay).
+ * @param {object} g From realmGeometry.
+ * @param {Set<string>|null} barriers The Realm's Barrier edge keys.
+ * @param {{hex: {col: number, row: number}|null, between: boolean}[]} steps The hex under each step, null off the
+ *   Realm, and whether Foundry filled the step in between two waypoints.
+ * @param {{col: number, row: number}|null} [from] The hex the move set off from.
+ * @returns {({col: number, row: number}|null)[]}
+ */
+export function stepsWalked(g, barriers, steps, from = null) {
+	const walked = [];
+	let here = from;
+	let run = [];
+	for (const { hex, between } of steps ?? []) {
+		run.push(hex);
+		if (between) continue;
+		// A waypoint off the Realm has no way found to it, so what led up to it stays as it was given.
+		walked.push(...(!hex || wayOpen(g, barriers, here, run) ? run : [hex]));
+		here = run.findLast(Boolean) ?? here;
+		run = [];
+	}
+	// A move stopped between two waypoints ends where it was filled in to.
+	return [...walked, ...run];
 }
 
 /**

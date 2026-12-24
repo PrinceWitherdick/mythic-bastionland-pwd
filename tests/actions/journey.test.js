@@ -311,6 +311,24 @@ describe("legHexes", () => {
 		expect(round.at(-1)).toBe("5,6");
 	});
 
+	it("comes into the hex Foundry fills in between two waypoints, as its ruler showed", () => {
+		// Two hexes east, the line runs along the edge between 4,2 and 4,3, and Foundry takes the one its own rule says.
+		const between = (col, row) => ({ ...at(col, row), intermediate: true });
+		for (const middle of ["4,2", "4,3"]) {
+			const movement = { method: "dragging", origin: at(3, 3), passed: { waypoints: [between(...middle.split(",").map(Number)), at(5, 3)] } };
+			expect(legHexes(company, movement, g).map(hexKey)).toEqual([middle, "5,3"]);
+		}
+	});
+
+	it("goes round where the hex Foundry fills in is off the Realm or behind a Barrier", () => {
+		const between = (col, row) => ({ ...at(col, row), intermediate: true });
+		// Along the top edge, the hex filled in is the half hex above 10,1.
+		const edge = { method: "dragging", origin: at(9, 1), passed: { waypoints: [between(10, 0), at(11, 1)] } };
+		expect(legHexes(company, edge, g).map(hexKey)).toEqual(["10,1", "11,1"]);
+		const barred = { method: "dragging", origin: at(3, 3), passed: { waypoints: [between(4, 3), at(5, 3)] } };
+		expect(legHexes(company, barred, g, new Set([edgeKey(hex(3, 3), hex(4, 3))])).map(hexKey)).toEqual(["4,2", "5,3"]);
+	});
+
 	it("comes into only the end of a move that isn't walked, such as the Hex panel's", () => {
 		const movement = { method: "api", origin: at(1, 1), passed: { waypoints: [at(2, 1), at(3, 1), at(6, 6)] } };
 		expect(legHexes(company, movement, g).map(hexKey)).toEqual(["6,6"]);
