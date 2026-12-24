@@ -44,6 +44,7 @@ The window's title bar carries a few buttons left of Foundry's own:
 - **Knight this Squire** shows only on a Squire, and **Choose Their Knight** only on a Squire just Knighted who hasn't chosen yet. See [Choosing a Knight](Choosing-a-Knight).
 - **NPC** (Referee only) makes this an NPC Knight, one the Referee plays, kept out of the Company, or unticked, one of the Company again. A Knight a player holds can't be made one. See [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights).
 - **Domain** opens the Domain this Knight rules, and reads its name once there is one. Until then it is drawn faded and offers to found one; you can also drag a Domain from the Actors tab onto the sheet. See [Domains and Courts](Domains-and-Courts).
+- **Page** opens your Knight's own page of the rulebook, as printed. Scroll to read down it, or widen the window to enlarge it. Anyone who can open the sheet can use it, even when players aren't allowed the whole book, and a Referee's window has a **Show Players** button. It shows once the Referee has [brought in the rulebook](Bringing-In-Your-Rulebook), and only for one of the book's Knights.
 - **Ledger** opens every change ever made to the Knight. See [The Ledger](#the-ledger).
 
 The three dots (**Toggle Controls**) open a menu that also holds:

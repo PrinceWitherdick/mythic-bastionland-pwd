@@ -27,9 +27,9 @@ export const INDEX_FILE = "index.json";
  * system shows (module/rules/book-text.js). 14 added the verse under each Knight's name.
  * 15 read the list of choices an Ability or Passion ends on. 16 kept a Seer's trait whole where it runs
  * on to a second sentence. 17 stopped reading dice that count something in a Seer's trait as an attack,
- * so the Seers compendium is made again without it.
+ * so the Seers compendium is made again without it. 18 added a picture of each Knight's whole page.
  */
-export const INDEX_VERSION = 17;
+export const INDEX_VERSION = 18;
 
 /** The first index version with the prompts along the foot of each Knight's page, kept on their Seer. */
 export const SEER_PROMPTS_VERSION = 7;
@@ -67,6 +67,14 @@ const SPREAD_COUNT = 72;
 
 export const WEBP_QUALITY = 0.9;
 
+/**
+ * How wide the picture of a Knight's whole page is drawn, in pixels: twice the page's own 612 points, the
+ * size its paper is stored at. With the quality below, the 72 come to about 18 MB, read easily at a sheet's width.
+ */
+export const PAGE_PICTURE_WIDTH = 1224;
+
+export const PAGE_PICTURE_QUALITY = 0.8;
+
 export const KINDS = Object.freeze(["knight", "seer", "myth"]);
 
 export const KIND_FOLDERS = Object.freeze({ knight: "knights", seer: "seers", myth: "myths" });
@@ -74,14 +82,17 @@ export const KIND_FOLDERS = Object.freeze({ knight: "knights", seer: "seers", my
 /** Where the square tokens cut from Knight portraits are saved. */
 const TOKEN_FOLDER = "knight-tokens";
 
+/** Where the pictures of Knights' whole pages are saved. */
+const PAGE_FOLDER = "knight-pages";
+
 /** The art found on each page of a spread. */
 export const PAGE_KINDS = Object.freeze({ knight: ["knight", "seer"], myth: ["myth"] });
 
 /**
- * Why an entry needs a second look. `extra` still saves the largest match and
- * the text reasons still save the picture; the rest leave the picture out.
+ * Why an entry needs a second look. `extra` still saves the largest match, and
+ * `pagePicture` and the text reasons still save the picture; the rest leave the picture out.
  */
-export const PROBLEM_REASONS = Object.freeze(["notFound", "extra", "decode", "upload", "text", "mythText", "seerText", "sparkText", "sparkPage", "goodsKind", "cityQuestText", "rulesText", "bookText"]);
+export const PROBLEM_REASONS = Object.freeze(["notFound", "extra", "decode", "upload", "pagePicture", "text", "mythText", "seerText", "sparkText", "sparkPage", "goodsKind", "cityQuestText", "rulesText", "bookText"]);
 
 /** The kind a problem reading the Spark Tables is reported under. */
 export const SPARK_KIND = "spark";
@@ -745,7 +756,7 @@ export function slugify(name) {
 
 /** @returns {string[]} Every folder the importer writes to, parents first. */
 export function artDirectories() {
-	return [ART_ROOT, ...KINDS.map((kind) => `${ART_ROOT}/${KIND_FOLDERS[kind]}`), `${ART_ROOT}/${TOKEN_FOLDER}`];
+	return [ART_ROOT, ...KINDS.map((kind) => `${ART_ROOT}/${KIND_FOLDERS[kind]}`), `${ART_ROOT}/${TOKEN_FOLDER}`, `${ART_ROOT}/${PAGE_FOLDER}`];
 }
 
 /**
@@ -764,6 +775,17 @@ export function artFile(kind, d6, d12, name, extension = "webp") {
 }
 
 /**
+ * Where another picture of a Knight is saved, named like their portrait.
+ * @param {string} folder
+ * @param {...unknown} knight As artFile takes them after the kind.
+ * @returns {{dir: string, fileName: string, file: string}} `file` is relative to ART_ROOT.
+ */
+function besidePortrait(folder, ...knight) {
+	const { fileName } = artFile("knight", ...knight);
+	return { dir: `${ART_ROOT}/${folder}`, fileName, file: `${folder}/${fileName}` };
+}
+
+/**
  * Where a Knight's square token is saved, named like their portrait.
  * @param {number} d6
  * @param {number} d12
@@ -771,25 +793,32 @@ export function artFile(kind, d6, d12, name, extension = "webp") {
  * @param {string} [extension]
  * @returns {{dir: string, fileName: string, file: string}} `file` is relative to ART_ROOT.
  */
-export function tokenFile(d6, d12, name, extension = "webp") {
-	const { fileName } = artFile("knight", d6, d12, name, extension);
-	return { dir: `${ART_ROOT}/${TOKEN_FOLDER}`, fileName, file: `${TOKEN_FOLDER}/${fileName}` };
-}
+export const tokenFile = (d6, d12, name, extension) => besidePortrait(TOKEN_FOLDER, d6, d12, name, extension);
+
+/**
+ * Where the picture of a Knight's whole page is saved, named like their portrait.
+ * @param {number} d6
+ * @param {number} d12
+ * @param {string|null} name
+ * @param {string} [extension]
+ * @returns {{dir: string, fileName: string, file: string}} `file` is relative to ART_ROOT.
+ */
+export const pageFile = (d6, d12, name, extension) => besidePortrait(PAGE_FOLDER, d6, d12, name, extension);
 
 /**
  * One picture's line in the index. `path` is null when it wasn't saved. Each
  * kind also carries the text read from its page, null when unread: a Knight's
  * verse, Property, Ability, Passion and table, a Seer's stats, and a Myth's verse, Omens, Cast, table and prompts.
- * A Knight's `token` is the path of the square cut from their portrait.
+ * A Knight's `token` is the path of the square cut from their portrait, and `pagePicture` that of their whole page.
  * @param {object} entry
  * @param {object|null} [entry.text] From knightTextFromItems, seerTextFromItems or mythTextFromItems.
  * @returns {object}
  */
-export function indexEntry({ kind, d6, d12, page, name = null, file, path = null, width = null, height = null, token = null, text = null }) {
+export function indexEntry({ kind, d6, d12, page, name = null, file, path = null, width = null, height = null, token = null, pagePicture = null, text = null }) {
 	const entry = { kind, d6, d12, roll: rollLabel(d6, d12), page, name, file, path, width, height };
 	switch (kind) {
 		case "knight":
-			return { ...entry, token, verse: text?.verse ?? null, property: text?.property ?? null, ability: text?.ability ?? null, passion: text?.passion ?? null, table: text?.table ?? null };
+			return { ...entry, token, pagePicture, verse: text?.verse ?? null, property: text?.property ?? null, ability: text?.ability ?? null, passion: text?.passion ?? null, table: text?.table ?? null };
 		case "seer":
 			return { ...entry, stats: text?.stats ?? null, lines: text?.lines ?? null, prompts: text?.prompts ?? null };
 		case "myth":

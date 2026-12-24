@@ -9429,6 +9429,28 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	background: var(--bastionland-paper-deep);
 }
 
+/* A Knight's page of the book fills the window's width and scrolls, where
+   Foundry's picture window would fit it whole, too small to read. */
+.application.bastionland-knight-page-window .window-content {
+	padding: 0;
+}
+
+.application.bastionland-knight-page-window figure {
+	display: block;
+	flex: 1;
+	min-height: 0;
+	padding: 0;
+	overflow-y: auto;
+}
+
+.application.bastionland-knight-page-window figure img {
+	display: block;
+	width: 100%;
+	max-width: none;
+	height: auto;
+	max-height: none;
+}
+
 .bastionland-rulebook-setup__buttons {
 	display: flex;
 	flex-wrap: wrap;

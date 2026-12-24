@@ -18,9 +18,11 @@ import { rollLuck } from "../actions/referee-rolls.js";
 import { changeAge } from "../actions/time.js";
 import { openPortrait } from "../apps/ArtPopout.js";
 import { openKnightChooser } from "../apps/KnightChooser.js";
+import { knightPageOf, openKnightPage } from "../apps/KnightPage.js";
 import { openKnightTable } from "../apps/KnightTable.js";
 import { actorFrame } from "../apps/PortraitFrame.js";
 import { openLedger } from "../apps/LedgerWindow.js";
+import { ART_INDEX_HOOK } from "../book-art/art-index.js";
 import { pickImageInto } from "../book-art/files.js";
 import { t } from "../chat/cards.js";
 import { AGES, GAMBITS, LINKED_ACTORS, PROPERTY_TYPES } from "../config.js";
@@ -105,6 +107,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			rollLuck: KnightSheet.#onRollLuck,
 			showKnighthood: KnightSheet.#onShowKnighthood,
 			openKnightTable: KnightSheet.#onOpenKnightTable,
+			openBookPage: KnightSheet.#onOpenBookPage,
 			openLedger: KnightSheet.#onOpenLedger,
 			toggleNpcKnight: KnightSheet.#onToggleNpcKnight,
 			pickTravelsHex: openTravelsRow,
@@ -473,6 +476,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	async _onRender(context, options) {
 		await super._onRender(context, options);
 		this.#fillFromBook();
+		this.#findBookPage();
 		if (this._drawsTimelineOnly(options)) return;
 		// Picking a player on a Knight's empty page gives them the Knight; it isn't a field of the Actor's.
 		this.element.querySelector(".bastionland-unchosen__player select")?.addEventListener("change", (event) => {
@@ -600,12 +604,35 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		fillKnightFromBook(this.actor, parts);
 	}
 
+	/** @type {{src: string, title: string}|null} The picture of the Knight's page in the book, where Import PDF saved one. */
+	#bookPage = null;
+
+	/** Who the Knight was when their page was last looked for, so the index isn't fetched on every render. */
+	#bookPageOf = null;
+
+	/**
+	 * Look for the picture of the Knight's page once they're drawn, whenever who
+	 * they are changes, and hang or take down its button once it's known.
+	 */
+	async #findBookPage() {
+		const key = titleKnightType(this.actor.system);
+		if (key === this.#bookPageOf) return;
+		this.#bookPageOf = key;
+		const page = await knightPageOf(this.actor.system);
+		// They became another Knight while this one was looked for, which has its own look.
+		if (key !== this.#bookPageOf) return;
+		const changed = page?.src !== this.#bookPage?.src;
+		this.#bookPage = page;
+		if (changed) this.refreshHeaderButtons();
+	}
+
 	/**
 	 * Knight Squire raises a Squire, and Choose Their Knight finishes one just
 	 * Knighted. New Knight is in the menu, see _getHeaderControls. NPC Knight is
 	 * the Referee's alone. The Domain button opens the Domain this Knight rules,
 	 * the way the Stonetop character sheet opens the steading, and reads its
-	 * name, or just "Domain" while there isn't one. The Ledger button opens every
+	 * name, or just "Domain" while there isn't one. Page opens the Knight's page
+	 * of the rulebook, for anyone who sees the sheet. The Ledger button opens every
 	 * change made to them. A Knight still to be chosen has only the Ledger.
 	 * @override
 	 */
@@ -643,6 +670,12 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			label: domain?.name ?? t("domain.button"),
 			tooltip: t(domain ? "domain.openHint" : "domain.foundHint"),
 			muted: !domain
+		});
+		if (this.#bookPage) buttons.push({
+			action: "openBookPage",
+			icon: "fa-solid fa-book-open",
+			label: t("sheet.bookPage"),
+			tooltip: t("sheet.bookPageHint")
 		});
 		buttons.push(ledger);
 		return buttons;
@@ -700,6 +733,11 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		this._watchHooks([CALENDAR_HOOK], (after, before, turned) => {
 			const renewal = knightRenewal(this.actor);
 			if (renewal && (turned.includes(renewal.cadence) || compareCalendars(after, before) < 0)) this.render();
+		});
+		// The book was imported while the sheet was open, so the Knight's page may be there to see now.
+		this._watchHooks([ART_INDEX_HOOK], () => {
+			this.#bookPageOf = null;
+			this.#findBookPage();
 		});
 		// The Company moved, or was told something: the Travels page follows, but only while it's the page open.
 		this._watchHooks([TRAVELS_CHANGED_HOOK], (sceneId) => {
@@ -942,6 +980,11 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	/** The Luck Roll (p16), asked the odds as the hotbar's is, so the sheet holds everything a player rolls. */
 	static #onRollLuck() {
 		return rollLuck();
+	}
+
+	/** @this {KnightSheet} */
+	static #onOpenBookPage() {
+		return this.#bookPage && openKnightPage(this.#bookPage);
 	}
 
 	/** @this {KnightSheet} */

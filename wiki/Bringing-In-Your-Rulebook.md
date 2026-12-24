@@ -40,6 +40,7 @@ The import reads the PDF in your browser. Nothing is uploaded anywhere except in
 **Pictures**
 
 - Every Knight's and Seer's portrait, and every Myth's illustration.
+- A picture of each Knight's whole page, which **Page** on their sheet opens. All 72 take about 17 MB, saved once for every world on the server.
 - A square token cut around each Knight's face. Knights already in the world, and their tokens on Scenes, are switched to it.
 
 **Text for the choosers and sheets**

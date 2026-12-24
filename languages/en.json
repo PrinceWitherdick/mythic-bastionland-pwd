@@ -119,6 +119,8 @@
       "toNextRank": "{needed} more Glory to {rank}",
       "worthiest": "Ready for the City Quest",
       "knightTitle": "{name} the {type} Knight",
+      "bookPage": "Page",
+      "bookPageHint": "See this Knight’s page in the rulebook",
       "squireTitle": "Squire: {name}",
       "add": "Add {type}",
       "edit": "Edit",
@@ -4844,7 +4846,7 @@
     },
     "bookArt": {
       "title": "Import PDF",
-      "intro": "Choose your copy of the Mythic Bastionland rulebook, the {pages}-page PDF. Every Knight’s and Seer’s portrait and every Myth’s illustration is saved for this system to use. So is the text the choosers fill characters in from: each Knight’s Property, Ability and Passion, each Seer’s Virtues, each Myth’s Omens and Cast, and the Spark Tables. So is Creating a Realm (p14), shown beside a Realm you draw by hand. A Referee also gets compendiums of the weapons, armour, gear, beasts, hirelings, Warbands and structures from Arms & Goods.",
+      "intro": "Choose your copy of the Mythic Bastionland rulebook, the {pages}-page PDF. Every Knight’s and Seer’s portrait, every Myth’s illustration and a picture of each Knight’s page is saved for this system to use. So is the text the choosers fill characters in from: each Knight’s Property, Ability and Passion, each Seer’s Virtues, each Myth’s Omens and Cast, and the Spark Tables. So is Creating a Realm (p14), shown beside a Realm you draw by hand. A Referee also gets compendiums of the weapons, armour, gear, beasts, hirelings, Warbands and structures from Arms & Goods.",
       "choose": "Rulebook PDF",
       "chooseHint": "The file is read in your browser and never uploaded.",
       "outputHint": "Pictures are saved to {root} in your Foundry data folder, replacing any from an earlier import.",
@@ -4886,6 +4888,7 @@
       "report": {
         "title": "PDF Imported",
         "saved": "{kind} art: {saved} of {total} saved",
+        "pagesSaved": "Knight pages: {saved} of {total} saved",
         "textRead": "{kind} text: {read} of {total} read",
         "sparkRead": "Spark Tables: {read} of {total} read",
         "cityQuestRead": "City Quest: {omens} of {total} Omens and {cast} of the Cast read",
@@ -4912,6 +4915,7 @@
           "extra": "more than one picture matched, so the largest was saved",
           "decode": "the picture couldn’t be read",
           "upload": "the server didn’t accept the file",
+          "pagePicture": "the picture of the whole page couldn’t be saved, so the Knight’s sheet has no Page button",
           "text": "the Knight’s Property, Ability or Passion couldn’t be read, so the chooser won’t fill them in",
           "mythText": "the Omens or Cast couldn’t be read, so the NPC chooser won’t list them",
           "seerText": "the Seer’s Virtues and traits couldn’t be read, so the NPC chooser won’t fill them in",
