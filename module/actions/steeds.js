@@ -135,6 +135,27 @@ export async function takeSteed(knight) {
 }
 
 /**
+ * Dismiss the steed a Knight or Squire rides, from their sheet, asked first:
+ * the question says what it does and how the steed is taken back, by dragging
+ * it onto the sheet again (dropCompanion). A player who can't write the steed
+ * couldn't take it back, so they're told only the Referee could; and nothing
+ * is promised of a Slain steed, which is no steed.
+ * @param {Actor} rider
+ * @returns {Promise<Actor|null>} The rider, on foot now, or null where nothing changed.
+ */
+export async function dismissSteed(rider) {
+	const steed = steedOf(rider);
+	if (steed) {
+		const names = { steed: escapeHTML(steed.name), rider: escapeHTML(rider.name) };
+		const message = [t("steed.dismissConfirm", names)];
+		if (!steed.system.slain) message.push(t(steed.isOwner ? "steed.dismissBack" : "steed.dismissBackReferee", names));
+		if (!(await confirmDialog({ title: t("steed.dismissTitle"), icon: "fa-solid fa-horse", message }))) return null;
+	}
+	// A link to a steed that's gone is only tidied away.
+	return rider.update({ "system.steed": "" });
+}
+
+/**
  * Whoever already rides a steed, besides one Knight.
  * @param {Actor} steed
  * @param {Actor} [knight]

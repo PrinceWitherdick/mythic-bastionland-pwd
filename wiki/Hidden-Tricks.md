@@ -19,6 +19,7 @@ A cheat sheet of the things you would never find by looking: keys, things you ca
 - **Drag another Knight** onto a Knight's sheet to name them the successor. [More](Scars-Death-and-Successors)
 - **Drag a Domain** from the Actors tab onto a Knight's sheet to make it the Domain they rule. [More](Domains-and-Courts)
 - **Click a possession's name** to post it to chat. [More](Property-Steeds-and-Squires)
+- **Click a Squire's weapon** on their Knight's Property page to attack with it, or a Virtue there to roll the Squire's or steed's Save. [More](Property-Steeds-and-Squires#squires)
 - **Hover a possession's row** to bring up its pencil, which opens the item. The pencil stays hidden otherwise. [More](Property-Steeds-and-Squires)
 - **Hover a portrait** on a sheet, or a picture in the Knight and Myth choosers, to see it larger beside it. Turn this off with **Larger Art on Hover**. [More](Your-Settings-and-Accessibility)
 - **Click the portrait**, then **Frame** in the portrait window's title bar, to choose the part of the picture the sheet shows. [More](The-Knight-Sheet)

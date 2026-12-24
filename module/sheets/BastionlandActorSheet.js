@@ -6,7 +6,7 @@ import { armourCounts, armourWorn, displacedArmour, SITUATION_CONDITIONS } from 
 import { countAfter, isAtHand, isCounted, isUsedUp } from "../rules/restock.js";
 import { comparePropertyPlace, samePropertyPlace } from "../rules/property-tab.js";
 import { splitName } from "../rules/text.js";
-import { indulgePassion, rest, restoreFromSheet, useRemedy } from "../actions/recovery.js";
+import { indulgePassion, restTogether, restoreFromSheet, useRemedy } from "../actions/recovery.js";
 import { addAbilityDie, combatantOf, dropLastingDie, lastingDiceOf, lastingDieLabel } from "../actions/lasting-dice.js";
 import { rollSave } from "../actions/saves.js";
 import { ArtPreviewMixin } from "../apps/art-preview.js";
@@ -519,7 +519,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 
 	/** @this {BastionlandActorSheet} */
 	static #onRest() {
-		return rest(this.actor);
+		return restTogether(this.actor);
 	}
 
 	/** @this {BastionlandActorSheet} */

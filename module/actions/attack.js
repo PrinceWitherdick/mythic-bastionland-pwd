@@ -17,6 +17,7 @@ import {
 	isShieldItem,
 	knownWeakness,
 	newAttackState,
+	hasAttackDice,
 	parseDice,
 	readImprovised,
 	unreadDiceTerms,
@@ -26,6 +27,7 @@ import {
 	swarmImpairs,
 	trampleJoins,
 	weaknessFaces,
+	wieldedAsAsked,
 	wieldsInHands
 } from "../rules/attack.js";
 import { PACK_FLAG, joinablePool, newPack, packAsJoining, packAttackState, packDice, packJoinsDice, packPreview } from "../rules/pack.js";
@@ -115,7 +117,7 @@ function attackSources(armed) {
  */
 function armedWith(actor) {
 	return actor.items
-		.filter((item) => item.system.equipped && (parseDice(item.system.damage).length || parseDice(item.system.alternate?.damage ?? "").length))
+		.filter((item) => item.system.equipped && hasAttackDice(item.system))
 		.map((item) => ({
 			id: item.id,
 			name: item.name,
@@ -1134,9 +1136,11 @@ function attackCosts({ actor, joining, choice, remembered, riding, warband, lead
  * @param {Actor} actor
  * @param {import("../rules/attack.js").AttackState|ReturnType<typeof packAsJoining>|null} [joining] The card
  *   they join, whose targets they strike: an Attack card, or a Pack card still gathering.
+ * @param {object} [asked]
+ * @param {string|null} [asked.weapon] Id of the one weapon the Attack was asked for with, which opens ticked.
  * @returns {Promise<AttackPlan|null>} Null if the dialog was closed or the Attack can't be made.
  */
-async function planAttack(actor, joining = null) {
+async function planAttack(actor, joining = null, { weapon = null } = {}) {
 	const cant = whyCantAttack(actor);
 	if (cant) {
 		ui.notifications.warn(cant);
@@ -1165,7 +1169,11 @@ async function planAttack(actor, joining = null) {
 	// A rider thrown in an earlier exchange of the joust fights on afoot (p10).
 	const thrown = duel?.duel.kind === "joust" && duel.duel.exchanges > 0 && actor.system.mounted === false;
 	const mounted = (duel?.duel.kind === "joust" && !thrown) || Boolean(conditions.mounted) || Boolean(remembered?.mounted && !thrown);
-	const wielded = openingWielded(actor, sources, remembered, mounted, marks);
+	// Asked for with one weapon, it opens on that, whatever was last rolled with.
+	const askedFor = weapon ? sources.findIndex((source) => source.item.id === weapon) : -1;
+	const wielded = askedFor < 0
+		? openingWielded(actor, sources, remembered, mounted, marks)
+		: wieldedAsAsked(sources.map((source) => source.system), askedFor, { mounted, hands: countsHands(actor), trapped: shieldTrapped(marks) });
 	const ticks = rememberedTicks(remembered);
 	// Abilities that lend a blow something: one with no limit comes ticked, one with uses waits to be spent.
 	const offers = abilityOffers(Array.from(actor.items ?? []));
@@ -1605,10 +1613,12 @@ function playStoredBlows(blows, attacker = blows ? fromUuidSync(blows.attacker) 
  * where the table declares Deny and Gambits and applies the Damage. A Blast
  * against several targeted Tokens rolls separately for each, one card apiece.
  * @param {Actor} actor
+ * @param {object} [asked]
+ * @param {string|null} [asked.weapon] Id of one weapon to open ticked, for an Attack asked for by clicking it.
  * @returns {Promise<ChatMessage[]|null>}
  */
-export async function attack(actor) {
-	const plan = await planAttack(actor);
+export async function attack(actor, { weapon = null } = {}) {
+	const plan = await planAttack(actor, null, { weapon });
 	if (!plan) return null;
 	const { targets, inDuel } = plan;
 	// Gathered on a Pack card first, so allies attacking too roll with it at the same time (p8), and an

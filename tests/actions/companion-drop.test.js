@@ -20,7 +20,7 @@ vi.mock("../../module/actions/timeline-events.js", () => ({ timelineKnighted: vi
 vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: async () => null }));
 vi.mock("../../module/ask-gm.js", () => ({ askActiveGM: vi.fn(async () => true) }));
 
-const { dropCompanion, takeSteed } = await import("../../module/actions/steeds.js");
+const { dismissSteed, dropCompanion, takeSteed } = await import("../../module/actions/steeds.js");
 const { chooseActor } = await import("../../module/apps/actor-pick.js");
 const { confirmDialog, inputDialog } = await import("../../module/apps/ui.js");
 const { askActiveGM } = await import("../../module/ask-gm.js");
@@ -90,6 +90,57 @@ afterEach(() => {
 });
 
 const world = (...actors) => game.actors.push(...actors);
+
+describe("dismissSteed", () => {
+	/** A Knight and the steed they ride. */
+	const mounted = (extra = {}) => {
+		const bayard = actor({ id: "h1", name: "Bayard", items: trample, ...extra });
+		const sir = knight("k1", { system: { steed: bayard.uuid } });
+		world(sir, bayard);
+		return { sir, bayard };
+	};
+	const asked = () => confirmDialog.mock.calls.at(-1)[0];
+
+	it("asks first, saying what it does and that dragging the steed onto the sheet takes it back", async () => {
+		const { sir, bayard } = mounted();
+		expect(await dismissSteed(sir)).toBe(sir);
+		expect(asked().title).toBe("steed.dismissTitle");
+		expect(asked().message).toEqual([
+			'steed.dismissConfirm {"steed":"Bayard","rider":"Sir k1"}',
+			'steed.dismissBack {"steed":"Bayard","rider":"Sir k1"}'
+		]);
+		expect(sir.system.steed).toBe("");
+		expect(bayard.update).not.toHaveBeenCalled();
+	});
+
+	it("changes nothing when told no", async () => {
+		const { sir, bayard } = mounted();
+		confirmed = false;
+		expect(await dismissSteed(sir)).toBeNull();
+		expect(sir.system.steed).toBe(bayard.uuid);
+	});
+
+	it("tells a player only the Referee could bring back a steed they can't write", async () => {
+		game.user.isGM = false;
+		const { sir } = mounted({ isOwner: false });
+		await dismissSteed(sir);
+		expect(asked().message[1]).toMatch(/^steed\.dismissBackReferee /);
+	});
+
+	it("promises no way back for a Slain steed", async () => {
+		const { sir } = mounted({ system: { slain: true } });
+		await dismissSteed(sir);
+		expect(asked().message).toHaveLength(1);
+	});
+
+	it("only tidies a link to a steed that's gone, without asking", async () => {
+		const sir = knight("k1", { system: { steed: "Actor.gone" } });
+		world(sir);
+		await dismissSteed(sir);
+		expect(confirmDialog).not.toHaveBeenCalled();
+		expect(sir.system.steed).toBe("");
+	});
+});
 
 describe("dropCompanion", () => {
 	it("rides a plain mount without asking, and hands it the Knight's players when the Referee does it", async () => {

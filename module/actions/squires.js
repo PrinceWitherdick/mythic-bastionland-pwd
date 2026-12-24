@@ -305,6 +305,31 @@ export async function releaseSquire(actor) {
 }
 
 /**
+ * Dismiss a Knight's Squire from the Knight's sheet, asked first: the question
+ * says what parting them does and how they're taken back, by dragging them onto
+ * the sheet again (claimSquire). Where that drag would be refused, the question
+ * says so instead: the Slain serve nobody, and a player can't take a Squire they
+ * don't own, nor one for a Company too large for Squires.
+ * @param {Actor} knight
+ * @returns {Promise<boolean>} Whether they were parted, both sides.
+ */
+export async function dismissSquire(knight) {
+	const squire = servingSquire(knight, { living: false });
+	// A link to nobody who serves them is only tidied away.
+	if (!squire) return releaseSquire(knight);
+	const names = { name: escapeHTML(squire.name), knight: escapeHTML(knight.name) };
+	const message = [t("squire.dismissConfirm", names)];
+	if (!squire.system.slain) {
+		const count = companyKnightCount();
+		const barred = companyBarsSquire(knight, count);
+		if (barred) message.push(t("squire.largeCompanyHint", { count }));
+		message.push(t(game.user.isGM || (squire.isOwner && !barred) ? "squire.dismissBack" : "squire.dismissBackReferee", names));
+	}
+	if (!(await confirmDialog({ title: t("squire.dismissTitle"), icon: "fa-solid fa-user-minus", message }))) return false;
+	return releaseSquire(knight);
+}
+
+/**
  * A player's parting of a Knight and Squire, finished by the GM who was asked:
  * only where the asker owns one of the two, and only the links they hold to each other.
  * @param {{actorId?: string, linkedId?: string}} data

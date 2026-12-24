@@ -5,7 +5,9 @@ import {
 	SQUIRE_EQUIPMENT,
 	SQUIRE_IMAGE,
 	armsBorne,
+	changesGlance,
 	companySize,
+	glance,
 	isPonyName,
 	isPonyUnnamed,
 	isSquireName,
@@ -289,6 +291,38 @@ describe("armsBorne", () => {
 	});
 });
 
+describe("glance", () => {
+	const pony = { ...ponySystem(), armour: 0, conditions: {} };
+
+	it("gives each score as it stands, Virtues then GD, and their Armour", () => {
+		expect(glance(pony)).toEqual({
+			scores: [
+				{ key: "vig", value: 7, max: 7 },
+				{ key: "cla", value: 7, max: 7 },
+				{ key: "spi", value: 2, max: 2 },
+				{ key: "guard", value: 2, max: 2 }
+			],
+			armour: 0,
+			conditions: []
+		});
+		expect(glance({ ...pony, armour: 1 }).armour).toBe(1);
+	});
+
+	it("keeps what a harmed score stands at apart from its full", () => {
+		const harmed = { ...pony, virtues: { ...pony.virtues, vig: { value: 3, max: 7 } } };
+		expect(glance(harmed).scores[0]).toEqual({ key: "vig", value: 3, max: 7 });
+	});
+
+	it("names only the conditions that are on, the marked ones first, as the sheet lists them", () => {
+		const conditions = { impaired: true, exhausted: false, mounted: true, wounded: true, fatigued: false, slain: false };
+		expect(glance({ ...pony, conditions }).conditions).toEqual(["wounded", "mounted", "impaired"]);
+	});
+
+	it("reads someone with nothing written as all noughts, rather than failing", () => {
+		expect(glance(null)).toEqual({ scores: ["vig", "cla", "spi", "guard"].map((key) => ({ key, value: 0, max: 0 })), armour: 0, conditions: [] });
+	});
+});
+
 describe("isPonyUnnamed", () => {
 	const templates = { pony: "{name}’s Pony", squire: "Squire to {knight}" };
 	const noels = ["Noel", "Noel"];
@@ -323,5 +357,20 @@ describe("knightInSquireName", () => {
 		expect(knightInSquireName("", "Squire to {knight}")).toBe("");
 		// A name that only begins as the wording does.
 		expect(knightInSquireName("Squire Tobias", "Squire to {knight}")).toBe("");
+	});
+});
+
+describe("changesGlance", () => {
+	it("is so for a score, the Armour, a marked condition, or the steed ridden", () => {
+		for (const system of [{ virtues: { vig: { value: 3 } } }, { guard: { value: 0 } }, { armour: 1 }, { wounded: true }, { mounted: false }, { slain: true }, { steed: "Actor.pony" }]) {
+			expect(changesGlance({ system }), JSON.stringify(system)).toBe(true);
+		}
+	});
+
+	it("isn't for what a glance doesn't show", () => {
+		expect(changesGlance({ system: { notes: "<p>Met a Seer</p>", glory: 2, age: "mature" } })).toBe(false);
+		expect(changesGlance({ name: "Tam" })).toBe(false);
+		expect(changesGlance({ flags: { core: {} } })).toBe(false);
+		expect(changesGlance(undefined)).toBe(false);
 	});
 });

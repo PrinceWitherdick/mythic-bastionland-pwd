@@ -34,7 +34,7 @@ vi.mock("../../module/compat.js", () => ({ queryAsker: (context) => context?.use
 /** What the active GM answers when asked. */
 let answered;
 
-const { claimSquire, knightSquire, onReleaseQuery, registerPonyNames, releaseSquire, renameSquirePonies, steedNameShown, takeSquire } = await import("../../module/actions/squires.js");
+const { claimSquire, dismissSquire, knightSquire, onReleaseQuery, registerPonyNames, releaseSquire, renameSquirePonies, steedNameShown, takeSquire } = await import("../../module/actions/squires.js");
 const { domainOwnership, onShareQuery, servingSquire, shareMade } = await import("../../module/actions/belonging.js");
 const { askActiveGM } = await import("../../module/ask-gm.js");
 const { confirmDialog } = await import("../../module/apps/ui.js");
@@ -336,6 +336,78 @@ describe("claimSquire, as a Squire dropped on a Knight's sheet does", () => {
 		game.actors = [sir, ned];
 		await claimSquire(sir, ned);
 		expect(ned.update).toHaveBeenCalledWith({ "system.serves": sir.uuid });
+	});
+});
+
+describe("dismissSquire", () => {
+	/** A Knight and the Squire who serves them. */
+	const pair = (system = {}, extra = {}) => {
+		const sir = knight("k1", { system: { squire: "Actor.s1" } });
+		const ned = squire("s1", { serves: sir.uuid, ...system }, extra);
+		game.actors = [sir, ned];
+		return { sir, ned };
+	};
+	const asked = () => confirmDialog.mock.calls.at(-1)[0];
+
+	beforeEach(() => confirmDialog.mockClear());
+
+	it("asks first, saying what it does and that dragging them onto the sheet takes them back", async () => {
+		const { sir, ned } = pair();
+		expect(await dismissSquire(sir)).toBe(true);
+		expect(asked().title).toBe("squire.dismissTitle");
+		expect(asked().message).toEqual([
+			'squire.dismissConfirm {"name":"Squire s1","knight":"Sir k1"}',
+			'squire.dismissBack {"name":"Squire s1","knight":"Sir k1"}'
+		]);
+		expect(sir.system.squire).toBe("");
+		expect(ned.system.serves).toBe("");
+	});
+
+	it("changes nothing when told no", async () => {
+		const { sir, ned } = pair();
+		confirmed = false;
+		expect(await dismissSquire(sir)).toBe(false);
+		expect(sir.update).not.toHaveBeenCalled();
+		expect(ned.update).not.toHaveBeenCalled();
+	});
+
+	it("tells a player only the Referee could bring back a Squire they don't own", async () => {
+		game.user.isGM = false;
+		game.users = Object.assign([{ id: "alys", isGM: false }], { activeGM: {} });
+		const { sir } = pair({}, { isOwner: false });
+		await dismissSquire(sir);
+		expect(asked().message[1]).toMatch(/^squire\.dismissBackReferee /);
+	});
+
+	it("tells a player the same in a Company too large for Squires, and why", async () => {
+		game.user.isGM = false;
+		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
+		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		const { sir } = pair();
+		await dismissSquire(sir);
+		expect(asked().message.slice(1)).toEqual(['squire.largeCompanyHint {"count":3}', expect.stringMatching(/^squire\.dismissBackReferee /)]);
+	});
+
+	it("leaves the Referee the drag in a Company that large, as they may grant one anyway", async () => {
+		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
+		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		const { sir } = pair();
+		await dismissSquire(sir);
+		expect(asked().message.slice(1)).toEqual(['squire.largeCompanyHint {"count":3}', expect.stringMatching(/^squire\.dismissBack /)]);
+	});
+
+	it("promises no way back for the Slain, who serve nobody", async () => {
+		const { sir } = pair({ slain: true });
+		await dismissSquire(sir);
+		expect(asked().message).toHaveLength(1);
+	});
+
+	it("only tidies a link to a Squire who's gone, without asking", async () => {
+		const sir = knight("k1", { system: { squire: "Actor.gone" } });
+		game.actors = [sir];
+		expect(await dismissSquire(sir)).toBe(true);
+		expect(confirmDialog).not.toHaveBeenCalled();
+		expect(sir.system.squire).toBe("");
 	});
 });
 

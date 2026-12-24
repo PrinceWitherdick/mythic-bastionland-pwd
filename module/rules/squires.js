@@ -3,10 +3,11 @@
  * an apprentice who isn't a Knight yet and so has no Glory and no Feats.
  * Pure, so the rolls and what they make can be tested without Foundry.
  */
+import { DERIVED_CONDITIONS, MARKED_CONDITIONS } from "../config.js";
 import { SYSTEM_PATH } from "../system-id.js";
 import { knightChoice, portraitUpdate } from "./creation.js";
 import { isNpcKnight } from "./knight-types.js";
-import { VIRTUES, clampVirtue } from "./virtues.js";
+import { SCORES, VIRTUES, clampVirtue } from "./virtues.js";
 
 /** A new Squire's portrait: somebody on one knee, waiting to be made a Knight. */
 export const SQUIRE_IMAGE = `${SYSTEM_PATH}/assets/icons/squire.svg`;
@@ -157,6 +158,35 @@ export function ponySystem() {
 		guard: track(SQUIRE_PONY.guard)
 	};
 }
+
+/**
+ * What a glance at somebody tells, as a Knight's page shows their Squire and
+ * the steed that Squire rides: each score as it stands and its
+ * full; their Armour; and the conditions on them, in the
+ * order their own sheet lists them.
+ * @param {object|null|undefined} system A Knight's, Squire's or NPC's system data.
+ * @returns {{scores: {key: string, value: number, max: number}[], armour: number, conditions: string[]}}
+ */
+export function glance(system) {
+	const scores = SCORES.map((key) => {
+		const { value = 0, max = 0 } = (key === "guard" ? system?.guard : system?.virtues?.[key]) ?? {};
+		return { key, value, max };
+	});
+	return {
+		scores,
+		armour: system?.armour ?? 0,
+		conditions: [...MARKED_CONDITIONS, ...DERIVED_CONDITIONS].filter((key) => system?.conditions?.[key])
+	};
+}
+
+/** Where an actor keeps what a glance shows: the conditions that follow from a Virtue come of the Virtues. */
+const GLANCED = Object.freeze(["virtues", "guard", "armour", "steed", ...MARKED_CONDITIONS]);
+
+/**
+ * @param {object} changes From `updateActor`.
+ * @returns {boolean} Whether it changed what a glance at them shows, or which steed they ride.
+ */
+export const changesGlance = (changes) => GLANCED.some((key) => key in (changes?.system ?? {}));
 
 /**
  * The arms someone's shield shows. Their own, once painted; till then a Squire

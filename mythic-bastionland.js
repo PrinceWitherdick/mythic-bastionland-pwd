@@ -329,6 +329,8 @@ Hooks.once("init", () => {
 		"bastionland.gambit-list": templatePath("actor/parts/gambit-list.hbs"),
 		"bastionland.scar-list": templatePath("actor/parts/scar-list.hbs"),
 		"bastionland.steed-block": templatePath("actor/parts/steed-block.hbs"),
+		"bastionland.glance-scores": templatePath("actor/parts/glance-scores.hbs"),
+		"bastionland.harm-button": templatePath("actor/parts/harm-button.hbs"),
 		"bastionland.book-table-line": templatePath("actor/parts/book-table-line.hbs"),
 		"bastionland.table-sentence": templatePath("actor/parts/table-sentence.hbs"),
 		"bastionland.renewal-die": templatePath("actor/parts/renewal-die.hbs"),
