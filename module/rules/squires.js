@@ -212,14 +212,64 @@ export const CHOOSING_FLAG = "choosingKnight";
 
 /**
  * @param {string} name
+ * @param {string} template A name with one blank in it, such as "Squire to {knight}".
+ * @param {string} blank    The blank, as the template writes it.
+ * @returns {string|null} What fills the blank in the name, or null where the name isn't the template's. The space
+ *   beside the blank is the template's too: "Squire Tobias" is no "Squire to {knight}".
+ */
+function filledBlank(name, template, blank) {
+	const [before, after = ""] = String(template ?? "").trim().split(blank);
+	const given = String(name ?? "").trim();
+	const plain = given.toLowerCase();
+	if ((!before && !after) || given.length <= before.length + after.length) return null;
+	if (!plain.startsWith(before.toLowerCase()) || !plain.endsWith(after.toLowerCase())) return null;
+	return given.slice(before.length, given.length - after.length).trim() || null;
+}
+
+/**
+ * @param {string} name
  * @param {string} template The name a Squire is given, as "Squire to {knight}".
  * @returns {boolean} Whether the name is still the one they were given as a Squire.
  */
-export function isSquireName(name, template) {
-	const [before, after = ""] = String(template ?? "").toLowerCase().split("{knight}").map((part) => part.trim());
-	const given = String(name ?? "").trim().toLowerCase();
-	if (!before && !after) return false;
-	return given.length > before.length + after.length && given.startsWith(before) && given.endsWith(after);
+export const isSquireName = (name, template) => filledBlank(name, template, "{knight}") !== null;
+
+/**
+ * The Knight a Squire's name says they serve, where that name is still the one
+ * they were given as "Squire to {knight}".
+ * @param {string} name
+ * @param {string} template The name a Squire was given, as "Squire to {knight}".
+ * @returns {string} The Knight's name as the Squire's has it, or "" for a Squire with a name of their own.
+ */
+export const knightInSquireName = (name, template) => filledBlank(name, template, "{knight}") ?? "";
+
+/**
+ * Whether a steed's name says only that it's somebody's pony, whoever that is
+ * and whoever said it.
+ * @param {string} name
+ * @param {string} template The name a pony is given, as "{name}’s Pony".
+ * @returns {boolean}
+ */
+export const isPonyName = (name, template) => filledBlank(name, template, "{name}") !== null;
+
+/** The flag on a Squire's pony that keeps the name the system last gave it, so a name somebody gave it is told apart. */
+export const PONY_NAME_FLAG = "ponyName";
+
+/**
+ * Whether a Squire's pony still goes by a name the system gave it, which says
+ * only whose it is, and whose it was when given: the Squire may have been named
+ * since. A pony somebody called "Old Tom’s Pony" has a name of its own. One
+ * from before the name given was kept is known by its Squire's name now, or by
+ * the "Squire to Eve" every Squire was then made as.
+ * @param {string} name The pony's name.
+ * @param {string|undefined} given The name the system gave it, as its flag keeps it.
+ * @param {string[]} riders What its Squire is called now, by name and as their Knight's Squire.
+ * @param {{pony: string, squire: string}} templates The names given, as "{name}’s Pony" and "Squire to {knight}".
+ * @returns {boolean}
+ */
+export function isPonyUnnamed(name, given, riders, { pony, squire }) {
+	if (given) return name === given;
+	const whose = filledBlank(name, pony, "{name}");
+	return whose !== null && (riders.includes(whose) || isSquireName(whose, squire));
 }
 
 /**

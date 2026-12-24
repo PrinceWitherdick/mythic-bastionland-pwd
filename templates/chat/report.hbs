@@ -11,13 +11,15 @@ then the die and what it gave under the rule. --}}
 	<p class="bastionland-card__outcome"><span class="bastionland-card__roll">{{d6}}</span> {{tagline}}</p>
 	{{/if}}
 	{{#*inline "entries"}}
-	<ul class="bastionland-card__entries">
+	<ul class="bastionland-card__entries{{#if nested}} bastionland-card__entries--under{{/if}}">
 		{{#each entries}}
 		<li>
 			<strong>{{name}}</strong>{{#if pursuit}} · {{pursuit}}{{/if}}
 			{{#each lines}}
 			<p class="bastionland-card__text">{{this}}</p>
 			{{/each}}
+			{{!-- Whoever follows this one, such as a Squire's steed under their Knight's, set in beneath. --}}
+			{{#if under.length}}{{> entries entries=under nested=true}}{{/if}}
 		</li>
 		{{/each}}
 	</ul>

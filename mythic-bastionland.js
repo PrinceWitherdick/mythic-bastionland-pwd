@@ -33,7 +33,7 @@ import { addNewSiteButton, newSite } from "./module/actions/sites.js";
 import { registerOwnKnightRenameHooks } from "./module/actions/own-knight-renames.js";
 import { addNewKnightButton, newOwnKnight, renameOldOwnKnightsFolder } from "./module/actions/own-knights.js";
 import { addNewMythButton, newOwnMyth, renameOldOwnMythsFolder } from "./module/actions/own-myths.js";
-import { registerCompanionQueries, watchCompanySize } from "./module/actions/squires.js";
+import { SQUIRE_PONY_NAMES_STEP, registerCompanionQueries, registerPonyNames, renameSquirePonies, watchCompanySize } from "./module/actions/squires.js";
 import { registerSteedNames } from "./module/actions/steeds.js";
 import { COMPANION_LINES_STEP, COMPANION_NAMES_STEP, KNIGHT_PROPERTY_STEP, POSSESSION_DETAILS_STEP, POSSESSION_EFFECTS_STEP, POSSESSION_SPLITS_STEP, THROWN_AND_PAIRS_STEP, catchUpThrownAndPairs, dropCompanionLines, dropOwnerFromCompanionNames, fillPossessionDetails, fillPossessionEffects, retypeKnightProperty, splitKnightGear } from "./module/actions/property.js";
 import { TABLE_RESULTS_STEP, routeTableResults } from "./module/actions/table-stats.js";
@@ -654,6 +654,8 @@ Hooks.once("init", () => {
 
 	// A steed renamed by its Knight keeps what the book called it under the name.
 	registerSteedNames();
+	// A Squire's pony nobody has named is renamed with its Squire.
+	registerPonyNames();
 
 	// What the Referee finishes for a player's companions: sharing those they made,
 	// parting a Knight and Squire, and restoring the Company members a Remedy reaches.
@@ -794,6 +796,8 @@ const WORLD_SETUP = Object.freeze([
 	{ key: "hexNotesPages", run: tidyKeptJournals, repeats: "keptJournalPages" },
 	// Worlds from before the toolkit was the Referee's, whose toolkit and macro are still called GM Toolkit.
 	{ key: REFEREE_NAME_STEP, run: renameOldToolkit },
+	// Ponies made while Squires were named for their Knight, and still called "Squire to Eve’s Pony" after their Squire was named.
+	{ key: SQUIRE_PONY_NAMES_STEP, run: renameSquirePonies },
 	// Last, so every step before it still finds the Referee's Knights as Knights: worlds from before NPC
 	// Knights were an Actor type, whose Knights in the NPCs folder are played by the Referee.
 	{ key: NPC_KNIGHTS_STEP, run: convertNpcKnights }

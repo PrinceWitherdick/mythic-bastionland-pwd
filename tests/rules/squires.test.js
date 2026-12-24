@@ -6,8 +6,11 @@ import {
 	SQUIRE_IMAGE,
 	armsBorne,
 	companySize,
+	isPonyName,
+	isPonyUnnamed,
 	isSquireName,
 	itemsGained,
+	knightInSquireName,
 	knightedChoice,
 	knightedLooks,
 	knightedVirtues,
@@ -171,6 +174,18 @@ describe("squireTabs", () => {
 	});
 });
 
+describe("isPonyName", () => {
+	it("knows the name a pony was made with, whoever its Squire was then", () => {
+		expect(isPonyName("Noel’s Pony", "{name}’s Pony")).toBe(true);
+		expect(isPonyName("Squire to Thurstan’s Pony", "{name}’s Pony")).toBe(true);
+	});
+
+	it("leaves a name of its own alone", () => {
+		expect(isPonyName("Bramble", "{name}’s Pony")).toBe(false);
+		expect(isPonyName("’s Pony", "{name}’s Pony")).toBe(false);
+	});
+});
+
 describe("isSquireName", () => {
 	it("knows the name a Squire was given, whoever they served", () => {
 		expect(isSquireName("Squire to Eve", "Squire to {knight}")).toBe(true);
@@ -271,5 +286,42 @@ describe("armsBorne", () => {
 	it("never lends a Knight anyone's arms, so a Knighted Squire with none goes blank", () => {
 		expect(armsBorne({ isSquire: false, heraldry: "" }, knight)).toEqual({ src: "", inherited: false });
 		expect(armsBorne({ heraldry: "own.webp" }, knight)).toEqual({ src: "own.webp", inherited: false });
+	});
+});
+
+describe("isPonyUnnamed", () => {
+	const templates = { pony: "{name}’s Pony", squire: "Squire to {knight}" };
+	const noels = ["Noel", "Noel"];
+
+	it("knows a pony by the name the system gave it, whatever its Squire is called since", () => {
+		expect(isPonyUnnamed("Noel’s Pony", "Noel’s Pony", ["Tam", "Tam"], templates)).toBe(true);
+	});
+
+	it("leaves a name somebody gave it, though it ends as a given one does", () => {
+		expect(isPonyUnnamed("Old Tom’s Pony", "Noel’s Pony", noels, templates)).toBe(false);
+		expect(isPonyUnnamed("Old Tom’s Pony", undefined, noels, templates)).toBe(false);
+		expect(isPonyUnnamed("Biscuit", undefined, noels, templates)).toBe(false);
+	});
+
+	it("knows one from before the name given was kept by its Squire's name now, or the one every Squire was made with", () => {
+		expect(isPonyUnnamed("Noel’s Pony", undefined, noels, templates)).toBe(true);
+		expect(isPonyUnnamed("Squire to Eve’s Pony", undefined, noels, templates)).toBe(true);
+		expect(isPonyUnnamed("Eve’s Squire’s Pony", undefined, ["Squire to Eve", "Eve’s Squire"], templates)).toBe(true);
+	});
+});
+
+describe("knightInSquireName", () => {
+	it("gives the Knight a Squire is still named for", () => {
+		expect(knightInSquireName("Squire to Eve", "Squire to {knight}")).toBe("Eve");
+		expect(knightInSquireName("  squire to Eve the Silk Knight ", "Squire to {knight}")).toBe("Eve the Silk Knight");
+		expect(knightInSquireName("Écuyer de Eve, fidèle", "Écuyer de {knight}, fidèle")).toBe("Eve");
+	});
+
+	it("gives none for a Squire with a name of their own", () => {
+		expect(knightInSquireName("Noel", "Squire to {knight}")).toBe("");
+		expect(knightInSquireName("Squire to", "Squire to {knight}")).toBe("");
+		expect(knightInSquireName("", "Squire to {knight}")).toBe("");
+		// A name that only begins as the wording does.
+		expect(knightInSquireName("Squire Tobias", "Squire to {knight}")).toBe("");
 	});
 });

@@ -470,6 +470,8 @@
       "knight": "Knight this Squire",
       "name": "Squire to {knight}",
       "pony": "{name}’s Pony",
+      "called": "Squire {name}",
+      "ofKnight": "{knight}’s Squire",
       "title": "A Squire",
       "tagline": "{name} serves {knight}",
       "equipmentRoll": "Equipment, d6 showing {roll}",

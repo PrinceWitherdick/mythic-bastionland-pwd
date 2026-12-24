@@ -43,6 +43,20 @@ export function armsOf(actor) {
 }
 
 /**
+ * Whether this client writes what follows from a change every client hears of,
+ * so that one does and only one: the client of whoever made the change, where
+ * they may change the actor too, else the active GM's.
+ * @param {string} userId Whoever made the change.
+ * @param {Actor} actor The actor to be written.
+ * @returns {boolean}
+ */
+export function writesAfter(userId, actor) {
+	const user = game.users.get(userId);
+	const theirs = Boolean(user) && actor.canUserModify(user, "update");
+	return Boolean(theirs ? user.isSelf : game.users.activeGM?.isSelf);
+}
+
+/**
  * The Squire a Knight's sheet names, while they still serve that Knight: not
  * Knighted since, nor taken by another Knight, nor, unless the dead are
  * wanted too, Slain.

@@ -9,7 +9,7 @@ import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer } from "../act
 import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js";
 import { changesKind, setKnightKind } from "../actions/npc-knights.js";
 import { makeSeer } from "../actions/seers.js";
-import { claimSquire, companySizeNow, isChoosingKnight, knightSquire, releaseSquire, takeSquire } from "../actions/squires.js";
+import { claimSquire, companySizeNow, isChoosingKnight, knightSquire, releaseSquire, steedNameShown, takeSquire } from "../actions/squires.js";
 import { COMPANION_FLAG, armsOf, linkedActor, servingSquire } from "../actions/belonging.js";
 import { companionsOf } from "../actions/fallen.js";
 import { dropCompanion, renameSteed, takeSteed } from "../actions/steeds.js";
@@ -263,7 +263,8 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			// A few moments' care patches them up (p8), which settles a Gouge or Tear too (p9).
 			canPatchUp: canPatchUp(this.actor),
 			steed: steed && {
-				name: steed.name,
+				// A Squire's pony still under the name it was made with is told by the name its rider has now.
+				name: steedNameShown(this.actor, steed),
 				img: steed.img,
 				breed: steedBreedShown(steed.name, steed.getFlag(SYSTEM_ID, BREED_FLAG)),
 				renamable: steed.isOwner,

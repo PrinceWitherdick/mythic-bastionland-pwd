@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookSteeds, gallopBlocked, looksLikeSteed, steedBreedShown, steedStatLine, vigAfterGallop } from "../../module/rules/steeds.js";
+import { bookSteeds, gallopBlocked, looksLikeSteed, squiresUnderKnights, steedBreedShown, steedStatLine, vigAfterGallop } from "../../module/rules/steeds.js";
 
 const track = (value) => ({ value, max: value });
 
@@ -40,6 +40,25 @@ describe("vigAfterGallop", () => {
 	it("takes the d6 from VIG, down to 0", () => {
 		expect(vigAfterGallop(10, 4)).toBe(6);
 		expect(vigAfterGallop(3, 5)).toBe(0);
+	});
+});
+
+describe("squiresUnderKnights", () => {
+	const knight = (uuid) => ({ uuid, isSquire: false, serves: "" });
+	const squire = (uuid, serves) => ({ uuid, isSquire: true, serves });
+
+	it("puts each Squire under the Knight they serve, the Knights in the order they came", () => {
+		const [a, b, sa, sb] = [knight("a"), knight("b"), squire("sa", "a"), squire("sb", "b")];
+		expect(squiresUnderKnights([sb, a, sa, b])).toEqual([{ rider: a, squires: [sa] }, { rider: b, squires: [sb] }]);
+	});
+
+	it("leaves a Squire alone whose Knight isn't riding, or who serves another Squire", () => {
+		const [a, lone, odd] = [knight("a"), squire("lone", "gone"), squire("odd", "lone")];
+		expect(squiresUnderKnights([lone, a, odd])).toEqual([
+			{ rider: lone, squires: [] },
+			{ rider: a, squires: [] },
+			{ rider: odd, squires: [] }
+		]);
 	});
 });
 
