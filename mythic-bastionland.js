@@ -187,7 +187,7 @@ import { registerRemedyQuery, registerRestAfterCombat, restAfterCombat, warnDyin
 import { registerHandOverQuery } from "./module/actions/hand-over.js";
 import { rollHirelingVirtues } from "./module/actions/npc.js";
 import { registerAfflictionHooks } from "./module/actions/afflictions.js";
-import { ABILITY_KITS_STEP, ABILITY_LISTS_STEP, BOOK_EFFECT_KITS_STEP, LINKED_KITS_STEP, POWER_KITS_STEP, fillAbilityKits, fillAbilityLists, fillBookEffectKits, fillLinkedKits, fillPowerKits, registerAbilityCards, watchSunsets } from "./module/actions/abilities.js";
+import { ABILITY_KITS_STEP, ABILITY_LISTS_STEP, BOOK_EFFECT_KITS_STEP, LATER_KITS_STEP, LINKED_KITS_STEP, POWER_KITS_STEP, fillAbilityKits, fillAbilityLists, fillBookEffectKits, fillLaterKits, fillLinkedKits, fillPowerKits, registerAbilityCards, watchSunsets } from "./module/actions/abilities.js";
 
 const ITEM_MODELS = {
 	weapon: WeaponModel,
@@ -801,7 +801,9 @@ const WORLD_SETUP = Object.freeze([
 	{ key: COMPANION_LINES_STEP, run: dropCompanionLines },
 	{ key: POWER_KITS_STEP, run: fillPowerKits, repeats: ABILITY_KITS_STEP },
 	{ key: TABLE_RESULTS_STEP, run: routeTableResults },
-	// The Knight audit of 2026-12-24: table results that fight with the weapon's own dice.
+	// The Knight audit of 2026-12-24: more Abilities' kits, and table results that fight with the
+	// weapon's own dice.
+	{ key: LATER_KITS_STEP, run: fillLaterKits, repeats: ABILITY_KITS_STEP },
 	{ key: "tableResultsBorrowed", run: () => routeTableResults({ borrowed: true }), repeats: TABLE_RESULTS_STEP },
 	// Worlds that imported the book before a weapon's Damage could burn on each round (p173).
 	{ key: LINGERING_CAST_STEP, run: markLingeringAttacks },

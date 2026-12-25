@@ -81,6 +81,9 @@ export const playerCharacter = (actor) => ofCompanyKind(actor) && (Boolean(actor
 export const worldKnights = (keep = () => true) => (game.actors?.contents ?? Array.from(game.actors ?? []))
 	.filter((actor) => isKnight(actor) && keep(actor));
 
+/** @returns {Actor[]} The world's Knights this user can write, which a world setup step changes. */
+export const writableKnights = () => worldKnights((knight) => knight.canUserModify(game.user, "update"));
+
 /**
  * For a list of Knights to choose from: only those whoever chooses can see,
  * and any already chosen, so seeing fewer never unseats one.

@@ -5,6 +5,7 @@
  * the Knight is printed on, since the words themselves come from the GM's own
  * book at import. Pure, so it can be tested without Foundry.
  */
+import { isCounted } from "./restock.js";
 
 /**
  * @typedef {object} KitWeapon A weapon an Ability gives.
@@ -87,6 +88,10 @@ export const ABILITY_KITS = Object.freeze({
 	156: { ability: { mendsByDay: true } },
 	// Back from death, as they were left.
 	158: { ability: { rises: true } },
+	// Three questions at each sunrise.
+	104: { ability: { quantity: { value: 3, max: 3 }, restock: "day" } },
+	// One pearl each morning, but never a second while the first is kept.
+	168: { ability: { quantity: { value: 1, max: 1 }, restock: "day" } },
 	// A bite whose Wound does one of three things, picked before it: VIG taken back, sleep, or a memory shown.
 	166: { ability: { grants: { drain: true, sleep: true, memory: true } }, weapons: [{ key: "bite", system: { damage: "d6", noHand: true } }] }
 });
@@ -113,6 +118,9 @@ export const KIT_FLAG = "abilityKit";
 
 /** The pages given kits for what their Ability does once used, which a later step catches existing Knights up on. */
 export const POWER_KIT_PAGES = Object.freeze([42, 70, 84, 128, 156, 158]);
+
+/** The pages given kits by the audit of 2026-12-24, which a later step catches existing Knights up on. */
+export const LATER_KIT_PAGES = Object.freeze([104, 168]);
 
 /** Every weapon key the kits use, each named under `bastionland.abilityKits.` */
 export const KIT_WEAPON_KEYS = Object.freeze([...new Set(Object.values(ABILITY_KITS).flatMap((kit) => (kit.weapons ?? []).map(({ key }) => key)))]);
@@ -183,7 +191,9 @@ export function kitCatchUp(items, kit, abilityName, systemId, { fields = null, w
 		if (wanted(key) && !ability.system.grants?.[key]) update[`system.grants.${key}`] = value;
 	}
 	for (const [key, value] of Object.entries(rest)) {
-		if (wanted(key) && !ability.system[key]) update[`system.${key}`] = value;
+		// Uses nobody keeps are an object of blanks, not nothing.
+		const unset = key === "quantity" ? !isCounted(ability.system) : !ability.system[key];
+		if (wanted(key) && unset) update[`system.${key}`] = value;
 	}
 	return { update: Object.keys(update).length ? { _id: ability.id, ...update } : null, missing };
 }

@@ -5,7 +5,7 @@ import { knightEntryByType } from "../rules/knight-tables.js";
 import { companionActorData, knightCompanions, nameWithoutOwner, ownerOf, possessionDetails, pointsBelow, retypedProperty, splitMergedGear } from "../rules/property.js";
 import { BREED_FLAG, steedBreedShown } from "../rules/steeds.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { worldKnights } from "./knights.js";
+import { worldKnights, writableKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
 import { COMPANION_FLAG, madeLinked, shareMade } from "./belonging.js";
 
@@ -153,9 +153,6 @@ export async function clearCompanions(knight) {
 	await Actor.implementation.deleteDocuments(made.map((npc) => npc.id));
 	return made.map((npc) => npc.uuid);
 }
-
-/** @returns {Actor[]} The world's Knights this user can write, which a world setup step changes. */
-const writableKnights = () => worldKnights((knight) => knight.canUserModify(game.user, "update"));
 
 /**
  * @param {Actor} actor
