@@ -109,6 +109,17 @@ describe("a Holding's Thread", () => {
 		expect(getHoldingThreads(scene).holdings.town).toMatchObject(thread("The Long Feud", 1, ["One", "Three, now"]));
 	});
 
+	it("keeps the Omens that came to pass while the window was open", async () => {
+		const scene = realmScene({ town: thread("Old Feud", 1) });
+		vi.mocked(inputDialog).mockImplementationOnce(async () => {
+			rolled = 3;
+			await threadRoll(scene, townHex, when(7));
+			return { name: "The Long Feud", "omen-1": "One", "omen-2": "Two", "omen-3": "Three" };
+		});
+		await expect(writeHoldingThread(scene, townHex)).resolves.toBe(true);
+		expect(getHoldingThreads(scene).holdings.town).toMatchObject(thread("The Long Feud", 2, undefined, when(7)));
+	});
+
 	it("is taken away by clearing its name and Omens, and left alone when the window is closed", async () => {
 		const scene = realmScene({ town: thread("Old Feud", 1) });
 		answer = null;
