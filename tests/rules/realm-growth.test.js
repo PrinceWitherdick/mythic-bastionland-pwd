@@ -40,6 +40,7 @@ import {
 	shiftThreads,
 	shiftTimelineKey,
 	shiftedHexFlags,
+	shiftHoldingThreads,
 	shownHex,
 	shownRange,
 	storedHex
@@ -269,6 +270,15 @@ describe("stores kept for each hex", () => {
 	it("names every per-hex flag the Scene has, and clears the Company's moves", () => {
 		const changes = shiftedHexFlags({ hexNames: { hexes: { "1,1": { name: "Ford" } } }, companyMoves: [{ id: 1 }], mythNotes: { 1: "x" } }, offset);
 		expect(changes).toEqual({ hexNames: { hexes: { "3,2": { name: "Ford" } } }, companyMoves: null });
+	});
+
+	it("moves the hex each Holding's Thread remembers, and drops one moved off the map", () => {
+		const holdings = { a: { name: "Feud", omens: ["One."], met: 0, hex: "5,5" }, b: { name: "Debt", omens: [], met: 0 } };
+		expect(shiftedHexFlags({ holdingThreads: { version: 1, holdings } }, offset)).toEqual({
+			holdingThreads: { version: 1, holdings: { a: { ...holdings.a, hex: "7,6" }, b: holdings.b } }
+		});
+		const back = shiftHoldingThreads({ version: 1, holdings: { a: { name: "Feud", hex: "1,1" } } }, reverseOffset(offset), realmGeometry({ cols: 4, rows: 4 }));
+		expect(back).toEqual({ version: 1, holdings: { a: { name: "Feud" } } });
 	});
 
 	it("re-keys the Fog of War's hexes and keeps whether it's on", () => {

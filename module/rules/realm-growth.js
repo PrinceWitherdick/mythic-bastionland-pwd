@@ -446,6 +446,24 @@ export function shiftHexValue(flag, offset, g = null) {
 }
 
 /**
+ * holdingThreads: each Thread keeps the hex its Holding stood in, so a Holding
+ * placed there again finds it. One moved off the map is left with none.
+ * @param {unknown} flag
+ * @param {Offset} offset
+ * @param {object} [g]
+ */
+export function shiftHoldingThreads(flag, offset, g = null) {
+	if (!flag || typeof flag !== "object" || !flag.holdings || typeof flag.holdings !== "object") return flag;
+	const holdings = Object.fromEntries(Object.entries(flag.holdings).map(([id, thread]) => {
+		if (!thread || typeof thread !== "object" || typeof thread.hex !== "string") return [id, thread];
+		const { hex, ...kept } = thread;
+		const moved = shiftHexKey(hex, offset, g);
+		return [id, moved ? { ...kept, hex: moved } : kept];
+	}));
+	return { ...flag, holdings };
+}
+
+/**
  * How each of the per-hex Scene flags (hexStoreFlags in actions/scene-changes.js)
  * is re-keyed. `null` clears it; a flag not named here holds no hex.
  * @type {Readonly<Record<string, ((flag: unknown, offset: Offset, g?: object|null) => unknown)|null>>}
@@ -460,6 +478,7 @@ const HEX_FLAG_SHIFTS = Object.freeze({
 	hexShared: shiftShared,
 	sighted: shiftSighted,
 	heldBack: shiftHeldBack,
+	holdingThreads: shiftHoldingThreads,
 	companyLastHex: shiftHexValue,
 	// Undo memory for the Company's moves, which would put it back where hexes no longer are.
 	companyMoves: null
