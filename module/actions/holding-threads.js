@@ -7,7 +7,7 @@
  */
 import { inputDialog, renderOpenWindows } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
-import { read } from "../client-settings.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { deletionEntry, replacementEntry } from "../compat.js";
 import {
 	HOLDING_THREADS_VERSION, MAX_THREAD_NAME, MAX_THREAD_OMEN, THREAD_OMENS, comingOmens, normaliseHoldingThreads,
@@ -29,23 +29,13 @@ export const HOLDING_THREADS_SETTING = "holdingThreads";
 export const HOLDING_THREADS_FLAG = "holdingThreads";
 
 /** @returns {boolean} Whether Holding Threads are in use. */
-export const holdingThreadsOn = () => read(HOLDING_THREADS_SETTING, false) === true;
+export const holdingThreadsOn = () => blogRuleOn(HOLDING_THREADS_SETTING);
 
 /** The windows that show a Holding's Thread, drawn again when the setting changes. */
 const THREAD_WINDOWS = Object.freeze(["bastionland-travels-window", "bastionland-gm-toolkit"]);
 
 /** Register the setting. Called during init. */
-export function registerHoldingThreads() {
-	game.settings.register(SYSTEM_ID, HOLDING_THREADS_SETTING, {
-		name: "bastionland.holdingThreads.setting.name",
-		hint: "bastionland.holdingThreads.setting.hint",
-		scope: "world",
-		config: true,
-		type: Boolean,
-		default: false,
-		onChange: () => renderOpenWindows(...THREAD_WINDOWS)
-	});
-}
+export const registerHoldingThreads = () => registerBlogRule(HOLDING_THREADS_SETTING, "holdingThreads.setting", () => renderOpenWindows(...THREAD_WINDOWS));
 
 /**
  * @param {Scene|null} scene

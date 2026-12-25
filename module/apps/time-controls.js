@@ -1,11 +1,9 @@
 import { getCalendar, setCalendar } from "../actions/calendar.js";
 import { waitDialog } from "./ui.js";
-import { feastPursuits, feastPursuitsOn } from "../actions/feast-pursuits.js";
 import { awardGlory } from "../actions/glory.js";
-import { callTheGrind, knightlyGrindOn } from "../actions/knightly-grind.js";
 import { offCourseNow, rollTravellingBlind } from "../actions/landmarks.js";
 import { clearOffCourse } from "../actions/off-course.js";
-import { raiderModeOn, raiderTools } from "../actions/raiders.js";
+import { refereeButtons, runRefereeExtra } from "../actions/referee-extras.js";
 import { eventLabel, markSeasonEvent, monthNamesOn, seasonEventsNow, stageLabel } from "../actions/season-events.js";
 import { advancePhase, announcePhase, journeyToDistantRealm, turnAge, turnSeason, weeksPass } from "../actions/time.js";
 import { t } from "../chat/cards.js";
@@ -28,9 +26,7 @@ export const TIME_ACTIONS = Object.freeze({
 	nextPhase: () => advancePhase(),
 	weeksPass: () => weeksPass(),
 	markSeasonEvent: (_event, target) => markSeasonEvent(target.dataset.event),
-	feastPursuits: () => feastPursuits(),
-	callTheGrind: () => callTheGrind(),
-	raiderTools: () => raiderTools(),
+	refereeExtra: (_event, target) => runRefereeExtra(target.dataset.extra),
 	travellingBlind: () => rollTravellingBlind(),
 	holdCourse: () => clearOffCourse(),
 	turnSeason: () => turnSeason(),
@@ -40,6 +36,13 @@ export const TIME_ACTIONS = Object.freeze({
 	endSession: () => openSessionEnd(),
 	awardGlory: (_event, target) => awardGlory(target.dataset.award)
 });
+
+/**
+ * What the optional rules add beside the Season's events, in order: a Burden to
+ * call on or a Landmark's toll, the Raiders' Longship or a Grand Company's
+ * lots, and what each Knight gave a feast to (actions/referee-extras.js).
+ */
+export const SEASON_EXTRAS = Object.freeze(["knightlyGrind", "raiderTools", "feastPursuits"]);
 
 /**
  * One of a Season's events as any page draws it (p17): the book's name for it,
@@ -67,7 +70,7 @@ export function seasonEventLine(event, season) {
  * lists them: in order, each with the book's words, each saying whether it has
  * come to pass, and a line naming where the Weeks step carries the group.
  * @param {import("../rules/time.js").Calendar} calendar
- * @returns {{byname: string, events: object[], nextLine: string}}
+ * @returns {{byname: string, events: object[], nextLine: string, extras: object[]}}
  */
 function seasonEventsContext(calendar) {
 	const { events, next } = seasonEventsNow(calendar);
@@ -81,12 +84,7 @@ function seasonEventsContext(calendar) {
 		nextLine: next
 			? t(next.collection ? "time.events.nextIsEnd" : "time.events.nextIs", { event: eventLabel(next.key) })
 			: t("time.events.nothingLeft", { season }),
-		// What each Knight gave a feast to, where Feast Pursuits are in use.
-		feasts: feastPursuitsOn(),
-		// A Burden to call on, or a Curse's or a Ruin's toll, where the Knightly Grind is in use.
-		grind: knightlyGrindOn(),
-		// The Raiders' Longship to launch, or a Grand Company's lots to draw, where Raider Mode is in use.
-		raiders: raiderModeOn()
+		extras: refereeButtons(SEASON_EXTRAS)
 	};
 }
 

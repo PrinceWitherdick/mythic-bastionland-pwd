@@ -22,21 +22,24 @@ vi.mock("../../module/actions/season-events.js", () => ({
 	seasonEventsNow: () => ({ events, next: null }),
 	stageLabel: () => ""
 }));
-vi.mock("../../module/actions/feast-pursuits.js", () => ({ feastPursuits: vi.fn(), feastPursuitsOn: () => on.feasts }));
-vi.mock("../../module/actions/knightly-grind.js", () => ({ callTheGrind: vi.fn(), knightlyGrindOn: () => on.grind }));
-vi.mock("../../module/actions/raiders.js", () => ({ raiderModeOn: () => on.raiders, raiderTools: vi.fn(async () => "asked") }));
 vi.mock("../../module/actions/time.js", () => ({ advancePhase: vi.fn(), announcePhase: vi.fn(), journeyToDistantRealm: vi.fn(), turnAge: vi.fn(), turnSeason: vi.fn(), weeksPass: vi.fn() }));
 vi.mock("../../module/chat/cards.js", () => ({ t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/apps/SessionEnd.js", () => ({ openSessionEnd: vi.fn() }));
 
 const { TIME_ACTIONS, timeContext } = await import("../../module/apps/time-controls.js");
-const { raiderTools } = await import("../../module/actions/raiders.js");
+const { addRefereeRoll } = await import("../../module/actions/referee-extras.js");
+
+/** Each rule's button, registered in another order than the page shows them in. */
+const raiderTools = vi.fn(async () => "asked");
+for (const key of ["feastPursuits", "raiderTools", "knightlyGrind"]) {
+	addRefereeRoll({ key, name: `${key}.name`, detail: `${key}.detail`, icon: `icon-${key}`, listed: false, shown: () => on.includes(key), run: key === "raiderTools" ? raiderTools : vi.fn() });
+}
 
 const event = (key, stage, passed) => ({ key, stage, passed, icon: "", next: false, collection: stage === "ends" });
 
 beforeEach(() => {
 	months = true;
-	on = { feasts: false, grind: false, raiders: false };
+	on = [];
 	events = [event("feastOfTheStars", "begins", false), event("eldermass", "middle", false), event("tithe", "ends", false)];
 	globalThis.game = { user: { isGM: true } };
 });
@@ -66,13 +69,20 @@ describe("the month a Season has reached", () => {
 
 describe("the Time page's buttons for the blog's rules", () => {
 	it("are each shown only while their own setting is on", () => {
-		expect(timeContext().seasonEvents).toMatchObject({ feasts: false, grind: false, raiders: false });
-		on = { feasts: true, grind: false, raiders: true };
-		expect(timeContext().seasonEvents).toMatchObject({ feasts: true, grind: false, raiders: true });
+		expect(timeContext().seasonEvents.extras).toEqual([]);
+		on = ["feastPursuits", "knightlyGrind"];
+		expect(timeContext().seasonEvents.extras).toEqual([
+			{ key: "knightlyGrind", icon: "icon-knightlyGrind", label: "knightlyGrind.name", hint: "knightlyGrind.detail" },
+			{ key: "feastPursuits", icon: "icon-feastPursuits", label: "feastPursuits.name", hint: "feastPursuits.detail" }
+		]);
 	});
 
-	it("open Raider Mode's tools from its button", async () => {
-		await expect(TIME_ACTIONS.raiderTools()).resolves.toBe("asked");
+	it("each do what their own rule does, and nothing once it's off", async () => {
+		const press = () => TIME_ACTIONS.refereeExtra({}, { dataset: { extra: "raiderTools" } });
+		on = ["raiderTools"];
+		await expect(press()).resolves.toBe("asked");
+		on = [];
+		await expect(press()).resolves.toBeNull();
 		expect(raiderTools).toHaveBeenCalledOnce();
 	});
 });

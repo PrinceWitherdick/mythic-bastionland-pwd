@@ -6,7 +6,7 @@
  */
 import { chooseOne } from "../apps/actor-pick.js";
 import { postCard, t } from "../chat/cards.js";
-import { read } from "../client-settings.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { SCEPTRES, SCEPTRE_FLAG, sceptreFor, sceptreGives, sceptresWielded } from "../rules/sceptres.js";
 import { escapeHTML } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -17,20 +17,13 @@ import { addRefereeRoll } from "./referee-extras.js";
 export const SCEPTRES_SETTING = "sceptres";
 
 /** @returns {boolean} Whether the Sceptres are in use. */
-export const sceptresOn = () => read(SCEPTRES_SETTING, false) === true;
+export const sceptresOn = () => blogRuleOn(SCEPTRES_SETTING);
 
 const SCEPTRE_ICON = "fa-solid fa-gavel";
 
 /** Register the setting, and the Referee's roll that gives one. Called during init. */
 export function registerSceptres() {
-	game.settings.register(SYSTEM_ID, SCEPTRES_SETTING, {
-		name: "bastionland.sceptres.setting.name",
-		hint: "bastionland.sceptres.setting.hint",
-		scope: "world",
-		config: true,
-		type: Boolean,
-		default: false
-	});
+	registerBlogRule(SCEPTRES_SETTING, "sceptres.setting");
 	addRefereeRoll({ key: "sceptre", name: "sceptres.give.name", detail: "sceptres.give.detail", icon: SCEPTRE_ICON, shown: sceptresOn, run: giveSceptre });
 }
 

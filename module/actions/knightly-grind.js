@@ -10,17 +10,19 @@
  * McDowall, who made Mythic Bastionland, and who calls it mostly untested.
  */
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { gmAsker } from "../gm-asker.js";
 import { registerQuery } from "../queries.js";
 import { chooseOne } from "../apps/actor-pick.js";
 import { renderOpenWindows } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
-import { read } from "../client-settings.js";
 import { isKnight } from "../rules/knight-types.js";
 import { BURDENS, COSTLY_ACTIONS, EXERT_FLAG, GRIND_LOSS, LANDMARK_TOLLS, costlyFails, landmarkToll } from "../rules/knightly-grind.js";
+import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { causedBy } from "./ledger.js";
+import { addRefereeRoll } from "./referee-extras.js";
 import { chooseCompany, virtueLoss } from "./time.js";
 import { rollVirtueLosses } from "./virtue-loss.js";
 
@@ -28,7 +30,7 @@ import { rollVirtueLosses } from "./virtue-loss.js";
 export const KNIGHTLY_GRIND_SETTING = "knightlyGrind";
 
 /** @returns {boolean} Whether the Knightly Grind is in use. */
-export const knightlyGrindOn = () => read(KNIGHTLY_GRIND_SETTING, false) === true;
+export const knightlyGrindOn = () => blogRuleOn(KNIGHTLY_GRIND_SETTING);
 
 export const GRIND_ICON = "fa-solid fa-weight-hanging";
 
@@ -39,25 +41,17 @@ const RALLY_QUERY = `${SYSTEM_ID}.grindRally`;
 const abbr = (virtue) => t(`virtues.${virtue}.abbr`);
 
 /**
- * Register the setting, and put the costly actions in the menu of a Knight's
- * sheet while it's on. Called during init.
+ * Register the setting, the Time page's button for calling on it, and the
+ * costly actions in the menu of a Knight's sheet, each there while it's on.
+ * Called during init.
  */
 export function registerKnightlyGrind() {
-	game.settings.register(SYSTEM_ID, KNIGHTLY_GRIND_SETTING, {
-		name: "bastionland.knightlyGrind.setting.name",
-		hint: "bastionland.knightlyGrind.setting.hint",
-		scope: "world",
-		config: true,
-		type: Boolean,
-		default: false,
-		onChange: () => renderOpenWindows("bastionland-gm-toolkit", "bastionland-sheet")
-	});
+	registerBlogRule(KNIGHTLY_GRIND_SETTING, "knightlyGrind.setting", () => renderOpenWindows("bastionland-gm-toolkit", "bastionland-sheet"));
 	registerQuery(RALLY_QUERY, onRallyQuery);
-	Hooks.on("getHeaderControlsApplicationV2", (app, controls) => {
-		const actor = app.document;
-		if (!knightlyGrindOn() || actor?.documentName !== "Actor" || !isKnight(actor) || !actor.isOwner) return;
-		controls.push({ action: "bastionlandCostlyAction", icon: GRIND_ICON, label: "bastionland.knightlyGrind.costly.menu", onClick: () => costlyAction(actor) });
-	});
+	addRefereeRoll({ key: "knightlyGrind", name: "knightlyGrind.title", detail: "knightlyGrind.buttonHint", icon: GRIND_ICON, listed: false, shown: knightlyGrindOn, run: callTheGrind });
+	addActorMenuEntry((actor) => (knightlyGrindOn() && isKnight(actor)
+		? { action: "bastionlandCostlyAction", icon: GRIND_ICON, label: "bastionland.knightlyGrind.costly.menu", onClick: () => costlyAction(actor) }
+		: null));
 }
 
 /**

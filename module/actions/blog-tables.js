@@ -7,7 +7,7 @@
  * Bastionland, and their entries are his words.
  */
 import { postCard, t } from "../chat/cards.js";
-import { read } from "../client-settings.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { SQUIRE_FEAT_FLAG, d66, squireDetail } from "../rules/blog-tables.js";
 import { isKnight } from "../rules/knight-types.js";
 import { escapeHTML } from "../rules/text.js";
@@ -21,32 +21,21 @@ export const BETWEEN_EVENTS_SETTING = "betweenEvents";
 export const HOW_THEY_DIED_SETTING = "howTheyDied";
 export const SQUIRE_DETAILS_SETTING = "squireDetails";
 
-const on = (setting) => read(setting, false) === true;
-
 /** @returns {boolean} Whether each Knight rolls for what befell them as a Season or an Age turns. */
-export const betweenEventsOn = () => on(BETWEEN_EVENTS_SETTING);
+export const betweenEventsOn = () => blogRuleOn(BETWEEN_EVENTS_SETTING);
 
 /** @returns {boolean} Whether a death of old age says how they died. */
-export const howTheyDiedOn = () => on(HOW_THEY_DIED_SETTING);
+export const howTheyDiedOn = () => blogRuleOn(HOW_THEY_DIED_SETTING);
 
 /** @returns {boolean} Whether a new Squire rolls for something more about them. */
-export const squireDetailsOn = () => on(SQUIRE_DETAILS_SETTING);
+export const squireDetailsOn = () => blogRuleOn(SQUIRE_DETAILS_SETTING);
 
 const BETWEEN_ICON = "fa-solid fa-hourglass-half";
 const DEATH_ICON = "fa-solid fa-skull";
 
 /** Register the settings, and what each adds to the Referee's rolls. Called during init. */
 export function registerBlogTables() {
-	for (const key of [BETWEEN_EVENTS_SETTING, HOW_THEY_DIED_SETTING, SQUIRE_DETAILS_SETTING]) {
-		game.settings.register(SYSTEM_ID, key, {
-			name: `bastionland.blogTables.settings.${key}.name`,
-			hint: `bastionland.blogTables.settings.${key}.hint`,
-			scope: "world",
-			config: true,
-			type: Boolean,
-			default: false
-		});
-	}
+	for (const key of [BETWEEN_EVENTS_SETTING, HOW_THEY_DIED_SETTING, SQUIRE_DETAILS_SETTING]) registerBlogRule(key, `blogTables.settings.${key}`);
 	for (const table of ["betweenSeasons", "betweenAges"]) {
 		addRefereeRoll({ key: table, name: `blogTables.${table}.name`, detail: `blogTables.${table}.detail`, icon: BETWEEN_ICON, shown: betweenEventsOn, run: () => betweenEvents(table) });
 	}

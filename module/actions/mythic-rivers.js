@@ -7,9 +7,8 @@
  * Mythic Bastionland.
  */
 import { postCard, t } from "../chat/cards.js";
-import { read } from "../client-settings.js";
 import { RIVER_FOLLOW_ON, ROUGH_CROSSING_AGAIN, ROUGH_CROSSING_LOSS, readRiver, roughCrossing, sweptAway } from "../rules/mythic-rivers.js";
-import { SYSTEM_ID } from "../system-id.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { updateActors } from "./actor-updates.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { causedBy } from "./ledger.js";
@@ -20,20 +19,13 @@ import { chooseCompany } from "./time.js";
 export const MYTHIC_RIVERS_SETTING = "mythicRivers";
 
 /** @returns {boolean} Whether Mythic Rivers are in use. */
-export const mythicRiversOn = () => read(MYTHIC_RIVERS_SETTING, false) === true;
+export const mythicRiversOn = () => blogRuleOn(MYTHIC_RIVERS_SETTING);
 
 const RIVER_ICON = "fa-solid fa-water";
 
 /** Register the setting, and its three rolls among the Referee's. Called during init. */
 export function registerMythicRivers() {
-	game.settings.register(SYSTEM_ID, MYTHIC_RIVERS_SETTING, {
-		name: "bastionland.mythicRivers.setting.name",
-		hint: "bastionland.mythicRivers.setting.hint",
-		scope: "world",
-		config: true,
-		type: Boolean,
-		default: false
-	});
+	registerBlogRule(MYTHIC_RIVERS_SETTING, "mythicRivers.setting");
 	for (const [key, run] of [["riverTravel", rollRiverTravel], ["riverCrossing", rollRiverCrossing], ["roughCrossing", makeRoughCrossing]]) {
 		addRefereeRoll({ key, name: `mythicRivers.${key}.name`, detail: `mythicRivers.${key}.detail`, icon: RIVER_ICON, shown: mythicRiversOn, run });
 	}

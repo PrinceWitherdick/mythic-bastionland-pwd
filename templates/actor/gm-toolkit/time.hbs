@@ -11,15 +11,10 @@
 		<p class="bastionland-hint">{{seasonEvents.nextLine}}</p>
 		<nav class="bastionland-toolbar" aria-label="{{localize 'bastionland.time.events.title'}}">
 			<button type="button" data-action="weeksPass" data-tooltip="{{localize 'bastionland.time.events.weeksHint'}}"><i class="fa-solid fa-forward" inert></i> {{localize "bastionland.time.events.weeks"}}</button>
-			{{#if seasonEvents.grind}}
-			<button type="button" data-action="callTheGrind" data-tooltip="{{localize 'bastionland.knightlyGrind.buttonHint'}}"><i class="fa-solid fa-weight-hanging" inert></i> {{localize "bastionland.knightlyGrind.title"}}</button>
-			{{/if}}
-			{{#if seasonEvents.raiders}}
-			<button type="button" data-action="raiderTools" data-tooltip="{{localize 'bastionland.raiders.tools.hint'}}"><i class="fa-solid fa-sailboat" inert></i> {{localize "bastionland.raiders.tools.button"}}</button>
-			{{/if}}
-			{{#if seasonEvents.feasts}}
-			<button type="button" data-action="feastPursuits" data-tooltip="{{localize 'bastionland.feastPursuits.buttonHint'}}"><i class="fa-solid fa-champagne-glasses" inert></i> {{localize "bastionland.feastPursuits.title"}}</button>
-			{{/if}}
+			{{!-- What an optional rule in use adds (actions/referee-extras.js). --}}
+			{{#each seasonEvents.extras}}
+			<button type="button" data-action="refereeExtra" data-extra="{{key}}" data-tooltip="{{hint}}"><i class="{{icon}}" inert></i> {{label}}</button>
+			{{/each}}
 		</nav>
 
 		<label class="bastionland-gm-toolkit__note">

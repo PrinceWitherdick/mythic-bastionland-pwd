@@ -5,10 +5,9 @@
  * none is the book's: they follow posts on the blog of Chris McDowall, who
  * made Mythic Bastionland.
  */
-import { read } from "../client-settings.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { DEFAULT_START } from "../rules/creation.js";
 import { ROOKIE_VIRTUES, gambitBar, gambitsElsewhere, onlyNaturalWeapons } from "../rules/gambit-limits.js";
-import { SYSTEM_ID } from "../system-id.js";
 
 /** The world settings, each a lever of its own. */
 export const NO_GAMBIT_STACKING_SETTING = "noGambitStacking";
@@ -18,32 +17,21 @@ export const ROOKIE_KNIGHTS_SETTING = "rookieKnights";
 
 const BIG_COMPANY_SETTINGS = Object.freeze([NO_GAMBIT_STACKING_SETTING, NATURAL_WEAPONS_SETTING, UNCERTAIN_INITIATIVE_SETTING, ROOKIE_KNIGHTS_SETTING]);
 
-const on = (setting) => read(setting, false) === true;
-
 /** @returns {boolean} Whether a foe is the target of each kind of Gambit once a turn. */
-export const noGambitStackingOn = () => on(NO_GAMBIT_STACKING_SETTING);
+export const noGambitStackingOn = () => blogRuleOn(NO_GAMBIT_STACKING_SETTING);
 
 /** @returns {boolean} Whether natural weapons are beyond the Impair Gambit. */
-export const naturalWeaponsResistOn = () => on(NATURAL_WEAPONS_SETTING);
+export const naturalWeaponsResistOn = () => blogRuleOn(NATURAL_WEAPONS_SETTING);
 
 /** @returns {boolean} Whether each Knight Saves or misses the first turn of a plain fight. */
-export const uncertainInitiativeOn = () => on(UNCERTAIN_INITIATIVE_SETTING);
+export const uncertainInitiativeOn = () => blogRuleOn(UNCERTAIN_INITIATIVE_SETTING);
 
 /** @returns {boolean} Whether new Knights are Rookie Knights. */
-export const rookieKnightsOn = () => on(ROOKIE_KNIGHTS_SETTING);
+export const rookieKnightsOn = () => blogRuleOn(ROOKIE_KNIGHTS_SETTING);
 
 /** Register the settings. Called during init. */
 export function registerBigCompanies() {
-	for (const key of BIG_COMPANY_SETTINGS) {
-		game.settings.register(SYSTEM_ID, key, {
-			name: `bastionland.bigCompanies.${key}.name`,
-			hint: `bastionland.bigCompanies.${key}.hint`,
-			scope: "world",
-			config: true,
-			type: Boolean,
-			default: false
-		});
-	}
+	for (const key of BIG_COMPANY_SETTINGS) registerBlogRule(key, `bigCompanies.${key}`);
 }
 
 /**

@@ -20,7 +20,6 @@ vi.mock("../../module/actions/glory.js", () => ({ awardGlory: vi.fn() }));
 vi.mock("../../module/actions/landmarks.js", () => ({ offCourseNow: () => null, rollTravellingBlind: vi.fn() }));
 vi.mock("../../module/actions/off-course.js", () => ({ clearOffCourse: vi.fn() }));
 vi.mock("../../module/actions/season-events.js", () => ({ eventLabel: (key) => key, markSeasonEvent: vi.fn(), seasonEventsNow: () => ({ events: [], next: null }), stageLabel: () => "" }));
-vi.mock("../../module/actions/feast-pursuits.js", () => ({ feastPursuits: vi.fn(), feastPursuitsOn: () => false }));
 vi.mock("../../module/actions/time.js", () => ({
 	advancePhase: vi.fn(),
 	announcePhase: vi.fn(async () => null),

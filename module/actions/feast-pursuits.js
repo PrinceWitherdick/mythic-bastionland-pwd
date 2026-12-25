@@ -6,13 +6,13 @@
  * Bastionland.
  */
 import { renderOpenWindows } from "../apps/ui.js";
-import { postCard, registerCardButtons, t } from "../chat/cards.js";
-import { read } from "../client-settings.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
+import { postCard, t } from "../chat/cards.js";
 import { FEAST_PURSUITS, FEAST_PURSUITS_SETTING, feastOutcome } from "../rules/feast-pursuits.js";
-import { SYSTEM_ID } from "../system-id.js";
 import { updateActors } from "./actor-updates.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { causedBy } from "./ledger.js";
+import { addRefereeRoll } from "./referee-extras.js";
 import { evaluateSave } from "./saves.js";
 import { chooseCompany } from "./time.js";
 import { rollVirtueLosses } from "./virtue-loss.js";
@@ -20,21 +20,15 @@ import { rollVirtueLosses } from "./virtue-loss.js";
 export { FEAST_PURSUITS_SETTING };
 
 /** @returns {boolean} Whether Feast Pursuits are in use. */
-export const feastPursuitsOn = () => read(FEAST_PURSUITS_SETTING, false) === true;
+export const feastPursuitsOn = () => blogRuleOn(FEAST_PURSUITS_SETTING);
+
+const FEAST_ICON = "fa-solid fa-champagne-glasses";
 
 /** Register the setting. Called during init. */
 export function registerFeastPursuits() {
-	game.settings.register(SYSTEM_ID, FEAST_PURSUITS_SETTING, {
-		name: "bastionland.feastPursuits.setting.name",
-		hint: "bastionland.feastPursuits.setting.hint",
-		scope: "world",
-		config: true,
-		type: Boolean,
-		default: false,
-		onChange: () => renderOpenWindows("bastionland-gm-toolkit")
-	});
-	// The button a feast's or a mass's own card carries for the Referee (actions/season-events.js).
-	registerCardButtons({ selector: "[data-feast-pursuits]", gmOnly: true, handler: () => feastPursuits() });
+	registerBlogRule(FEAST_PURSUITS_SETTING, "feastPursuits.setting", () => renderOpenWindows("bastionland-gm-toolkit"));
+	// For a feast's or a mass's own card (actions/season-events.js), and the Time page.
+	addRefereeRoll({ key: "feastPursuits", name: "feastPursuits.title", detail: "feastPursuits.buttonHint", icon: FEAST_ICON, listed: false, shown: feastPursuitsOn, run: feastPursuits });
 }
 
 /**
@@ -49,7 +43,7 @@ export async function feastPursuits() {
 	if (!game.user.isGM) return null;
 	const company = await chooseCompany({
 		title: t("feastPursuits.title"),
-		icon: "fa-solid fa-champagne-glasses",
+		icon: FEAST_ICON,
 		intro: t("feastPursuits.intro"),
 		ok: t("feastPursuits.roll"),
 		pursuits: [...FEAST_PURSUITS]

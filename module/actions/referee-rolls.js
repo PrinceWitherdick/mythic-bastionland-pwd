@@ -144,7 +144,7 @@ export async function rollLuck(odds) {
  */
 export async function openRefereeRolls() {
 	if (!game.user.isGM) return null;
-	const extras = refereeExtras();
+	const extras = refereeExtras().filter((extra) => extra.listed !== false);
 	const data = await inputDialog({
 		title: t("refereeRolls.title"),
 		icon: "fa-solid fa-dice-d6",
@@ -162,8 +162,7 @@ export async function openRefereeRolls() {
 	const key = data?.table;
 	// The Luck Roll's odds are asked in its own window, the one a Luck Roll opens anywhere.
 	if (key === "luck") return rollLuck();
-	if (extras.some((extra) => extra.key === key)) return runRefereeExtra(key);
-	return REFEREE_TABLES.some((table) => table.key === key) ? rollRefereeTable(key) : null;
+	return REFEREE_TABLES.some((table) => table.key === key) ? rollRefereeTable(key) : runRefereeExtra(key);
 }
 
 /**

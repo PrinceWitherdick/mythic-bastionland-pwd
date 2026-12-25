@@ -9,13 +9,14 @@
  */
 import { chooseOne } from "../apps/actor-pick.js";
 import { renderOpenWindows } from "../apps/ui.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { postCard, t } from "../chat/cards.js";
-import { read } from "../client-settings.js";
 import { isKnight } from "../rules/knight-types.js";
 import {
 	STRANGE_GUARD, STRANGE_KNIGHTS_SETTING, STRANGE_LOSS, STRANGE_OATH_FLAG, STRANGE_ORDERS, STRANGE_ORDER_FLAG, STRANGE_ORDER_KEYS,
 	gambleResult, strangeAttackFeat, strangeBar, strangeOathLines
 } from "../rules/strange-knights.js";
+import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { keepLastingDice, placesInCombat } from "./lasting-dice.js";
 import { causedBy } from "./ledger.js";
@@ -24,7 +25,7 @@ import { rollVirtueLosses } from "./virtue-loss.js";
 export { STRANGE_KNIGHTS_SETTING, STRANGE_ORDER_FLAG };
 
 /** @returns {boolean} Whether Strange Knights are in use. */
-export const strangeKnightsOn = () => read(STRANGE_KNIGHTS_SETTING, false) === true;
+export const strangeKnightsOn = () => blogRuleOn(STRANGE_KNIGHTS_SETTING);
 
 const STRANGE_ICON = "fa-solid fa-compass";
 
@@ -52,20 +53,10 @@ export const strangeNow = (actor) => (strangeKnightsOn() ? strangeOrderOf(actor)
  * sheet while it's on. Called during init.
  */
 export function registerStrangeKnights() {
-	game.settings.register(SYSTEM_ID, STRANGE_KNIGHTS_SETTING, {
-		name: "bastionland.strangeKnights.setting.name",
-		hint: "bastionland.strangeKnights.setting.hint",
-		scope: "world",
-		config: true,
-		type: Boolean,
-		default: false,
-		onChange: () => renderOpenWindows("bastionland-sheet")
-	});
-	Hooks.on("getHeaderControlsApplicationV2", (app, controls) => {
-		const actor = app.document;
-		if (!strangeKnightsOn() || actor?.documentName !== "Actor" || !isKnight(actor) || actor.system?.isSquire || !actor.isOwner) return;
-		controls.push({ action: "bastionlandStrangeKnight", icon: STRANGE_ICON, label: "bastionland.strangeKnights.menu", onClick: () => chooseStrangeOrder(actor) });
-	});
+	registerBlogRule(STRANGE_KNIGHTS_SETTING, "strangeKnights.setting", () => renderOpenWindows("bastionland-sheet"));
+	addActorMenuEntry((actor) => (strangeKnightsOn() && isKnight(actor) && !actor.system?.isSquire
+		? { action: "bastionlandStrangeKnight", icon: STRANGE_ICON, label: "bastionland.strangeKnights.menu", onClick: () => chooseStrangeOrder(actor) }
+		: null));
 }
 
 /**

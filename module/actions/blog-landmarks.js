@@ -5,14 +5,13 @@
  * default, as they aren't the book's.
  */
 import { renderOpenWindows } from "../apps/ui.js";
-import { read } from "../client-settings.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { offeredLandmarkTypes } from "../rules/realm.js";
-import { SYSTEM_ID } from "../system-id.js";
 
 export const BLOG_LANDMARKS_SETTING = "blogLandmarks";
 
 /** @returns {boolean} Whether the blog's Landmarks are rolled and offered. */
-export const blogLandmarksOn = () => read(BLOG_LANDMARKS_SETTING, false) === true;
+export const blogLandmarksOn = () => blogRuleOn(BLOG_LANDMARKS_SETTING);
 
 /** @returns {string[]} The kinds of Landmark the Referee's pickers offer now. */
 export const offeredLandmarks = () => offeredLandmarkTypes(blogLandmarksOn());
@@ -22,16 +21,8 @@ const LANDMARK_PICKERS = Object.freeze(["bastionland-realm-panel-window", "basti
 
 /** Register the setting. Called during init. */
 export function registerBlogLandmarks() {
-	game.settings.register(SYSTEM_ID, BLOG_LANDMARKS_SETTING, {
-		name: "bastionland.blogLandmarks.setting.name",
-		hint: "bastionland.blogLandmarks.setting.hint",
-		scope: "world",
-		config: true,
-		type: Boolean,
-		default: false,
-		onChange: () => {
-			renderOpenWindows(...LANDMARK_PICKERS);
-			globalThis.canvas?.realm?.redrawTool?.();
-		}
+	registerBlogRule(BLOG_LANDMARKS_SETTING, "blogLandmarks.setting", () => {
+		renderOpenWindows(...LANDMARK_PICKERS);
+		globalThis.canvas?.realm?.redrawTool?.();
 	});
 }

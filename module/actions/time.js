@@ -58,7 +58,7 @@ import { markLongAbsences } from "./homecoming.js";
 import { rollVirtueLosses } from "./virtue-loss.js";
 import { direWeatherRisk, forgetWeatherRun, rollRefereeTable } from "./referee-rolls.js";
 import { howTheyDied } from "./blog-tables.js";
-import { refereeCardActions } from "./referee-extras.js";
+import { refereeButtons } from "./referee-extras.js";
 import { rollSkyAndWeather } from "./sky-weather.js";
 import { atMercyOfWeather } from "../rules/referee-rolls.js";
 import { showedOmen } from "../rules/wilderness.js";
@@ -840,7 +840,7 @@ export async function announceSeason(calendar, { title, entries, note = null, ki
 	// Council tasks whose Phase, Week or Season is up wait to be settled (p20).
 	const tasks = tasksDueNotices(calendar);
 	const myths = await mythsToReplace();
-	const turnActions = refereeCardActions([kind === "age" ? "betweenAges" : "betweenSeasons"]);
+	const turnActions = refereeButtons([kind === "age" ? "betweenAges" : "betweenSeasons"]);
 	return postCard(null, "report", {
 		tone: calendar.season,
 		icon: SEASON_ICONS[calendar.season],

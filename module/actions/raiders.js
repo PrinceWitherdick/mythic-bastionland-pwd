@@ -14,15 +14,17 @@
 import { chooseOne } from "../apps/actor-pick.js";
 import { confirmDialog, renderOpenWindows } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
-import { read } from "../client-settings.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { DEFAULT_START, startFor } from "../rules/creation.js";
 import { KNIGHT_TYPE } from "../rules/knight-types.js";
 import { GOLD_RANKS, RAIDER_CREW, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_SHIP, SEA_WOLF, goldStanding, grandCompanyDraw, nextGoldStanding, raiderMade } from "../rules/raiders.js";
 import { actorFromStatBlock } from "../rules/stat-blocks.js";
 import { escapeHTML } from "../rules/text.js";
 import { VIRTUES, hasUnrolledVirtues } from "../rules/virtues.js";
+import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { fillKnightByHand, isUnchosen } from "./new-knight.js";
+import { addRefereeRoll } from "./referee-extras.js";
 
 /** The world setting that brings Raider Mode in. */
 export const RAIDER_MODE_SETTING = "raiderMode";
@@ -31,7 +33,7 @@ export const RAIDER_MODE_SETTING = "raiderMode";
 export const RAIDER_FLAG = "raider";
 
 /** @returns {boolean} Whether Raider Mode is in use. */
-export const raiderModeOn = () => read(RAIDER_MODE_SETTING, false) === true;
+export const raiderModeOn = () => blogRuleOn(RAIDER_MODE_SETTING);
 
 const RAIDER_ICON = "fa-solid fa-sailboat";
 
@@ -48,26 +50,20 @@ const RAIDER_SHIP_FLAG = "raiderShip";
 export const isRaider = (actor) => Boolean(actor?.getFlag?.(SYSTEM_ID, RAIDER_FLAG));
 
 /**
- * Register the setting, and put Make Them a Raider in the menu of a Knight's
- * sheet while it's on. Called during init.
+ * Register the setting, the Time page's button for the Referee's tools, and
+ * Make Them a Raider in the menu of a Knight's sheet, each there while it's on.
+ * Called during init.
  */
 export function registerRaiders() {
-	game.settings.register(SYSTEM_ID, RAIDER_MODE_SETTING, {
-		name: "bastionland.raiders.setting.name",
-		hint: "bastionland.raiders.setting.hint",
-		scope: "world",
-		config: true,
-		type: Boolean,
-		default: false,
-		onChange: () => renderOpenWindows("bastionland-sheet")
-	});
-	Hooks.on("getHeaderControlsApplicationV2", (app, controls) => {
-		const actor = app.document;
+	registerBlogRule(RAIDER_MODE_SETTING, "raiders.setting", () => renderOpenWindows("bastionland-sheet"));
+	addRefereeRoll({ key: "raiderTools", name: "raiders.tools.button", detail: "raiders.tools.hint", icon: RAIDER_ICON, listed: false, shown: raiderModeOn, run: raiderTools });
+	addActorMenuEntry((actor) => {
 		// A Knight a player may play: not one the Referee plays, or a Squire.
-		if (!raiderModeOn() || actor?.documentName !== "Actor" || actor.type !== KNIGHT_TYPE || actor.system?.isSquire || !actor.isOwner) return;
+		if (!raiderModeOn() || actor.type !== KNIGHT_TYPE || actor.system?.isSquire) return null;
 		// Somebody a Raider already is offered the way back.
-		if (isRaider(actor)) controls.push({ action: "bastionlandUnmakeRaider", icon: RAIDER_ICON, label: "bastionland.raiders.unmake.button", onClick: () => unmakeRaider(actor) });
-		else controls.push({ action: "bastionlandMakeRaider", icon: RAIDER_ICON, label: "bastionland.raiders.new.button", onClick: () => makeRaider(actor) });
+		return isRaider(actor)
+			? { action: "bastionlandUnmakeRaider", icon: RAIDER_ICON, label: "bastionland.raiders.unmake.button", onClick: () => unmakeRaider(actor) }
+			: { action: "bastionlandMakeRaider", icon: RAIDER_ICON, label: "bastionland.raiders.new.button", onClick: () => makeRaider(actor) };
 	});
 }
 

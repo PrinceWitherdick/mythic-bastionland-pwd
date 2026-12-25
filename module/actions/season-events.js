@@ -1,8 +1,6 @@
 import { renderOpenWindows } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
-import { read } from "../client-settings.js";
-import { FEAST_PURSUITS_SETTING } from "../rules/feast-pursuits.js";
-import { SYSTEM_ID } from "../system-id.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import {
 	MIDPOINT_STAGE,
 	canMarkEvent,
@@ -16,6 +14,7 @@ import { seasonKey } from "../rules/time.js";
 import { getCalendar } from "./calendar.js";
 import { worldDomains } from "./dominion.js";
 import { ensureGmToolkit } from "./gm-toolkit.js";
+import { refereeButtons } from "./referee-extras.js";
 import { seasonRecord, writeSeasonEvents } from "./season-log.js";
 
 /**
@@ -60,20 +59,10 @@ export const eventLabel = (key) => t(`time.events.kinds.${key}.label`);
 export const MONTH_NAMES_SETTING = "monthNames";
 
 /** @returns {boolean} Whether the months are named. */
-export const monthNamesOn = () => read(MONTH_NAMES_SETTING, false) === true;
+export const monthNamesOn = () => blogRuleOn(MONTH_NAMES_SETTING);
 
 /** Register the setting. Called during init. */
-export function registerMonthNames() {
-	game.settings.register(SYSTEM_ID, MONTH_NAMES_SETTING, {
-		name: "bastionland.time.months.setting.name",
-		hint: "bastionland.time.months.setting.hint",
-		scope: "world",
-		config: true,
-		type: Boolean,
-		default: false,
-		onChange: () => renderOpenWindows("bastionland-gm-toolkit")
-	});
-}
+export const registerMonthNames = () => registerBlogRule(MONTH_NAMES_SETTING, "time.months.setting", () => renderOpenWindows("bastionland-gm-toolkit"));
 
 /**
  * Where in its Season an event falls, as the book says it: "Spring begins", the
@@ -115,7 +104,7 @@ export function announceSeasonEvent(event, season, { weeks = false, due = [] } =
 		// The Referee’s Undo, shown while the Weeks Pass that posted it can be taken back; marked by hand, there’s none.
 		undo: true,
 		// A feast or a mass may be zoomed out of with Feast Pursuits, where the world has them (actions/feast-pursuits.js).
-		...(!event.collection && read(FEAST_PURSUITS_SETTING, false) === true ? { feastPursuits: true } : {})
+		refereeActions: event.collection ? [] : refereeButtons(["feastPursuits"])
 	});
 }
 

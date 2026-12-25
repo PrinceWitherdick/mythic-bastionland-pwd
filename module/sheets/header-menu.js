@@ -4,6 +4,20 @@ import { isV13 } from "../compat.js";
 const COPY_UUID = "copyUuid";
 
 /**
+ * Offer an entry in the menu under Toggle Controls on the sheets of actors
+ * this user owns, for a rule the sheets needn't know of. Called during init.
+ * @param {(actor: Actor) => {action: string, icon: string, label: string, onClick: () => unknown}|null} entryFor
+ *   The entry for that actor as they stand now, or null for none.
+ */
+export function addActorMenuEntry(entryFor) {
+	Hooks.on("getHeaderControlsApplicationV2", (app, controls) => {
+		const actor = app.document;
+		const entry = actor?.documentName === "Actor" && actor.isOwner ? entryFor(actor) : null;
+		if (entry) controls.push(entry);
+	});
+}
+
+/**
  * Moves Foundry's Copy Document UUID button out of a sheet's title bar and
  * into the menu under Toggle Controls, last of its entries. A sheet with an
  * entry of its own to add there overrides `_getHeaderControls`.

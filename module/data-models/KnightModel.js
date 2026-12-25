@@ -2,7 +2,7 @@ import { AGES } from "../config.js";
 import { armourTotal } from "../rules/armour.js";
 import { stanceOf } from "../rules/stances.js";
 import { nextRank, rankForGlory } from "../rules/glory.js";
-import { read } from "../client-settings.js";
+import { blogRuleOn } from "../blog-setting.js";
 import { SQUIRE_FEAT_FLAG } from "../rules/blog-tables.js";
 import { raiderKnowsFeat } from "../rules/raiders.js";
 import { sceptreBars, sceptresWielded } from "../rules/sceptres.js";
@@ -115,7 +115,7 @@ export class KnightModel extends foundry.abstract.TypeDataModel {
 		// A Sceptre bars one Feat to whoever wields it (rules/sceptres.js).
 		if (key && sceptreBars(sceptresWielded(this.parent?.items, SYSTEM_ID), key)) return false;
 		if (flags?.raider) return raiderKnowsFeat(flags.raider, key);
-		return !(strangeOrderIn(flags) && read(STRANGE_KNIGHTS_SETTING, false) === true);
+		return !(strangeOrderIn(flags) && blogRuleOn(STRANGE_KNIGHTS_SETTING));
 	}
 
 	/**
