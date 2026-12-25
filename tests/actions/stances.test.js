@@ -3,9 +3,13 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 
 vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await importOriginal()), postCard: vi.fn(async () => ({})) }));
 vi.mock("../../module/ask-gm.js", () => ({ askActiveGM: vi.fn(async () => true) }));
+vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async () => null) }));
+vi.mock("../../module/actions/abilities.js", () => ({ loseVirtue: vi.fn(async () => ({})) }));
 
-const { endStanceFromMove, onStanceQuery, takeStanceOnMove } = await import("../../module/actions/stances.js");
+const { endStanceFromMove, onStanceQuery, takeStanceOnMove, toggleStance } = await import("../../module/actions/stances.js");
 const { lapseStances } = await import("../../module/actions/stance-lapse.js");
+const { chooseOne } = await import("../../module/apps/actor-pick.js");
+const { loseVirtue } = await import("../../module/actions/abilities.js");
 const { askActiveGM } = await import("../../module/ask-gm.js");
 const { postCard } = await import("../../module/chat/cards.js");
 
@@ -147,5 +151,54 @@ describe("stances held for the fight's turns", () => {
 		const kay = knight([willow({ system: { ...willow().system, inEffect: true } }), water, quest]);
 		await lapseStances(kay);
 		expect(kay.items.map((item) => item.system.inEffect)).toEqual([false, true, true]);
+	});
+});
+
+describe("a sworn quest ended (p94)", () => {
+	const sworn = () => {
+		const kay = knight([{ id: "quest", name: "Quest", type: "ability", system: { oath: true, inEffect: true } }]);
+		const [quest] = kay.items;
+		quest.update = vi.fn(async (changes) => {
+			quest.system.inEffect = changes["system.inEffect"];
+		});
+		return { kay, quest };
+	};
+	/** Pick the window's choice of this key. */
+	const pick = (key) => chooseOne.mockImplementationOnce(async (choices) => choices.find((choice) => choice.key === key));
+
+	it("costs nothing done, and SPI given up", async () => {
+		const done = sworn();
+		pick("done");
+		expect(await toggleStance(done.kay, done.quest)).toBe(true);
+		expect(done.quest.system.inEffect).toBe(false);
+		expect(loseVirtue).not.toHaveBeenCalled();
+		expect(postCard.mock.calls.at(-1)[2].text).toBe("bastionland.stance.fulfilled");
+
+		const abandoned = sworn();
+		pick("abandoned");
+		expect(await toggleStance(abandoned.kay, abandoned.quest)).toBe(true);
+		expect(abandoned.quest.system.inEffect).toBe(false);
+		expect(loseVirtue).toHaveBeenCalledWith(abandoned.kay, { name: "Quest", virtue: "spi", dice: "d12" }, "ability", expect.objectContaining({ text: "stance.abandoned" }));
+	});
+
+	it("is paid for once when two windows end it, one while the other is open", async () => {
+		const { kay, quest } = sworn();
+		chooseOne.mockImplementationOnce(async (choices) => {
+			quest.system.inEffect = false;
+			return choices.find((choice) => choice.key === "abandoned");
+		});
+		expect(await toggleStance(kay, quest)).toBe(false);
+		expect(loseVirtue).not.toHaveBeenCalled();
+		expect(quest.update).not.toHaveBeenCalled();
+	});
+
+	it("still stands when the window is closed, and swearing one asks nothing", async () => {
+		const { kay, quest } = sworn();
+		expect(await toggleStance(kay, quest)).toBe(false);
+		expect(quest.system.inEffect).toBe(true);
+		chooseOne.mockClear();
+		quest.system.inEffect = false;
+		expect(await toggleStance(kay, quest)).toBe(true);
+		expect(chooseOne).not.toHaveBeenCalled();
 	});
 });

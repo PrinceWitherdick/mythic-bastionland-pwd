@@ -385,6 +385,7 @@ All 72 Knight pages against what the system builds from them.
 - [ ] **T-317** **A robbed memory** (p118): Wound somebody, and a note says what may be taken; a Mortal Wound offers more. **A snare** (p102): the Attack card says a Wound from the neck-catcher snares, and a note says so once it does.
 - [ ] **T-318** **No need of food, warmth or sleep** (p122): end a Winter Night travelled through, with that Knight in the Company. Their row has no **No sleep** or **Deprived** tick, a line names them, and they lose only d6 SPI for the travel and d6 VIG for Winter. The Sleep and Supplies hardships leave them out and say so; Winter's lists them.
 - [ ] **T-319** **A chain or lock shattered** (p146): the Ability's row has a broken link. Pick a weapon: it's marked broken, or one of several is spent. A wooden weapon isn't listed.
+- [ ] **T-320** **A quest given up** (p94): end the sworn quest. **Given up** rolls d12 SPI, **Done** costs nothing, and closing the window leaves it sworn.
 - [ ] **T-321** **Table results that use the weapon's own dice** (p132, p136): roll the entry for melee, for throwing and for splitting in two. The weapon gains that way to attack with its own dice (two of them when split), and a new form of the weapon changes both.
 
 ### Scars

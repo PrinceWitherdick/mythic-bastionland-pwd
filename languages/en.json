@@ -5410,7 +5410,17 @@
       "taken": "{name} takes up {ability}.",
       "ended": "{name} ends {ability}.",
       "sworn": "{name} swears a quest ({ability}). No GD comes back until it’s over.",
-      "fulfilled": "{name}’s quest is over ({ability}).",
+      "fulfilled": "{name}’s quest is done ({ability}).",
+      "abandoned": "{name} gives up their quest ({ability}) and loses {amount} SPI ({from} → {to}).",
+      "quest": {
+        "intro": "How did {name}’s quest end?",
+        "legend": "The quest is",
+        "done": "Done",
+        "doneDetail": "It costs nothing.",
+        "abandoned": "Given up",
+        "abandonedDetail": "They lose {dice} SPI.",
+        "ok": "End the Quest"
+      },
       "onMove": "{name} moves, and {ability} holds until their next turn.",
       "takenBack": "The Gambit spent on Moving is taken back, so {name} no longer has {ability}.",
       "needsGM": "A Referee needs to be logged in to change {name}’s stance for you.",

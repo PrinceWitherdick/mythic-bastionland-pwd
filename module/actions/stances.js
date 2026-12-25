@@ -1,9 +1,11 @@
+import { chooseOne } from "../apps/actor-pick.js";
 import { postCard, t, warn } from "../chat/cards.js";
 import { gmAsker } from "../gm-asker.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { combatantOf, placesInCombat } from "./lasting-dice.js";
 import { hasStance, onMoveUpdates } from "../rules/stances.js";
 import { lapseStances } from "./stance-lapse.js";
+import { loseVirtue } from "./abilities.js";
 import { causedBy } from "./ledger.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { attackOf, ownsAnAttacker } from "../chat/attack-flag.js";
@@ -13,6 +15,9 @@ import { registerQuery } from "../queries.js";
 
 /** The query asking the GM to take up, or end, a stance a Move Gambit brought, for a user who can't (p40). */
 const STANCE_QUERY = `${SYSTEM_ID}.stanceOnMove`;
+
+/** The SPI a sworn quest costs whoever gives it up (p94). */
+const QUEST_ABANDONED = "d12";
 
 /** The Ability flag naming the card and die whose Move Gambit took its stance up. */
 const STANCE_BY_FLAG = "stanceBy";
@@ -66,9 +71,57 @@ function mayAskStance(user, actor, by) {
 export async function toggleStance(actor, item) {
 	if (item?.type !== "ability" || !hasStance(item.system) || !actor?.isOwner) return false;
 	const taking = !item.system.inEffect;
+	if (item.system.oath && !taking) return endQuest(actor, item);
 	await item.update({ "system.inEffect": taking }, causedBy("ability"));
-	await postCard(actor, "note", { icon: "fa-solid fa-shield-halved", text: t(stanceKey(item.system, taking), { name: actor.name, ability: item.name }) });
+	await sayStance(actor, item, taking);
 	return true;
+}
+
+/**
+ * Say to the table that a stance was taken up or ended.
+ * @param {Actor} actor
+ * @param {Item} item The Ability.
+ * @param {boolean} taking
+ * @returns {Promise<unknown>}
+ */
+const sayStance = (actor, item, taking) => postCard(actor, "note", { icon: "fa-solid fa-shield-halved", text: t(stanceKey(item.system, taking), { name: actor.name, ability: item.name }) });
+
+/**
+ * End a sworn quest. Given up it costs SPI, and done it costs nothing, so it asks which (p94).
+ * @param {Actor} actor
+ * @param {Item} item The Ability.
+ * @returns {Promise<boolean>} False if the window was closed and the quest still stands, or it had been ended meanwhile.
+ */
+async function endQuest(actor, item) {
+	const end = await askQuestEnd(actor, item);
+	// Ended in another window while this one was open, as by the Referee, it isn't paid for twice.
+	if (!end || !item.system.inEffect) return false;
+	await item.update({ "system.inEffect": false }, causedBy("ability"));
+	if (end === "abandoned") {
+		const card = { icon: "fa-solid fa-heart-crack", text: "stance.abandoned", data: { name: actor.name, ability: item.name } };
+		await loseVirtue(actor, { name: item.name, virtue: "spi", dice: QUEST_ABANDONED }, "ability", card);
+	} else {
+		await sayStance(actor, item, false);
+	}
+	return true;
+}
+
+/**
+ * Ask how a sworn quest ended.
+ * @param {Actor} actor
+ * @param {Item} item The Ability.
+ * @returns {Promise<"done"|"abandoned"|null>} Null if the window was closed, and the quest still stands.
+ */
+async function askQuestEnd(actor, item) {
+	const picked = await chooseOne(["done", "abandoned"].map((key) => ({ key, name: t(`stance.quest.${key}`), detail: t(`stance.quest.${key}Detail`, { dice: QUEST_ABANDONED }) })), {
+		title: item.name,
+		icon: "fa-solid fa-flag-checkered",
+		intro: t("stance.quest.intro", { name: actor.name }),
+		message: t("stance.quest.legend"),
+		ok: t("stance.quest.ok"),
+		full: true
+	});
+	return picked?.key ?? null;
 }
 
 /**
