@@ -68,7 +68,8 @@
 			{{#if draw}}<p class="hint">{{localize "bastionland.realm.setup.sizeIntro"}}</p>{{/if}}
 
 			{{#unless draw}}
-			{{!-- A Realm for a single session fills in the numbers below, which stay open to change (module/apps/realm-setup-fields.js). --}}
+			{{#if setupStarts}}
+			{{!-- A Realm for a single session fills in the numbers below, which stay open to change (module/apps/realm-setup-fields.js). Offered while its setting is on. --}}
 			<div class="form-group">
 				<label for="bastionland-realm-start-from">{{localize "bastionland.realm.setup.starts.label"}}</label>
 				<div class="form-fields">
@@ -80,6 +81,7 @@
 				</div>
 				<p class="hint">{{localize "bastionland.realm.setup.starts.hint"}}</p>
 			</div>
+			{{/if}}
 			{{/unless}}
 
 			{{!-- Ignoring the rules only unlocks the numbers; leaving a part off to draw by hand keeps to them, so the parts' own intro sits just above the parts. --}}

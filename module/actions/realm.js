@@ -66,6 +66,7 @@ import { carryForward, emptyHistory, recordChange, rewriteHistory, stepChange } 
 import { SYSTEM_ID } from "../system-id.js";
 import { hexNumbering } from "../rules/hex-numbers.js";
 import { NOT_A_MOVE, NO_COMPANY_FLAG, companyTokenHex, placeCompanyAtStart, restandCompany } from "./company.js";
+import { oneSessionRealmsOn } from "./one-session-realms.js";
 import { announceStart } from "./starts.js";
 import { setupParts, setupStarts, wireSetupFields } from "../apps/realm-setup-fields.js";
 import { wireMapSizeFields } from "../apps/map-size-fields.js";
@@ -898,7 +899,8 @@ export async function newRealm() {
 			seed: randomSeed(),
 			// Drawn by hand, only the map's size is left to set.
 			setupParts: draw ? setupParts().filter((part) => !part.rollable) : setupParts(),
-			setupStarts: setupStarts(),
+			// Only the blog's Realms for one session give the page anything but a typical Realm to start from.
+			setupStarts: oneSessionRealmsOn() ? setupStarts() : null,
 			...(traced ? mapPictureContext(null, { bareHint: t("realm.picture.bare.sizeNext") }) : {}),
 			// How far a map of the GM's own may run, for the Map size page to say.
 			sizeLimits: { side: Math.max(OWN_SIZE_LIMITS.cols.max, OWN_SIZE_LIMITS.rows.max), hexes: OWN_SIZE_LIMITS.hexes },

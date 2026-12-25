@@ -37,7 +37,7 @@ The **Custom Realm** page gives every piece of the map its own tick box: **Map**
 - **Untick a part** to leave it off the map and draw it yourself with the Realm tools. The rest is rolled to keep clear of it.
 - **Ignore the rules for setup** unlocks the numbers beside each part: the map's columns and rows (3 to 30 a side), the size of terrain clusters, how many lakes, Holdings and Myths (six at most), Landmarks of each type (or a count for each type), and Barriers. Leave it unticked and every number is the book's.
 
-**Start from**, at the top of the page, fills the numbers in for a Realm made to last one session. The three setups follow Mythic One-Shots, a post on the blog of Chris McDowall, who made Mythic Bastionland; they aren't from the book, so choosing one ticks **Ignore the rules for setup**, and every number stays open to change.
+With **One-session Realms (Blog)** turned on in the world settings, **Start from**, at the top of the page, fills the numbers in for a Realm made to last one session. The three setups follow [Mythic One-Shots](https://www.bastionland.com/2025/05/mythic-one-shots.html), a post on the blog of Chris McDowall, who made Mythic Bastionland; they aren't from the book, so choosing one ticks **Ignore the rules for setup**, and every number stays open to change.
 
 | Start from | What it sets |
 | --- | --- |

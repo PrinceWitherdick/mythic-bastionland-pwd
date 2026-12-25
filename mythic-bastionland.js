@@ -7,6 +7,7 @@ import { registerJourneyHooks } from "./module/actions/journey.js";
 import { registerNightTravel } from "./module/actions/night-travel.js";
 import { registerSolo } from "./module/actions/solo.js";
 import { registerBlogLandmarks } from "./module/actions/blog-landmarks.js";
+import { registerOneSessionRealms } from "./module/actions/one-session-realms.js";
 import { registerHoldingThreads } from "./module/actions/holding-threads.js";
 import { registerFeastPursuits } from "./module/actions/feast-pursuits.js";
 import { registerKnightlyGrind } from "./module/actions/knightly-grind.js";
@@ -634,6 +635,7 @@ Hooks.once("init", () => {
 	// No two characters are the same Knight from the book, unless the Referee says they may be.
 	registerDuplicateKnights();
 	registerBlogLandmarks();
+	registerOneSessionRealms();
 	registerHoldingThreads();
 	registerFeastPursuits();
 	registerKnightlyGrind();
