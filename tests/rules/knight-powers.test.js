@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { POWER_KIT_PAGES, kitForPage, kittedAbility } from "../../module/rules/ability-kits.js";
 import { diceAimedAt, lastingOf } from "../../module/rules/lasting-dice.js";
-import { alliesBeside, drawingFire, featBySeal, guardAfter, mendedUpdate, risenUpdate, sealable, sealedPossession } from "../../module/rules/knight-powers.js";
+import { alliesBeside, drawingFire, featBySeal, guardAfter, mendedUpdate, risenUpdate, sealable, sealedPossession, shatterable, shatteredUpdate } from "../../module/rules/knight-powers.js";
 import { hasStance } from "../../module/rules/stances.js";
 
 describe("the kits for what six Abilities do once used", () => {
@@ -110,5 +110,28 @@ describe("foes who strike elsewhere", () => {
 		expect(drawingFire(combatants, { uuid: "foe", side: -1 }, ["v"]).map(({ actor }) => actor.uuid)).toEqual(["s"]);
 		expect(drawingFire(combatants, { uuid: "foe", side: -1 }, ["s"])).toEqual([]);
 		expect(drawingFire(combatants, { uuid: "foe", side: -1 }, [])).toEqual([]);
+	});
+});
+
+describe("a chain or lock shattered with a weapon (p146)", () => {
+	const weapon = (id, system = {}) => ({ id, name: id, type: "weapon", system: { damage: "d8", ...system } });
+
+	it("takes a whole metal weapon, and nothing else", () => {
+		const items = [
+			weapon("mace"),
+			weapon("staff", { wooden: true }),
+			weapon("bent", { broken: true }),
+			weapon("bite", { noHand: true }),
+			weapon("hooves", { trample: true }),
+			{ id: "lamp", name: "lamp", type: "gear", system: {} }
+		];
+		expect(shatterable(items)).toEqual([{ id: "mace", name: "mace" }]);
+		expect(shatterable(null)).toEqual([]);
+	});
+
+	it("breaks the only one, and takes one off several", () => {
+		expect(shatteredUpdate({ quantity: { value: null } })).toEqual({ "system.broken": true });
+		expect(shatteredUpdate({ quantity: { value: 1 } })).toEqual({ "system.broken": true });
+		expect(shatteredUpdate({ quantity: { value: 3 } })).toEqual({ "system.quantity.value": 2 });
 	});
 });

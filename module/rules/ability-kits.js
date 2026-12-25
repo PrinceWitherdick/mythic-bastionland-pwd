@@ -94,6 +94,8 @@ export const ABILITY_KITS = Object.freeze({
 	118: { ability: { robsMemory: true } },
 	// Nothing the body needs is needed.
 	122: { ability: { needsNothing: true } },
+	// A chain or lock shattered, with the weapon that struck it.
+	146: { ability: { breaksBonds: true } },
 	// One pearl each morning, but never a second while the first is kept.
 	168: { ability: { quantity: { value: 1, max: 1 }, restock: "day" } },
 	// A bite whose Wound does one of three things, picked before it: VIG taken back, sleep, or a memory shown.
@@ -124,7 +126,7 @@ export const KIT_FLAG = "abilityKit";
 export const POWER_KIT_PAGES = Object.freeze([42, 70, 84, 128, 156, 158]);
 
 /** The pages given kits by the audit of 2026-12-24, which a later step catches existing Knights up on. */
-export const LATER_KIT_PAGES = Object.freeze([104, 118, 122, 168]);
+export const LATER_KIT_PAGES = Object.freeze([104, 118, 122, 146, 168]);
 
 /** Every weapon key the kits use, each named under `bastionland.abilityKits.` */
 export const KIT_WEAPON_KEYS = Object.freeze([...new Set(Object.values(ABILITY_KITS).flatMap((kit) => (kit.weapons ?? []).map(({ key }) => key)))]);

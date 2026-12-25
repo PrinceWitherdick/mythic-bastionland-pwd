@@ -1891,7 +1891,9 @@
         "robsMemory": "Robs whoever they Wound of a memory",
         "robsMemoryHint": "When this Knight’s Damage Wounds somebody, a card says what they may take: one memory, or after a Mortal Wound all memory of one place, thing, person or event.",
         "needsNothing": "Needs no food, warmth or sleep",
-        "needsNothingHint": "As Morning comes, and when a hardship is rolled, this Knight loses nothing for lost sleep or being Deprived. A Winter’s night outdoors still costs them VIG, and travelling through the Night still costs them SPI."
+        "needsNothingHint": "As Morning comes, and when a hardship is rolled, this Knight loses nothing for lost sleep or being Deprived. A Winter’s night outdoors still costs them VIG, and travelling through the Night still costs them SPI.",
+        "breaksBonds": "Shatters chains and locks",
+        "breaksBondsHint": "Its row has a broken link: pick the metal weapon that strikes the chain or lock, and it’s marked broken."
       },
       "stance": {
         "label": "Stance",
@@ -5314,6 +5316,14 @@
       "go": "Break Through",
       "rolled": "{name} breaks through, taking {damage} Damage.",
       "cause": "Breaking through ({ability})"
+    },
+    "breaksBonds": {
+      "use": "Shatter a chain or lock",
+      "which": "The chain or lock breaks, and so does the weapon {name} strikes it with.",
+      "legend": "Strike it with",
+      "ok": "Shatter Both",
+      "done": "{name} loudly shatters a chain or lock, and {item} with it.",
+      "nothing": "{name} has no whole metal weapon to strike with."
     },
     "possessionEffects": {
       "label": "When used",

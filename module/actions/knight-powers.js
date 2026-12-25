@@ -13,7 +13,7 @@ import { deletionEntry } from "../compat.js";
 import { gmAsker } from "../gm-asker.js";
 import { abilitiesWith } from "../rules/ability-uses.js";
 import { isKnight } from "../rules/knight-types.js";
-import { alliesBeside, drawingFire, guardAfter, mendedUpdate, risenUpdate, sealable } from "../rules/knight-powers.js";
+import { alliesBeside, drawingFire, guardAfter, mendedUpdate, risenUpdate, sealable, shatterable, shatteredUpdate } from "../rules/knight-powers.js";
 import { escapeHTML } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { updateActors } from "./actor-updates.js";
@@ -222,6 +222,26 @@ export async function breakThrough(actor, item) {
 	});
 	if (!sure) return false;
 	await rollDamageOn(actor, "1d12", t("breaksThrough.cause", { ability: item.name }), { icon: "fa-solid fa-person-running", text: "breaksThrough.rolled" });
+	return true;
+}
+
+/**
+ * Break a chain or lock on a weapon made of metal, and the weapon with it (p146). Which weapon is picked from a list.
+ * @param {Actor} actor
+ * @param {Item} item The Ability.
+ * @returns {Promise<boolean>}
+ */
+export async function breakBond(actor, item) {
+	const choices = shatterable(actor.items.contents);
+	if (!choices.length) {
+		warn("breaksBonds.nothing", { name: actor.name });
+		return false;
+	}
+	const picked = await chooseOne(choices, { title: item.name, icon: "fa-solid fa-link-slash", intro: t("breaksBonds.which", { name: actor.name }), message: t("breaksBonds.legend"), ok: t("breaksBonds.ok"), full: true });
+	const weapon = picked ? actor.items.get(picked.id) : null;
+	if (!weapon) return false;
+	await weapon.update(shatteredUpdate(weapon.system), causedBy("ability"));
+	await postCard(actor, "note", { icon: "fa-solid fa-link-slash", text: t("breaksBonds.done", { name: actor.name, item: weapon.name }) });
 	return true;
 }
 

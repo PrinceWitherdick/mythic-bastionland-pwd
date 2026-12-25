@@ -111,10 +111,11 @@ export const CHOSEN_GRANTS = Object.freeze(["spirit", ...WOUND_EFFECTS, "shatter
  * rally allies when Mortally Wounded (p42), seal somebody else's arms for a
  * Feat (p70), break through a wall at a cost (p84), make foes who strike
  * elsewhere pay (p128), mend in a day-long cocoon (p156), return from death
- * (p158), rob whoever they Wound of a memory (p118), and go without food,
- * warmth and sleep (p122). See rules/knight-powers.js.
+ * (p158), rob whoever they Wound of a memory (p118), go without food, warmth
+ * and sleep (p122), and shatter a chain along with the weapon that strikes it
+ * (p146). See rules/knight-powers.js.
  */
-export const ABILITY_POWERS = Object.freeze(["rerollPool", "deathWard", "coinFlip", "sigil", "oath", "wildHorn", "mirror", "severs", "mortalRally", "seals", "breaksThrough", "drawsFire", "mendsByDay", "rises", "robsMemory", "needsNothing"]);
+export const ABILITY_POWERS = Object.freeze(["rerollPool", "deathWard", "coinFlip", "sigil", "oath", "wildHorn", "mirror", "severs", "mortalRally", "seals", "breaksThrough", "drawsFire", "mendsByDay", "rises", "robsMemory", "needsNothing", "breaksBonds"]);
 
 /**
  * The only kind of Attack an Ability can be used in, as its words say: any, a

@@ -801,7 +801,7 @@ const WORLD_SETUP = Object.freeze([
 	{ key: COMPANION_LINES_STEP, run: dropCompanionLines },
 	{ key: POWER_KITS_STEP, run: fillPowerKits, repeats: ABILITY_KITS_STEP },
 	{ key: TABLE_RESULTS_STEP, run: routeTableResults },
-	// The Knight audit of 2026-12-24: more Abilities' kits, a weapon that snares whoever it Wounds, and
+	// The Knight audit of 2026-12-24: five more Abilities' kits, a weapon that snares whoever it Wounds, and
 	// table results that fight with the weapon's own dice.
 	{ key: LATER_KITS_STEP, run: fillLaterKits, repeats: ABILITY_KITS_STEP },
 	// Weapons alone, since effects were read on armour and gear before, and one a Referee cleared there isn't put back.
