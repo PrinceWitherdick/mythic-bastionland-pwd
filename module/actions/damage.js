@@ -34,6 +34,7 @@ import { keepsSeat } from "../rules/property.js";
 import { passionDue } from "../rules/passions.js";
 import { companyKnights, ofCompanyKind, playerCharacter, worldKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
+import { played } from "../rules/tutorial.js";
 
 /**
  * @typedef {object} WornArmour Somebody's armour, as the Damage dialog and a Greater effect weigh it.
@@ -503,6 +504,7 @@ export async function takeDamage(actor, preset = {}) {
 		cause: preset.cause
 	});
 	await Promise.all([postCard(actor, "damage", card), recorded]);
+	played("damage", { actor, outcome: result.outcome });
 	// What the blow looks like where it landed (module/actions/attack-fx.js): after the
 	// scores are written and the card says so, since it's only the map catching up.
 	playDamageFx(actor, result.outcome);

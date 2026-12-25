@@ -3,6 +3,7 @@ import { renderOpenWindows } from "../apps/ui.js";
 import { read } from "../client-settings.js";
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy } from "../rules/creation.js";
 import { isCompanyKnight, isKnight, isNpcKnight } from "../rules/knight-types.js";
+import { isPractice, practiceOf } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { isSolo } from "./solo.js";
 
@@ -46,40 +47,46 @@ export const ofCompanyKind = (actor) => isCompanyKnight(actor) && !servesNpcKnig
 /**
  * Whether a Knight rides with the Company: one a player owns, or, in solo play,
  * where the Referee owns them all, any Knight not marked as one of theirs.
- * Never an NPC Knight's Squire whom no player owns.
+ * Never an NPC Knight's Squire whom no player owns, nor a Knight of the Tutorial's
+ * practice ground, who is nobody's in the campaign.
  * @param {Actor|null|undefined} actor
  * @returns {boolean}
  */
-export const inCompany = (actor) => ofCompanyKind(actor)
+export const inCompany = (actor) => ofCompanyKind(actor) && !isPractice(actor)
 	&& (Boolean(actor.hasPlayerOwner) || (isSolo() && actor.getFlag?.(SYSTEM_ID, COMPANY_KNIGHT_FLAG) !== false));
 
 /**
  * Whether a character is on the Company's side: anything a player owns, or a
  * Knight riding with the Company, as in solo play.
+ * On the practice ground each learner owns both their Knight and the foe, so
+ * there the Knight is the players' side and the foe is not.
  * @param {Actor|null|undefined} actor
  * @returns {boolean}
  */
-export const sidesWithCompany = (actor) => Boolean(actor?.hasPlayerOwner) || inCompany(actor);
+export const sidesWithCompany = (actor) => (isPractice(actor)
+	? practiceOf(actor).role === "knight"
+	: Boolean(actor?.hasPlayerOwner) || inCompany(actor));
 
 /**
  * Whether a character is one of the players' own, whom Morale doesn't touch
  * (p10): a Knight who rides with the Company, and a Squire whoever owns them,
  * unless they're the Referee's and serve an NPC Knight. The Referee's other
  * Knights, such as a Holding's ruler, and their Squires are NPCs, and waver as
- * NPCs do.
+ * NPCs do. A practice Knight is played as a player's own.
  * @param {Actor} actor
  * @returns {boolean}
  */
-export const playerCharacter = (actor) => ofCompanyKind(actor) && (Boolean(actor.system?.isSquire) || inCompany(actor));
+export const playerCharacter = (actor) => ofCompanyKind(actor) && (Boolean(actor.system?.isSquire) || inCompany(actor) || isPractice(actor));
 
 /**
  * The world's Knights of both kinds, NPC Knights and Squires among them, as
- * the Actors directory holds them: not a Token's own copy.
+ * the Actors directory holds them: not a Token's own copy, nor the practice
+ * Knights of the Tutorial, who are on no roster and take no Knight of the book.
  * @param {(knight: Actor) => boolean} [keep] Only those this says yes to.
  * @returns {Actor[]}
  */
 export const worldKnights = (keep = () => true) => (game.actors?.contents ?? Array.from(game.actors ?? []))
-	.filter((actor) => isKnight(actor) && keep(actor));
+	.filter((actor) => isKnight(actor) && !isPractice(actor) && keep(actor));
 
 /** @returns {Actor[]} The world's Knights this user can write, which a world setup step changes. */
 export const writableKnights = () => worldKnights((knight) => knight.canUserModify(game.user, "update"));
@@ -141,7 +148,7 @@ const warnTaken = (name, knightType) => ui.notifications?.warn(t("sheet.knightTy
 export function registerDuplicateKnightGuard() {
 	const getProperty = (object, key) => foundry.utils.getProperty(object, key);
 	Hooks.on("preCreateActor", (actor, _data, _options, userId) => {
-		if (userId !== game.user?.id || !isKnight(actor) || allowsDuplicateKnights()) return;
+		if (userId !== game.user?.id || !isKnight(actor) || isPractice(actor) || allowsDuplicateKnights()) return;
 		const { knightType, slain, isSquire } = actor.system;
 		if (slain || isSquire) return;
 		const takenBy = knightTypeTakenBy(knightRows(), knightType);
@@ -150,7 +157,7 @@ export function registerDuplicateKnightGuard() {
 		actor.updateSource({ "system.knightType": "" });
 	});
 	Hooks.on("preUpdateActor", (actor, changes, _options, userId) => {
-		if (userId !== game.user?.id || !isKnight(actor) || allowsDuplicateKnights()) return;
+		if (userId !== game.user?.id || !isKnight(actor) || isPractice(actor) || allowsDuplicateKnights()) return;
 		const typed = getProperty(changes, "system.knightType");
 		if (typed === undefined || knightTypeKey(typed) === knightTypeKey(actor.system.knightType)) return;
 		if (getProperty(changes, "system.slain") ?? actor.system.slain) return;

@@ -6,6 +6,7 @@ import { BREAK_ICONS, MORALE_BREAKS } from "../rules/morale.js";
 import { isSavePassed, outOfFight } from "../rules/virtues.js";
 import { isKnight } from "../rules/knight-types.js";
 import { playerCharacter } from "./knights.js";
+import { played } from "../rules/tutorial.js";
 
 /**
  * @typedef {object} SaveResult
@@ -96,6 +97,7 @@ export function saveContext(save) {
 export async function rollSave(actor, virtue) {
 	const save = await evaluateSave(actor, virtue);
 	await postCard(actor, "save", { save: saveContext(save) }, { rolls: [save.roll] });
+	played("save", { actor, virtue, passed: save.passed });
 	return save;
 }
 
@@ -125,6 +127,7 @@ export async function rollLabelledSave(actor, virtue, { label, outcome, hint = n
 		hint: read(hint),
 		...extra?.(save)
 	}, { rolls: [save.roll] });
+	played("save", { actor, virtue, passed: save.passed });
 	return save;
 }
 

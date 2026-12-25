@@ -34,6 +34,7 @@ import { omensMet, timelineLandmarkFound } from "./timeline-events.js";
 import { liveRealm } from "./myth-notes.js";
 import { omenSceneChips, omenSceneIds } from "./omen-scenes.js";
 import { drawWildernessTable, wildernessTableAt, wildernessTableLine } from "./wilderness-table.js";
+import { played } from "../rules/tutorial.js";
 
 /**
  * Where the Company stands: the selected Tokens, or else every Token with a
@@ -266,6 +267,7 @@ export async function wildernessRoll({ scene = canvas.scene, hex = null, phase =
 		...recorded
 	]);
 	for (const drawn of cityOmens) await postCityOmen(drawn);
+	played("wilderness", { scene });
 
 	const outcome = outcomes.length === 1 ? outcomes[0] : { result: "several", outcomes };
 	// Made for the Company's hex before the Phase ends, as they came in, from the rules beside the map or the

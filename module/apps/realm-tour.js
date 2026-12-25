@@ -1,4 +1,5 @@
 import { isRealmDocument } from "../rules/realm-documents.js";
+import { isPractice } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /**
@@ -138,8 +139,14 @@ export function registerRealmTour() {
 	game.tours.register(SYSTEM_ID, REALM_BUTTONS_TOUR, new RealmTour(REALM_BUTTONS_TOUR_CONFIG));
 }
 
-/** @returns {boolean} Whether any Scene in the world holds a Realm. */
-export const worldHasRealm = () => game.scenes.some(isRealmDocument);
+/**
+ * @param {Scene} scene
+ * @returns {boolean} Whether a Scene holds a Realm of the campaign's, not the Tutorial's practice Realm.
+ */
+const isCampaignRealm = (scene) => isRealmDocument(scene) && !isPractice(scene);
+
+/** @returns {boolean} Whether any Scene in the world holds a Realm of the campaign's. */
+export const worldHasRealm = () => game.scenes.some(isCampaignRealm);
 
 /**
  * Start one of the system's Tours, saying in the console if it can't be shown.
@@ -175,7 +182,7 @@ export async function showWhereRealmsAreMade() {
  */
 export async function showRealmButtons() {
 	if (!game.user.isGM || !toursShown() || foundry.nue.Tour.tourInProgress) return;
-	if (game.scenes.filter(isRealmDocument).length !== 1) return;
+	if (game.scenes.filter(isCampaignRealm).length !== 1) return;
 	if (document.querySelector(REALM_BUTTONS)?.hidden !== false) return;
 	await startTour(REALM_BUTTONS_TOUR, "Couldn't show the Realm's buttons");
 }

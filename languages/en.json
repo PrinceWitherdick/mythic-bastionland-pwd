@@ -7444,6 +7444,384 @@
         "hotkey": "Press B to open or close the rulebook. Change the key under Configure Controls."
       }
     },
+    "tutorial": {
+      "title": "Tutorial",
+      "lessonsLabel": "Lessons",
+      "open": "Open the Tutorial",
+      "macro": {
+        "name": "Tutorial"
+      },
+      "seats": {
+        "player": "For Players",
+        "referee": "For the Referee"
+      },
+      "pages": "In the rulebook: {pages}",
+      "showMe": "Show Me",
+      "carryOn": "Carry On",
+      "skip": "Skip this step",
+      "restart": "Start This Lesson Again",
+      "next": "Next: {title}",
+      "finished": "Lesson done.",
+      "notShown": "That isn’t on screen yet. Do the step before it first.",
+      "timeMoved": "The lesson left time moved on. Take it back, or keep it.",
+      "lacks": {
+        "ground": {
+          "player": "This lesson is played on the practice ground, which the Referee sets out: a Realm, a yard to fight in, and a practice Knight of your own. Nothing in your game is touched.",
+          "referee": "This lesson is played on the practice ground: a small Realm, a yard to fight in, and a practice Knight and a foe for everybody. Nothing in your game is touched, and it all goes when you put it away."
+        },
+        "kit": {
+          "player": "The practice ground is out, but you have no practice Knight on it yet.",
+          "referee": "The practice ground is out, but you have no practice Knight on it yet."
+        },
+        "knight": {
+          "player": "Your practice Knight is still an empty page. Make them yourself in the first lesson, or take one ready-made.",
+          "referee": "Your practice Knight is still an empty page. Make them yourself in the first lesson, or take one ready-made."
+        },
+        "book": {
+          "player": "Choosing a Knight needs the rulebook, which your Referee brings into the world. Until then, the other lessons can be played with a ready-made Knight.",
+          "referee": "Choosing a Knight needs the rulebook: bring your PDF in from the Welcome, under Configure Settings. Until then, the other lessons can be played with a ready-made Knight."
+        },
+        "referee": {
+          "player": "The Company only travels while the Referee is connected. Come back to this lesson when they are.",
+          "referee": "The Company only travels while a Referee is connected."
+        }
+      },
+      "remedies": {
+        "setOut": "Set Out the Practice Ground",
+        "askGround": "Ask the Referee",
+        "fetchKit": "Fetch My Practice Knight",
+        "makeKnight": "Make Your Knight",
+        "readyKnight": "Take a Ready-Made Knight"
+      },
+      "blankKnight": {
+        "made": "Your practice Knight is already made. To make one from the first, start with a blank Knight.",
+        "button": "Start With a Blank Knight",
+        "title": "A Blank Practice Knight",
+        "confirm": "{name} is deleted and a blank practice Knight takes their place. Go on?"
+      },
+      "ground": {
+        "name": "Practice Ground",
+        "realm": "The Practice Realm",
+        "yard": "The Practice Yard",
+        "company": "The Practice Company",
+        "building": "Setting out the practice ground. Leave Foundry be until it says it’s done.",
+        "setOut": "The practice ground is set out: a Realm to travel, a yard to fight in, and a practice Knight for everybody. Nothing done there touches the game.",
+        "setOutButton": "Set Out the Practice Ground",
+        "asks": "{name} would like to play the Tutorial, and asks for the practice ground to be set out.",
+        "needsReferee": "The Referee isn’t connected, and only they can set that out.",
+        "failed": "The practice ground couldn’t be finished. See the console, then put it away and set it out again.",
+        "putAwayButton": "Put Away the Practice Ground",
+        "putAwayHint": "Delete the practice Realm, the yard, everybody’s practice Knight and foe, and the cards played there.",
+        "putAwayTitle": "Put Away the Practice Ground",
+        "putAwayConfirm": "The practice Realm, the yard, everybody’s practice Knight and foe, and the chat cards played there are deleted. How far each of you is through the lessons is kept. Put it away?",
+        "putAway": "The practice ground is put away."
+      },
+      "knight": {
+        "name": "{name}’s Practice Knight",
+        "type": "The Practice Knight",
+        "property": {
+          "sword": "Arming sword (d8), mail (A1)",
+          "shield": "Round shield (d4, A1)",
+          "cloak": "Travelling cloak"
+        },
+        "ability": {
+          "name": "Steady Hand",
+          "text": "A Knight’s Ability is written here. This one does nothing: it shows where yours will be."
+        },
+        "passion": {
+          "name": "Diligence",
+          "text": "A Knight’s Passion is written here, with what restores their Spirit. This one shows where yours will be."
+        }
+      },
+      "foe": {
+        "name": "The Yard-Master ({name})",
+        "weapon": "Blunted sword",
+        "armour": "Padded coat",
+        "notes": "An old soldier who trains Knights in the yard. Hit them as hard as you like: they’re put away with the practice ground."
+      },
+      "lessons": {
+        "makeKnight": {
+          "title": "Making a Knight",
+          "aim": "Roll your Virtues, find out which Knight you are, and finish what their page asks of you.",
+          "steps": {
+            "choose": {
+              "title": "Open the chooser",
+              "text": "Your practice Knight is an empty page. Press Choose a Knight on it."
+            },
+            "scores": {
+              "title": "Roll your scores",
+              "text": "Press Roll Virtues and GD. Vigour, Clarity and Spirit are what your Saves are rolled against; Guard is what a blow has to get through first."
+            },
+            "pick": {
+              "title": "Find out who you are",
+              "text": "Press Roll d6 and d12 to be given a Knight by the dice, or browse the list and pick one. Their Property, Ability and Passion come with them."
+            },
+            "apply": {
+              "title": "Take the Knight",
+              "text": "Roll a name if you like, then press Apply. The sheet fills in."
+            },
+            "todo": {
+              "title": "Still to do",
+              "text": "Under the sheet’s header, Still to do lists what is left of making this Knight. Press one of its buttons, such as the roll on the table from their page, and see it through."
+            },
+            "property": {
+              "title": "See what you carry",
+              "text": "Turn to Property, Steed and Squire on the rail at the sheet’s edge. Everything on your Knight’s page was brought in as weapons, armour and gear."
+            }
+          }
+        },
+        "sheet": {
+          "title": "Your Knight’s Sheet",
+          "aim": "Find your way round the sheet, and make the rolls you’ll make most.",
+          "steps": {
+            "open": {
+              "title": "Open the sheet",
+              "text": "Press Show Me to open your practice Knight. In your own game, your Knight is in the Actors tab."
+            },
+            "save": {
+              "title": "Roll a Save",
+              "text": "Click a Virtue’s name, such as Vigour, to roll a Save against it. A d20 that comes up at or under the score passes. The card in chat says which."
+            },
+            "luck": {
+              "title": "Roll Luck",
+              "text": "When nobody knows how something falls out, the Referee may ask for a Luck Roll. Press Luck Roll in the sheet’s toolbar."
+            },
+            "property": {
+              "title": "Turn to your Property",
+              "text": "The rail at the sheet’s edge turns its pages. Turn to Property, Steed and Squire."
+            },
+            "wear": {
+              "title": "Stow something, or take it up",
+              "text": "Each weapon and piece of armour has a mark saying whether it’s in hand or worn. Click one to stow it or take it up again. Only what’s worn or in hand counts in a fight."
+            },
+            "post": {
+              "title": "Show an item to the table",
+              "text": "Click an item’s name to post it to chat, so everybody can read what it does."
+            },
+            "condition": {
+              "title": "Mark a condition",
+              "text": "Back on the Knight page, the conditions sit under your scores. Click one to mark it, such as Fatigued, and again to clear it."
+            },
+            "rest": {
+              "title": "Rest",
+              "text": "Press Rest in the Recovery list. A moment of calm restores Guard to its most and ends Fatigue."
+            },
+            "help": {
+              "title": "The Knighthood page",
+              "text": "The question mark at the top of the sheet opens what every Knight should know: the Oath, the Virtues, Glory and rank. Press it."
+            }
+          }
+        },
+        "combat": {
+          "title": "Combat",
+          "aim": "Trade blows with the Yard-Master: make an Attack, read its card, and take one back.",
+          "steps": {
+            "yard": {
+              "title": "Go to the yard",
+              "text": "Press Show Me to go to the Practice Yard. Your Knight’s Token stands on the left of your lane, facing the Yard-Master who is yours to fight."
+            },
+            "target": {
+              "title": "Pick your target",
+              "text": "Point at your Yard-Master’s Token and press T. A target’s mark appears on it. An Attack is aimed at whoever you have targeted."
+            },
+            "attack": {
+              "title": "Attack",
+              "text": "Press Attack on your sheet, or on the hotbar with your Token selected. Tick the weapons you strike with and press Roll Attack. Every die is rolled together."
+            },
+            "card": {
+              "title": "Read the card",
+              "text": "The highest die is the Damage. Any other die showing 4 or more may be clicked and spent on a Gambit, such as pushing the foe back or bringing them down. Have a look, then carry on."
+            },
+            "apply": {
+              "title": "Apply the Damage",
+              "text": "Press Apply Damage on the card. Armour comes off the Damage first. What’s left comes off Guard, and anything Guard can’t take comes off Vigour as a Wound."
+            },
+            "struck": {
+              "title": "Take a blow",
+              "text": "Now the Yard-Master’s turn, which you play too. Target your own Knight, then press Attack on the Yard-Master’s sheet and roll it."
+            },
+            "harm": {
+              "title": "Take the Damage",
+              "text": "Press Apply Damage on that card. Watch your Guard fall on your sheet. If it lands on exactly nothing, the card rolls you a Scar; past that, you’re Wounded."
+            },
+            "rest": {
+              "title": "Catch your breath",
+              "text": "The fight is over. Press Rest on your sheet to restore your Guard. Wounds to Vigour take more than a rest to mend, as the Recovery list says."
+            }
+          }
+        },
+        "travel": {
+          "title": "Travelling the Realm",
+          "aim": "Move the Company across the map, and find what you know of the places you’ve been.",
+          "steps": {
+            "realm": {
+              "title": "Go to the Realm",
+              "text": "Press Show Me to go to the Practice Realm. One Token stands for the whole Company, since Knights travel together."
+            },
+            "move": {
+              "title": "Travel a hex",
+              "text": "Drag the Company’s Token into a hex beside it. The ruler says what pace that makes for the Phase. A Barrier between two hexes can’t be crossed there."
+            },
+            "marks": {
+              "title": "Where you’ve been",
+              "text": "The hexes the Company has been through are marked. The footprints button beside the sidebar shows or hides the marks; right-click it to choose how they look."
+            },
+            "places": {
+              "title": "Open Places",
+              "text": "Press Places, under the footprints. It lists every hex the Company has visited or heard of, and draws them as a chart and as a journey."
+            },
+            "hex": {
+              "title": "Read a hex",
+              "text": "Click a place in the list. Beside it is what the Company knows of the hex: what’s there, and whatever the Referee has told you. A double-click on a hex of the map opens it here too."
+            },
+            "note": {
+              "title": "Write the Company’s note",
+              "text": "Each hex has one note shared by all the players. Write a line in the Company’s note and click away to keep it."
+            },
+            "rules": {
+              "title": "The rules beside the map",
+              "text": "The panels either side of the map hold the rules of travel, to read as you go. Where the Referee has a button, yours says Ask the Referee, and sends them a card to roll from."
+            }
+          }
+        },
+        "makeRealm": {
+          "title": "Making a Realm",
+          "aim": "Make the Realm your Company will explore. This one is real, and yours to keep.",
+          "steps": {
+            "scenes": {
+              "title": "New Realm",
+              "text": "Realms are Scenes. Open the Scenes tab of the sidebar and press New Realm at its top."
+            },
+            "make": {
+              "title": "Roll it or draw it",
+              "text": "Name the Realm, choose how the Company starts, and either let the dice roll it or draw it yourself. A rolled Realm is shown to you first: roll again until one is yours, then keep it."
+            },
+            "company": {
+              "title": "Set the Company down",
+              "text": "Courtiers begin at the Seat of Power, and are stood there for you. Otherwise the Company’s picture follows your pointer: click the hex they begin in."
+            },
+            "places": {
+              "title": "Places",
+              "text": "Press Places beside the sidebar. This is the Company’s record of the Realm, and where you’ll write what each hex holds."
+            },
+            "myths": {
+              "title": "The Realm’s Myths",
+              "text": "Open the Referee Toolkit and turn to Myths and Omens. The Realm’s six Myths are here, each with its Omens to mark as the Company meets them."
+            },
+            "keep": {
+              "title": "Yours to keep",
+              "text": "This Realm is no practice piece. Keep it for your game, or delete its Scene from the Scenes tab if you’d sooner begin again."
+            }
+          }
+        },
+        "time": {
+          "title": "Time, Phases and Seasons",
+          "aim": "Pass a Phase, make the Wilderness Roll, and take time back. The calendar is your game’s own, so the lesson ends by undoing what it moved.",
+          "steps": {
+            "realm": {
+              "title": "Go to the Realm",
+              "text": "Press Show Me to go to the Practice Realm."
+            },
+            "move": {
+              "title": "Move the Company",
+              "text": "Drag the Company into the next hex. You are whispered a card saying where they have come and what that calls for. Moving passes no time: that is yours to do."
+            },
+            "banner": {
+              "title": "The banner",
+              "text": "The banner at the top of the screen says the Phase, the Season and the Age. Click it for the ways to move time on."
+            },
+            "phase": {
+              "title": "End the Phase",
+              "text": "Choose Next Phase. Its window asks how the Company spent it, and offers the Wilderness Roll that ending a Phase in the wild calls for."
+            },
+            "wilderness": {
+              "title": "The Wilderness Roll",
+              "text": "If you left it unticked, make the roll now from the rules beside the map. The card says what the Company meets: a Myth’s next Omen, a Landmark, or nothing."
+            },
+            "undo": {
+              "title": "Take it back",
+              "text": "Open the banner’s menu again and choose Undo. Everything the advance wrote is put back, its cards with it. Any time advance can be undone this way, the last five of them."
+            },
+            "seasons": {
+              "title": "Weeks, Seasons and Ages",
+              "text": "Open the Referee Toolkit at Time. Weeks pass to the next feast, months to the next Season, a year to the next Age, each with what it brings to the Knights and the Realm."
+            }
+          }
+        },
+        "fight": {
+          "title": "Running a Fight",
+          "aim": "Start a Combat, attack with an NPC, and end it. Played with your own practice Knight and Yard-Master.",
+          "steps": {
+            "yard": {
+              "title": "Go to the yard",
+              "text": "Press Show Me to go to the Practice Yard."
+            },
+            "begin": {
+              "title": "Start the Combat",
+              "text": "Select your practice Knight’s Token and your Yard-Master’s, right-click one and toggle its combat state, then press Begin Encounter in the Combat tab. Nobody rolls for the order: the players’ side goes first."
+            },
+            "ring": {
+              "title": "The ring of buttons",
+              "text": "Click a Token that is in the Combat. Its Attack, Take Damage and Saves stand in a ring round it. Press one."
+            },
+            "attack": {
+              "title": "An NPC attacks",
+              "text": "Target your practice Knight, then press Attack on the Yard-Master’s sheet or ring, and roll."
+            },
+            "harm": {
+              "title": "Apply it",
+              "text": "Press Apply Damage on the card. For a player’s Knight, the player presses it themselves."
+            },
+            "morale": {
+              "title": "Morale",
+              "text": "Open the Yard-Master’s sheet and press Morale. A foe who fails flees or gives up. The system offers this roll by itself when a blow calls for one."
+            },
+            "surprise": {
+              "title": "Surprise",
+              "text": "Right-click the encounter in the Combat tab for Roll Surprise: whoever was caught unready makes a Save or loses their first turn. Have a look, then carry on."
+            },
+            "end": {
+              "title": "End the Combat",
+              "text": "End the encounter in the Combat tab. You are whispered a card offering everybody still standing their rest: Guard restored, Fatigue gone."
+            }
+          }
+        },
+        "toolkit": {
+          "title": "The Referee Toolkit",
+          "aim": "Turn through the Toolkit’s pages, so you know where each thing is kept.",
+          "steps": {
+            "open": {
+              "title": "Open it",
+              "text": "The Toolkit is the first button on your hotbar. Press Show Me, or the button."
+            },
+            "myths": {
+              "title": "Myths and Omens",
+              "text": "The Realm’s Myths, each with its verse, its Omens to mark and its Cast to bring onto the map."
+            },
+            "places": {
+              "title": "Places",
+              "text": "Turn to Places: every hex of the Realm, your notes on it, its secrets, and what the players have been told."
+            },
+            "time": {
+              "title": "Time",
+              "text": "Turn to Time: the calendar, the weather, the Seasons’ feasts, and the buttons that move time on."
+            },
+            "timeline": {
+              "title": "Timeline",
+              "text": "Turn to Timeline: the campaign’s story, which writes itself as things happen and takes rows of your own."
+            },
+            "notes": {
+              "title": "Notes",
+              "text": "Turn to Notes: a page of your own, kept from session to session."
+            },
+            "settings": {
+              "title": "Settings",
+              "text": "Turn to Settings: the choices the system leaves to you for this world, in one place."
+            }
+          }
+        }
+      }
+    },
     "realmTour": {
       "title": "Your First Realm",
       "description": "Where Realms are made: the Scenes tab, and the New Realm button at its top.",
@@ -7539,6 +7917,10 @@
         "referee": {
           "term": "The Referee’s Tables",
           "text": "Referee Rolls, Spark Tables, Time and the Referee Toolkit, where the Myths and their Omens are kept, wait in the Roll Tables tab."
+        },
+        "tutorial": {
+          "term": "The Tutorial",
+          "text": "Lessons played with the real sheet, map and Toolkit, for you and your players, on a practice ground that touches nothing in your game. It is on everybody’s hotbar."
         }
       },
       "finish": "Done",
@@ -7554,6 +7936,11 @@
           "title": "Your First Realm",
           "text": "Roll a Realm from the book’s tables, or draw one yourself, for the Company to explore.",
           "button": "Create a Realm"
+        },
+        "tutorial": {
+          "title": "The Tutorial",
+          "text": "New to the system? Play its lessons: the Knight’s sheet, a fight, travel, time and the Referee Toolkit, each with the real buttons. Your players have it on their hotbars too.",
+          "button": "Open the Tutorial"
         },
         "modules": {
           "title": "Recommended Modules",

@@ -1,4 +1,5 @@
 import { seasonKey } from "../rules/time.js";
+import { isPractice } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
 import { mutateTrack, removeKeyEverywhere, trackFor } from "./timeline-store.js";
@@ -56,7 +57,7 @@ export function keptFromPlayers(target) {
  * @param {Milestone} milestone
  * @returns {boolean} Whether it may go on that thread: a thread the players read never tells of anyone kept from them.
  */
-const belongsOn = (track, { about = [] }) => Boolean(track.secret) || !about.some(keptFromPlayers);
+const belongsOn = (track, { about = [] }) => !about.some(isPractice) && (Boolean(track.secret) || !about.some(keptFromPlayers));
 
 /**
  * Write milestones on one thread, each once.
@@ -66,6 +67,8 @@ const belongsOn = (track, { about = [] }) => Boolean(track.secret) || !about.som
  * @returns {Promise<object|null>}
  */
 export async function recordOnTrack(target, milestones, { when } = {}) {
+	// Nothing played on the Tutorial's practice ground is the campaign's to remember.
+	if (isPractice(target)) return null;
 	const track = asTrack(target);
 	const list = track ? (Array.isArray(milestones) ? milestones : [milestones]).filter((milestone) => milestone && belongsOn(track, milestone)) : [];
 	if (!list.length) return null;
@@ -87,6 +90,8 @@ export async function recordOnTrack(target, milestones, { when } = {}) {
  * @param {{when?: string}} [options]
  */
 export function recordOnTracks(targets, milestones, options) {
+	// A row told of a practice Realm or Knight goes on no thread, the Company's among them.
+	if (targets.some(isPractice)) return Promise.resolve([]);
 	return Promise.all(tracksOf(targets).map((track) => recordOnTrack(track, milestones, options)));
 }
 

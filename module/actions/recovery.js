@@ -16,6 +16,7 @@ import { restedActorUpdate, swornToQuest } from "../rules/stances.js";
 import { lapseStances } from "./stance-lapse.js";
 import { registerQuery } from "../queries.js";
 import { chooseOne } from "../apps/actor-pick.js";
+import { played } from "../rules/tutorial.js";
 
 /**
  * Restore one Virtue of each of them to its most, all in one write.
@@ -67,6 +68,7 @@ export async function rest(actor) {
 		icon: "fa-solid fa-mug-hot",
 		text: t(held ? "recovery.restedSworn" : "recovery.rested", { value })
 	});
+	played("rest", { actor });
 }
 
 /**
@@ -124,6 +126,7 @@ async function restAll(actors, words) {
 	const held = actors.filter(swornToQuest).map((actor) => actor.name);
 	const text = words(names) + (held.length ? ` ${t("recovery.swornHeld", { names: held.join(", ") })}` : "");
 	await postCard(null, "note", { icon: "fa-solid fa-mug-hot", text });
+	for (const actor of actors) played("rest", { actor });
 }
 
 /**

@@ -18,6 +18,7 @@ import { escapeHTML, stripHTML } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { calendarLabel, getCalendar, momentLabel } from "./calendar.js";
 import { causedBy } from "./ledger.js";
+import { played } from "../rules/tutorial.js";
 import { secretsKeptOn } from "./solo.js";
 import { ADVANCE_FLAG, LEFT_OUT, UNDOING_OPTION, advanceRecords, capturing, sameMoment, storedSetting, writeAdvanceRecords } from "./time-capture.js";
 import { registerQuery } from "../queries.js";
@@ -365,6 +366,7 @@ export async function undoAdvance(id = null) {
 		if (!yes) return false;
 		const outcome = await askToTakeBack(record.id);
 		if (outcome !== "done") warn(`timeUndo.${["partly", "busy", "moved"].includes(outcome) ? outcome : "unanswered"}`);
+		else played("undone", { record: record.id });
 		return outcome === "done";
 	} finally {
 		asking = false;
