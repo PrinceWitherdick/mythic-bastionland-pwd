@@ -1,5 +1,6 @@
 import { ARMOUR_KINDS } from "../config.js";
 import { ABILITY_NEEDS, ABILITY_POWERS, ATTACK_GRANTS, SIGIL_MAX } from "../rules/ability-uses.js";
+import { PASSION_TRIGGERS } from "../rules/passions.js";
 import { AFFLICTION_TIMES } from "../rules/afflictions.js";
 import { POSSESSION_EFFECTS } from "../rules/possession-effects.js";
 import { RARITIES, specialistRarity } from "../rules/arms-and-goods.js";
@@ -273,7 +274,15 @@ function dieField() {
 }
 
 /** A special means of restoring SPI. */
-export class PassionModel extends DescribedModel {}
+export class PassionModel extends DescribedModel {
+	static defineSchema() {
+		return {
+			...super.defineSchema(),
+			// What it's offered on, for one whose moment the system can see (p66, p92).
+			trigger: new fields.StringField({ required: true, blank: true, initial: "", choices: PASSION_TRIGGERS })
+		};
+	}
+}
 
 /** A lasting mark from the Scar table. */
 export class ScarModel extends DescribedModel {

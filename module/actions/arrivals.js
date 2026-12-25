@@ -11,7 +11,9 @@ import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
 import { companyTokenHex, findCompanyToken, setCompanyHex, undoCompanyMove } from "./company.js";
 import { hexLabel } from "./hex-names.js";
+import { inCompany, worldKnights } from "./knights.js";
 import { settleBlindTravel } from "./night-travel.js";
+import { indulgeOffered, passionsDue } from "./passions.js";
 import { hexesReached, keptBackByWeather } from "./held-back.js";
 import { rollFirstArrival } from "./hex-lore.js";
 import { forgetSeenAtHolding, progressRoll, threadArrivalNotes } from "./holding-threads.js";
@@ -43,16 +45,16 @@ import { shiftKeyed } from "../rules/realm-growth.js";
 const ARRIVAL_SELECTOR = "[data-arrival]";
 
 /**
- * The Myths whose hexes the move came into, that have an Omen yet to show:
- * none resolved, since a resolved Myth shows no more (p27). Played alone,
- * only those found, so a Company dire weather held back isn't told of one.
+ * The Myths whose hexes the move came into. Played alone, only those found,
+ * so a Company dire weather held back isn't told of one.
  * @param {Scene} scene
  * @param {{col: number, row: number}[]} entered
+ * @param {object} realm The Realm, or liveRealm's, which leaves its resolved Myths out.
  * @returns {object[]}
  */
-function mythsEntered(scene, entered) {
-	const realm = realmKnown(liveRealm(scene), scene);
-	return entered.map((hex) => featureAt(realm, hex).myth).filter((myth) => myth && !nextOmen(myth).complete);
+function mythsEntered(scene, entered, realm) {
+	const known = realmKnown(realm, scene);
+	return entered.map((hex) => featureAt(known, hex).myth).filter(Boolean);
 }
 
 /**
@@ -88,7 +90,8 @@ async function uncountPace({ when, paced } = {}) {
 }
 
 /**
- * What the Referee is told of the Myth hexes come into, and the buttons that show their Omens.
+ * What the Referee is told of the Myth hexes come into, and the buttons that show their Omens
+ * and restore the SPI of whoever's Passion it is to come there.
  * @param {Scene} scene
  * @param {{col: number, row: number}[]} entered
  * @returns {{lines: string[], actions: object[]}}
@@ -96,10 +99,17 @@ async function uncountPace({ when, paced } = {}) {
 function mythNotes(scene, entered) {
 	const lines = [];
 	const actions = [];
-	// Entering a Myth's hex reveals its next Omen (p27).
-	for (const myth of mythsEntered(scene, entered)) {
+	const { realm } = getRealm(scene);
+	// Entering a Myth's hex reveals its next Omen (p27), but a resolved Myth shows no more.
+	for (const myth of mythsEntered(scene, entered, liveRealm(scene, realm)).filter((each) => !nextOmen(each).complete)) {
 		lines.push(t("arrival.myth", { hex: hexLabel(myth.hex, scene) }));
 		actions.push({ key: "omen", hex: hexKey(myth.hex), icon: "fa-solid fa-eye", label: t("arrival.omen") });
+	}
+	// Coming into any Myth's hex, resolved or not, is a Passion's moment (p92).
+	const due = mythsEntered(scene, entered, realm).length ? passionsDue(worldKnights(inCompany), "mythHex") : [];
+	for (const { actor, item } of due) {
+		lines.push(t("arrival.passion", { name: actor.name, passion: item.name }));
+		actions.push({ key: "passion", actor: actor.uuid, icon: "fa-solid fa-wine-glass", label: t("arrival.passionButton", { name: actor.name }) });
 	}
 	return { lines, actions };
 }
@@ -490,7 +500,7 @@ function movedOn() {
 /**
  * What each of the arrival card's buttons does, with the Phase the Company
  * came in and the hexes it counted toward the pace. GMs only.
- * @type {Record<string, (scene: Scene, hex: {col: number, row: number}|null, arrived: {when?: object, paced?: number, held?: object[], move?: string, orders?: object}) => Promise<unknown>>}
+ * @type {Record<string, (scene: Scene, hex: {col: number, row: number}|null, arrived: {when?: object, paced?: number, held?: object[], move?: string, orders?: object}, actor?: string) => Promise<unknown>>}
  */
 const ARRIVAL_ACTIONS = {
 	// Back where it was, put there rather than gone there by choice, having travelled nowhere:
@@ -547,6 +557,9 @@ const ARRIVAL_ACTIONS = {
 		// Shown as they came in, so the Phase they came in has had its Omen, whenever the button was pressed.
 		return wildernessRoll({ scene, hex, enteredAt: arrived.when ?? getCalendar() });
 	},
+	// The SPI a Knight's Passion restores for coming into a Myth's hex (p92). Pressed rather than done as they
+	// come, since a Token dragged by mistake restores nothing, and the card it posts tells of the Myth.
+	passion: (_scene, _hex, _arrived, actor) => indulgeOffered(actor, "mythHex"),
 	mood: () => rollRefereeTable("mood"),
 	// How far the Holding's Thread ran on while the Company was away, where Holding Threads are in use.
 	progress: (scene, hex) => (hex ? progressRoll(scene, hex) : null),
@@ -592,7 +605,7 @@ export function registerArrivals() {
 				...(Array.isArray(arrived.held) ? { held: arrived.held.map(card.shift).filter(Boolean) } : {}),
 				...(arrived.orders ? { orders: shiftKeyed(arrived.orders, card.offset, card.g) } : {})
 			};
-			return Boolean(act && (await act(scene, hex, now)));
+			return Boolean(act && (await act(scene, hex, now, button.dataset.arrivalActor)));
 		}
 	});
 }

@@ -8,6 +8,7 @@ import { POSSESSION_EFFECTS } from "../rules/possession-effects.js";
 import { ALTERNATE_FLAGS, DIE_SIZES, SPECIALIST_DICE, insteadOfChanges, insteadOfOptions } from "../rules/attack.js";
 import { scarForRoll } from "../rules/scars.js";
 import { ABILITY_NEEDS, ABILITY_POWERS, ATTACK_GRANTS, usesFrom } from "../rules/ability-uses.js";
+import { PASSION_TRIGGERS } from "../rules/passions.js";
 import { AFFLICTION_TIMES } from "../rules/afflictions.js";
 import { ABILITY_CADENCES, RESTOCK_CADENCES } from "../rules/restock.js";
 import { STANCE_LAPSES } from "../rules/stances.js";
@@ -113,6 +114,9 @@ export class BastionlandItemSheet extends ViewableMixin(HandlebarsApplicationMix
 			isWeapon: item.type === "weapon",
 			isArmour: item.type === "armour",
 			isScar: item.type === "scar",
+			isPassion: item.type === "passion",
+			// The moment a Passion is offered on, for one the system can see (p66, p92).
+			triggerOptions: Object.fromEntries(PASSION_TRIGGERS.map((key) => [key, t(`passion.triggers.${key || "none"}`)])),
 			// A Humiliation settles on revenge, so it names whoever it's owed on (p9).
 			byRevenge: item.type === "scar" && Boolean(scarForRoll(item.system.roll)?.byRevenge),
 			isGear: item.type === "gear",

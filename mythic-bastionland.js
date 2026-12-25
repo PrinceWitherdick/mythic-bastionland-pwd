@@ -63,6 +63,7 @@ import { registerTimeUndo, undoAdvance, undoOffer } from "./module/actions/time-
 import { registerRulerDeaths } from "./module/actions/dominion.js";
 import { registerAbilityBlows, registerUnhorsed } from "./module/actions/damage.js";
 import { registerKnightPowers } from "./module/actions/knight-powers.js";
+import { PASSION_TRIGGERS_STEP, fillPassionTriggers, registerPassionCards } from "./module/actions/passions.js";
 import { registerPossessionEffects } from "./module/actions/possession-effects.js";
 import { registerLastingQueries } from "./module/actions/lasting-dice.js";
 import { TEST_WORLD_MACRO_STEP, seedTestWorldMacro, syncTestWorldMacro, populateTestWorld } from "./module/actions/test-world-macro.js";
@@ -641,6 +642,7 @@ Hooks.once("init", () => {
 	registerAbilityBlows();
 	// Knights' Abilities that call for a card or a choice, and Possessions used from the sheet.
 	registerKnightPowers();
+	registerPassionCards();
 	registerPossessionEffects();
 	// A weapon tempered by a Wound its owner can't record for the user applying it (p98).
 	registerLastingQueries();
@@ -801,8 +803,9 @@ const WORLD_SETUP = Object.freeze([
 	{ key: COMPANION_LINES_STEP, run: dropCompanionLines },
 	{ key: POWER_KITS_STEP, run: fillPowerKits, repeats: ABILITY_KITS_STEP },
 	{ key: TABLE_RESULTS_STEP, run: routeTableResults },
-	// The Knight audit of 2026-12-24: five more Abilities' kits, a weapon that snares whoever it Wounds, and
-	// table results that fight with the weapon's own dice.
+	// The Knight audit of 2026-12-24: Passions offered as their moment comes, five more Abilities' kits, a
+	// weapon that snares whoever it Wounds, and table results that fight with the weapon's own dice.
+	{ key: PASSION_TRIGGERS_STEP, run: fillPassionTriggers },
 	{ key: LATER_KITS_STEP, run: fillLaterKits, repeats: ABILITY_KITS_STEP },
 	// Weapons alone, since effects were read on armour and gear before, and one a Referee cleared there isn't put back.
 	{ key: "possessionSnares", run: () => fillPossessionDetails({ only: ["effect"], types: ["weapon"] }), repeats: POSSESSION_EFFECTS_STEP },

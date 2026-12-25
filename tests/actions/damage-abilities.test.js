@@ -247,6 +247,66 @@ describe("an ally's Mortal Wound taken in their place (p66)", () => {
 	});
 });
 
+describe("a Passion for an ally's Mortal Wound (p66)", () => {
+	const witness = ({ name, spi = 10, now = 4, trigger = "allyMortalWound" }) => {
+		const knight = character({ uuid: `Actor.${name}`, name, type: "knight", spi, items: [{ type: "passion", name: "Vigil", system: { trigger } }] });
+		knight.system.virtues.spi.value = now;
+		knight.hasPlayerOwner = true;
+		game.actors.contents.push(knight);
+		return knight;
+	};
+	/** Who was offered SPI, as the cards posted keep it. */
+	const offered = () => postCard.mock.calls.map((call) => call[3]?.flags?.[SYSTEM_ID]?.passionOffer).filter(Boolean);
+
+	it("offers the SPI to each who holds one and has some to get back, never to the one struck down", async () => {
+		witness({ name: "Ada" });
+		witness({ name: "Full", now: 10 });
+		witness({ name: "Other", trigger: "mythHex" });
+		const kay = witness({ name: "Kay" });
+		inputDialog.mockResolvedValueOnce({ damage: "11", armour: "0" });
+		expect((await takeDamage(kay, { damage: 11 })).outcome).toBe("mortal");
+		expect(offered()).toEqual(["Actor.Ada"]);
+	});
+
+	it("offers it for whoever took the Mortal Wound in an ally's place, but not to them", async () => {
+		witness({ name: "Ada" });
+		const ward = witness({ name: "Ward" });
+		ward.items.push({ type: "ability", system: { deathWard: true } });
+		ward.items.contents.push({ type: "ability", system: { deathWard: true } });
+		const kay = character({ uuid: "Actor.kay", name: "Kay", type: "knight", vig: 8, guard: 2 });
+		kay.hasPlayerOwner = true;
+		inputDialog.mockResolvedValueOnce({ damage: "9", armour: "0" }).mockResolvedValueOnce({ warden: ward.uuid });
+		expect((await takeDamage(kay, { damage: 9 })).outcome).toBe("warded");
+		expect(offered()).toEqual(["Actor.Ada"]);
+	});
+
+	it("offers it to an NPC Knight on a card only the Referee sees, and never from a player's own blow", async () => {
+		const brand = witness({ name: "Brand" });
+		Object.assign(brand, { type: "npcKnight", hasPlayerOwner: false });
+		const kay = witness({ name: "Kay" });
+		game.user = { ...game.user, isGM: true };
+		inputDialog.mockResolvedValueOnce({ damage: "11", armour: "0" });
+		await takeDamage(kay, { damage: 11 });
+		expect(offered()).toEqual(["Actor.Brand"]);
+		expect(postCard.mock.calls.find((call) => call[3]?.flags?.[SYSTEM_ID]?.passionOffer)[3].mode).toBe("gm");
+
+		postCard.mockClear();
+		game.user.isGM = false;
+		const moss = witness({ name: "Moss" });
+		inputDialog.mockResolvedValueOnce({ damage: "11", armour: "0" });
+		await takeDamage(moss, { damage: 11 });
+		expect(offered()).toEqual([]);
+	});
+
+	it("offers nothing for a blow that only Wounds", async () => {
+		witness({ name: "Ada" });
+		const kay = witness({ name: "Kay" });
+		inputDialog.mockResolvedValueOnce({ damage: "5", armour: "0" });
+		expect((await takeDamage(kay, { damage: 5 })).outcome).toBe("wounded");
+		expect(offered()).toEqual([]);
+	});
+});
+
 describe("an Attack card's Abilities as the Damage lands", () => {
 	const card = (extra = {}) => ({
 		attacker: "Actor.tal",

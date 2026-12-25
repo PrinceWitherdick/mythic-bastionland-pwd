@@ -7,6 +7,7 @@ import { kitForPage, kitPageOf, kittedAbility, kitWeapons } from "./ability-kits
 import { usesFrom } from "./ability-uses.js";
 import { RANKS } from "./glory.js";
 import { isOwnRecord, refOf } from "./knight-refs.js";
+import { passionTriggerOf } from "./passions.js";
 import { FRAME_FLAG, sameSrc } from "./portrait-frame.js";
 import { propertyGear } from "./property.js";
 import { isStructureBlock, parseArmour } from "./stat-blocks.js";
@@ -371,9 +372,16 @@ export function knightItems(knight, kitNames, abilityWeaponNames = {}) {
 	for (const type of ["ability", "passion"]) {
 		const part = knight?.[type];
 		if (!part) continue;
-		// An Ability limited to so many uses, as its words say, starts counted.
-		const system = { description: bookDescription(part), ...(type === "ability" ? usesFrom([part.text, ...(part.list ?? [])].join(" ")) : {}) };
-		items.push({ type, name: part.name, system: type === "ability" ? kittedAbility(system, kit) : system });
+		let system = { description: bookDescription(part) };
+		if (type === "ability") {
+			// An Ability limited to so many uses, as its words say, starts counted.
+			system = kittedAbility({ ...system, ...usesFrom([part.text, ...(part.list ?? [])].join(" ")) }, kit);
+		} else {
+			// What a Passion is offered on is the book Knight's own, never one a written Knight's Ability works like.
+			const trigger = passionTriggerOf(knight.page);
+			if (trigger) system.trigger = trigger;
+		}
+		items.push({ type, name: part.name, system });
 	}
 	items.push(...kitWeapons(kit, (key) => abilityWeaponNames[key] ?? key, SYSTEM_ID));
 	for (const { key, type, system } of STANDARD_KIT) {

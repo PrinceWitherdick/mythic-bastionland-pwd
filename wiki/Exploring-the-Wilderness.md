@@ -40,7 +40,7 @@ To hide the panels in your own browser only, untick **Travel Rules beside the Re
 
 One Token stands for the whole Company, and every player can move it. While it is dragged, Foundry's ruler names the pace beside the distance (**Trek**, **Gallop**, **Cruise**, or too far for one Phase) and tints the path to match. Each move that stops in a new hex whispers the Referees a **Where the Company Came** card. It counts the hexes travelled this Phase, has an **End the** (Phase) button, since travelling takes the whole Phase, and says that any Wilderness Roll comes as it ends. It also offers what the hex calls for:
 
-- **A Myth's hex**: entering it shows the Myth's next Omen. **Reveal its next Omen** does it.
+- **A Myth's hex**: entering it shows the Myth's next Omen. **Reveal its next Omen** does it. If a Knight's Passion is to enter one, the card also has a button that restores their SPI, resolved Myth or not.
 - **A Holding**: **Local Mood** rolls how things stand there.
 - **A second hex this Phase** is a Gallop: **Gallop** costs each steed d6 VIG. A third is a Cruise, and further is noted as beyond any way of travelling.
 - **Dire weather** keeps the Company in its hex. **Keep them where they were** moves the Token back.

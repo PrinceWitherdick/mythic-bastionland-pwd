@@ -438,6 +438,18 @@
 	</div>
 	{{/if}}
 
+	{{#if isPassion}}
+	<div class="form-group">
+		<label for="{{rootId}}-trigger">{{localize "bastionland.passion.trigger"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-trigger" name="system.trigger">
+				{{selectOptions triggerOptions selected=system.trigger}}
+			</select>
+		</div>
+		<p class="hint">{{localize "bastionland.passion.triggerHint"}}</p>
+	</div>
+	{{/if}}
+
 	{{#if isScar}}
 	<div class="form-group">
 		<label for="{{rootId}}-roll">{{localize "bastionland.item.scarRoll"}}</label>

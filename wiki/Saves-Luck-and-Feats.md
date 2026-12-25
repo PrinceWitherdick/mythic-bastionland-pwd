@@ -41,7 +41,7 @@ The **Recovery** box on the Knight page lists what brings each Virtue and Guard 
 
 - **Click the heart** beside VIG, CLA or SPI to **Restore** that Virtue to its maximum. A note goes to chat. If the Knight carries a Remedy for that Virtue, you're asked first whether it's the Remedy that restores it, which uses it up as the flask does, or something else.
 - **Click the mug** beside GD/Fatigue to **Rest**: GD back to full, no longer Fatigued, and no longer Exposed (unless CLA 0 is what Exposes them). A note goes to chat. If the Knight's steed, followers or Squire, or the Squire's pony, need the rest too, a window lists them with the Knight, all ticked: untick anyone who doesn't rest, then **Rest**.
-- **Indulge your Passion** with the wine glass on its row to restore SPI.
+- **Indulge your Passion** with the wine glass on its row to restore SPI. Two Passions are also [offered as their moment comes](The-Knight-Sheet#ability-passion-feats-and-gambits).
 - **Use a Remedy** with the flask on its row: tick everyone present, and each has that Virtue restored. Using a Remedy takes a whole Phase, so the Referee moves the calendar on (a player's click asks the Referee to).
 
 When a Combat ends, the Referee is offered a rest for everyone in it who needs one, in one go.

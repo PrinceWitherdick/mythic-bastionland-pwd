@@ -381,6 +381,8 @@ Each needs its world setting turned on first; all are off by default.
 
 All 72 Knight pages against what the system builds from them.
 
+- [ ] **T-314** **A Passion on entering a Myth's hex** (p92). Give that Knight less than full SPI and move the Company into a Myth's hex: the Referee's arrival card has **Restore …'s SPI**, and pressing it posts the Passion's card. At full SPI there is no button. In a resolved Myth's hex the button is there and the Omen's isn't. A Knight made before this has **Offered when** set in their Passion's window once the Referee loads the world.
+- [ ] **T-315** **A Passion on seeing an ally's Mortal Wound** (p66), with a player owning that Knight: Mortally Wound another of the Company. A card offers the SPI, and that player or the Referee can press it once. A Mortal Wound the Knight takes on themself offers them nothing.
 - [ ] **T-316** **Counted Abilities** (p104, p168): three uses and one, back each morning, on Knights made before this as well as new ones.
 - [ ] **T-317** **A robbed memory** (p118): Wound somebody, and a note says what may be taken; a Mortal Wound offers more. **A snare** (p102): the Attack card says a Wound from the neck-catcher snares, and a note says so once it does.
 - [ ] **T-318** **No need of food, warmth or sleep** (p122): end a Winter Night travelled through, with that Knight in the Company. Their row has no **No sleep** or **Deprived** tick, a line names them, and they lose only d6 SPI for the travel and d6 VIG for Winter. The Sleep and Supplies hardships leave them out and say so; Winter's lists them.

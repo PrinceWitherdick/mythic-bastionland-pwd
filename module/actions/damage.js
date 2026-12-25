@@ -27,9 +27,11 @@ import { seenName } from "./seen-name.js";
 import { getCalendar } from "./calendar.js";
 import { armourConditionText } from "./items.js";
 import { giveScar, offerRevenge, rollScar } from "./scars.js";
+import { offerWitnessed } from "./passions.js";
 import { timelineMortalWound, timelineWarded } from "./timeline-events.js";
 import { paragraphs } from "../rules/text.js";
 import { keepsSeat } from "../rules/property.js";
+import { passionDue } from "../rules/passions.js";
 import { companyKnights, ofCompanyKind, playerCharacter, worldKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
 
@@ -501,11 +503,14 @@ export async function takeDamage(actor, preset = {}) {
 		cause: preset.cause
 	});
 	await Promise.all([postCard(actor, "damage", card), recorded]);
-	// Mortally Wounded by a known hand, a Knight's Ability may rally the allies beside them against it (p42).
-	if (mortallyWounded && !warden && preset.by) await offerMortalRally(actor, preset.by);
 	// What the blow looks like where it landed (module/actions/attack-fx.js): after the
 	// scores are written and the card says so, since it's only the map catching up.
 	playDamageFx(actor, result.outcome);
+	// Mortally Wounded by a known hand, a Knight's Ability may rally the allies beside them against it (p42).
+	if (mortallyWounded && !warden && preset.by) await offerMortalRally(actor, preset.by);
+	// An ally seen Mortally Wounded is a Passion's moment (p66), as is one who took that Mortal Wound for somebody else and lives.
+	const stricken = warden ?? (mortallyWounded ? actor : null);
+	if (stricken && !stricken.system.slain) await offerWitnessed(stricken, alliesNear(stricken, (ally) => passionDue(ally, "allyMortalWound")));
 
 	// Down, a Knight holds no stance taken for the fight's turns.
 	// Brought down, or a creature that counts as a structure destroyed (p11).
@@ -674,14 +679,21 @@ function unaskedDamage(target, { damage = 0, ignoreArmour = false, nonLethal = f
  * @param {Actor} victim
  * @returns {Actor[]}
  */
-function wardensFor(victim) {
+const wardensFor = (victim) => alliesNear(victim, (actor) => actor.isOwner && abilitiesWith(actor.items.contents, "deathWard").length > 0);
+
+/**
+ * The Knights on their feet beside an ally, as wardensFor weighs it.
+ * @param {Actor} victim
+ * @param {(actor: Actor) => unknown} keep Which of them to look for, asked before their Tokens are looked up.
+ * @returns {Actor[]}
+ */
+function alliesNear(victim, keep) {
 	const base = victim.token?.baseActor ?? victim;
 	const scene = sceneOf(victim);
 	const placed = scene ? tokensOn(victim, scene) : [];
 	const ours = ofCompanyKind(victim) || Boolean(victim.hasPlayerOwner);
 	return worldKnights((actor) => {
-		if (actor === base || !actor.isOwner || downBy(actor.system)) return false;
-		if (!abilitiesWith(actor.items.contents, "deathWard").length) return false;
+		if (actor === base || downBy(actor.system) || !keep(actor)) return false;
 		if (!scene) return ours;
 		const near = tokensOn(actor, scene);
 		return near.length > 0 && (ours || near.some((token) => placed.some((other) => other.disposition === token.disposition)));

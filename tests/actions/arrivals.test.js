@@ -63,7 +63,7 @@ vi.mock("../../module/actions/timeline-events.js", () => ({ timelineArrivals: vi
 vi.mock("../../module/actions/night-travel.js", () => ({ settleBlindTravel: vi.fn(async () => landing) }));
 vi.mock("../../module/actions/myth-notes.js", async () => {
 	const { withoutResolved } = await import("../../module/rules/myth-notes.js");
-	return { liveRealm: () => withoutResolved(realm, notes) };
+	return { liveRealm: (_scene, from = realm) => withoutResolved(from, notes) };
 });
 vi.mock("../../module/actions/realm.js", () => ({ getRealm: () => ({ realm }), isRealmScene: (scene) => Boolean(scene?.realm), sceneGeometry: () => g }));
 vi.mock("../../module/actions/referee-rolls.js", () => ({ rollRefereeTable: vi.fn(), weatherIn: () => weather }));
@@ -75,9 +75,13 @@ vi.mock("../../module/actions/wilderness.js", () => ({ wildernessRoll: vi.fn() }
 let solo = false;
 vi.mock("../../module/actions/solo.js", async () => {
 	const { soloRealm } = await import("../../module/rules/solo.js");
-	return { revealMythsReached: vi.fn(async () => []), realmKnown: (realm) => (solo ? soloRealm(realm) : realm), secretsKeptOn: () => solo };
+	return { isSolo: () => solo, revealMythsReached: vi.fn(async () => []), realmKnown: (realm) => (solo ? soloRealm(realm) : realm), secretsKeptOn: () => solo };
 });
 
+// What indulging a Passion does is recovery.js's to test; here only whose is.
+vi.mock("../../module/actions/recovery.js", () => ({ indulgePassion: vi.fn(async () => true) }));
+
+const { indulgePassion } = await import("../../module/actions/recovery.js");
 const { noticeArrival, takeBackMove } = await import("../../module/actions/arrivals.js");
 const { advancePhase } = await import("../../module/actions/time.js");
 const { postCard, registerCardButtons } = await import("../../module/chat/cards.js");
@@ -141,6 +145,16 @@ beforeEach(() => {
 	};
 });
 
+/** A Knight with a Passion and some SPI spent, who a player plays unless told otherwise. */
+const passionate = (name, { now, trigger = "mythHex", owned = true }) => ({
+	uuid: `Actor.${name}`,
+	name,
+	type: "knight",
+	hasPlayerOwner: owned,
+	system: { virtues: { spi: { value: now, max: 10 } } },
+	items: { contents: [{ id: "passion", name: "Wonders", type: "passion", system: { trigger } }] }
+});
+
 describe("companyPace", () => {
 	it("reads a Phase's hexes as a Trek, Gallop or Cruise (p18)", () => {
 		expect([0, 1, 2, 3, 4].map(companyPace)).toEqual(["trek", "trek", "gallop", "cruise", "beyond"]);
@@ -167,6 +181,25 @@ describe("noticeArrival", () => {
 		calendar.phase = "afternoon";
 		await noticeArrival(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5) });
 		expect(lastCard().actions.map(({ key }) => key)).toEqual(["endPhase"]);
+	});
+
+	it("offers the SPI of a Knight whose Passion is to come into a Myth's hex, resolved or not (p92)", async () => {
+		const lance = passionate("Lance", { now: 4 });
+		game.actors = { contents: [lance, passionate("Full", { now: 10 }), passionate("Other", { now: 4, trigger: "" }), passionate("Stranger", { now: 4, owned: false })] };
+		await noticeArrival(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5) });
+		expect(lastCard().actions.map(({ key, actor }) => [key, actor])).toEqual([["omen", undefined], ["passion", "Actor.Lance"], ["endPhase", undefined]]);
+		expect(lastCard().lines).toContain("arrival.passion");
+
+		// A resolved Myth has no Omen to show, but its Hex is still a Myth's.
+		notes = { version: 1, myths: { 1: { roll: "1-01", note: "", resolved: true } } };
+		calendar.phase = "afternoon";
+		await noticeArrival(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5) });
+		expect(lastCard().actions.map(({ key }) => key)).toEqual(["passion", "endPhase"]);
+
+		// Any other hex offers nothing.
+		calendar.phase = "night";
+		await noticeArrival(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4) });
+		expect(lastCard().actions.map(({ key }) => key)).not.toContain("passion");
 	});
 
 	it("tells a Referee playing alone of a Myth's hex only once it's found", async () => {
@@ -259,12 +292,13 @@ describe("a move followed", () => {
 	 * @param {string} key
 	 * @param {string} [at] The hex it carries.
 	 * @param {object} [on] The Scene it speaks of.
+	 * @param {string} [actor] Whose button it is.
 	 */
-	const press = (key, at, on = scene) => {
+	const press = (key, at, on = scene, actor = undefined) => {
 		const { handler } = vi.mocked(registerCardButtons).mock.calls.at(-1)[0];
 		const [, , , { flags }] = vi.mocked(postCard).mock.calls.at(-1);
 		game.scenes = { get: () => on };
-		return handler({ dataset: { arrival: key, arrivalHex: at } }, { flags });
+		return handler({ dataset: { arrival: key, arrivalHex: at, arrivalActor: actor } }, { flags });
 	};
 
 	it("takes a move dire weather sent back off the Phase's pace, so the next hex is no Gallop (p18)", async () => {
@@ -289,6 +323,22 @@ describe("a move followed", () => {
 		expect(await press("stay", "14,5")).toBe(false);
 		expect(setCompanyHex).toHaveBeenCalledTimes(moves);
 		weather = null;
+	});
+
+	it("indulges the Passion of the Knight whose button is pressed (p92)", async () => {
+		const lance = passionate("Lance", { now: 4 });
+		game.actors = { contents: [lance] };
+		globalThis.fromUuidSync = (uuid) => (uuid === lance.uuid ? lance : null);
+		try {
+			await noticeArrival(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5) });
+			expect(await press("passion", undefined, scene, lance.uuid)).toBe(true);
+			expect(indulgePassion).toHaveBeenCalledWith(lance, lance.items.contents[0]);
+			indulgePassion.mockClear();
+			expect(await press("passion", undefined, scene, "Actor.gone")).toBe(false);
+			expect(indulgePassion).not.toHaveBeenCalled();
+		} finally {
+			delete globalThis.fromUuidSync;
+		}
 	});
 
 	it("ends the Phase the Company travelled in, asked as spent travelling (p18)", async () => {

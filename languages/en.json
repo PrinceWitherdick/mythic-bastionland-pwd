@@ -1917,7 +1917,17 @@
       "label": "Passion",
       "indulge": "Indulge this Passion: restore SPI",
       "indulged": "{name} indulges their Passion, {passion}. SPI restored to {value}.",
-      "full": "{name}’s SPI is already full."
+      "full": "{name}’s SPI is already full.",
+      "trigger": "Offered when",
+      "triggerHint": "The Referee or the player is offered this Passion’s SPI when it happens. It can still be indulged from the sheet at any time.",
+      "triggers": {
+        "none": "Never: the table decides",
+        "mythHex": "The Company comes into a Myth’s Hex",
+        "allyMortalWound": "An ally nearby is Mortally Wounded"
+      },
+      "offerMortalWound": "{victim} is Mortally Wounded. If {name} sees it, their Passion, {passion}, restores their SPI.",
+      "offerButton": "Restore SPI",
+      "gone": "That Knight no longer has the Passion this was offered for."
     },
     "feats": {
       "label": "Feats",
@@ -2390,6 +2400,8 @@
       "beyond": "More than three Hexes in one Phase is further than any way of travelling goes.",
       "myth": "They came into a Myth’s Hex at {hex}. Entering or exploring it reveals the Myth’s next Omen.",
       "omen": "Reveal its next Omen",
+      "passion": "Coming into a Myth’s Hex is {name}’s Passion, {passion}. Restoring their SPI posts a card the players see.",
+      "passionButton": "Restore {name}’s SPI",
       "holding": "They reached the Holding at {hex}. Roll its Local Mood to see how things stand there.",
       "mood": "Local Mood",
       "realmGone": "That Realm is no longer in this world.",
