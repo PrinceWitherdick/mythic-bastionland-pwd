@@ -3,16 +3,19 @@ import { lessonById } from "../../module/rules/tutorial.js";
 
 let made;
 let means;
+/** The lesson last open, as the user keeps it. */
+let last;
 
 vi.mock("../../module/actions/tutorial.js", () => ({
 	TUTORIAL_HOOK: "tutorial",
 	forgetBook: vi.fn(),
+	lessonLastOpen: vi.fn(() => last),
 	lessonMeans: vi.fn(async () => means),
 	markSteps: vi.fn(async (lessonId, stepIds) => { made = { ...made, [lessonId]: [...(made[lessonId] ?? []), ...stepIds] }; }),
 	offerLessonUndo: vi.fn(async () => false),
 	progress: vi.fn(() => made),
 	restartLesson: vi.fn(async (lessonId) => { const { [lessonId]: _gone, ...rest } = made; made = rest; }),
-	setLessonOpen: vi.fn(),
+	setLessonOpen: vi.fn((id) => { if (id) last = id; }),
 	showStep: vi.fn(async () => true)
 }));
 vi.mock("../../module/chat/cards.js", () => ({ t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
@@ -77,6 +80,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
 	made = {};
+	last = null;
 	means = { ground: true, kit: true, knight: true, book: true, referee: true };
 	hooks = {};
 	globalThis.game = { user: { isGM: false } };
@@ -114,6 +118,21 @@ describe("the Tutorial window", () => {
 		expect(shown.groups[0].lessons.find((lesson) => lesson.id === "makeKnight").done).toBe(true);
 		expect(shown.groups[0].lessons.find((lesson) => lesson.id === "sheet").active).toBe(true);
 		expect(play.setLessonOpen).toHaveBeenLastCalledWith("sheet");
+	});
+
+	it("opens on the lesson last open, kept from an earlier session, over the first not finished", async () => {
+		last = "travel";
+		const app = new Tutorial();
+		expect((await context(app)).lesson.id).toBe("travel");
+		// A press of the rail outranks it, and becomes the one kept.
+		await press(app, "lesson", { lesson: "combat" });
+		expect((await context(app)).lesson.id).toBe("combat");
+		expect(last).toBe("combat");
+		// A window opened afresh, as after a reload, is there too.
+		expect((await context(new Tutorial())).lesson.id).toBe("combat");
+		// A lesson that isn't theirs to play, as the Referee's kept for somebody now a player, is passed over.
+		last = "toolkit";
+		expect((await context(new Tutorial())).lesson.id).toBe("makeKnight");
 	});
 
 	it("draws a lesson's steps: those done, the one being played, and whether it's only to be read", async () => {

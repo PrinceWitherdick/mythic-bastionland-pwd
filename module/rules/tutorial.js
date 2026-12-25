@@ -95,6 +95,9 @@ export function stepDoneBy(step, signal) {
 /** The User flag keeping how far through the lessons somebody is: `{lessonId: stepId[]}`. */
 export const PROGRESS_FLAG = "tutorial";
 
+/** The User flag keeping the lesson somebody last had open, which the Tutorial opens at again. */
+export const LAST_LESSON_FLAG = "tutorialLesson";
+
 /**
  * @param {object|null|undefined} progress The User flag.
  * @param {string} lessonId

@@ -1,5 +1,5 @@
 import {
-	TUTORIAL_HOOK, forgetBook, lessonMeans, markSteps, offerLessonUndo, progress, restartLesson, setLessonOpen, showStep
+	TUTORIAL_HOOK, forgetBook, lessonLastOpen, lessonMeans, markSteps, offerLessonUndo, progress, restartLesson, setLessonOpen, showStep
 } from "../actions/tutorial.js";
 import { t } from "../chat/cards.js";
 import { ART_INDEX_HOOK } from "../book-art/art-index.js";
@@ -61,8 +61,8 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 		tutorial: { template: templatePath("apps/tutorial.hbs"), scrollable: [".bastionland-guide__rail", ".bastionland-guide__main"] }
 	};
 
-	/** The lesson being read, kept while the window is shut so it opens there again. @type {string|null} */
-	static #last = null;
+	/** The lesson a press of the rail asked for, until the window has drawn it. @type {string|null} */
+	#turnTo = null;
 
 	/** What redraws the window: progress, the ground, and the book being read. @type {[string, number][]} */
 	#hooks = [];
@@ -75,9 +75,12 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 		return lessonsFor(game.user);
 	}
 
-	/** @returns {import("../rules/tutorial.js").Lesson|null} The lesson being read. */
+	/**
+	 * @returns {import("../rules/tutorial.js").Lesson|null} The lesson being read: the one just asked for, else the
+	 *   one last open, which is kept with the user's progress, else the first they haven't finished.
+	 */
 	get #lesson() {
-		return lessonToOpen(this.#lessons, progress(), Tutorial.#last);
+		return lessonToOpen(this.#lessons, progress(), this.#turnTo ?? lessonLastOpen());
 	}
 
 	/** @override */
@@ -87,7 +90,8 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 		const made = progress();
 		const lesson = this.#lesson;
 		const means = await lessonMeans();
-		Tutorial.#last = lesson?.id ?? null;
+		this.#turnTo = null;
+		// Its steps tick from here on, and it's the lesson the window opens at next time.
 		setLessonOpen(lesson?.id ?? null);
 		const putAway = game.user.isGM && hasGround();
 		return Object.assign(context, {
@@ -198,7 +202,7 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 	 */
 	static #onLesson(_event, target) {
 		if (!lessonById(target.dataset.lesson)) return;
-		Tutorial.#last = target.dataset.lesson;
+		this.#turnTo = target.dataset.lesson;
 		this.render();
 	}
 
@@ -240,7 +244,7 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 	static #onRemedy(_event, target) {
 		const remedy = target.dataset.remedy;
 		if (remedy === "makeKnight") {
-			Tutorial.#last = MAKE_KNIGHT;
+			this.#turnTo = MAKE_KNIGHT;
 			return this.render();
 		}
 		return this.#doing(async () => {

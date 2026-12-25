@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PLAYED_HOOK, PROGRESS_FLAG, lessonById, practiceFlags } from "../../module/rules/tutorial.js";
+import { LAST_LESSON_FLAG, PLAYED_HOOK, PROGRESS_FLAG, lessonById, practiceFlags } from "../../module/rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../../module/rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
@@ -35,12 +35,17 @@ let tutorial;
 let hooks;
 let listeners;
 let flag;
+/** The lesson the user's flag says was last open. */
+let lastFlag;
 
 const knight = { id: "k", role: "knight" };
 const foe = { id: "f", role: "foe" };
 
 /** Every hook's listeners, called in turn. */
 const fire = (name, ...args) => (hooks[name] ?? []).forEach((fn) => fn(...args));
+
+/** What was written to the user under one of the system's flags, in order. */
+const writes = (key) => game.user.update.mock.calls.map(([changes]) => changes[`flags.${SYSTEM_ID}.${key}`]).filter((value) => value !== undefined);
 
 /** The steps of a lesson done so far. */
 const done = (lessonId) => tutorial.progress()[lessonId] ?? [];
@@ -50,6 +55,7 @@ beforeEach(async () => {
 	hooks = {};
 	listeners = {};
 	flag = undefined;
+	lastFlag = undefined;
 	globalThis.Hooks = {
 		on: vi.fn((name, fn) => { (hooks[name] ??= []).push(fn); }),
 		callAll: vi.fn((name, ...args) => fire(name, ...args))
@@ -63,7 +69,7 @@ beforeEach(async () => {
 		applications: { instances: new Map() }
 	};
 	globalThis.game = {
-		user: { id: "u1", isGM: true, getFlag: (scope, key) => (scope === SYSTEM_ID && key === PROGRESS_FLAG ? flag : undefined), update: vi.fn(async () => {}) },
+		user: { id: "u1", isGM: true, getFlag: (scope, key) => (scope !== SYSTEM_ID ? undefined : key === PROGRESS_FLAG ? flag : key === LAST_LESSON_FLAG ? lastFlag : undefined), update: vi.fn(async () => {}) },
 		users: { activeGM: { id: "gm" } }
 	};
 	globalThis.ui = { notifications: { info: vi.fn() } };
@@ -93,7 +99,7 @@ describe("ticking a lesson's steps", () => {
 		expect(Hooks.callAll).toHaveBeenCalledWith(tutorial.TUTORIAL_HOOK);
 		// A second of the same writes nothing more.
 		tutorial.hear({ kind: "save", who: "knight" });
-		expect(game.user.update).toHaveBeenCalledTimes(1);
+		expect(writes(PROGRESS_FLAG)).toHaveLength(1);
 	});
 
 	it("leaves another lesson's steps alone, and somebody else's Knight", () => {
@@ -128,12 +134,44 @@ describe("ticking a lesson's steps", () => {
 	});
 
 	it("goes on if the user can't be written to", async () => {
-		game.user.update.mockRejectedValueOnce(new Error("no"));
 		const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
 		tutorial.setLessonOpen("sheet");
+		game.user.update.mockRejectedValueOnce(new Error("no"));
 		await tutorial.markSteps("sheet", ["open"]);
 		expect(done("sheet")).toEqual(["open"]);
 		expect(warned).toHaveBeenCalled();
+		warned.mockRestore();
+	});
+});
+
+describe("the lesson last open", () => {
+	it("is kept on the user as a lesson is opened, once, and left be when the window shuts", () => {
+		expect(tutorial.lessonLastOpen()).toBeNull();
+		tutorial.setLessonOpen("combat");
+		expect(tutorial.lessonLastOpen()).toBe("combat");
+		expect(writes(LAST_LESSON_FLAG)).toEqual(["combat"]);
+		// Drawn again on the same lesson, as every tick redraws the window, nothing more is written.
+		tutorial.setLessonOpen("combat");
+		tutorial.setLessonOpen(null);
+		expect(tutorial.lessonLastOpen()).toBe("combat");
+		expect(writes(LAST_LESSON_FLAG)).toEqual(["combat"]);
+		tutorial.setLessonOpen("travel");
+		expect(writes(LAST_LESSON_FLAG)).toEqual(["combat", "travel"]);
+	});
+
+	it("is read from the user after a reload, and not written back unchanged", () => {
+		lastFlag = "fight";
+		expect(tutorial.lessonLastOpen()).toBe("fight");
+		tutorial.setLessonOpen("fight");
+		expect(game.user.update).not.toHaveBeenCalled();
+	});
+
+	it("still opens the lesson if it can't be kept", async () => {
+		const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+		game.user.update.mockRejectedValueOnce(new Error("no"));
+		tutorial.setLessonOpen("sheet");
+		expect(tutorial.lessonOpen()).toBe("sheet");
+		await vi.waitFor(() => expect(warned).toHaveBeenCalled());
 		warned.mockRestore();
 	});
 });

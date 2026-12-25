@@ -14,7 +14,7 @@ import { deletionEntry } from "../compat.js";
 import { attackersOf } from "../rules/attack.js";
 import { isRealmDocument } from "../rules/realm-documents.js";
 import {
-	PLAYED_HOOK, PROGRESS_FLAG, currentStep, isLessonDone, isPractice, lessonById, practiceOf, stepsFinishedBy, withLessonRestarted, withStepsDone
+	LAST_LESSON_FLAG, PLAYED_HOOK, PROGRESS_FLAG, currentStep, isLessonDone, isPractice, lessonById, practiceOf, stepsFinishedBy, withLessonRestarted, withStepsDone
 } from "../rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -51,11 +51,36 @@ export function progress() {
 /** @returns {string|null} The lesson open in the Tutorial window, or null while it's shut. */
 export const lessonOpen = () => openLesson;
 
+/** The lesson they last had open, as this client last left it; not yet read from their User while undefined. @type {string|null|undefined} */
+let lastOpen;
+
 /**
- * Say which lesson is open, so its steps tick, or that the window is shut.
+ * @returns {string|null} The lesson this user last had open, in this session or an earlier one, which the
+ *   Tutorial opens at again.
+ */
+export function lessonLastOpen() {
+	if (lastOpen === undefined) lastOpen = game.user?.getFlag(SYSTEM_ID, LAST_LESSON_FLAG) ?? null;
+	return lastOpen;
+}
+
+/**
+ * Keep the lesson open with the user's progress, so a reload or another day opens the Tutorial there.
+ * @param {string} id
+ */
+function keepLastOpen(id) {
+	if (lessonLastOpen() === id) return;
+	lastOpen = id;
+	Promise.resolve(game.user.update({ [`flags.${SYSTEM_ID}.${LAST_LESSON_FLAG}`]: id }))
+		.catch((error) => console.warn(`${SYSTEM_ID} | Couldn't keep which lesson of the Tutorial you had open`, error));
+}
+
+/**
+ * Say which lesson is open, so its steps tick, or that the window is shut. The
+ * lesson is kept as the one to open at next time; shutting the window leaves that be.
  * @param {string|null} id
  */
 export function setLessonOpen(id) {
+	if (id) keepLastOpen(id);
 	if (openLesson === id) return;
 	openLesson = id;
 	clearRing();

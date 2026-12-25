@@ -17,7 +17,7 @@ The lesson you pick is on the right, as numbered steps. The step you are on show
 | **Skip this step** | Ticks the step without doing it. |
 | **Start This Lesson Again** | At the foot, once a lesson is begun. |
 
-Steps tick only while the window is open, and only for the lesson it is showing. Do a later step early and it is ticked when you get there. How far you are is kept with your user, so it is still there next session.
+Steps tick only while the window is open, and only for the lesson it is showing. Do a later step early and it is ticked when you get there. How far you are in each lesson is kept with your user, and so is the lesson you last had open: the Tutorial opens there again after a reload or on another day. Click any lesson on the left to turn to it; none waits on another.
 
 ## The practice ground
 
