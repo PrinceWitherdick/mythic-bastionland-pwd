@@ -1,0 +1,112 @@
+<div class="bastionland-page bastionland-tutorial">
+	<div class="bastionland-guide">
+		<nav class="bastionland-guide__rail" aria-label="{{localize 'bastionland.tutorial.lessonsLabel'}}">
+			{{#each groups}}
+			<h3 class="bastionland-tutorial__seat">{{label}}</h3>
+			<ol class="bastionland-guide__tabs">
+				{{#each lessons}}
+				<li>
+					<button type="button" class="bastionland-guide__tab{{#if active}} is-active{{/if}}{{#if done}} is-done{{/if}}" data-action="lesson" data-lesson="{{id}}"{{#if active}} aria-current="true"{{/if}}>
+						<i class="fa-solid {{#if done}}fa-check{{else}}{{icon}}{{/if}}" inert></i>
+						<span>{{title}}</span>
+					</button>
+				</li>
+				{{/each}}
+			</ol>
+			{{/each}}
+		</nav>
+
+		<div class="bastionland-guide__main">
+			{{#with lesson}}
+			<header class="bastionland-tutorial__head">
+				<h2 class="bastionland-heading">{{title}}</h2>
+				<p class="bastionland-tutorial__aim">{{aim}}</p>
+				{{#if pages}}<p class="hint">{{pages}}</p>{{/if}}
+			</header>
+
+			{{#if lacks}}
+			<section class="bastionland-tutorial__lacks">
+				<p>{{lacks.text}}</p>
+				{{#if lacks.remedies.length}}
+				<div class="bastionland-tutorial__actions">
+					{{#each lacks.remedies}}
+					<button type="button" class="bastionland-button" data-action="remedy" data-remedy="{{key}}" {{disabled @root.busy}}>
+						<i class="fa-solid {{icon}}" inert></i> {{label}}
+					</button>
+					{{/each}}
+				</div>
+				{{/if}}
+			</section>
+			{{else}}
+
+			{{#if madeAlready}}
+			<section class="bastionland-tutorial__lacks">
+				<p>{{localize "bastionland.tutorial.blankKnight.made"}}</p>
+				<div class="bastionland-tutorial__actions">
+					<button type="button" class="bastionland-button" data-action="blankKnight" {{disabled @root.busy}}>
+						<i class="fa-solid fa-chess-knight" inert></i> {{localize "bastionland.tutorial.blankKnight.button"}}
+					</button>
+				</div>
+			</section>
+			{{/if}}
+
+			<ol class="bastionland-tutorial__steps">
+				{{#each steps}}
+				<li class="bastionland-tutorial__step{{#if done}} is-done{{/if}}{{#if current}} is-current{{/if}}"{{#if current}} aria-current="step"{{/if}}>
+					<span class="bastionland-tutorial__mark">{{#if done}}<i class="fa-solid fa-check" inert></i>{{else}}{{number}}{{/if}}</span>
+					<div class="bastionland-tutorial__body">
+						<h3 class="bastionland-tutorial__step-title">{{title}}</h3>
+						{{#if current}}
+						<p class="bastionland-tutorial__text">{{text}}</p>
+						<div class="bastionland-tutorial__actions">
+							{{#if canShow}}
+							<button type="button" class="bastionland-button" data-action="showMe">
+								<i class="fa-solid fa-location-crosshairs" inert></i> {{localize "bastionland.tutorial.showMe"}}
+							</button>
+							{{/if}}
+							{{#if reading}}
+							<button type="button" class="bastionland-button" data-action="carryOn">
+								<i class="fa-solid fa-check" inert></i> {{localize "bastionland.tutorial.carryOn"}}
+							</button>
+							{{else}}
+							<button type="button" class="bastionland-tutorial__skip" data-action="skip">{{localize "bastionland.tutorial.skip"}}</button>
+							{{/if}}
+						</div>
+						{{/if}}
+					</div>
+				</li>
+				{{/each}}
+			</ol>
+
+			{{#if finished}}
+			<section class="bastionland-tutorial__finished">
+				<p><i class="fa-solid fa-circle-check" inert></i> {{localize "bastionland.tutorial.finished"}}</p>
+				{{#if next}}
+				<div class="bastionland-tutorial__actions">
+					<button type="button" class="bastionland-button" data-action="next" data-lesson="{{next.id}}">
+						<i class="fa-solid fa-arrow-right" inert></i> {{localize "bastionland.tutorial.next" title=next.title}}
+					</button>
+				</div>
+				{{/if}}
+			</section>
+			{{/if}}
+			{{/if}}
+			{{/with}}
+		</div>
+	</div>
+
+	{{#if foot}}
+	<footer class="bastionland-tutorial__footer">
+		{{#if lesson.begun}}
+		<button type="button" class="bastionland-button" data-action="restart">
+			<i class="fa-solid fa-rotate-left" inert></i> {{localize "bastionland.tutorial.restart"}}
+		</button>
+		{{/if}}
+		{{#if putAway}}
+		<button type="button" class="bastionland-button" data-action="putAway" data-tooltip="{{localize 'bastionland.tutorial.ground.putAwayHint'}}" {{disabled busy}}>
+			<i class="fa-solid fa-flag" inert></i> {{localize "bastionland.tutorial.ground.putAwayButton"}}
+		</button>
+		{{/if}}
+	</footer>
+	{{/if}}
+</div>

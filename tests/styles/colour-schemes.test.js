@@ -187,7 +187,7 @@ describe("cards painted in their own colours", () => {
 });
 
 describe("colours the stylesheets no longer write out", () => {
-	const ALL = { "mythic-bastionland.css": MAIN, "chat.css": CHAT, "gm-toolkit.css": TOOLKIT, "timeline.css": TIMELINE };
+	const ALL = { "mythic-bastionland.css": MAIN, "chat.css": CHAT, "gm-toolkit.css": TOOLKIT, "timeline.css": TIMELINE, "tutorial.css": read("tutorial.css") };
 
 	/*
 	 * Copies of a token's value, which wouldn't turn with the scheme, and white

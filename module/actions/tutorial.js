@@ -1,0 +1,358 @@
+/**
+ * The Tutorial at play: what somebody does with the real buttons is heard
+ * here as a signal and ticks the steps of the lesson they have open, and a
+ * step's Show Me opens what holds its button and rings it. The lessons and
+ * the progress through them are rules/tutorial.js; the practice ground they
+ * are played on is tutorial/ground.js; the window is apps/Tutorial.js.
+ */
+import { clearRing, ringAround } from "../apps/tutorial-ring.js";
+import { showSidebarTab } from "../apps/realm-tour.js";
+import { loadArtIndex } from "../book-art/art-index.js";
+import { attackOf } from "../chat/attack-flag.js";
+import { t, warn } from "../chat/cards.js";
+import { deletionEntry } from "../compat.js";
+import { attackersOf } from "../rules/attack.js";
+import { isRealmDocument } from "../rules/realm-documents.js";
+import {
+	PLAYED_HOOK, PROGRESS_FLAG, currentStep, isLessonDone, isPractice, lessonById, practiceOf, stepsFinishedBy, withLessonRestarted, withStepsDone
+} from "../rules/tutorial.js";
+import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { hasGround, isBlankKnight, practiceActor, practiceRole, practiceScene } from "../tutorial/ground.js";
+import { CALENDAR_HOOK } from "./calendar.js";
+import { COMPANY_FLAG, findCompanyToken } from "./company.js";
+import { openGmToolkit, theGmToolkit } from "./gm-toolkit.js";
+import { movesAsCompany } from "./journey.js";
+import { advanceRecords } from "./time-capture.js";
+import { undoAdvance } from "./time-undo.js";
+
+/** Fired on this client when its user's progress through the lessons changes, or the lesson they have open does. */
+export const TUTORIAL_HOOK = `${SYSTEM_ID}.tutorial`;
+
+/** The lesson whose steps what is played now ticks. */
+export const TIME_LESSON = "time";
+
+/* -------------------------------------------- */
+/*  Progress                                    */
+/* -------------------------------------------- */
+
+/** The lesson open in this user's Tutorial window, whose steps are the only ones ticking. @type {string|null} */
+let openLesson = null;
+
+/** Their progress as this client last left it: written to their User, but read from here so two signals at once don't undo each other. */
+let kept = null;
+
+/** @returns {object} This user's progress through the lessons. */
+export function progress() {
+	kept ??= foundry.utils.deepClone(game.user?.getFlag(SYSTEM_ID, PROGRESS_FLAG) ?? {});
+	return kept;
+}
+
+/** @returns {string|null} The lesson open in the Tutorial window, or null while it's shut. */
+export const lessonOpen = () => openLesson;
+
+/**
+ * Say which lesson is open, so its steps tick, or that the window is shut.
+ * @param {string|null} id
+ */
+export function setLessonOpen(id) {
+	if (openLesson === id) return;
+	openLesson = id;
+	clearRing();
+	// Opened by somebody already standing on the practice Scene its first step sends them to.
+	if (id) hearScene();
+}
+
+/** The Scene in view, as a step that sends a learner to a practice Scene waits to hear. */
+function hearScene() {
+	hear({ kind: "scene", scene: practiceOf(globalThis.canvas?.scene)?.role ?? null });
+}
+
+/**
+ * Keep the user's progress, and tell the window.
+ * @param {object} next
+ * @param {string} [gone] A lesson whose steps were all taken away, to play again.
+ */
+async function keepProgress(next, gone) {
+	if (next === kept) return;
+	kept = next;
+	Hooks.callAll(TUTORIAL_HOOK);
+	try {
+		const path = `flags.${SYSTEM_ID}.${PROGRESS_FLAG}`;
+		if (gone) await game.user.update(Object.fromEntries([deletionEntry(`${path}.${gone}`)]));
+		else await game.user.update({ [path]: next });
+	} catch (error) {
+		console.warn(`${SYSTEM_ID} | Couldn't keep how far through the Tutorial you are`, error);
+	}
+}
+
+/**
+ * Tick steps of a lesson as done.
+ * @param {string} lessonId
+ * @param {string[]} stepIds
+ */
+export function markSteps(lessonId, stepIds) {
+	const lesson = lessonById(lessonId);
+	if (!lesson) return Promise.resolve();
+	const was = progress();
+	const before = currentStep(lesson, was);
+	const next = withStepsDone(was, lessonId, stepIds);
+	// The button a finished step ringed needs no ring.
+	if (before && stepIds.includes(before.id)) clearRing();
+	const keeping = keepProgress(next);
+	// The Time lesson moves the campaign's own calendar: as it's finished, it offers to put back what it left moved.
+	if (lessonId === TIME_LESSON && before && isLessonDone(lesson, next)) offerLessonUndo();
+	return keeping;
+}
+
+/**
+ * Play a lesson from its first step again.
+ * @param {string} lessonId
+ */
+export const restartLesson = (lessonId) => keepProgress(withLessonRestarted(progress(), lessonId), lessonId);
+
+/* -------------------------------------------- */
+/*  What a lesson needs                         */
+/* -------------------------------------------- */
+
+/** Whether the world's book has Knights to choose from, once read. @type {boolean|null} */
+let bookHasKnights = null;
+
+/**
+ * What this user has of what lessons need: the practice ground, a practice
+ * Knight (their `kit`, and `knight` once it's more than an empty page), the
+ * rulebook's Knights, and a Referee connected.
+ * @returns {Promise<{ground: boolean, kit: boolean, knight: boolean, book: boolean, referee: boolean}>}
+ */
+export async function lessonMeans() {
+	if (bookHasKnights === null) {
+		const index = await Promise.resolve(loadArtIndex()).catch(() => null);
+		bookHasKnights = Boolean(index?.knights?.length);
+	}
+	const knight = practiceActor("knight");
+	return {
+		ground: hasGround(),
+		kit: Boolean(knight),
+		knight: Boolean(knight) && !isBlankKnight(knight),
+		book: bookHasKnights,
+		referee: Boolean(game.users.activeGM)
+	};
+}
+
+/** Read again whether the book has Knights, as after an import. */
+export function forgetBook() {
+	bookHasKnights = null;
+}
+
+/* -------------------------------------------- */
+/*  Signals                                     */
+/* -------------------------------------------- */
+
+/**
+ * Something was played: tick whichever steps of the open lesson it finishes.
+ * @param {import("../rules/tutorial.js").Signal} signal
+ */
+export function hear(signal) {
+	const lesson = lessonById(openLesson);
+	if (!lesson) return;
+	// Every advance the Time lesson is open for, not only the one its step waited on.
+	if (lesson.id === TIME_LESSON) noteAdvance(signal);
+	const done = stepsFinishedBy(lesson, progress(), signal);
+	if (done.length) markSteps(lesson.id, done);
+}
+
+/**
+ * @param {string|null|undefined} uuid A Token's or an Actor's.
+ * @returns {Actor|null}
+ */
+function actorOf(uuid) {
+	const found = uuid ? globalThis.fromUuidSync?.(uuid) : null;
+	return found?.actor ?? found ?? null;
+}
+
+/**
+ * What an open window is to a lesson, and the page it shows.
+ * @param {object} app An application.
+ * @returns {{window: string, sheet?: string, tab?: string}|null}
+ */
+export function windowOf(app) {
+	const classes = app?.element?.classList;
+	if (!classes) return null;
+	if (app.id === "bastionland-travels") return { window: "places" };
+	if (classes.contains("bastionland-knight-chooser")) return { window: "chooser" };
+	const document = app.document;
+	const tab = app.tabGroups?.primary;
+	if (document?.type === "gmToolkit") return { window: "toolkit", sheet: "toolkit", tab };
+	const role = practiceRole(document);
+	return role ? { window: role, sheet: role, tab } : null;
+}
+
+/** @param {object} app A window just drawn. */
+function hearWindow(app) {
+	const shown = windowOf(app);
+	if (!shown) return;
+	hear({ kind: "window", window: shown.window });
+	if (shown.sheet && shown.tab) hear({ kind: "tab", sheet: shown.sheet, tab: shown.tab });
+}
+
+/**
+ * A click or a change on the page: any step that waits on what it landed on, and a sheet's page turned.
+ * @param {Event} event
+ */
+function hearPage(event) {
+	if (!openLesson || !(event.target instanceof Element)) return;
+	const target = event.target;
+	hear({ kind: event.type, matches: (selector) => Boolean(target.closest(selector)) });
+	if (event.type !== "click") return;
+	const tab = target.closest(".bastionland-tab-rail__item[data-tab]");
+	const id = tab?.closest(".application")?.id;
+	const shown = id ? windowOf(foundry.applications.instances.get(id)) : null;
+	if (shown?.sheet) hear({ kind: "tab", sheet: shown.sheet, tab: tab.dataset.tab });
+}
+
+/** Hear what is played. Called once the game is ready, on every client. */
+export function listenForPlay() {
+	Hooks.on(PLAYED_HOOK, (kind, detail = {}) => hear({ kind, who: practiceRole(detail.actor), ...(detail.scene ? { scene: practiceOf(detail.scene)?.role ?? null } : {}) }));
+	Hooks.on("createChatMessage", (message) => {
+		const attack = attackOf(message);
+		if (!attack) return;
+		for (const uuid of attackersOf(attack)) hear({ kind: "attack", who: practiceRole(actorOf(uuid)) });
+	});
+	Hooks.on("targetToken", (user, token, targeted) => {
+		if (targeted && user?.id === game.user.id) hear({ kind: "target", who: practiceRole(token?.actor) });
+	});
+	Hooks.on("canvasReady", hearScene);
+	Hooks.on("moveToken", (token, _movement, _operation, user) => {
+		if (user?.id === game.user.id && isPractice(token?.parent) && movesAsCompany(token)) hear({ kind: "moved" });
+	});
+	Hooks.on(CALENDAR_HOOK, (after, before) => {
+		if (after?.phase !== before?.phase || after?.day !== before?.day) hear({ kind: "phase" });
+	});
+	Hooks.on("updateActor", (actor, changes) => {
+		if (foundry.utils.getProperty(changes, `flags.${SYSTEM_ID}.${UNCHOSEN_FLAG}`) === false) hear({ kind: "chosen", who: practiceRole(actor) });
+		// A Knight made, or a blank one again, changes which lessons can be played.
+		if (isPractice(actor)) Hooks.callAll(TUTORIAL_HOOK);
+	});
+	Hooks.on("createScene", (scene) => {
+		if (isRealmDocument(scene) && !isPractice(scene)) hear({ kind: "realmMade" });
+	});
+	Hooks.on("createToken", (token) => {
+		if (token.flags?.[SYSTEM_ID]?.[COMPANY_FLAG] && !isPractice(token.parent)) hear({ kind: "placed" });
+	});
+	Hooks.on("combatStart", () => hear({ kind: "combat", state: "begun" }));
+	Hooks.on("deleteCombat", () => hear({ kind: "combat", state: "ended" }));
+	Hooks.on("renderApplicationV2", hearWindow);
+	// The ground set out or put away, and somebody's Knight made or gone.
+	for (const hook of ["createScene", "deleteScene", "createActor", "deleteActor"]) {
+		Hooks.on(hook, (document) => isPractice(document) && Hooks.callAll(TUTORIAL_HOOK));
+	}
+	Hooks.on("updateScene", (scene, changes) => {
+		if (foundry.utils.hasProperty(changes, `flags.${SYSTEM_ID}`) && isPractice(scene)) Hooks.callAll(TUTORIAL_HOOK);
+	});
+	Hooks.on("userConnected", () => Hooks.callAll(TUTORIAL_HOOK));
+	for (const kind of ["click", "change"]) globalThis.document?.addEventListener?.(kind, hearPage, { capture: true });
+}
+
+/* -------------------------------------------- */
+/*  Time moved in a lesson                      */
+/* -------------------------------------------- */
+
+/** The time advances made in the Time lesson and not yet taken back, by their Undo record. @type {Set<string>} */
+const advances = new Set();
+
+/**
+ * Keep which advance a step of the Time lesson made, or forget the one its
+ * Undo took back: the calendar is the campaign's own, so a lesson that moved
+ * it offers to put it back.
+ * @param {{kind: string}} signal
+ */
+function noteAdvance({ kind }) {
+	const id = advanceRecords().at(-1)?.id;
+	if (kind === "phase" && id) advances.add(id);
+	if (kind === "undone") advances.clear();
+}
+
+/**
+ * Offer to take back time the Time lesson moved on and left so: the newest
+ * advance, if the lesson made it. The Undo's own window asks. GMs only.
+ * @returns {Promise<boolean>} Whether time was taken back.
+ */
+export async function offerLessonUndo() {
+	const id = advanceRecords().at(-1)?.id;
+	if (!game.user.isGM || !id || !advances.has(id)) return false;
+	ui.notifications.info(t("tutorial.timeMoved"));
+	const undone = await undoAdvance(id);
+	if (undone) advances.delete(id);
+	return undone;
+}
+
+/* -------------------------------------------- */
+/*  Show Me                                     */
+/* -------------------------------------------- */
+
+/**
+ * @param {"knight"|"foe"|"company"} which
+ * @param {Scene} scene
+ * @returns {TokenDocument|null} Their Token on a practice Scene.
+ */
+function practiceToken(which, scene) {
+	if (which === "company") return findCompanyToken(scene);
+	const actor = practiceActor(which);
+	return actor ? scene.tokens.find((token) => token.actorId === actor.id) ?? null : null;
+}
+
+/**
+ * Open what holds a step's button and ring it; for a Token, go to its Scene
+ * and show where it stands.
+ * @param {import("../rules/tutorial.js").Step} step
+ * @returns {Promise<boolean>} Whether there was something to show.
+ */
+export async function showStep(step) {
+	const show = step?.show;
+	if (!show) return false;
+	clearRing();
+	if (show.sidebar) await showSidebarTab(show.sidebar);
+
+	let root = document;
+	let scene = null;
+	if (show.open === "knight" || show.open === "foe") {
+		const actor = practiceActor(show.open);
+		if (!actor) return notShown();
+		await actor.sheet.render({ force: true, ...(show.tab ? { tab: show.tab } : {}) });
+		actor.sheet.bringToFront?.();
+		root = actor.sheet.element;
+	} else if (show.open === "toolkit") {
+		const sheet = await openGmToolkit(show.tab);
+		root = sheet?.element ?? theGmToolkit()?.sheet?.element ?? document;
+	} else if (show.open === "realm" || show.open === "yard") {
+		scene = practiceScene(show.open);
+		if (!scene) return notShown();
+		if (canvas.scene?.id !== scene.id) await scene.view();
+		// Already there, no Scene came into view to say so.
+		else hearScene();
+	}
+
+	let shown = Boolean(show.open || show.sidebar);
+	if (show.token && scene) {
+		const centre = practiceToken(show.token, scene)?.object?.center;
+		if (centre) {
+			await canvas.animatePan({ x: centre.x, y: centre.y, duration: 400 });
+			canvas.ping(centre);
+			shown = true;
+		}
+	}
+	if (show.selector) {
+		const found = [...(root?.querySelectorAll?.(show.selector) ?? [])];
+		const target = show.last ? found.at(-1) : found[0];
+		if (!target) return notShown();
+		ringAround(target);
+		shown = true;
+	}
+	return shown;
+}
+
+/** @returns {false} Having said the button isn't on screen yet. */
+function notShown() {
+	warn("tutorial.notShown");
+	return false;
+}

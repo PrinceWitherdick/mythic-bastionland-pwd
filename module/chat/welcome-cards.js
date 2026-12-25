@@ -8,8 +8,8 @@ import { onCardClick, postCard, t } from "./cards.js";
 
 /**
  * The cards a new world's GMs find waiting in chat, beside the Welcome: one
- * to bring in the rulebook PDF, one to make the first Realm, and one naming
- * the modules the system makes use of. Only GMs are whispered them, and only
+ * to bring in the rulebook PDF, one to make the first Realm, one that opens
+ * the Tutorial, and one naming the modules the system makes use of. Only GMs are whispered them, and only
  * a GM's click does anything.
  */
 
@@ -53,6 +53,8 @@ const moduleEntry = ({ key, url }) => ({
 const CARDS = {
 	import: { icon: "fa-solid fa-file-import", run: () => bringInRulebook(), wanted: () => !hasRulebook() },
 	realm: { icon: "fa-solid fa-map", run: newRealm },
+	// Through the system's own door, as its macro opens it, so the cards don't bring the window in with them.
+	tutorial: { icon: "fa-solid fa-graduation-cap", run: () => game.system.api.openTutorial() },
 	modules: {
 		icon: "fa-solid fa-puzzle-piece",
 		run: manageModules,

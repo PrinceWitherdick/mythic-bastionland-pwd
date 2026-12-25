@@ -63,7 +63,8 @@
     "styles/settings.css",
     "styles/timeline.css",
     "styles/core-windows.css",
-    "styles/straws.css"
+    "styles/straws.css",
+    "styles/tutorial.css"
   ],
   "languages": [
     {

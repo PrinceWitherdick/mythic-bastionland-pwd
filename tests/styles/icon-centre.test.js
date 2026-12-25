@@ -6,7 +6,7 @@ import { split } from "../mocks/css.js";
 
 const root = join(import.meta.dirname, "..", "..");
 const sheets = Object.fromEntries(
-	["mythic-bastionland.css", "chat.css", "gm-toolkit.css", "timeline.css", "core-windows.css", "straws.css"].map((name) => [
+	["mythic-bastionland.css", "chat.css", "gm-toolkit.css", "timeline.css", "core-windows.css", "straws.css", "tutorial.css"].map((name) => [
 		name,
 		readFileSync(join(root, "styles", name), "utf8")
 	])
@@ -293,7 +293,7 @@ describe("centring the letters", () => {
 		expect(where).toMatchObject({ display: "flex", "align-items": "center", "font-family": "var(--bastionland-font-caps)" });
 		const welcome = readFileSync(join(root, "templates/apps/welcome.hbs"), "utf8");
 		const terms = [...welcome.matchAll(/<dt><i class="[^"]+" inert><\/i> \{\{localize "([^"]+)"\}\}<\/dt>/g)].map((match) => label(match[1]));
-		expect(terms).toHaveLength(4);
+		expect(terms).toHaveLength(5);
 		expect(terms.filter((term) => !smallCaps(term))).toEqual([]);
 
 		const ownKnight = readFileSync(join(root, "templates/apps/own-knight.hbs"), "utf8");
@@ -910,5 +910,38 @@ describe("centring the letters", () => {
 		expect(pill.filter(({ body }) => /(^|;|\s)display:\s*(inline-)?(flex|grid)/.test(body)).map(({ selectors }) => selectors.join(", "))).toEqual([]);
 		const moved = own.filter(({ body }) => /(^|;|\s)(line-height|padding-(top|bottom|block)|vertical-align|top|transform|font-family):/.test(body));
 		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
+	 * The Tutorial's window (templates/apps/tutorial.hbs). Its buttons are the shared button, in rows
+	 * where each keeps its own width; a step's number or tick stands on its title's line; the rail's
+	 * tabs are the guide's own. Measured offline (probe-tutorial.mjs): five states of the window at
+	 * 1x, 1.25x and 1.5x, 0 findings, and a button and a tab each flagged once pushed down (2026-12-25).
+	 * Nothing of the window's own may move those words off what was measured.
+	 */
+	it("draws the Tutorial's buttons as the shared button and stands a step's mark on its title's line", () => {
+		const template = readFileSync(join(root, "templates/apps/tutorial.hbs"), "utf8");
+		const buttons = [...template.matchAll(/<button type="button" class="([^"]+)"/g)].map((match) => match[1]);
+		// Every button is the shared one, a rail tab, or the quiet line of words that skips a step.
+		expect(buttons.filter((classes) => !/^(bastionland-button|bastionland-guide__tab\b.*|bastionland-tutorial__skip)$/.test(classes))).toEqual([]);
+		expect(buttons.filter((classes) => classes === "bastionland-button").length).toBeGreaterThan(5);
+		// Each as wide as its words: in the row's flow it would take the shared button's basis.
+		expect(rule("tutorial.css", ".bastionland-page .bastionland-tutorial__footer .bastionland-button")).toEqual({ flex: "none" });
+		expect(rule("tutorial.css", ".bastionland-tutorial__actions")).toMatchObject({ display: "flex", "align-items": "center", gap: "0.6rem" });
+		// A step is a row on its text's line, and the list's entries carry no margin of Foundry's.
+		expect(rule("tutorial.css", ".bastionland-tutorial__step")).toMatchObject({ display: "flex", "align-items": "baseline", margin: "0" });
+		expect(rule("tutorial.css", ".bastionland-tutorial__steps")).toMatchObject({ "flex-direction": "column", gap: "0", "list-style": "none" });
+		// The words that skip a step are body text, so they sit on its capitals as the sentence beside them does.
+		expect(rule("tutorial.css", ".bastionland-page button.bastionland-tutorial__skip")).toMatchObject({
+			"font-family": "var(--bastionland-font-body)",
+			"font-size": "var(--bastionland-font-note)",
+			height: "auto",
+			padding: "0"
+		});
+		const tutorial = [...sheets["tutorial.css"].matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: match[1].trim(), body: match[2] }));
+		// No rule of the window's own nudges a button, a tab or a mark up or down.
+		const nudged = tutorial.filter(({ selector, body }) => /button|guide__tab|__mark|__actions/.test(selector)
+			&& /(^|;|\s)(line-height|padding-(top|bottom|block)|vertical-align|top|transform|translate):/.test(body));
+		expect(nudged.map(({ selector }) => selector)).toEqual([]);
 	});
 });

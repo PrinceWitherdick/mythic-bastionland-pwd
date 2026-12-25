@@ -1,0 +1,346 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PLAYED_HOOK, PROGRESS_FLAG, lessonById, practiceFlags } from "../../module/rules/tutorial.js";
+import { UNCHOSEN_FLAG } from "../../module/rules/unchosen-knight.js";
+import { SYSTEM_ID } from "../../module/system-id.js";
+
+vi.mock("../../module/apps/tutorial-ring.js", () => ({ clearRing: vi.fn(), ringAround: vi.fn() }));
+vi.mock("../../module/apps/realm-tour.js", () => ({ showSidebarTab: vi.fn(async () => {}) }));
+vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: vi.fn(async () => ({ knights: [{ roll: "1-01" }] })) }));
+vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key, warn: vi.fn() }));
+vi.mock("../../module/compat.js", () => ({ deletionEntry: (path) => [`${path}:gone`, null] }));
+vi.mock("../../module/tutorial/ground.js", () => ({
+	hasGround: vi.fn(() => true),
+	isBlankKnight: vi.fn((actor) => Boolean(actor?.blank)),
+	practiceActor: vi.fn(),
+	practiceRole: vi.fn((actor) => actor?.role ?? null),
+	practiceScene: vi.fn()
+}));
+vi.mock("../../module/actions/calendar.js", () => ({ CALENDAR_HOOK: "calendar" }));
+vi.mock("../../module/actions/company.js", () => ({ COMPANY_FLAG: "company", findCompanyToken: vi.fn() }));
+vi.mock("../../module/actions/gm-toolkit.js", () => ({ openGmToolkit: vi.fn(), theGmToolkit: vi.fn(() => null) }));
+vi.mock("../../module/actions/journey.js", () => ({ movesAsCompany: vi.fn(() => true) }));
+vi.mock("../../module/actions/time-capture.js", () => ({ advanceRecords: vi.fn(() => []) }));
+vi.mock("../../module/actions/time-undo.js", () => ({ undoAdvance: vi.fn(async () => true) }));
+
+const { clearRing, ringAround } = await import("../../module/apps/tutorial-ring.js");
+const { showSidebarTab } = await import("../../module/apps/realm-tour.js");
+const { warn } = await import("../../module/chat/cards.js");
+const ground = await import("../../module/tutorial/ground.js");
+const { findCompanyToken } = await import("../../module/actions/company.js");
+const { openGmToolkit } = await import("../../module/actions/gm-toolkit.js");
+const { advanceRecords } = await import("../../module/actions/time-capture.js");
+const { undoAdvance } = await import("../../module/actions/time-undo.js");
+
+let tutorial;
+let hooks;
+let listeners;
+let flag;
+
+const knight = { id: "k", role: "knight" };
+const foe = { id: "f", role: "foe" };
+
+/** Every hook's listeners, called in turn. */
+const fire = (name, ...args) => (hooks[name] ?? []).forEach((fn) => fn(...args));
+
+/** The steps of a lesson done so far. */
+const done = (lessonId) => tutorial.progress()[lessonId] ?? [];
+
+beforeEach(async () => {
+	vi.resetModules();
+	hooks = {};
+	listeners = {};
+	flag = undefined;
+	globalThis.Hooks = {
+		on: vi.fn((name, fn) => { (hooks[name] ??= []).push(fn); }),
+		callAll: vi.fn((name, ...args) => fire(name, ...args))
+	};
+	globalThis.foundry = {
+		utils: {
+			deepClone: (value) => structuredClone(value),
+			getProperty: (object, path) => path.split(".").reduce((node, key) => node?.[key], object),
+			hasProperty: (object, path) => path.split(".").reduce((node, key) => node?.[key], object) !== undefined
+		},
+		applications: { instances: new Map() }
+	};
+	globalThis.game = {
+		user: { id: "u1", isGM: true, getFlag: (scope, key) => (scope === SYSTEM_ID && key === PROGRESS_FLAG ? flag : undefined), update: vi.fn(async () => {}) },
+		users: { activeGM: { id: "gm" } }
+	};
+	globalThis.ui = { notifications: { info: vi.fn() } };
+	globalThis.canvas = { scene: null, animatePan: vi.fn(async () => {}), ping: vi.fn() };
+	globalThis.document = { addEventListener: vi.fn((kind, fn) => { listeners[kind] = fn; }) };
+	globalThis.Element = class {};
+	tutorial = await import("../../module/actions/tutorial.js");
+});
+
+afterEach(() => {
+	for (const key of ["Hooks", "foundry", "game", "ui", "canvas", "document", "Element", "fromUuidSync"]) delete globalThis[key];
+	vi.clearAllMocks();
+});
+
+describe("ticking a lesson's steps", () => {
+	it("ticks nothing while the Tutorial is shut", () => {
+		tutorial.hear({ kind: "save", who: "knight" });
+		expect(tutorial.progress()).toEqual({});
+		expect(game.user.update).not.toHaveBeenCalled();
+	});
+
+	it("ticks the open lesson's steps, keeps them on the user, and tells the window", () => {
+		tutorial.setLessonOpen("sheet");
+		tutorial.hear({ kind: "save", who: "knight" });
+		expect(done("sheet")).toEqual(["save"]);
+		expect(game.user.update).toHaveBeenCalledWith({ [`flags.${SYSTEM_ID}.${PROGRESS_FLAG}`]: { sheet: ["save"] } });
+		expect(Hooks.callAll).toHaveBeenCalledWith(tutorial.TUTORIAL_HOOK);
+		// A second of the same writes nothing more.
+		tutorial.hear({ kind: "save", who: "knight" });
+		expect(game.user.update).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaves another lesson's steps alone, and somebody else's Knight", () => {
+		tutorial.setLessonOpen("sheet");
+		tutorial.hear({ kind: "attack", who: "knight" });
+		tutorial.hear({ kind: "save", who: null });
+		expect(tutorial.progress()).toEqual({});
+	});
+
+	it("starts from what the user had done before", () => {
+		flag = { sheet: ["open"] };
+		tutorial.setLessonOpen("sheet");
+		tutorial.hear({ kind: "rest", who: "knight" });
+		expect(done("sheet")).toEqual(["open", "rest"]);
+	});
+
+	it("takes the ring off the button of a step just done, not off a later one's", () => {
+		tutorial.setLessonOpen("sheet");
+		clearRing.mockClear();
+		tutorial.markSteps("sheet", ["rest"]);
+		expect(clearRing).not.toHaveBeenCalled();
+		tutorial.markSteps("sheet", ["open"]);
+		expect(clearRing).toHaveBeenCalledTimes(1);
+	});
+
+	it("plays a lesson again by taking its steps off the user", async () => {
+		tutorial.setLessonOpen("sheet");
+		tutorial.markSteps("sheet", ["open"]);
+		await tutorial.restartLesson("sheet");
+		expect(tutorial.progress()).toEqual({});
+		expect(game.user.update).toHaveBeenLastCalledWith({ [`flags.${SYSTEM_ID}.${PROGRESS_FLAG}.sheet:gone`]: null });
+	});
+
+	it("goes on if the user can't be written to", async () => {
+		game.user.update.mockRejectedValueOnce(new Error("no"));
+		const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+		tutorial.setLessonOpen("sheet");
+		await tutorial.markSteps("sheet", ["open"]);
+		expect(done("sheet")).toEqual(["open"]);
+		expect(warned).toHaveBeenCalled();
+		warned.mockRestore();
+	});
+});
+
+describe("hearing what is played", () => {
+	beforeEach(() => tutorial.listenForPlay());
+
+	it("hears a Save, a rest and a blow taken by this learner's own Knight or foe", () => {
+		tutorial.setLessonOpen("sheet");
+		fire(PLAYED_HOOK, "save", { actor: knight });
+		fire(PLAYED_HOOK, "rest", { actor: knight });
+		expect(done("sheet")).toEqual(["save", "rest"]);
+		tutorial.setLessonOpen("combat");
+		fire(PLAYED_HOOK, "damage", { actor: foe });
+		fire(PLAYED_HOOK, "damage", { actor: { id: "x" } });
+		expect(done("combat")).toEqual(["apply"]);
+	});
+
+	it("hears an Attack by who made it, and a target by who was picked", () => {
+		globalThis.fromUuidSync = (uuid) => ({ "Actor.k": knight, "Token.f": { actor: foe } })[uuid] ?? null;
+		tutorial.setLessonOpen("combat");
+		fire("targetToken", { id: "u2" }, { actor: foe }, true);
+		fire("targetToken", { id: "u1" }, { actor: foe }, false);
+		expect(done("combat")).toEqual([]);
+		fire("targetToken", { id: "u1" }, { actor: foe }, true);
+		fire("createChatMessage", { flags: { [SYSTEM_ID]: { attack: { attacker: "Actor.k" } } } });
+		fire("createChatMessage", { flags: {} });
+		expect(done("combat")).toEqual(["target", "attack"]);
+		fire("createChatMessage", { flags: { [SYSTEM_ID]: { attack: { attacker: "Token.f" } } } });
+		expect(done("combat")).toContain("struck");
+	});
+
+	it("hears the practice Scene come into view, and the Company moved on it by this user", () => {
+		tutorial.setLessonOpen("travel");
+		canvas.scene = { flags: practiceFlags("realm") };
+		fire("canvasReady");
+		const company = { parent: canvas.scene };
+		fire("moveToken", company, {}, {}, { id: "u2" });
+		expect(done("travel")).toEqual(["realm"]);
+		fire("moveToken", company, {}, {}, { id: "u1" });
+		// A move on a Realm of the campaign's is no part of the lesson.
+		fire("moveToken", { parent: { flags: {} } }, {}, {}, { id: "u1" });
+		expect(done("travel")).toEqual(["realm", "move"]);
+	});
+
+	it("hears a Knight chosen, a Realm made, the Company set down, and a Combat begun and ended", () => {
+		tutorial.setLessonOpen("makeKnight");
+		fire("updateActor", knight, { flags: { [SYSTEM_ID]: { [UNCHOSEN_FLAG]: false } } });
+		expect(done("makeKnight")).toEqual(["apply"]);
+
+		tutorial.setLessonOpen("makeRealm");
+		fire("createScene", { flags: { [SYSTEM_ID]: { realm: { version: 1 }, ...practiceFlags("realm")[SYSTEM_ID] } } });
+		expect(done("makeRealm")).toEqual([]);
+		fire("createScene", { flags: { [SYSTEM_ID]: { realm: { version: 1 } } } });
+		fire("createToken", { flags: { [SYSTEM_ID]: { company: true } }, parent: { flags: {} } });
+		expect(done("makeRealm")).toEqual(["make", "company"]);
+
+		tutorial.setLessonOpen("fight");
+		fire("combatStart");
+		fire("deleteCombat");
+		expect(done("fight")).toEqual(["begin", "end"]);
+	});
+
+	it("hears a window opened and the page it shows", () => {
+		const classes = (...names) => ({ contains: (name) => names.includes(name) });
+		tutorial.setLessonOpen("toolkit");
+		fire("renderApplicationV2", { id: "x", element: { classList: classes() }, document: { type: "gmToolkit" }, tabGroups: { primary: "myths" } });
+		expect(done("toolkit")).toEqual(["open", "myths"]);
+
+		expect(tutorial.windowOf({ id: "bastionland-travels", element: { classList: classes() } })).toEqual({ window: "places" });
+		expect(tutorial.windowOf({ id: "c", element: { classList: classes("bastionland-knight-chooser") } })).toEqual({ window: "chooser" });
+		expect(tutorial.windowOf({ id: "k", element: { classList: classes() }, document: knight, tabGroups: { primary: "property" } })).toEqual({ window: "knight", sheet: "knight", tab: "property" });
+		// A sheet of the campaign's is nothing to a lesson.
+		expect(tutorial.windowOf({ id: "r", element: { classList: classes() }, document: { id: "real" } })).toBeNull();
+		expect(tutorial.windowOf(null)).toBeNull();
+	});
+
+	it("hears a click on the very button a step names, and a sheet's page turned", () => {
+		const target = Object.assign(new Element(), { closest: (selector) => (selector.includes("rollLuck") ? {} : null) });
+		tutorial.setLessonOpen("sheet");
+		listeners.click({ type: "click", target });
+		expect(done("sheet")).toEqual(["luck"]);
+
+		const rail = { dataset: { tab: "property" }, closest: () => ({ id: "sheet1" }) };
+		foundry.applications.instances.set("sheet1", { id: "sheet1", element: { classList: { contains: () => false } }, document: knight, tabGroups: { primary: "knight" } });
+		const tab = Object.assign(new Element(), { closest: (selector) => (selector.includes("tab-rail") ? rail : null) });
+		listeners.click({ type: "click", target: tab });
+		expect(done("sheet")).toEqual(["luck", "property"]);
+		// Shut, the page isn't listened to at all.
+		tutorial.setLessonOpen(null);
+		expect(() => listeners.click({ type: "click", target })).not.toThrow();
+	});
+});
+
+describe("time moved in the Time lesson", () => {
+	const all = lessonById("time").steps.map((step) => step.id);
+
+	beforeEach(() => {
+		tutorial.listenForPlay();
+		tutorial.setLessonOpen("time");
+	});
+
+	it("is offered back when the lesson is finished with an advance of its own still standing", async () => {
+		advanceRecords.mockReturnValue([{ id: "a1" }]);
+		fire("calendar", { phase: "afternoon", day: 1 }, { phase: "morning", day: 1 });
+		expect(done("time")).toEqual(["phase"]);
+		tutorial.markSteps("time", all.filter((id) => id !== "undo"));
+		expect(undoAdvance).not.toHaveBeenCalled();
+		tutorial.markSteps("time", ["undo"]);
+		await vi.waitFor(() => expect(undoAdvance).toHaveBeenCalledWith("a1"));
+	});
+
+	it("isn't offered once the lesson's own Undo took it back", async () => {
+		advanceRecords.mockReturnValue([{ id: "a1" }]);
+		fire("calendar", { phase: "afternoon", day: 1 }, { phase: "morning", day: 1 });
+		fire(PLAYED_HOOK, "undone", {});
+		expect(done("time")).toEqual(["phase", "undo"]);
+		expect(await tutorial.offerLessonUndo()).toBe(false);
+		expect(undoAdvance).not.toHaveBeenCalled();
+	});
+
+	it("is never offered for an advance the lesson didn't make", async () => {
+		advanceRecords.mockReturnValue([{ id: "campaign" }]);
+		expect(await tutorial.offerLessonUndo()).toBe(false);
+		// Nor when a later advance, made outside the lesson, is the newest.
+		tutorial.setLessonOpen("time");
+		fire("calendar", { phase: "night", day: 1 }, { phase: "afternoon", day: 1 });
+		advanceRecords.mockReturnValue([{ id: "campaign" }, { id: "later" }]);
+		expect(await tutorial.offerLessonUndo()).toBe(false);
+		expect(undoAdvance).not.toHaveBeenCalled();
+	});
+});
+
+describe("what a lesson needs", () => {
+	it("is read from the ground, this user's practice Knight, the book and who is connected", async () => {
+		ground.practiceActor.mockReturnValue({ blank: true });
+		expect(await tutorial.lessonMeans()).toEqual({ ground: true, kit: true, knight: false, book: true, referee: true });
+		ground.practiceActor.mockReturnValue({ blank: false });
+		game.users.activeGM = null;
+		expect(await tutorial.lessonMeans()).toMatchObject({ knight: true, referee: false });
+		ground.practiceActor.mockReturnValue(null);
+		expect(await tutorial.lessonMeans()).toMatchObject({ kit: false, knight: false });
+	});
+});
+
+describe("Show Me", () => {
+	const step = (show) => ({ id: "s", show });
+
+	it("opens the practice Knight's sheet at the page and rings the button on it", async () => {
+		const button = {};
+		const sheet = { render: vi.fn(async () => {}), bringToFront: vi.fn(), element: { querySelectorAll: vi.fn(() => [button]) } };
+		ground.practiceActor.mockReturnValue({ sheet });
+		expect(await tutorial.showStep(step({ open: "knight", tab: "property", selector: "[data-action='postItem']" }))).toBe(true);
+		expect(ground.practiceActor).toHaveBeenCalledWith("knight");
+		expect(sheet.render).toHaveBeenCalledWith({ force: true, tab: "property" });
+		expect(sheet.element.querySelectorAll).toHaveBeenCalledWith("[data-action='postItem']");
+		expect(ringAround).toHaveBeenCalledWith(button);
+	});
+
+	it("rings the last of several, as the newest card in chat is", async () => {
+		const cards = [{ id: 1 }, { id: 2 }];
+		document.querySelectorAll = vi.fn(() => cards);
+		await tutorial.showStep(step({ sidebar: "chat", selector: ".card", last: true }));
+		expect(showSidebarTab).toHaveBeenCalledWith("chat");
+		expect(ringAround).toHaveBeenCalledWith(cards[1]);
+	});
+
+	it("opens the Toolkit at its page", async () => {
+		openGmToolkit.mockResolvedValue({ element: { querySelectorAll: () => [] } });
+		expect(await tutorial.showStep(step({ open: "toolkit", tab: "time" }))).toBe(true);
+		expect(openGmToolkit).toHaveBeenCalledWith("time");
+	});
+
+	it("goes to the practice Scene and shows where a Token stands", async () => {
+		const scene = { id: "realm", view: vi.fn(async () => {}), tokens: [] };
+		ground.practiceScene.mockReturnValue(scene);
+		findCompanyToken.mockReturnValue({ object: { center: { x: 10, y: 20 } } });
+		expect(await tutorial.showStep(step({ open: "realm", token: "company" }))).toBe(true);
+		expect(scene.view).toHaveBeenCalled();
+		expect(canvas.animatePan).toHaveBeenCalledWith(expect.objectContaining({ x: 10, y: 20 }));
+		expect(canvas.ping).toHaveBeenCalledWith({ x: 10, y: 20 });
+		// Already there, the Scene isn't drawn again, and the step that sent them there is ticked all the same.
+		canvas.scene = { ...scene, flags: practiceFlags("realm") };
+		tutorial.setLessonOpen(null);
+		tutorial.setLessonOpen("sheet");
+		tutorial.setLessonOpen("travel");
+		expect(done("travel")).toEqual(["realm"]);
+		await tutorial.restartLesson("travel");
+		await tutorial.showStep(step({ open: "realm", token: "company" }));
+		expect(scene.view).toHaveBeenCalledTimes(1);
+		expect(done("travel")).toEqual(["realm"]);
+	});
+
+	it("says so when the button isn't on screen yet, or there's no ground to go to", async () => {
+		document.querySelectorAll = vi.fn(() => []);
+		expect(await tutorial.showStep(step({ selector: ".nowhere" }))).toBe(false);
+		ground.practiceScene.mockReturnValue(null);
+		expect(await tutorial.showStep(step({ open: "yard", token: "foe" }))).toBe(false);
+		ground.practiceActor.mockReturnValue(null);
+		expect(await tutorial.showStep(step({ open: "knight" }))).toBe(false);
+		expect(warn).toHaveBeenCalledTimes(3);
+		expect(warn).toHaveBeenCalledWith("tutorial.notShown");
+		expect(ringAround).not.toHaveBeenCalled();
+	});
+
+	it("has nothing to show for a step that names nothing", async () => {
+		expect(await tutorial.showStep(step(null))).toBe(false);
+		expect(await tutorial.showStep(null)).toBe(false);
+	});
+});

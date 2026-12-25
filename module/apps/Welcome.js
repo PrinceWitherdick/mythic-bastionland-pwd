@@ -9,6 +9,7 @@ import { RULEBOOK_DIR, RULEBOOK_HOOK, foundRulebook, rulebookPath } from "../rul
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { hasHadSetup, isSetupDone } from "../world-setup.js";
 import { TOURS_SETTING, showWhereRealmsAreMade, toursShown, worldHasRealm } from "./realm-tour.js";
+import { openTutorial } from "./Tutorial.js";
 import { chooseLocalFiles, singletonOpener } from "./ui.js";
 import { SOLO_SETTING, isSolo } from "../actions/solo.js";
 import { newRealm } from "../actions/realm.js";
@@ -100,6 +101,7 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 			companyStep: Welcome.#onCompanyStep,
 			knightCompany: Welcome.#onKnightCompany,
 			finish: Welcome.#onFinish,
+			tutorial: Welcome.#onTutorial,
 			newRealm: Welcome.#onNewRealm
 		}
 	};
@@ -310,6 +312,11 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @this {Welcome} */
 	static #onFinish() {
 		this.close();
+	}
+
+	/** The lessons, opened beside the Welcome: closing that is still the Referee's to do. */
+	static #onTutorial() {
+		openTutorial();
 	}
 
 	/** Whether it was closed to make the first Realm. */

@@ -10,6 +10,7 @@ Each is drawn in white on an ink tile filling the button, the way game icons dot
 - `timeline.svg`: [Scroll unfurled](https://game-icons.net/1x1/lorc/scroll-unfurled.html) by [Lorc](https://lorcblog.blogspot.com)
 - `end-session.svg`: [Sands of time](https://game-icons.net/1x1/lorc/sands-of-time.html) by [Lorc](https://lorcblog.blogspot.com)
 - `draw-straws.svg`: [Wheat](https://game-icons.net/1x1/lorc/wheat.html) by [Lorc](https://lorcblog.blogspot.com)
+- `tutorial.svg`: [Archery target](https://game-icons.net/1x1/lorc/archery-target.html) by [Lorc](https://lorcblog.blogspot.com)
 - `rulebook.svg`: [Open book](https://game-icons.net/1x1/lorc/open-book.html) by [Lorc](https://lorcblog.blogspot.com)
 - `gm-toolkit.svg`: [Read](https://game-icons.net/1x1/skoll/read.html) by Skoll
 - `import-pdf.svg`: [Spell book](https://game-icons.net/1x1/delapouite/spell-book.html) by [Delapouite](https://delapouite.com)

@@ -163,6 +163,10 @@ import { RULEBOOK_MACRO_STEP, ensureRulebookHotbar, seedRulebookMacro } from "./
 import { LUCK_MACRO_STEP, ensureLuckHotbar, seedLuckMacro } from "./module/actions/luck-macro.js";
 import { ATTACK_MACRO_STEP, attackFromHotbar, ensureAttackHotbar, seedAttackMacro } from "./module/actions/attack-macro.js";
 import { PLACES_MACRO_STEP, ensurePlacesHotbar, seedPlacesMacro } from "./module/actions/places-macro.js";
+import { TUTORIAL_MACRO_STEP, ensureTutorialHotbar, seedTutorialMacro } from "./module/actions/tutorial-macro.js";
+import { listenForPlay } from "./module/actions/tutorial.js";
+import { openTutorial } from "./module/apps/Tutorial.js";
+import { registerPracticeGround } from "./module/tutorial/ground.js";
 import { TIMELINE_MACRO_STEP, ensureTimelineHotbar, seedTimelineMacro } from "./module/actions/timeline-macro.js";
 import { drawStraws, registerStrawDraw } from "./module/actions/straws.js";
 import { STRAWS_MACRO_STEP, ensureStrawsHotbar, seedStrawsMacro } from "./module/actions/straws-macro.js";
@@ -246,6 +250,8 @@ const API = Object.freeze({
 	openRulebookSetup,
 	toggleRulebook,
 	openWelcome,
+	// The lessons, for everybody's Tutorial macro.
+	openTutorial,
 	// The (TEST ONLY) Populate World macro, which can't import populate.js by path under the release bundle.
 	populateTestWorld
 });
@@ -629,6 +635,8 @@ Hooks.once("init", () => {
 	registerSkyAndWeather();
 	// A player's ask for a search, a Wilderness Roll and the like, done from the Referee's card.
 	registerAskReferee();
+	// The Tutorial's practice ground: its cards, and a player's asking for their practice Knight.
+	registerPracticeGround(openTutorial);
 	// A Courtier Start made before the Knights seats them at Court from the Referee's card later.
 	registerSeatingLater();
 	// The Season card's buttons that roll a new Myth for each resolved one (p27).
@@ -741,7 +749,7 @@ Hooks.once("setup", () => {
 Hooks.on("getCombatContextOptions", addSurpriseOption);
 
 /** Each macro's hotbar slot, given in this order once world setup is done. */
-const HOTBAR_MACROS = [ensureToolkitHotbar, ensureSessionHotbar, ensureRulebookHotbar, ensureLuckHotbar, ensureAttackHotbar, ensurePlacesHotbar, ensureTimelineHotbar, ensureSiteHotbar, ensureStrawsHotbar];
+const HOTBAR_MACROS = [ensureToolkitHotbar, ensureSessionHotbar, ensureRulebookHotbar, ensureLuckHotbar, ensureAttackHotbar, ensurePlacesHotbar, ensureTimelineHotbar, ensureSiteHotbar, ensureStrawsHotbar, ensureTutorialHotbar];
 
 /** One-time work for each world, run in this order by the active GM. */
 const WORLD_SETUP = Object.freeze([
@@ -755,6 +763,7 @@ const WORLD_SETUP = Object.freeze([
 	{ key: LUCK_MACRO_STEP, run: seedLuckMacro },
 	{ key: ATTACK_MACRO_STEP, run: seedAttackMacro },
 	{ key: PLACES_MACRO_STEP, run: seedPlacesMacro },
+	{ key: TUTORIAL_MACRO_STEP, run: seedTutorialMacro },
 	{ key: TIMELINE_MACRO_STEP, run: seedTimelineMacro },
 	{ key: SITE_MACRO_STEP, run: seedSiteMacro },
 	{ key: TOOLKIT_MACRO_STEP, run: seedToolkitMacro },
@@ -889,6 +898,8 @@ Hooks.once("ready", async () => {
 	renameOldOwnMythsFolder().catch(logFailure("Couldn't rename the Homebrew Myths folder"));
 	// A Knight given to this player while they were away opens for them to choose.
 	openOfferedKnights();
+	// What is played ticks the steps of whichever lesson the Tutorial has open.
+	listenForPlay();
 	// A Knight's table rolled again each Season, Night or Day is marked, and its player told, when that time comes.
 	watchCalendar();
 	watchTableRenewals();
