@@ -33,6 +33,9 @@ export const SCEPTRES = Object.freeze([
 	sceptre("gustWand", { damage: "d8", hefty: true }, { bars: "focus", deny: "move" })
 ]);
 
+/** The world setting that brings the Sceptres in. */
+export const SCEPTRES_SETTING = "sceptres";
+
 /** The item flag naming which Sceptre a weapon is: one of SCEPTRES' keys. */
 export const SCEPTRE_FLAG = "sceptre";
 

@@ -16,6 +16,7 @@ let world;
 let dice;
 
 vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (items) => { const pick = picks.shift(); return pick === undefined ? null : items.find((item) => (item.key ?? item.name) === pick) ?? null; }) }));
+vi.mock("../../module/apps/ui.js", () => ({ renderOpenWindows: vi.fn() }));
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (_key, fallback) => (on ? true : fallback) }));
 vi.mock("../../module/actions/knights.js", () => ({ inCompany: () => true, worldKnights: () => world }));
@@ -125,6 +126,10 @@ describe("what a Sceptre makes of a Feat", () => {
 		await expect(tellSceptreDeny(knight("Corvin", [held("gustWand")]), { melee: false })).resolves.toEqual(["move"]);
 		await expect(tellSceptreDeny(knight("Oswin"), { melee: true })).resolves.toEqual([]);
 		expect(sceptreFeat(knight("Una", [held("bludgeon")]), "smite")).toEqual([{ die: 12, blast: true }]);
+		// With the Sceptres turned off, it's only a weapon.
+		on = false;
+		expect(sceptreFeat(knight("Una", [held("bludgeon")]), "smite")).toEqual([]);
+		await expect(tellSceptreDeny(smith, { melee: true })).resolves.toEqual([]);
 	});
 
 	it("lets one Focus buy a second Gambit, and no third, and a Strong one only where it's said", () => {

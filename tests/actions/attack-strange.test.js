@@ -185,6 +185,8 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 		const sceptre = (key) => Object.assign(weapon("sceptre", "Sceptre", "d10", { long: true }), { flags: { [SYSTEM_ID]: { sceptre: key } } });
 		const wielding = (key) => combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [sceptre(key)] });
 		vi.mocked(rollFeat).mockResolvedValue({ passed: true, roll: { total: 4, toJSON: () => ({}) }, value: 10, virtue: "vig" });
+		let sceptres = true;
+		game.settings = { get: (_scope, key) => (key === "sceptres" ? sceptres : undefined) };
 		// Smiting for the Blast, the first of them has the d12 as well, at each of two targets.
 		target(foe("Moss"), foe("Wren"));
 		inputDialog.mockResolvedValue({ "source.sceptre": true, smite: "blast" });
@@ -205,6 +207,12 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 		inputDialog.mockResolvedValue({ "source.sceptre": true });
 		await attack(wielding("deathsHead"));
 		expect(formulas).toEqual(["1d10"]);
+		expect(JSON.stringify(postCard.mock.calls)).not.toContain('"ignoresArmour":true');
+		// Nor does it better a Smite once the Sceptres are turned off.
+		sceptres = false;
+		postCard.mockClear();
+		inputDialog.mockResolvedValue({ "source.sceptre": true, smite: "d12" });
+		await attack(wielding("deathsHead"));
 		expect(JSON.stringify(postCard.mock.calls)).not.toContain('"ignoresArmour":true');
 		vi.mocked(rollFeat).mockResolvedValue(null);
 	});

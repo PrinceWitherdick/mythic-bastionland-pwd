@@ -592,9 +592,12 @@ describe("KnightModel", () => {
 		expect(["smite", "focus", "deny"].map((key) => squire.knowsFeat(key))).toEqual([false, true, false]);
 		const mace = (equipped) => ({ type: "weapon", system: { equipped }, flags: { [SYSTEM_ID]: { sceptre: "masterMace" } } });
 		const wielder = model({ parent: { flags: {}, items: [mace(true)] } });
+		const reading = vi.spyOn(game.settings, "get").mockImplementation((_scope, key) => key === "sceptres");
 		expect(["smite", "focus", "deny"].map((key) => wielder.knowsFeat(key))).toEqual([false, true, true]);
-		// Carried and not wielded, it bars nothing.
+		// Carried and not wielded, it bars nothing; nor once the Sceptres are turned off.
 		expect(model({ parent: { flags: {}, items: [mace(false)] } }).knowsFeat("smite")).toBe(true);
+		reading.mockRestore();
+		expect(wielder.knowsFeat("smite")).toBe(true);
 	});
 
 	it("is Exposed at CLA 0 even when not marked", () => {

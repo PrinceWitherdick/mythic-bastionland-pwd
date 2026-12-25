@@ -35,7 +35,8 @@ import { WOUND_EFFECTS, abilityOffers, abilityUpdatesAfterAttack, declarableBy, 
 import { KIT_FLAG } from "../rules/ability-kits.js";
 import { combatantOf, dropSpentDice, keepLastingDice, lastingDiceOf, lastingDieLabel } from "./lasting-dice.js";
 import { planStrangeFeat, strangeAttackOffer, strangeBlast } from "./strange-knights.js";
-import { sceptreGives, sceptresWielded } from "../rules/sceptres.js";
+import { blogRuleOn } from "../blog-setting.js";
+import { SCEPTRES_SETTING, sceptreGives, sceptresWielded } from "../rules/sceptres.js";
 import { diceAimedAt, diceForBlow } from "../rules/lasting-dice.js";
 import { downBy, outOfFight } from "../rules/virtues.js";
 import { deletionUpdate } from "../compat.js";
@@ -656,9 +657,9 @@ function readWielding(actor, sources, choice, { joining = null, duel = null, off
 
 /**
  * @param {AttackSource[]} chosen What strikes.
- * @returns {SceptreSmite} Empty with no Sceptre that betters a Smite.
+ * @returns {SceptreSmite} Empty with no Sceptre that betters a Smite, or while the Sceptres aren't in use.
  */
-const smiteWith = (chosen) => Object.assign({}, ...sceptreGives(sceptresWielded(chosen.map((source) => source.item).filter(Boolean)), "smite"));
+const smiteWith = (chosen) => (blogRuleOn(SCEPTRES_SETTING) ? Object.assign({}, ...sceptreGives(sceptresWielded(chosen.map((source) => source.item).filter(Boolean)), "smite")) : {});
 
 /**
  * Whether something other than the weapons or a Smite for a Blast makes the

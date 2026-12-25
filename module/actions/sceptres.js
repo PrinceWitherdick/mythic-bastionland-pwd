@@ -5,16 +5,14 @@
  * follow a post on the blog of Chris McDowall, who made Mythic Bastionland.
  */
 import { chooseOne } from "../apps/actor-pick.js";
+import { renderOpenWindows } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
-import { SCEPTRES, SCEPTRE_FLAG, sceptreFor, sceptreGives, sceptresWielded } from "../rules/sceptres.js";
+import { SCEPTRES, SCEPTRES_SETTING, SCEPTRE_FLAG, sceptreFor, sceptreGives, sceptresWielded } from "../rules/sceptres.js";
 import { creditedParagraphs } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { addRefereeRoll } from "./referee-extras.js";
-
-/** The world setting that brings the Sceptres in. */
-export const SCEPTRES_SETTING = "sceptres";
 
 /** @returns {boolean} Whether the Sceptres are in use. */
 export const sceptresOn = () => blogRuleOn(SCEPTRES_SETTING);
@@ -23,17 +21,19 @@ const SCEPTRE_ICON = "fa-solid fa-gavel";
 
 /** Register the setting, and the Referee's roll that gives one. Called during init. */
 export function registerSceptres() {
-	registerBlogRule(SCEPTRES_SETTING, "sceptres.setting");
+	// The sheet lists the Feats a Sceptre leaves them.
+	registerBlogRule(SCEPTRES_SETTING, "sceptres.setting", () => renderOpenWindows("bastionland-sheet"));
 	addRefereeRoll({ key: "sceptre", name: "sceptres.give.name", detail: "sceptres.give.detail", icon: SCEPTRE_ICON, shown: sceptresOn, run: giveSceptre });
 }
 
 /**
- * What the Sceptres somebody wields do for a Feat as they perform it.
+ * What the Sceptres somebody wields do for a Feat as they perform it: nothing
+ * while the Sceptres aren't in use, when each is only a weapon.
  * @param {Actor|null|undefined} actor
  * @param {"smite"|"focus"|"deny"} feat
  * @returns {ReturnType<typeof sceptreGives>}
  */
-export const sceptreFeat = (actor, feat) => sceptreGives(sceptresWielded(actor?.items), feat);
+export const sceptreFeat = (actor, feat) => (sceptresOn() ? sceptreGives(sceptresWielded(actor?.items), feat) : []);
 
 /**
  * Item data for a Sceptre: a weapon with its dice, named and told in the world's words.
