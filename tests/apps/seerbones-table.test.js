@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PIECES, answer, closeHands, deal, nameKiller, newGame, openHands, piecesOf } from "../../module/rules/seerbones.js";
+import { PIECES, answer, closeHands, deal, nameKiller, newGame, openHands, piecesOf, seatsOf } from "../../module/rules/seerbones.js";
 import { fileFor } from "../repo-files.js";
 
 /**
@@ -17,7 +17,7 @@ const callOff = vi.fn(async () => true);
 vi.mock("../../module/actions/seerbones.js", () => ({
 	SEERBONES_HOOK: "seerbones",
 	getGame: () => kept,
-	ownSeat: (now) => now.seats.findIndex((seat) => seat.userId === game.user.id && !seat.gone),
+	ownSeats: (now) => seatsOf(now, game.user.id),
 	makeMove: (...args) => makeMove(...args),
 	leaveGame: (...args) => leaveGame(...args),
 	callOff: (...args) => callOff(...args)
@@ -55,7 +55,9 @@ let hooks;
 let body;
 
 const seat = (userId) => ({ userId, actorId: null, name: userId, img: `${userId}.webp` });
-const start = (kind, ids) => ids.slice(1).reduce((now, _id, index) => answer(now, index + 1, true), newGame(ids.map(seat), { id: "g", kind }));
+const start = (kind, ids) => ids.slice(1).reduce((now, _id, index) => answer(now, index + 1), newGame(ids.map(seat), { id: "g", kind }));
+/** An NPC the Referee has brought. */
+const npc = (name, more = {}) => ({ userId: "gm", actorId: name, name, img: "", ...more });
 const hunt = () => nameKiller(start("hunter", ["ann", "bob"]), "acorn");
 const left = (...pieces) => ({ left: pieces, right: [] });
 
@@ -81,6 +83,7 @@ beforeEach(() => {
 	globalThis.Hooks = { on: (name, handler) => { hooks[name] = handler; } };
 	globalThis.game = { user: { id: "ann", isGM: false } };
 	globalThis.ui = { notifications: { info: vi.fn() } };
+	globalThis.foundry = { utils: { escapeHTML: (text) => text } };
 	for (const mock of [makeMove, leaveGame, callOff]) mock.mockClear();
 	showSeerbones();
 });
@@ -89,7 +92,7 @@ afterEach(() => {
 	// Every game here has the one id, so one looked away from is let back for the next test.
 	hooks.seerbones(null, { again: true });
 	closeSeerbones();
-	for (const key of ["document", "Hooks", "game", "ui"]) delete globalThis[key];
+	for (const key of ["document", "Hooks", "game", "ui", "foundry"]) delete globalThis[key];
 });
 
 describe("the table", () => {
@@ -233,7 +236,24 @@ describe("leaving", () => {
 		expect(leaveGame).not.toHaveBeenCalled();
 		confirmed = true;
 		await press(button(body.children[0], "seerbones.giveUp"));
-		expect(leaveGame).toHaveBeenCalledOnce();
+		expect(leaveGame).toHaveBeenCalledExactlyOnceWith(expect.anything(), 0);
+	});
+
+	it("tells a Referee with several seats which is playing, and gives up that one", async () => {
+		const now = nameKiller(newGame([npc("wat"), npc("moll")], { id: "g", kind: "hunter" }), "acorn");
+		const root = see({ ...now, turn: 1 }, "gm", { isGM: true });
+		expect(root.one("bastionland-seerbones__turn").textContent).toContain('seerbones.turn.as {"name":"moll"');
+		await press(button(root, "seerbones.giveUp"));
+		expect(leaveGame).toHaveBeenCalledExactlyOnceWith(expect.anything(), 1);
+	});
+
+	it("gives the Referee nothing to press for an NPC who plays for themselves", () => {
+		const now = nameKiller(answer(newGame([npc("wat", { auto: true }), seat("ann")], { id: "g", kind: "hunter" }), 1), "acorn");
+		const root = see(now, "gm", { isGM: true });
+		expect(pressable(root, "bastionland-seerbones__piece")).toHaveLength(0);
+		expect(button(root, "seerbones.closeHands")).toBeUndefined();
+		expect(button(root, "seerbones.giveUp")).toBeUndefined();
+		expect(button(root, "seerbones.callOff")).toBeDefined();
 	});
 
 	it("lets somebody watching look away, for that game alone, and see it again", () => {

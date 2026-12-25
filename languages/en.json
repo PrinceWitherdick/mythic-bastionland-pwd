@@ -487,11 +487,11 @@
     "seerbones": {
       "setting": {
         "name": "Seerbones (Blog)",
-        "hint": "Lets anybody at the table ask others to a game of Seerbones, a pastime of the Realm played with five small pieces hidden in the hands. It comes up on every screen, with the whole table watching. Start one from the menu of a character’s sheet, or from Referee Rolls. Nothing in it touches a sheet: what’s wagered is said aloud. Not from the book: it comes from Seerbones, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "Lets anybody at the table ask others to a game of Seerbones, a pastime of the Realm played with five small pieces hidden in the hands. It comes up on every screen, with the whole table watching. Start one from the menu of a character’s sheet, or from Referee Rolls. The Referee can seat NPCs, and make their moves or leave them to play by their Clarity. Nothing in it touches a sheet: what’s wagered is said aloud. Not from the book: it comes from Seerbones, a post on the blog of Chris McDowall, who made Mythic Bastionland."
       },
       "title": "Seerbones",
       "menu": "Play Seerbones",
-      "detail": "Ask players to a game of hidden pieces, as anybody they meet.",
+      "detail": "A game of hidden pieces, against you or any NPCs they meet.",
       "credit": "From Seerbones, on the author’s blog.",
       "referee": "The Referee",
       "games": {
@@ -511,13 +511,26 @@
         "who": "Who with?",
         "player": "{name} ({player})",
         "hint": "The Hunter’s Game takes one other player, and the Apprentice’s one to four. The pieces are yours, so you name the killer or deal them out, and hide first. Agree any stakes aloud.",
-        "ok": "Ask Them"
+        "castHint": "The Hunter’s Game takes two in all, and the Apprentice’s two to five. Whoever you play first owns the pieces, so they name the killer or deal them out, and hide first. Agree any stakes aloud.",
+        "ok": "Play"
       },
-      "asWhom": {
-        "who": "Play as",
-        "intro": "Everybody sees the name and picture you play under.",
-        "nobody": "Nobody in particular.",
-        "ok": "Play as Them"
+      "cast": {
+        "who": "Who do you play?",
+        "self": "{name} (you)",
+        "moves": {
+          "who": "Who makes the NPCs’ moves?",
+          "referee": {
+            "name": "I Do",
+            "detail": "You hide and pick for each of them yourself."
+          },
+          "clarity": {
+            "name": "They Do, by Their Clarity",
+            "detail": "With 10 they play an even game. With more they sometimes see through a closed hand. With less they favour one hand, always the same."
+          }
+        },
+        "hint": "Everybody sees the names and pictures you play under. Seats left for you: {count}.",
+        "full": "Somebody else sat down meanwhile, so there aren’t seats enough for everybody you chose. Choose again.",
+        "ok": "Sit Down"
       },
       "asked": "{name} asks you to a game of Seerbones: {game}.",
       "askedThem": "They’ve been asked. The game begins once everybody has answered.",
@@ -585,7 +598,8 @@
           },
           "theirs": "{other}’s hands are closed. {name} picks.",
           "alone": "Only the killer is left, so it counts as any other piece. Which hand?"
-        }
+        },
+        "as": "{name}: {line}"
       },
       "outcomes": {
         "declaredKiller": "{picker} declared the killer, and there it was: {pieces}.",
@@ -612,6 +626,7 @@
       "declare": "Declare the Killer",
       "giveUp": "Give Up",
       "giveUpAsk": "Give up this game of Seerbones? Your pieces go to the next player.",
+      "giveUpAskAs": "Have {name} give up this game of Seerbones? Their pieces go to the next player.",
       "playOn": "Play On",
       "lookAway": "Look Away",
       "yourTurn": "It’s your turn at Seerbones. Choose Play Seerbones in the menu of a character’s sheet to see the game again.",

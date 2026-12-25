@@ -12,7 +12,6 @@ let confirmed;
 let asker;
 
 vi.mock("../../module/apps/ui.js", () => ({ confirmDialog: vi.fn(async () => confirmed), inputDialog: vi.fn(async () => dialog) }));
-vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (items) => items[0]) }));
 vi.mock("../../module/ask-gm-warn.js", () => ({ askActiveGMOrWarn: vi.fn(async () => true) }));
 vi.mock("../../module/canvas/selected.js", () => ({ selectedActors: () => [] }));
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), warn: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
@@ -23,8 +22,8 @@ vi.mock("../../module/actions/knights.js", () => ({ companyKnights: () => [...ga
 
 const { postCard, warn } = await import("../../module/chat/cards.js");
 const { askActiveGMOrWarn } = await import("../../module/ask-gm-warn.js");
-const { confirmDialog } = await import("../../module/apps/ui.js");
-const { SEERBONES_HOOK, getGame, holdForPlayers, onMoveQuery, openSeerbones, registerSeerbones, watchSeerbones } = await import("../../module/actions/seerbones.js");
+const { confirmDialog, inputDialog } = await import("../../module/apps/ui.js");
+const { PONDER, SEERBONES_HOOK, getGame, holdForPlayers, leaveGame, onMoveQuery, openSeerbones, registerSeerbones, watchSeerbones } = await import("../../module/actions/seerbones.js");
 const { refereeExtras } = await import("../../module/actions/referee-extras.js");
 const { piecesOf } = await import("../../module/rules/seerbones.js");
 
@@ -72,7 +71,7 @@ beforeEach(() => {
 		}
 	};
 	registerSeerbones();
-	for (const mock of [postCard, warn, askActiveGMOrWarn, confirmDialog]) vi.mocked(mock).mockClear();
+	for (const mock of [postCard, warn, askActiveGMOrWarn, confirmDialog, inputDialog]) vi.mocked(mock).mockClear();
 });
 
 afterEach(() => {
@@ -88,7 +87,7 @@ describe("starting a game", () => {
 	});
 
 	it("lets nobody play as somebody else's Knight", async () => {
-		await ask("ann", { move: "start", kind: "hunter", actorId: "b", userIds: ["bob"] });
+		await ask("ann", { move: "start", kind: "hunter", as: [{ actorId: "b" }], userIds: ["bob"] });
 		expect(getGame().seats[0].name).toBe("Sir a");
 	});
 
@@ -110,7 +109,7 @@ describe("starting a game", () => {
 		game.users.activeGM.isSelf = false;
 		dialog = { kind: "hunter", "player-bob": true, "player-gm": false };
 		expect(await openSeerbones()).toBe(true);
-		expect(vi.mocked(askActiveGMOrWarn).mock.calls[0][1]).toEqual({ kind: "hunter", userIds: ["bob"], actorId: null, move: "start" });
+		expect(vi.mocked(askActiveGMOrWarn).mock.calls[0][1]).toEqual({ kind: "hunter", userIds: ["bob"], as: [{ actorId: null }], move: "start" });
 	});
 
 	it("says so where it's off, or nobody else is here", async () => {
@@ -132,6 +131,29 @@ describe("being asked", () => {
 		// Bob's answer goes through his own user, who is the one signed in here.
 		await vi.waitFor(() => expect(getGame().seats[1].ready).toBe(true));
 		expect(confirmDialog).toHaveBeenCalledOnce();
+	});
+
+	it("asks a Referee again whom they sit as where another took the seats meanwhile, and doesn't call it off", async () => {
+		const people = users();
+		const gm2 = user("gm2", { isGM: true });
+		game.users = Object.assign([...people, gm2], { get: (id) => [...people, gm2].find((each) => each.id === id), activeGM: game.users.activeGM });
+		const npcs = ["wat", "moll", "una"].map((id) => knight(id, null, { name: id, type: "npc" }));
+		for (const npc of npcs) game.actors.set(npc.id, npc);
+		globalThis.canvas = { tokens: { placeables: npcs.map((actor) => ({ actor })) } };
+		watchSeerbones();
+		const three = { "sitter-wat": true, "sitter-moll": true, "sitter-una": true, moves: "referee" };
+		vi.mocked(inputDialog)
+			// While this Referee chooses, the other sits down as three.
+			.mockImplementationOnce(async () => {
+				await ask("gm2", { move: "answer", id: "g1", yes: true, as: npcs.map(({ id }) => ({ actorId: id })) });
+				return three;
+			})
+			.mockImplementationOnce(async () => ({ "sitter-wat": true, moves: "referee" }));
+		await ask("ann", { move: "start", kind: "apprentice", userIds: ["gm", "gm2"] });
+		await vi.waitFor(() => expect(getGame().phase).not.toBe("asked"));
+		expect(vi.mocked(inputDialog).mock.calls.map(([{ context }]) => context.hint)).toEqual(['seerbones.cast.hint {"count":3}', 'seerbones.cast.hint {"count":1}']);
+		expect(vi.mocked(warn).mock.calls).toEqual([["seerbones.cast.full"]]);
+		expect(getGame().seats.map(({ userId }) => userId)).toEqual(["ann", "gm", "gm2", "gm2", "gm2"]);
 	});
 
 	it("tells whoever asked when it comes to nothing", async () => {
@@ -193,14 +215,115 @@ describe("playing", () => {
 
 	it("lets anybody playing give up, and only a Referee stop it for everybody", async () => {
 		await hunt();
-		expect(await ask("cat", { move: "giveUp", id: "g1" })).toBe(false);
+		expect(await ask("cat", { move: "giveUp", id: "g1", actorId: "a" })).toBe(false);
 		expect(await ask("ann", { move: "callOff", id: "g1" })).toBe(false);
-		expect(await ask("ann", { move: "giveUp", id: "g1" })).toBe(true);
+		expect(await ask("ann", { move: "giveUp", id: "g1", actorId: "a" })).toBe(true);
 		expect(getGame()).toMatchObject({ phase: "over", winner: 1 });
 		store.seerbonesGame = {};
 		await hunt();
 		expect(await ask("gm", { move: "callOff", id: "g1" })).toBe(true);
 		expect(getGame()).toBeNull();
+	});
+});
+
+describe("a Referee's NPCs", () => {
+	const npc = (id, cla) => knight(id, null, { name: id, type: "npc", system: { virtues: { cla: { value: cla } } } });
+	const settle = () => vi.advanceTimersByTimeAsync(PONDER.opened);
+
+	beforeEach(() => {
+		for (const each of [npc("wat", 10), npc("moll", 19)]) game.actors.set(each.id, each);
+		vi.useFakeTimers();
+		watchSeerbones();
+	});
+
+	afterEach(() => {
+		vi.clearAllTimers();
+		vi.useRealTimers();
+	});
+
+	it("take seats of their own, beside the Referee's or without it", async () => {
+		await ask("gm", { move: "start", kind: "apprentice", userIds: ["ann"], as: [{ actorId: "wat", auto: true }, { actorId: "moll", auto: true }, { actorId: "wat", auto: true }, { actorId: "nobody", auto: true }] });
+		expect(getGame().seats.map(({ name, ready, auto }) => [name, ready, auto])).toEqual([["wat", true, true], ["moll", true, true], ["Sir a", false, false]]);
+		store.seerbonesGame = {};
+		await ask("gm", { move: "start", kind: "hunter", userIds: [], as: [{ auto: true }, { actorId: "wat" }] });
+		// Nobody was asked, so it has begun; and the Referee makes both their moves, their own always.
+		expect(getGame()).toMatchObject({ phase: "killer", seats: [{ name: "seerbones.referee", auto: false }, { name: "wat", auto: false }] });
+	});
+
+	it("are only a Referee's to bring, and nobody is seated unasked", async () => {
+		await ask("ann", { move: "start", kind: "apprentice", userIds: ["bob"], as: [{ actorId: "wat", auto: true }] });
+		expect(getGame().seats.map(({ name }) => name)).toEqual(["Sir a", "Sir b"]);
+		store.seerbonesGame = {};
+		expect(await ask("gm", { move: "start", kind: "hunter", userIds: ["ann", "bob"], as: [] })).toBe(false);
+	});
+
+	it("play for themselves after a pause, and nobody else can make their moves", async () => {
+		// Somebody watching is signed in here, so the Referee answers only when this says so.
+		game.user = users()[3];
+		await ask("ann", { move: "start", kind: "hunter", userIds: ["gm"] });
+		await board("gm", "answer", { yes: true, as: [{ actorId: "wat", auto: true }] });
+		await board("ann", "killer", { piece: "acorn" });
+		await board("ann", "hide", { hands: left("bone") });
+		expect(await board("gm", "open", { choice: "left" })).toBe(false);
+		expect(getGame().phase).toBe("pick");
+		await vi.advanceTimersByTimeAsync(PONDER.move);
+		expect(getGame()).toMatchObject({ phase: "hide", turn: 1, last: { picker: 1 } });
+		// What the hands held stays up a while before they close their own.
+		await vi.advanceTimersByTimeAsync(PONDER.move);
+		expect(getGame().phase).toBe("hide");
+		await settle();
+		expect(getGame()).toMatchObject({ phase: "pick", turn: 1 });
+		expect(JSON.stringify(getGame())).not.toContain('"hands":{"left":[],"right":[]}');
+		expect(store.seerbonesHands).toMatchObject({ id: "g1", step: getGame().step });
+	});
+
+	it("give up the seat that was meant, though its place has changed since", async () => {
+		// Somebody watching is signed in here, so the Referee answers only when this says so.
+		game.user = users()[3];
+		await ask("ann", { move: "start", kind: "apprentice", userIds: ["bob", "gm"] });
+		await board("bob", "answer", { yes: true });
+		await board("gm", "answer", { yes: true, as: [{ actorId: "wat" }, { actorId: "moll" }] });
+		expect(getGame()).toMatchObject({ phase: "deal", seats: [{}, {}, { name: "wat" }, { name: "moll" }] });
+		const shown = getGame();
+		await board("bob", "giveUp", { actorId: "b" });
+		game.user = users()[0];
+		await leaveGame(shown, 2);
+		expect(getGame().seats.map(({ name }) => name)).toEqual(["Sir a", "moll"]);
+		expect(await board("gm", "giveUp", { actorId: "nobody" })).toBe(false);
+	});
+
+	it("play a game out among themselves", async () => {
+		await ask("gm", { move: "start", kind: "apprentice", userIds: [], as: [{ actorId: "wat", auto: true }, { actorId: "moll", auto: true }] });
+		for (let turn = 0; turn < 500 && getGame().phase !== "over"; turn++) await settle();
+		expect(getGame().phase).toBe("over");
+		expect(postCard).toHaveBeenCalledOnce();
+	});
+
+	it("are played by the active GM's browser alone, and by another once it takes over", async () => {
+		await ask("gm", { move: "start", kind: "hunter", userIds: [], as: [{ actorId: "wat", auto: true }, { actorId: "moll", auto: true }] });
+		game.users.activeGM.isSelf = false;
+		await settle();
+		expect(getGame().phase).toBe("killer");
+		game.users.activeGM.isSelf = true;
+		Hooks.callAll("userConnected");
+		await settle();
+		expect(getGame().phase).not.toBe("killer");
+	});
+
+	it("are offered to the Referee with the game, the one whose sheet it is ticked", async () => {
+		dialog = { kind: "hunter", "player-ann": true, "sitter-wat": true, moves: "clarity" };
+		await openSeerbones({ actor: game.actors.get("wat") });
+		const { context } = vi.mocked(inputDialog).mock.calls[0][0];
+		expect(context.cast).toMatchObject({ sitters: [{ id: "", checked: false }, { id: "wat", checked: true }] });
+		expect(getGame().seats.map(({ name, auto }) => [name, auto])).toEqual([["wat", true], ["Sir a", false]]);
+	});
+
+	it("sit down with a Referee who is alone", async () => {
+		for (const each of users().slice(1)) each.active = false;
+		dialog = { kind: "hunter", "sitter-": true, "sitter-moll": true, moves: "clarity" };
+		await openSeerbones({ actor: game.actors.get("moll") });
+		expect(getGame()).toMatchObject({ phase: "killer", seats: [{ auto: false }, { name: "moll", auto: true }] });
+		expect(ui.notifications.info).not.toHaveBeenCalledWith("seerbones.askedThem");
 	});
 });
 
@@ -231,23 +354,38 @@ describe("where it's offered", () => {
 });
 
 describe("the start window", () => {
-	it("waits for as many as the game takes", () => {
-		let kind = "hunter";
-		let ticked = 0;
+	/** Whether its button is grey, with so many players and so many of whoever it asks ticked. */
+	const holding = (options) => {
+		const now = {};
 		let change;
 		const button = {};
 		const form = {
-			querySelector: () => ({ value: kind }),
-			querySelectorAll: () => ({ length: ticked }),
+			querySelector: () => (now.kind ? { value: now.kind } : null),
+			querySelectorAll: (selector) => ({ length: selector.includes("data-cast") ? now.cast : now.players }),
 			addEventListener: (_type, handler) => { change = handler; }
 		};
-		holdForPlayers({ querySelector: (selector) => (selector === "form" ? form : button) });
-		const disabled = (game, count) => {
-			[kind, ticked] = [game, count];
+		holdForPlayers({ querySelector: (selector) => (selector === "form" ? form : button) }, options);
+		return (kind, players, cast = 0) => {
+			Object.assign(now, { kind, players, cast });
 			change();
 			return button.disabled;
 		};
-		expect([0, 1, 2].map((count) => disabled("hunter", count))).toEqual([true, false, true]);
-		expect([0, 1, 4, 5].map((count) => disabled("apprentice", count))).toEqual([true, false, false, true]);
+	};
+
+	it("waits for as many as the game takes", () => {
+		const held = holding();
+		expect([0, 1, 2].map((players) => held("hunter", players))).toEqual([true, false, true]);
+		expect([0, 1, 4, 5].map((players) => held("apprentice", players))).toEqual([true, false, false, true]);
+	});
+
+	it("counts a Referee by whom they sit as, and waits until that's somebody", () => {
+		const held = holding({ casting: true });
+		expect([1, 2, 5, 6].map((cast) => held("apprentice", 0, cast))).toEqual([true, false, false, true]);
+		expect([held("apprentice", 2, 0), held("apprentice", 2, 1)]).toEqual([true, false]);
+	});
+
+	it("leaves a Referee who was asked the seats the others haven't taken", () => {
+		const held = holding({ casting: true, others: 3, kind: "apprentice" });
+		expect([0, 1, 2, 3].map((cast) => held(null, 0, cast))).toEqual([true, false, false, true]);
 	});
 });

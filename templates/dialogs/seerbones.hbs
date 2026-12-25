@@ -1,6 +1,8 @@
 <div class="bastionland-dialog__body">
-	{{!-- Asking others to a game of Seerbones (actions/seerbones.js): which game, and who with. --}}
-	{{> "bastionland.pick-list" name="kind" legend=(localize "bastionland.seerbones.start.which") choices=kinds full=true}}
+	{{!-- Asking others to a game of Seerbones (actions/seerbones.js): which game, who with, and for a Referee whom
+	      they sit as. A Referee who has been asked to one is asked the last alone. --}}
+	{{#if kinds}}{{> "bastionland.pick-list" name="kind" legend=(localize "bastionland.seerbones.start.which") choices=kinds full=true}}{{/if}}
+	{{#if players}}
 	<fieldset>
 		<legend>{{localize "bastionland.seerbones.start.who"}}</legend>
 		{{#each players}}
@@ -10,5 +12,18 @@
 		</label>
 		{{/each}}
 	</fieldset>
-	<p class="hint">{{localize "bastionland.seerbones.start.hint"}}</p>
+	{{/if}}
+	{{#if cast}}
+	<fieldset class="bastionland-choice-list">
+		<legend>{{localize "bastionland.seerbones.cast.who"}}</legend>
+		{{#each cast.sitters}}
+		<label class="bastionland-check">
+			<input type="checkbox" name="sitter-{{id}}" data-cast {{checked checked}}>
+			<span class="bastionland-check__label">{{name}}</span>
+		</label>
+		{{/each}}
+	</fieldset>
+	{{> "bastionland.pick-list" name="moves" legend=(localize "bastionland.seerbones.cast.moves.who") choices=cast.moves full=true}}
+	{{/if}}
+	<p class="hint">{{hint}}</p>
 </div>

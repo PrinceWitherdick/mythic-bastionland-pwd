@@ -10,9 +10,9 @@
  * can't be moved. Only whoever closed the hands sees what they put in them,
  * until they're opened.
  */
-import { SEERBONES_HOOK, callOff, getGame, leaveGame, makeMove, ownSeat } from "../actions/seerbones.js";
+import { SEERBONES_HOOK, callOff, getGame, leaveGame, makeMove, ownSeats } from "../actions/seerbones.js";
 import { t } from "../chat/cards.js";
-import { HANDS, PIECES, hideable, inPlay, killerAlone, piecesOf, spare, unclaimed, waitingOn } from "../rules/seerbones.js";
+import { HANDS, PIECES, hideable, inPlay, killerAlone, otherHand, piecesOf, spare, unclaimed, waitingOn } from "../rules/seerbones.js";
 import { SYSTEM_PATH } from "../system-id.js";
 import { confirmDialog } from "./ui.js";
 
@@ -70,8 +70,6 @@ const pieceImage = (piece, className) => picture(`${PICTURES}/${piece}.webp`, cl
 
 /** A coin's toss, so a piece put in a hand without a thought isn't always in the same one. */
 const eitherHand = () => HANDS[Math.random() < 0.5 ? 0 : 1];
-
-const otherHand = (hand) => HANDS.find((each) => each !== hand);
 
 /**
  * What this user has set out on the board as it stands: started afresh with
@@ -150,7 +148,14 @@ function putIn(game, piece, hand) {
 }
 
 /** Whether this user may do what the game waits on now. */
-const isMine = (game) => waitingOn(game) !== null && waitingOn(game) === ownSeat(game);
+const isMine = (game) => ownSeats(game).includes(waitingOn(game));
+
+/** The seat this user would give up: the one whose turn it is, or their only one. */
+function seatToLeave(game) {
+	const own = ownSeats(game);
+	const seat = own.length === 1 ? own[0] : waitingOn(game);
+	return own.includes(seat) ? seat : null;
+}
 
 /** What the game waits on, said to this user. */
 function turnLine(game) {
@@ -158,9 +163,11 @@ function turnLine(game) {
 	const seat = waitingOn(game);
 	const say = { name: game.seats[seat].name, other: game.seats[game.turn].name };
 	const whose = isMine(game) ? "yours" : "theirs";
-	if (game.phase === "pick" && whose === "yours" && game.kind === "hunter" && killerAlone(game)) return t("seerbones.turn.pick.alone", say);
+	// A Referee with several seats is told which of them it is.
+	const told = (line) => (whose === "yours" && ownSeats(game).length > 1 ? t("seerbones.turn.as", { name: say.name, line }) : line);
+	if (game.phase === "pick" && whose === "yours" && game.kind === "hunter" && killerAlone(game)) return told(t("seerbones.turn.pick.alone", say));
 	const kind = ["hide", "pick"].includes(game.phase) && whose === "yours" ? `${whose}.${game.kind}` : whose;
-	return t(`seerbones.turn.${game.phase}.${kind}`, { ...say, count: spare(game) });
+	return told(t(`seerbones.turn.${game.phase}.${kind}`, { ...say, count: spare(game) }));
 }
 
 /** What the last turn came to, in words. */
@@ -268,18 +275,18 @@ function seats(game) {
 }
 
 /** Ask before giving up, since it can't be taken back. */
-async function askToGiveUp(game) {
+async function askToGiveUp(game, seat) {
 	// The card would lie over the question, so it's laid aside while it's asked.
 	root?.classList.add("is-aside");
 	const sure = await confirmDialog({
 		title: t("seerbones.title"),
 		icon: "fa-solid fa-flag",
-		message: t("seerbones.giveUpAsk"),
+		message: ownSeats(game).length > 1 ? t("seerbones.giveUpAskAs", { name: foundry.utils.escapeHTML(game.seats[seat].name) }) : t("seerbones.giveUpAsk"),
 		yes: { label: t("seerbones.giveUp"), icon: "fa-solid fa-flag" },
 		no: { label: t("seerbones.playOn") }
 	});
 	root?.classList.remove("is-aside");
-	if (sure) await leaveGame(game);
+	if (sure) await leaveGame(game, seat);
 }
 
 /** Take the card off this screen alone. What this user has set out is kept, for when they look again. */
@@ -293,7 +300,7 @@ function lookAway(now) {
 /** What this user can do besides play with the pieces. */
 function actions(now) {
 	const mine = isMine(now);
-	const playing = ownSeat(now) >= 0 && now.phase !== "over";
+	const leaving = now.phase === "over" ? null : seatToLeave(now);
 	const all = [];
 	if (mine && now.phase === "deal") {
 		const { extras } = draftFor(now);
@@ -307,7 +314,7 @@ function actions(now) {
 	if (mine && now.phase === "pick" && now.kind === "hunter" && !killerAlone(now)) {
 		all.push(button(t("seerbones.declare"), "fa-solid fa-skull", () => move("open", { choice: "declare" })));
 	}
-	if (playing) all.push(button(t("seerbones.giveUp"), "fa-solid fa-flag", () => askToGiveUp(now)));
+	if (leaving !== null) all.push(button(t("seerbones.giveUp"), "fa-solid fa-flag", () => askToGiveUp(now, leaving)));
 	all.push(button(t(now.phase === "over" ? "seerbones.putAway" : "seerbones.lookAway"), "fa-solid fa-xmark", () => lookAway(now)));
 	if (game.user.isGM && now.phase !== "over") all.push(button(t("seerbones.callOff"), "fa-solid fa-ban", () => callOff(now)));
 	return el("div", "bastionland-seerbones__actions", all);

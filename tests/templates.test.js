@@ -203,6 +203,7 @@ describe("localization", () => {
 		...partsOf("seerbones.games", ["hunter", "apprentice"], ["name", "detail", "rules"]),
 		...["killer", "deal", "hide", "pick"].map((phase) => `seerbones.turn.${phase}.theirs`),
 		...["killer.yours", "deal.yours", "hide.yours.hunter", "hide.yours.apprentice", "pick.yours.hunter", "pick.yours.apprentice"].map((key) => `seerbones.turn.${key}`),
+		...partsOf("seerbones.cast.moves", ["referee", "clarity"], ["name", "detail"]),
 		"blogLandmarks.setting.name",
 		"blogLandmarks.setting.hint",
 		...COMPANY_STARTS.flatMap((start) => [`company.starts.${start}.name`, `company.starts.${start}.hint`]),

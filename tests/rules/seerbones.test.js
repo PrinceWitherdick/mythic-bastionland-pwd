@@ -9,7 +9,7 @@ import {
 const seat = (userId) => ({ userId, actorId: null, name: userId.toUpperCase(), img: "" });
 const asked = (kind, count) => newGame(["a", "b", "c", "d", "e"].slice(0, count).map(seat), { id: "g", kind });
 /** A game everybody has said yes to. */
-const begun = (kind, count) => Array.from({ length: count - 1 }, (_each, index) => index + 1).reduce((game, index) => answer(game, index, true), asked(kind, count));
+const begun = (kind, count) => Array.from({ length: count - 1 }, (_each, index) => index + 1).reduce((game, index) => answer(game, index), asked(kind, count));
 const left = (...pieces) => ({ left: pieces, right: [] });
 /** A hunter's game with the acorn the killer. */
 const hunt = () => nameKiller(begun("hunter", 2), "acorn");
@@ -28,17 +28,25 @@ describe("getting up a game", () => {
 	});
 
 	it("waits until everybody asked has answered", () => {
-		const one = answer(asked("apprentice", 3), 1, true, { name: "Brand" });
+		const one = answer(asked("apprentice", 3), 1, [{ name: "Brand" }]);
 		expect(one).toMatchObject({ phase: "asked", seats: [{ ready: true }, { ready: true, name: "Brand" }, { ready: false }] });
-		expect(answer(one, 1, true)).toBeNull();
+		expect(answer(one, 1)).toBeNull();
 		// The one who won't play leaves the rest to it.
-		const two = answer(one, 2, false);
+		const two = answer(one, 2, []);
 		expect(two).toMatchObject({ phase: "deal" });
 		expect(two.seats).toHaveLength(2);
 	});
 
+	it("begins at once with nobody to ask, and takes several for one asked, if there's room", () => {
+		expect(newGame([seat("a"), { ...seat("a"), auto: true }], { id: "g", kind: "hunter" })).toMatchObject({ phase: "killer", seats: [{ auto: false }, { auto: true }] });
+		const two = answer(asked("apprentice", 2), 1, [{ name: "Wat", auto: true }, { name: "Moll", auto: true }]);
+		expect(two.phase).toBe("deal");
+		expect(two.seats.map(({ name, userId, ready, auto }) => [name, userId, ready, auto])).toEqual([["A", "a", true, false], ["Wat", "b", true, true], ["Moll", "b", true, true]]);
+		expect(answer(asked("hunter", 2), 1, [{}, {}])).toBeNull();
+	});
+
 	it("is off where nobody is left to play", () => {
-		expect(answer(asked("hunter", 2), 1, false)).toBe("off");
+		expect(answer(asked("hunter", 2), 1, [])).toBe("off");
 		expect(giveUp(asked("apprentice", 3), 0)).toBe("off");
 	});
 

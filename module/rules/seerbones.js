@@ -23,6 +23,9 @@ export const PIECES = Object.freeze(["bone", "shell", "acorn", "ring", "die"]);
 /** The hands, as they're drawn from left to right. */
 export const HANDS = Object.freeze(["left", "right"]);
 
+/** @returns {string} The hand that isn't this one. */
+export const otherHand = (hand) => HANDS.find((each) => each !== hand);
+
 /** The most who can play each game. Each needs at least two. */
 export const GAMES = Object.freeze({ hunter: 2, apprentice: PIECES.length });
 
@@ -34,6 +37,8 @@ export const GAMES = Object.freeze({ hunter: 2, apprentice: PIECES.length });
  * @property {string} img
  * @property {boolean} ready Whether they've said they'll play. Whoever's set it is has.
  * @property {boolean} gone  Whether they gave up.
+ * @property {boolean} auto  Whether they're an NPC who plays for themselves (rules/seerbones-npc.js),
+ *   not somebody whose moves `userId` makes.
  */
 
 /**
@@ -122,23 +127,35 @@ export function waitingOn(game) {
 	return game.phase === "pick" ? nextSeat(game, game.turn) : null;
 }
 
+/**
+ * @param {Game} game
+ * @param {string} userId
+ * @returns {number[]} The seats a user makes the moves of: not one they've given up, nor an NPC's who plays for themselves.
+ */
+export const seatsOf = (game, userId) => [...game.seats.keys()].filter((index) => {
+	const seat = game.seats[index];
+	return seat.userId === userId && !seat.gone && !seat.auto;
+});
+
 /** @returns {number} How many pieces are over once each has as many as the rest. */
 export const spare = (game) => PIECES.length % game.seats.length;
 
 /**
- * @param {Omit<Seat, "ready"|"gone">[]} seats The first is whoever's set it is.
+ * @param {(Pick<Seat, "userId"|"actorId"|"name"|"img"> & {auto?: boolean})[]} seats The first is whoever's set
+ *   it is. They needn't be asked, for that seat or any other of theirs.
  * @param {object} options
  * @param {string} options.id
  * @param {string} options.kind
- * @returns {Game|null} A game its other players have been asked to, or null with too few or too many.
+ * @returns {Game|null} A game its other players have been asked to, already begun if there's nobody to
+ *   ask; or null with too few or too many.
  */
 export function newGame(seats, { id, kind }) {
 	if (!Object.hasOwn(GAMES, kind) || !Array.isArray(seats) || seats.length < 2 || seats.length > GAMES[kind]) return null;
-	return {
+	const game = {
 		id,
 		step: 0,
 		kind,
-		seats: seats.map(({ userId, actorId, name, img }, index) => ({ userId, actorId: actorId ?? null, name, img, ready: index === 0, gone: false })),
+		seats: seats.map(({ userId, actorId, name, img, auto }) => ({ userId, actorId: actorId ?? null, name, img, ready: userId === seats[0].userId, gone: false, auto: auto === true })),
 		phase: "asked",
 		turn: 0,
 		killer: null,
@@ -147,6 +164,7 @@ export function newGame(seats, { id, kind }) {
 		winner: null,
 		how: null
 	};
+	return game.seats.every(({ ready }) => ready) ? begin(game) : game;
 }
 
 /**
@@ -170,17 +188,16 @@ function begin(game) {
  * Somebody asked to play answers.
  * @param {Game} game
  * @param {number} seat
- * @param {boolean} yes
- * @param {Partial<Pick<Seat, "actorId"|"name"|"img">>} [as] Whom they play as, if not whom they were asked as.
+ * @param {Partial<Pick<Seat, "actorId"|"name"|"img"|"auto">>[]} [as] Whom they play as, if not whom they
+ *   were asked as: a Referee may bring several to the table. Nobody, if they won't play.
  * @returns {Game|"off"|null} The game as that leaves it; "off" where too few are left to play it;
- *   or null if they weren't waited on.
+ *   or null if they weren't waited on, or bring more than there's room for.
  */
-export function answer(game, seat, yes, as = {}) {
+export function answer(game, seat, as = [{}]) {
 	if (game.phase !== "asked" || !game.seats[seat] || game.seats[seat].ready) return null;
-	const seats = yes
-		? game.seats.map((each, index) => (index === seat ? { ...each, ...as, ready: true } : each))
-		: game.seats.filter((_each, index) => index !== seat);
+	const seats = game.seats.flatMap((each, index) => (index === seat ? as.map((who) => ({ ...each, ...who, ready: true })) : [each]));
 	if (seats.length < 2) return "off";
+	if (seats.length > GAMES[game.kind]) return null;
 	const next = moved(game, { seats });
 	return seats.every(({ ready }) => ready) ? begin(next) : next;
 }
@@ -296,7 +313,7 @@ export function openHands(game, hands, choice) {
  */
 export function giveUp(game, seat) {
 	if (game.phase === "over" || !game.seats[seat] || game.seats[seat].gone) return null;
-	if (game.phase === "asked") return seat === 0 ? "off" : answer({ ...game, seats: game.seats.map((each, index) => (index === seat ? { ...each, ready: false } : each)) }, seat, false);
+	if (game.phase === "asked") return seat === 0 ? "off" : answer({ ...game, seats: game.seats.map((each, index) => (index === seat ? { ...each, ready: false } : each)) }, seat, []);
 	const seats = game.seats.map((each, index) => (index === seat ? { ...each, gone: true } : each));
 	const without = { ...game, seats };
 	const left = [...seats.keys()].filter((index) => inPlay(without, index));
