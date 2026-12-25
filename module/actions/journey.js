@@ -1,5 +1,5 @@
 import { t } from "../chat/cards.js";
-import { JOURNEY_VERSION, WALKED_METHODS, forgetVisit, forgetVisits, hexesEntered, lastOfEach, normaliseJourney, normaliseVisits, recordVisits } from "../rules/journey.js";
+import { JOURNEY_VERSION, WALKED_METHODS, forgetVisit, forgetVisits, hexesEntered, lastOfEach, normaliseJourney, normaliseVisits, recordVisits, stepsWalked } from "../rules/journey.js";
 import { barrierEdges, hexAt, hexKey, parseHexKey } from "../rules/realm-geometry.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
@@ -344,6 +344,8 @@ const keepsTheJourney = () => Boolean(game.user.isGM && game.users?.activeGM?.is
  * The hexes a leg of a Token's move comes into. A walked move comes into each
  * hex along its way, between its waypoints too, going round any Barrier across
  * the straight line as it was let; anything else only turns up where it ends.
+ * Foundry hands a leg over with the hexes between its waypoints filled in, each
+ * marked `intermediate`: stepsWalked keeps those the move can have come through.
  * @param {TokenDocument} token
  * @param {object} movement From the `moveToken` hook.
  * @param {object} g
@@ -353,10 +355,11 @@ const keepsTheJourney = () => Boolean(game.user.isGM && game.users?.activeGM?.is
 export function legHexes(token, movement, g, barriers = null) {
 	const waypoints = movement?.passed?.waypoints ?? [];
 	if (!waypoints.length) return [];
-	const walked = WALKED_METHODS.includes(movement.method);
-	const steps = walked ? waypoints : waypoints.slice(-1);
 	const at = (position) => (position ? hexAt(g, token.getCenterPoint(position)) : null);
-	return hexesEntered(steps.map(at), at(movement.origin), { walkedAcross: walked ? g : null, barriers });
+	const from = at(movement.origin);
+	if (!WALKED_METHODS.includes(movement.method)) return hexesEntered([at(waypoints.at(-1))], from);
+	const steps = waypoints.map((waypoint) => ({ hex: at(waypoint), between: Boolean(waypoint.intermediate) }));
+	return hexesEntered(stepsWalked(g, barriers, steps, from), from, { walkedAcross: g, barriers });
 }
 
 /**

@@ -24,7 +24,7 @@ Everything below is built into the system. No extra modules required.
 
 Laid out after the official printed sheet: Virtues and Guard, Glory, Age and Rank, Conditions, Property, Ability, Passion, Scars and Feats. Click a Virtue to roll a Save. Rank follows from Glory, and conditions such as Exhausted or Impaired follow from the Virtues. Side tabs hold the Knight's **Property, Steed and Squire**, the **Seer** who knighted them, the **Chronicle**, and your own **Settings** (text size, contrast, typeface, reduced motion).
 
-Hover a rule word such as Exposed, Hefty or Gambit, or a heading such as Glory or Passion, to see what the book says about it, once your PDF is imported. The title bar has a **Ledger** of every change made to the Knight, and a **Domain** button for Knights who rule one.
+Hover a rule word such as Exposed, Hefty or Gambit, or a heading such as Glory or Passion, to see what the book says about it, once your PDF is imported. The title bar has a **Ledger** of every change made to the Knight. **Domain Posts** on the Knight page lists the Domain they rule and any seat they hold, and founds a Domain for a Knight who rules none.
 
 #### Making a Knight
 
@@ -150,8 +150,9 @@ His answers to rules questions, [Guidance from the Seers](https://www.bastionlan
 
 None of the book's text ships with the system (the tables marked above as in his words are from his blog), and of its art only the free Blank Realm sheet's legend does. If you own the rulebook PDF, the **Import PDF** macro (or the **Welcome** window a new world opens with) reads your copy, locally in your browser, and brings in:
 
-- the book's own words for the rules the system shows: Travel and Exploration beside the map, the Knighthood page, the rule word tips, the Scars, the seasonal events, and the Council and Court. Until then each shows the system's own short line or nothing, with the page to read;
+- the book's own words for the rules the system shows: Travel and Exploration beside the map, the Knighthood page, the rule word tips, the Basic Rules shown while the game is paused, the Scars, the seasonal events, and the Council and Court. Until then each shows the system's own short line or nothing, with the page to read;
 - every Knight's and Seer's portrait and every Myth's illustration;
+- a picture of each Knight's page, which a player opens from their own sheet;
 - each Knight's verse, Property, Ability, Passion and table, each Seer's traits, each Myth's Omens, Cast and table, the Spark Tables and the City Quest;
 - **Arms & Goods** and **Beasts, Hirelings & Warbands** compendiums;
 - an **NPCs** compendium of Seers, Myth Casts and the City Quest Cast, visible to Referees only.

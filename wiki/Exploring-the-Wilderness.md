@@ -45,7 +45,7 @@ One Token stands for the whole Company, and every player can move it. While it i
 - **A second hex this Phase** is a Gallop: **Gallop** costs each steed d6 VIG. A third is a Cruise, and further is noted as beyond any way of travelling.
 - **Dire weather** keeps the Company in its hex. **Keep them where they were** moves the Token back.
 
-Nothing is spent until you press a button, so a Token dragged by mistake costs nothing. To take a move back, press `Ctrl`+`Z` as for any Token: the visits and pace it made are forgotten, and whatever it found stays found.
+Nothing is spent until you press a button, so a Token dragged by mistake costs nothing. To take a move back, press **Take the move back** on its card: the Company's Token goes back where it set off, the visits and pace the move made are forgotten, the card goes, and whatever the move found stays found. It takes back the Company's last move only, whoever made it, and only while the Company is still where that move ended. It still works after a reload. Whoever dragged the Token can press `Ctrl`+`Z` instead, as for any Token, until they reload.
 
 The Company can't travel while no Referee is logged in, since nothing of the journey would be kept. A player's move is refused and says so.
 
@@ -120,7 +120,7 @@ The Wilderness card, and the Landmark tab of a hex in Places, carry what each ki
 | Monument | **Spend a Phase: Restore SPI** | Tick who takes part, steeds and followers included; their SPI is restored in full, as a Sacrament would. The Phase's end comes next. |
 | Hazard | **Push Through** | Asks which Virtue the Hazard takes (most often VIG) from a list, and who pushes through, steeds and followers included; each loses d6 of it. |
 | Hazard | **Go Back** | Sends the Company Token back to the hex it came from. |
-| Ruin | **Echo a Myth** | Rolls a Myth the Realm isn't playing out now, a resolved one included, and whispers it to the Referees, to hint at. Each Ruin gets a Myth of its own: one another Ruin already echoes isn't rolled. |
+| Ruin | **Echo a Myth** | Rolls a Myth the Realm isn't playing out now, a resolved one included, and whispers it to the Referees, to hint at. Each Ruin gets a Myth of its own: one another Ruin already echoes isn't rolled. To choose the Myth yourself, use **Echoes** in [Edit hex](Painting-and-Editing-the-Realm#edit-this-hex). |
 | Curse | | Throws the Company off course: travel in the next Phase is travelling blind. |
 
 A Landmark found by a roll that stayed in its Phase is met as that Phase ends, so a Monument's rest and a Hazard's **Go Back** end that Phase first, then take the next.

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import Handlebars from "handlebars";
 import { describe, expect, it } from "vitest";
-import { AGES, ARMOUR_KINDS, DERIVED_CONDITIONS, FEATS, GAMBIT_DETAILS, GAMBITS, LINKED_ACTORS, MARKED_CONDITIONS, NPC_SCALES, PROPERTY_TYPES } from "../module/config.js";
+import { AGES, ARMOUR_KINDS, DERIVED_CONDITIONS, FEATS, GAMBITS, LINKED_ACTORS, MARKED_CONDITIONS, NPC_SCALES, PROPERTY_TYPES } from "../module/config.js";
 import { BOOK_TEXT_KIND, CITY_QUEST_KIND, KINDS, PROBLEM_REASONS, RULES_KIND, SPARK_KIND } from "../module/rules/book-art.js";
 import { OUTCOMES as SEERBONES_OUTCOMES } from "../module/rules/seerbones.js";
 import { RULE_PAGES } from "../module/rules/rule-pages.js";
@@ -110,7 +110,6 @@ describe("localization", () => {
 		...LINKED_ACTORS.map(({ label }) => label),
 		...partsOf("feats", FEATS.map((feat) => feat.key), ["name", "tagline", "summary", "use"]),
 		...GAMBITS.flatMap((key) => [`gambits.${key}`, `gambits.names.${key}`]),
-		...GAMBIT_DETAILS.map((key) => `gambits.details.${key}`),
 		...STRONG_GAMBITS.map((key) => `attack.strong.${key}`),
 		...SET_ASIDE_REASONS.map((key) => `attack.setAside.${key}`),
 		...ATTACK_REFUSALS.map((key) => `attack.refusals.${key}`),

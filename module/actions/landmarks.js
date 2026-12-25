@@ -19,6 +19,7 @@ import { getJourney } from "./journey.js";
 import { phaseRollAt } from "./phase-roll.js";
 import { liveRealm } from "./myth-notes.js";
 import { mythRollTaken } from "../rules/gm-toolkit.js";
+import { mythsNotEchoed } from "../rules/realm-myths.js";
 import { editRealm, editRealmByHand, getRealm, isRealmScene, sceneGeometry } from "./realm.js";
 import { rollRefereeTable } from "./referee-rolls.js";
 import { advancePhase, chooseCompany, virtueLoss } from "./time.js";
@@ -229,8 +230,7 @@ export async function echoRuin(scene, hex = null) {
 	// Unless it already echoes one, any Myth the Realm isn't playing out now (p14): one the group
 	// resolved is over there, and may come back, as a Ruin's Myth may. Each Ruin hints at a Myth
 	// of its own, as the book's author has said, so one another Ruin echoes is passed over too.
-	const others = (realm.landmarks ?? []).filter((landmark) => landmark.type === "ruin" && landmark.echo && landmark !== ruin).map((landmark) => landmark.echo);
-	const rolled = kept ? null : await rollFreeMyth({ ...live, myths: [...(live.myths ?? []), ...others] });
+	const rolled = kept ? null : await rollFreeMyth({ ...live, myths: mythsNotEchoed(realm, live, ruin) });
 	const echo = kept ?? { d6: rolled.d6, d12: rolled.d12 };
 	const rolls = rolled?.rolls ?? [];
 	if (!kept && ruin?.type === "ruin") await editRealm(scene, (current, g) => editFeature(current, g, hex, { echo }));

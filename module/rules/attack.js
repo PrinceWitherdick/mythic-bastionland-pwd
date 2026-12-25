@@ -82,6 +82,12 @@ export function parseDice(notation) {
 }
 
 /**
+ * @param {{damage?: string, alternate?: {damage?: string}}} system A weapon's, shield's or other item's system data.
+ * @returns {boolean} Whether it has Attack dice, fought either way.
+ */
+export const hasAttackDice = ({ damage, alternate }) => Boolean(parseDice(damage).length || parseDice(alternate?.damage).length);
+
+/**
  * The terms of typed dice that parseDice skips, such as "8", "+2" or "barrel".
  * @param {string} notation e.g. "d8", "d6, d12", "d8+2"
  * @returns {string[]} Each term no die is read from, in the order typed.
@@ -518,6 +524,22 @@ export function defaultWielded(items, { mounted = false, hands = false, trapped 
 		kept.push(index);
 	}
 	return kept.sort((a, b) => a - b);
+}
+
+/**
+ * Which of the items offered to tick when an Attack was asked for with one
+ * weapon by name: that weapon, and a shield where the hands allow one beside
+ * it. Any other weapon stays unticked, since this was the one asked for.
+ * @param {WieldedItem[]} items
+ * @param {number} asked Index of the weapon asked for.
+ * @param {object} [situation] As defaultWielded takes it.
+ * @returns {number[]} Indexes into `items`, in the order they were offered.
+ */
+export function wieldedAsAsked(items, asked, { mounted = false, hands = false, trapped = false } = {}) {
+	const shield = trapped ? -1 : items.findIndex((item, index) => index !== asked && item.shield);
+	if (shield < 0) return [asked];
+	const both = [asked, shield].sort((a, b) => a - b);
+	return checkWielding(both.map((index) => items[index]), { mounted, hands }).refusal ? [asked] : both;
 }
 
 /**

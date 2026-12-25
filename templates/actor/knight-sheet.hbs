@@ -139,9 +139,15 @@
 						<li class="bastionland-empty">{{localize "bastionland.posts.empty"}}</li>
 						{{/each}}
 					</ul>
-					{{#if posts.canTake}}
+					{{!-- Found a Domain shows only while the Knight rules none; the one they rule is its Ruler row above. --}}
+					{{#if (or posts.canTake posts.canFound)}}
 					<div class="bastionland-adds">
+						{{#if posts.canTake}}
 						<button type="button" class="bastionland-button" data-action="takeSeat" data-tooltip="{{localize 'bastionland.posts.takeHint'}}"><i class="fa-solid fa-chair" inert></i> {{localize "bastionland.posts.take"}}</button>
+						{{/if}}
+						{{#if posts.canFound}}
+						<button type="button" class="bastionland-button" data-action="foundDomain" data-tooltip="{{localize 'bastionland.posts.foundHint'}}"><i class="fa-solid fa-chess-rook" inert></i> {{localize "bastionland.posts.found"}}</button>
+						{{/if}}
 					</div>
 					{{/if}}
 				</section>
@@ -205,7 +211,7 @@
 				{{/if}}
 
 				<section class="bastionland-block" data-block="feats" style="--bastionland-narrow-order: 5">
-					<h2 class="bastionland-heading" data-tooltip="{{localize 'bastionland.feats.knightHint'}}">{{localize "bastionland.feats.label"}}</h2>
+					<h2 class="bastionland-heading">{{localize "bastionland.feats.label"}}</h2>
 					{{> "bastionland.feat-list"}}
 					{{!-- A Strange Knight's Feats aren't all performed in an Attack, so the others are used from here (actions/strange-knights.js). --}}
 					{{#if canUseStrangeFeat}}
@@ -250,17 +256,47 @@
 		<div class="bastionland-columns bastionland-columns--wide-last">
 			<div class="bastionland-column">
 				{{> "bastionland.steed-block"}}
-				<section class="bastionland-block">
+				<section class="bastionland-block bastionland-squire-block">
 					<h2 class="bastionland-heading">{{localize "bastionland.squire.label"}}</h2>
 					{{#if squire}}
-					{{!-- The × sits at the far right and shows only while the row is hovered or holds the focus, as the steed's does. --}}
-					<div class="bastionland-steed bastionland-reveal-host">
-						<img class="bastionland-steed__img" src="{{squire.img}}" alt="">
-						<button type="button" class="bastionland-item__name" data-action="openSquire">{{squire.name}}</button>
-						{{#if editable}}
-						<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSquire" data-tooltip="{{localize 'bastionland.squire.clear'}}" aria-label="{{localize 'bastionland.squire.clear'}}">
-							<i class="fa-solid fa-xmark" inert></i>
-						</button>
+					{{!-- A card of what they can do: framed as a Domain's Warbands are, with their scores
+					      down it as the front page has the Knight's, what's on them and what they hold, and under a dotted line the steed they ride, set as the
+					      Knight's own is. Their own sheets change it, but whoever plays them rolls their Saves, attacks with a
+					      weapon they hold and takes their Damage from here. The × shows only while the card is hovered or holds the
+					      focus, as the steed's does. --}}
+					<div class="bastionland-squire-card bastionland-reveal-host{{#if squire.steed}} has-steed{{/if}}{{#if squire.slain}} is-slain{{/if}}">
+						<div class="bastionland-squire-card__part">
+							<div class="bastionland-steed">
+								<img class="bastionland-steed__img" src="{{squire.img}}" alt="">
+								<button type="button" class="bastionland-item__name" data-action="openSquire">{{squire.name}}</button>
+								{{> "bastionland.harm-button" squire}}
+								{{#if editable}}
+								<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSquire" data-tooltip="{{localize 'bastionland.squire.dismiss'}}" aria-label="{{localize 'bastionland.squire.dismiss'}}">
+									<i class="fa-solid fa-xmark" inert></i>
+								</button>
+								{{/if}}
+							</div>
+							{{> "bastionland.glance-scores" squire}}
+							{{#if squire.arms.length}}
+							<p class="bastionland-squire-card__arms">{{#each squire.arms}}<span{{#if unusable}} class="is-unusable"{{/if}}>{{#if attack}}<button type="button" class="bastionland-squire-card__attack" data-action="attackWith" data-uuid="{{../squire.uuid}}" data-item-id="{{id}}" data-tooltip="{{attack}}" aria-label="{{attack}}"><i class="fa-solid fa-swords" inert></i>{{name}}</button>{{else}}{{name}}{{/if}} <span class="bastionland-item__tags">{{tags}}</span></span> {{/each}}</p>
+							{{/if}}
+						</div>
+						{{#if squire.steed}}
+						<div class="bastionland-squire-card__part">
+							<div class="bastionland-steed">
+								<img class="bastionland-steed__img" src="{{squire.steed.img}}" alt="">
+								<div class="bastionland-steed__text">
+									<span class="bastionland-steed__title">
+										<button type="button" class="bastionland-item__name" data-action="openCompanion" data-uuid="{{squire.steed.uuid}}">{{squire.steed.name}}</button>
+									</span>
+									{{#if (or squire.steed.kind squire.steed.trample)}}
+									<span class="bastionland-item__tags">{{#if squire.steed.kind}}<span>{{squire.steed.kind}}</span>{{/if}}{{#if squire.steed.trample}}<span>{{squire.steed.trample}}</span>{{/if}}</span>
+									{{/if}}
+								</div>
+								{{> "bastionland.harm-button" squire.steed}}
+							</div>
+							{{> "bastionland.glance-scores" squire.steed}}
+						</div>
 						{{/if}}
 					</div>
 					{{else}}

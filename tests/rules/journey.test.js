@@ -11,10 +11,11 @@ import {
 	normaliseJourney,
 	paceSoFar,
 	recordVisits,
+	stepsWalked,
 	visitedNewestFirst,
 	visitsAt
 } from "../../module/rules/journey.js";
-import { realmGeometry } from "../../module/rules/realm-geometry.js";
+import { edgeKey, realmGeometry } from "../../module/rules/realm-geometry.js";
 
 const hex = (col, row) => ({ col, row });
 const spring = { age: 1, season: "spring", day: 3, phase: "morning" };
@@ -135,6 +136,36 @@ describe("hexesEntered", () => {
 	it("comes into each hex between the steps of a walked move", () => {
 		expect(hexesEntered([hex(3, 5), hex(4, 5)], hex(3, 2), { walkedAcross: realmGeometry() })).toEqual([hex(3, 3), hex(3, 4), hex(3, 5), hex(4, 5)]);
 		expect(hexesEntered([hex(3, 5)], hex(3, 2))).toEqual([hex(3, 5)]);
+	});
+});
+
+describe("stepsWalked", () => {
+	const g = realmGeometry();
+	const waypoint = (col, row) => ({ hex: hex(col, row), between: false });
+	const filledIn = (col, row) => ({ hex: col ? hex(col, row) : null, between: true });
+
+	it("keeps the hexes Foundry fills in between two waypoints where the move can have gone that way", () => {
+		expect(stepsWalked(g, null, [filledIn(4, 3), waypoint(5, 3)], hex(3, 3))).toEqual([hex(4, 3), hex(5, 3)]);
+		expect(stepsWalked(g, new Set(), [filledIn(4, 2), waypoint(5, 3), filledIn(5, 4), waypoint(5, 5)], hex(3, 3)))
+			.toEqual([hex(4, 2), hex(5, 3), hex(5, 4), hex(5, 5)]);
+	});
+
+	it("leaves out one filled in off the Realm, two hexes along its edge", () => {
+		expect(stepsWalked(g, null, [filledIn(), waypoint(11, 1)], hex(9, 1))).toEqual([hex(11, 1)]);
+	});
+
+	it("leaves out one filled in behind a Barrier the move was let go round", () => {
+		const barriers = new Set([edgeKey(hex(3, 3), hex(4, 3))]);
+		expect(stepsWalked(g, barriers, [filledIn(4, 3), waypoint(5, 3)], hex(3, 3))).toEqual([hex(5, 3)]);
+		// Only the leg the Barrier lies across: the next is as Foundry filled it in.
+		expect(stepsWalked(g, barriers, [filledIn(4, 3), waypoint(5, 3), filledIn(5, 4), waypoint(5, 5)], hex(3, 3)))
+			.toEqual([hex(5, 3), hex(5, 4), hex(5, 5)]);
+	});
+
+	it("leaves a move alone that ends off the Realm, or is stopped between two waypoints", () => {
+		expect(stepsWalked(g, null, [filledIn(2, 1), { hex: null, between: false }], hex(3, 1))).toEqual([hex(2, 1), null]);
+		expect(stepsWalked(g, null, [waypoint(4, 3), filledIn(5, 3)], hex(3, 3))).toEqual([hex(4, 3), hex(5, 3)]);
+		expect(stepsWalked(g, null, undefined)).toEqual([]);
 	});
 });
 

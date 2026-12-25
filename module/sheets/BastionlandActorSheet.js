@@ -7,7 +7,7 @@ import { armourCounts, armourWorn, displacedArmour, SITUATION_CONDITIONS } from 
 import { countAfter, isAtHand, isCounted, isUsedUp } from "../rules/restock.js";
 import { comparePropertyPlace, samePropertyPlace } from "../rules/property-tab.js";
 import { splitName } from "../rules/text.js";
-import { indulgePassion, rest, restoreFromSheet, useRemedy } from "../actions/recovery.js";
+import { indulgePassion, restTogether, restoreFromSheet, useRemedy } from "../actions/recovery.js";
 import { addAbilityDie, combatantOf, dropLastingDie, lastingDiceOf, lastingDieLabel } from "../actions/lasting-dice.js";
 import { rollSave } from "../actions/saves.js";
 import { ArtPreviewMixin } from "../apps/art-preview.js";
@@ -245,8 +245,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 			feats: strangeRows ?? FEATS.filter(({ key }) => system.knowsFeat(key)).map(({ key, virtue }) => ({
 				name: t(`feats.${key}.name`),
 				summary: t(`feats.${key}.summary`),
-				cost: t("feats.saveOrFatigue", { virtue: t(`virtues.${virtue}.abbr`) }),
-				where: t(`feats.${key}.where`)
+				cost: t("feats.saveOrFatigue", { virtue: t(`virtues.${virtue}.abbr`) })
 			})),
 			// Those aren't all performed in an Attack, so the sheet has a way to use one.
 			canUseStrangeFeat: Boolean(strangeRows) && this.isEditable,
@@ -326,7 +325,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 
 	/**
 	 * Hang the header buttons afresh, since which are offered, and what they
-	 * read, follows the actor, and on a Knight's sheet the Domain they rule.
+	 * read, follows the actor, and on a Knight's sheet whether their page of the book was saved.
 	 */
 	refreshHeaderButtons() {
 		hangHeaderButtons(this.element, HEADER_BUTTON, this._headerButtons());
@@ -532,7 +531,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 
 	/** @this {BastionlandActorSheet} */
 	static #onRest() {
-		return rest(this.actor);
+		return restTogether(this.actor);
 	}
 
 	/** @this {BastionlandActorSheet} */

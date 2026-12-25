@@ -3,6 +3,7 @@ import { gmAsker } from "../gm-asker.js";
 import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { updateActors } from "./actor-updates.js";
+import { servingSquire } from "./belonging.js";
 import { companionsOf, worldCompanions } from "./fallen.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { causedBy } from "./ledger.js";
@@ -69,6 +70,63 @@ export async function rest(actor) {
 }
 
 /**
+ * Whoever rides with a Knight or Squire and needs a moment's rest too: their
+ * steed and followers, and a Knight's Squire with theirs. Only those this user
+ * plays, since nobody else's can be changed.
+ * @param {Actor} actor
+ * @returns {Actor[]}
+ */
+function restingWith(actor) {
+	const companions = worldCompanions({ players: false });
+	const squire = servingSquire(actor);
+	const party = [...companionsOf(actor, { companions }), ...(squire ? [squire, ...companionsOf(squire, { companions })] : [])];
+	return [...new Set(party)].filter((other) => other.uuid !== actor.uuid && other.isOwner && restsAfterCombat(other));
+}
+
+/**
+ * Rest from a Knight's or Squire's sheet. Where anybody riding with them needs
+ * it too, it asks who rests, all of them ticked, and rests them together with
+ * one card; otherwise they rest at once, without asking.
+ * @param {Actor} actor
+ * @returns {Promise<Actor[]|null>} Those rested, or null when the window was closed or nobody was ticked.
+ */
+export async function restTogether(actor) {
+	const others = actor.system.slain ? [] : restingWith(actor);
+	if (!others.length) {
+		await rest(actor);
+		return [actor];
+	}
+	const chosen = await chooseCompany({
+		title: t("recovery.restTitle", { name: actor.name }),
+		icon: "fa-solid fa-mug-hot",
+		intro: t("recovery.togetherIntro", { name: actor.name }),
+		ok: t("sheet.rest"),
+		present: [actor, ...others],
+		onlyGiven: true
+	});
+	const actors = (chosen ?? []).map((member) => member.actor);
+	if (!actors.length) return null;
+	if (actors.length === 1) await rest(actors[0]);
+	else await restAll(actors, (names) => t("recovery.restedTogether", { names }));
+	return actors;
+}
+
+/**
+ * Rest several at once, in one write, and say so on one card.
+ * @param {Actor[]} actors
+ * @param {(names: string) => string} words The card's words, which name them all.
+ */
+async function restAll(actors, words) {
+	const names = actors.map((actor) => actor.name).join(", ");
+	await updateActors(actors.map((actor) => [actor, restedActorUpdate(actor)]), causedBy("recovery"));
+	// The moment of peace ends a stance held only for the fight (p40, p78).
+	await Promise.all(actors.map((actor) => lapseStances(actor)));
+	const held = actors.filter(swornToQuest).map((actor) => actor.name);
+	const text = words(names) + (held.length ? ` ${t("recovery.swornHeld", { names: held.join(", ") })}` : "");
+	await postCard(null, "note", { icon: "fa-solid fa-mug-hot", text });
+}
+
+/**
  * Rest once the GM has read what it does and accepted: the NPC sheet's Rest,
  * which has no Recovery list beside it to say so.
  * @param {Actor} actor
@@ -86,7 +144,7 @@ const REST_OFFER_SELECTOR = "[data-rest-after-combat]";
 const REST_OFFER_FLAG = "restAfterCombat";
 
 /**
- * Whether a Combat's end has this actor catch their breath. A ship or wall doesn't: its GD comes back
+ * Whether a moment's calm does anything for this actor, as a Combat's end or their Knight's rest gives them. A ship or wall doesn't: its GD comes back
  * by repair, and so does a creature that counts as a structure, once destroyed (p11). The Slain rest no
  * more, but somebody Exhausted at VIG 0 still catches their breath. One sworn to a quest keeps their GD
  * as it is (p94), so GD alone doesn't call for a rest.
@@ -137,11 +195,7 @@ export async function acceptRestAfterCombat(uuids) {
 		warn("recovery.afterCombatNobody");
 		return null;
 	}
-	const names = actors.map((actor) => actor.name).join(", ");
-	await updateActors(actors.map((actor) => [actor, restedActorUpdate(actor)]), causedBy("recovery"));
-	const held = actors.filter(swornToQuest).map((actor) => actor.name);
-	const text = t("recovery.restedAfterCombat", { names }) + (held.length ? ` ${t("recovery.swornHeld", { names: held.join(", ") })}` : "");
-	await postCard(null, "note", { icon: "fa-solid fa-mug-hot", text });
+	await restAll(actors, (names) => t("recovery.restedAfterCombat", { names }));
 	return actors;
 }
 

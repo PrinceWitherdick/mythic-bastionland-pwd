@@ -10,7 +10,7 @@ A cheat sheet of the things you would never find by looking: keys, things you ca
 | `6` | Referee | Opens or closes the Spark Tables, ahead of the hotbar's own `6`. [More](Macros-and-Hotkeys) |
 | `C` | Referee | Opens the Referee Toolkit, which is each Referee's character. [More](The-Referee-Toolkit) |
 | `Ctrl`+`Z`, `Ctrl`+`Y` | Referee | Undo and redo Realm edits, while the Realm tools are in use. `Ctrl`+`Shift`+`Z` also redoes. [More](Painting-and-Editing-the-Realm) |
-| `Ctrl`+`Z` | Whoever moved the Company | Takes the Company Token's last move back, forgetting its visits and pace. [More](Exploring-the-Wilderness#when-the-company-moves) |
+| `Ctrl`+`Z` | Whoever moved the Company | Takes the Company Token's last move back, forgetting its visits and pace. The Referee's card for the move has a **Take the move back** button that does the same. [More](Exploring-the-Wilderness#when-the-company-moves) |
 
 ## The Knight sheet
 
@@ -19,6 +19,7 @@ A cheat sheet of the things you would never find by looking: keys, things you ca
 - **Drag another Knight** onto a Knight's sheet to name them the successor. [More](Scars-Death-and-Successors)
 - **Drag a Domain** from the Actors tab onto a Knight's sheet to make it the Domain they rule. [More](Domains-and-Courts)
 - **Click a possession's name** to post it to chat. [More](Property-Steeds-and-Squires)
+- **Click a Squire's weapon** on their Knight's Property page to attack with it, or a Virtue there to roll the Squire's or steed's Save. [More](Property-Steeds-and-Squires#squires)
 - **Hover a possession's row** to bring up its pencil, which opens the item. The pencil stays hidden otherwise. [More](Property-Steeds-and-Squires)
 - **Hover a portrait** on a sheet, or a picture in the Knight and Myth choosers, to see it larger beside it. Turn this off with **Larger Art on Hover**. [More](Your-Settings-and-Accessibility)
 - **Click the portrait**, then **Frame** in the portrait window's title bar, to choose the part of the picture the sheet shows. [More](The-Knight-Sheet)
@@ -31,6 +32,7 @@ A cheat sheet of the things you would never find by looking: keys, things you ca
 - **Hover a hex chip** on a card, such as a Wilderness Roll's, to ring that hex in green on the map. [More](Exploring-the-Wilderness)
 - **Click a hex chip** to take your own map to that Realm and hex. Nobody else's view moves. [More](Exploring-the-Wilderness)
 - **Click a page number** such as "(p16)" or "page 151" to open the rulebook there. [More](The-Rulebook-Reader#page-links)
+- **Click the rule shown while the game is paused** to bring up another, or keep the pointer on it to keep it up. [More](The-Rulebook-Reader#rules-while-paused)
 - **Hover a bold rule word** such as Exposed, Hefty or VIG to see what it means. [More](The-Rulebook-Reader#rule-word-popups)
 
 ## The Realm map

@@ -1,18 +1,21 @@
 import { oncePerKey } from "../rules/queue.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
-import { linkedActor, madeOwnership, registerShareQuery, servingSquire, shareMade, sharedOwnership } from "./belonging.js";
+import { linkedActor, madeLinked, madeOwnership, registerShareQuery, servingSquire, shareMade, sharedOwnership, writesAfter } from "./belonging.js";
 import { confirmDialog } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import {
 	CHOOSING_FLAG,
 	KNIGHTING_GAIN_ROLL,
+	PONY_NAME_FLAG,
 	SQUIRE_EQUIPMENT,
 	SQUIRE_GUARD,
 	SQUIRE_IMAGE,
 	SQUIRE_VIRTUE_ROLL,
 	companyBarsSquire,
 	companySize,
+	isPonyUnnamed,
+	knightInSquireName,
 	knightedLooks,
 	knightedVirtues,
 	outgrewSquires,
@@ -96,6 +99,98 @@ export function watchCompanySize() {
 	Hooks.on("updateActor", (actor, changes) => changesCompany(actor, changes) && recountCompany());
 	Hooks.on("deleteActor", (actor) => changesCompany(actor) && recountCompany());
 	Hooks.on(SOLO_CHANGED_HOOK, () => recountCompany());
+}
+
+/**
+ * The world setup step that names each pony nobody has named for the Squire
+ * who rides it, as that Squire is called now. Squires were once made as
+ * "Squire to Eve", and a pony made then still said so after its Squire was named.
+ * Each keeps the name it's given (PONY_NAME_FLAG), so one somebody names later is left alone.
+ */
+export const SQUIRE_PONY_NAMES_STEP = "squirePonyNamesKept";
+
+/**
+ * Whose a Squire's pony is said to be. The Squire's, by their name; but one
+ * still named for their Knight, as Squires once were made, has no name of
+ * their own, and "Squire to Eve’s Pony" is a mouthful: theirs is Eve’s
+ * Squire’s. The Knight is named as they're called now, or, where the Squire
+ * serves nobody any more, as the Squire's name has them.
+ * @param {Actor} squire
+ * @returns {string} "Noel", or "Eve’s Squire".
+ */
+export function ponyRider(squire) {
+	const named = knightInSquireName(squire.name, t("squire.name"));
+	if (!named) return squire.name;
+	return t("squire.ofKnight", { knight: linkedActor(squire.system.serves)?.name ?? named });
+}
+
+/**
+ * @param {Actor} squire
+ * @param {Actor} pony The steed they ride.
+ * @returns {boolean} Whether nobody has named it, so it goes by whose it is.
+ */
+export const ponyUnnamed = (squire, pony) => isPonyUnnamed(pony.name, pony.getFlag?.(SYSTEM_ID, PONY_NAME_FLAG), [squire.name, ponyRider(squire)], { pony: t("squire.pony"), squire: t("squire.name") });
+
+/**
+ * What a sheet calls the steed somebody rides: its own name, or, for a
+ * Squire's pony nobody has named, whose it is now.
+ * @param {Actor} rider
+ * @param {Actor} steed
+ * @returns {string}
+ */
+export const steedNameShown = (rider, steed) => (rider.system.isSquire && ponyUnnamed(rider, steed) ? t("squire.pony", { name: ponyRider(rider) }) : steed.name);
+
+/**
+ * A Squire's pony that should go by another name: one still under a name it
+ * was given here, which says only whose it is, where that isn't whose it is now
+ * (ponyRider). A pony somebody has named keeps its name (ponyUnnamed). One
+ * named right already, but not yet known to be named here, has that kept.
+ * Foundry leaves a renamed actor's Token under the old name, so the Token it
+ * would be placed with is renamed too, where it still went by the pony's.
+ * @param {Actor} squire
+ * @returns {{pony: Actor, change: object}|null} The pony, and the update that renames it.
+ */
+function ponyToRename(squire) {
+	if (!isKnight(squire) || !squire.system.isSquire || squire.pack) return null;
+	const pony = linkedActor(squire.system.steed);
+	if (!pony || pony.pack || !ponyUnnamed(squire, pony)) return null;
+	const name = t("squire.pony", { name: ponyRider(squire) });
+	const kept = { [`flags.${SYSTEM_ID}.${PONY_NAME_FLAG}`]: name };
+	if (name === pony.name) return pony.getFlag?.(SYSTEM_ID, PONY_NAME_FLAG) === name ? null : { pony, change: kept };
+	return { pony, change: { name, ...kept, ...(pony.prototypeToken?.name === pony.name ? { "prototypeToken.name": name } : {}) } };
+}
+
+/**
+ * Keep a Squire's pony named for them: rename the Squire and a pony nobody has
+ * named is renamed with them, as is the pony of a Squire with no name of their
+ * own when their Knight is renamed. Every client hears of the rename and one writes
+ * the pony: the renamer's own where they may change it, else the active GM's.
+ * With neither, the sheets still show it by the Squire's name (steedNameShown).
+ * Called during init.
+ */
+export function registerPonyNames() {
+	Hooks.on("updateActor", (actor, changes, _options, userId) => {
+		if (typeof changes.name !== "string") return;
+		// The Squire renamed, or the Squire of the Knight renamed.
+		const due = ponyToRename(actor.system?.isSquire ? actor : servingSquire(actor, { living: false }));
+		if (!due || !writesAfter(userId, due.pony)) return;
+		due.pony.update(due.change).catch((error) => console.error(`${SYSTEM_ID} | Couldn't rename ${due.pony.uuid}`, error));
+	});
+}
+
+/**
+ * A world setup step: every pony still under a name it was made with is named
+ * for its Squire as they're called now, or as their Knight's Squire where
+ * they have no name of their own. One this user can't write is left.
+ * @returns {Promise<void>}
+ */
+export async function renameSquirePonies() {
+	const changes = new Map();
+	for (const squire of worldKnights()) {
+		const due = ponyToRename(squire);
+		if (due?.pony.canUserModify(game.user, "update")) changes.set(due.pony.id, { _id: due.pony.id, ...due.change });
+	}
+	if (changes.size) await Actor.implementation.updateDocuments([...changes.values()]);
 }
 
 /**
@@ -211,6 +306,31 @@ export async function releaseSquire(actor) {
 }
 
 /**
+ * Dismiss a Knight's Squire from the Knight's sheet, asked first: the question
+ * says what parting them does and how they're taken back, by dragging them onto
+ * the sheet again (claimSquire). Where that drag would be refused, the question
+ * says so instead: the Slain serve nobody, and a player can't take a Squire they
+ * don't own, nor one for a Company too large for Squires.
+ * @param {Actor} knight
+ * @returns {Promise<boolean>} Whether they were parted, both sides.
+ */
+export async function dismissSquire(knight) {
+	const squire = servingSquire(knight, { living: false });
+	// A link to nobody who serves them is only tidied away.
+	if (!squire) return releaseSquire(knight);
+	const names = { name: escapeHTML(squire.name), knight: escapeHTML(knight.name) };
+	const message = [t("squire.dismissConfirm", names)];
+	if (!squire.system.slain) {
+		const count = companyKnightCount();
+		const barred = companyBarsSquire(knight, count);
+		if (barred) message.push(t("squire.largeCompanyHint", { count }));
+		message.push(t(game.user.isGM || (squire.isOwner && !barred) ? "squire.dismissBack" : "squire.dismissBackReferee", names));
+	}
+	if (!(await confirmDialog({ title: t("squire.dismissTitle"), icon: "fa-solid fa-user-minus", message }))) return false;
+	return releaseSquire(knight);
+}
+
+/**
  * A player's parting of a Knight and Squire, finished by the GM who was asked:
  * only where the asker owns one of the two, and only the links they hold to each other.
  * @param {{actorId?: string, linkedId?: string}} data
@@ -301,7 +421,8 @@ async function makeSquire(knight) {
 	// The pony comes first, so the Squire is created already riding it.
 	// Named as the Knight chooser's die names a Knight, never as one already in the world while another name is left.
 	const name = rollKnightName(Math.random, worldKnights().map((actor) => actor.name));
-	const pony = await Actor.implementation.create({ ...shared, name: t("squire.pony", { name }), type: "npc", system: ponySystem(), ...(more?.ponyItems.length ? { items: more.ponyItems } : {}) });
+	const ponyName = t("squire.pony", { name });
+	const pony = await Actor.implementation.create({ ...shared, name: ponyName, type: "npc", system: ponySystem(), flags: { [SYSTEM_ID]: { [PONY_NAME_FLAG]: ponyName } }, ...madeLinked(), ...(more?.ponyItems.length ? { items: more.ponyItems } : {}) });
 	const squire = await Actor.implementation.create({
 		...shared,
 		name,

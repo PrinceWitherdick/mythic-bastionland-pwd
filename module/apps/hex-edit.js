@@ -5,6 +5,11 @@ import { t } from "../chat/cards.js";
 import { freshRandom } from "../rules/random.js";
 import { oncePerKey } from "../rules/queue.js";
 import { offeredLandmarks } from "../actions/blog-landmarks.js";
+import { liveRealm } from "../actions/myth-notes.js";
+import { ownKnightIndexEntries } from "../actions/own-knights.js";
+import { ownMythEntries } from "../actions/own-myths.js";
+import { spreads } from "../rules/book-art.js";
+import { isOwnRecord, recordOfRef, recordRef } from "../rules/knight-refs.js";
 import {
 	HOLDING_STYLES,
 	LANDMARK_VARIANTS,
@@ -23,11 +28,13 @@ import {
 	pairPonds,
 	paintTerrain,
 	placeFeature,
+	placeMyth,
+	placeSeer,
 	pondPartner,
 	setRevealed,
 	unusedMythNumbers
 } from "../rules/realm-edits.js";
-import { mythSlots, rollFreeMyth, rollFreeSeer } from "../rules/realm-myths.js";
+import { mythSlots, mythsNotEchoed, rollFreeMyth, rollFreeSeer } from "../rules/realm-myths.js";
 import { landmarkLabelKey } from "../rules/landmarks.js";
 import { hexKey, parseHexKey, sameHex } from "../rules/realm-geometry.js";
 import { markMythOmen } from "../actions/omens.js";
@@ -39,8 +46,8 @@ import { inputDialog } from "./ui.js";
 /**
  * Edit this hex, the GM's window opened from Edit hex in the title bar of Places
  * (HexEditor.js): the hex's terrain, the Holding, Myth or Landmark in it, and its Barriers. The paint palette lays
- * most of a Realm; this is where a Myth is placed and rolled, a Holding named,
- * a Sanctum's Seer rolled, and a Myth or Landmark hidden or revealed.
+ * most of a Realm; this is where a Myth is placed and rolled or picked, a Holding named,
+ * a Sanctum's Seer rolled or picked, a Ruin's Myth picked, and a Myth or Landmark hidden or revealed.
  */
 
 /** @returns {string} The kind of feature in a hex, or "none". */
@@ -63,7 +70,100 @@ const hidesPartner = (realm, hex) => {
 };
 
 /** The fields of the window, each written on its own as it changes. */
-export const HEX_EDIT_FIELDS = Object.freeze(["terrain", "kind", "seat", "disputed", "number", "d6", "d12", "seerD6", "seerD12", "style", "type", "variant", "pair", "holdingName"]);
+export const HEX_EDIT_FIELDS = Object.freeze(["terrain", "kind", "seat", "disputed", "number", "myth", "d6", "d12", "seer", "echo", "seerD6", "seerD12", "style", "type", "variant", "pair", "holdingName"]);
+
+/**
+ * A list to pick from by name: everything on one of the book's d6-then-d12
+ * tables, then what the Referee wrote.
+ * @param {object} data
+ * @param {object|null|undefined} data.now What the Realm records now: a roll, or one the Referee wrote.
+ * @param {object[]} [data.own] Those the Referee wrote.
+ * @param {(record: object) => {name: string}} data.look
+ * @param {Map<string|null, string>} [data.held] Where each one already in use is, by ref, to say beside its name.
+ * @param {boolean} [data.heldBarred] Whether one in use can't be picked.
+ * @param {boolean} [data.optional] Whether none at all can be picked.
+ * @returns {{blank: {selected: boolean, disabled: boolean}|null, book: object[], own: object[]}} `blank` is the row for none.
+ */
+function pickList({ now, own = [], look, held = new Map(), heldBarred = false, optional = false }) {
+	const current = recordRef(now);
+	const choices = (records) => records
+		.map((record) => ({ ref: recordRef(record), name: look(record).name }))
+		.sort((a, b) => a.name.localeCompare(b.name))
+		.map(({ ref, name }) => ({
+			value: ref,
+			label: held.has(ref) ? t("realm.panel.pickHeld", { name, where: held.get(ref) }) : name,
+			selected: ref === current,
+			disabled: heldBarred && held.has(ref)
+		}));
+	// One whose Journal entry has been deleted is still here, and the box says so.
+	const gone = isOwnRecord(now) && !own.some((record) => record.own === now.own);
+	return {
+		blank: optional || !current ? { selected: !current, disabled: !optional } : null,
+		book: choices(spreads()),
+		own: choices(gone ? [...own, now] : own)
+	};
+}
+
+/**
+ * The Seers to pick from for a Sanctum. One living at another Sanctum says
+ * where, since no two of a rolled Realm's share a Seer (p26), but can still be picked.
+ * @param {object} landmark The Sanctum.
+ * @param {object} data
+ * @param {Scene} data.scene
+ * @param {object} data.known The Realm as the Company knows it, so an unfound Sanctum isn't given away.
+ * @param {object|null} data.index The art index.
+ * @returns {ReturnType<typeof pickList>}
+ */
+const seerChoices = (landmark, { scene, known, index }) => pickList({
+	now: landmark.seer,
+	own: ownKnightIndexEntries().seers.map(({ own }) => ({ own })),
+	look: (seer) => seerEntry(index, seer),
+	held: new Map(known.landmarks
+		.filter((other) => other.type === "sanctum" && !sameHex(other.hex, landmark.hex))
+		.map((other) => [recordRef(other.seer), t("realm.panel.pickAt", { hex: hexLabel(other.hex, scene) })]))
+});
+
+/**
+ * The Myths to pick from for a hex's Myth. A Realm never holds the same Myth
+ * twice (p27), so one it already has says its number and can't be picked.
+ * @param {object} myth The Myth in the hex.
+ * @param {object} realm
+ * @param {object|null} index The art index.
+ * @returns {ReturnType<typeof pickList>}
+ */
+const mythChoices = (myth, realm, index) => pickList({
+	now: myth,
+	own: ownMythEntries().map(({ id }) => ({ own: id })),
+	// The number is for one the Referee wrote and has since deleted, which goes by it.
+	look: (record) => mythEntry(index, { number: myth.number, ...record }),
+	held: new Map(realm.myths
+		.filter((other) => other.number !== myth.number)
+		.map((other) => [recordRef(other), t("mythChooser.takenBy", { number: other.number })])),
+	heldBarred: true
+});
+
+/**
+ * The Myths to pick from for a Ruin to echo: those Echo a Myth could roll for
+ * it, and the one it echoes now, though that has since come into the Realm.
+ * @param {object} realm The whole Realm.
+ * @param {{col: number, row: number}} hex The Ruin's.
+ * @param {object} data
+ * @param {Scene} data.scene
+ * @param {object|null} data.index The art index.
+ * @returns {ReturnType<typeof pickList> & {reference: string|null}}
+ */
+function echoChoices(realm, hex, { scene, index }) {
+	const ruin = featureAt(realm, hex).landmark;
+	const now = recordRef(ruin.echo);
+	const passed = new Set(mythsNotEchoed(realm, liveRealm(scene, realm), ruin).map(recordRef));
+	const choices = pickList({ now: ruin.echo, look: (roll) => mythEntry(index, roll), optional: true });
+	const { name, page } = now ? mythEntry(index, ruin.echo) : {};
+	return {
+		...choices,
+		book: choices.book.filter(({ value }) => value === now || !passed.has(value)),
+		reference: now ? withPage(name, page) : null
+	};
+}
 
 /**
  * What the window shows for one hex.
@@ -92,6 +192,8 @@ export function hexEditContext({ scene, realm, known, g, hex, index }) {
 		myth = {
 			// Any of the Realm's numbers: one another Myth has, that Myth takes this one's (myth-numbers.js).
 			numbers: Array.from({ length: mythSlots(realm) }, (_, index) => index + 1).map((number) => option(number, number, number === here.myth.number)),
+			// Played alone, the Myths not offered would give away the unfound.
+			choices: solo ? null : mythChoices(here.myth, realm, index),
 			d6: here.myth.d6,
 			d12: here.myth.d12,
 			// A Myth the Referee wrote has no roll or page: typing a roll makes it one of the book's.
@@ -129,7 +231,8 @@ export function hexEditContext({ scene, realm, known, g, hex, index }) {
 				: null,
 			// Its pair, and its type, can't be changed without unpairing the one not yet found.
 			pairLocked: unfound,
-			sanctum: kind === "sanctum",
+			seers: kind === "sanctum" ? seerChoices(here.landmark, { scene, known, index }) : null,
+			echo: kind === "ruin" && !solo ? echoChoices(realm, hex, { scene, index }) : null,
 			seer,
 			reference: reference ? withPage(reference.name, reference.page) : null,
 			revealed: here.landmark.revealed
@@ -186,9 +289,20 @@ export function writeHexField(scene, hex, field, value) {
 				return editFeature(realm, g, hex, { seat: Boolean(value) });
 			case "disputed":
 				return editFeature(realm, g, hex, { disputed: Boolean(value) });
+			case "myth": {
+				const { myth } = featureAt(realm, hex);
+				const picked = recordOfRef(value);
+				// Never one the Realm has, this hex's own included, which keeps its Omens.
+				if (!myth || !picked || realm.myths.some((other) => recordRef(other) === value)) return realm;
+				return placeMyth(realm, g, { number: myth.number, hex, ...picked });
+			}
+			case "echo":
+				return featureAt(realm, hex).landmark?.type === "ruin" ? editFeature(realm, g, hex, { echo: recordOfRef(value) }) : realm;
 			case "d6":
 			case "d12":
 				return editFeature(realm, g, hex, { [field]: whole(value) });
+			case "seer":
+				return placeSeer(realm, g, hex, recordOfRef(value));
 			case "seerD6":
 				return editFeature(realm, g, hex, { seer: { d6: whole(value) } });
 			case "seerD12":
@@ -286,7 +400,7 @@ export async function rollHexMyth(scene, hex) {
 	if (!roll) return;
 	await editRealmByHand(scene, (realm, g) => {
 		const { myth } = featureAt(realm, hex);
-		return myth ? placeFeature(realm, g, hex, { kind: "myth", number: myth.number, d6: roll.d6, d12: roll.d12, omen: 0 }) : realm;
+		return myth ? placeMyth(realm, g, { number: myth.number, hex, d6: roll.d6, d12: roll.d12 }) : realm;
 	});
 }
 

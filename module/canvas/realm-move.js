@@ -68,7 +68,11 @@ export function allowRealmMove(token, movement, operation) {
 	const entry = getRealm(scene);
 	if (!entry) return true;
 
-	const waypoints = [movement.origin, ...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])].filter(Boolean);
+	// Foundry fills in the hexes between two waypoints, by a rule that knows neither the Realm's edge nor its
+	// Barriers: two hexes along the edge, the one it fills in may be off the Realm. A leg is judged from one
+	// waypoint to the next, and may go any of the shortest ways between them (realmMoveProblem).
+	const waypoints = [movement.origin, ...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])]
+		.filter((waypoint) => waypoint && !waypoint.intermediate);
 	const points = waypoints.map((waypoint) => token.getCenterPoint(waypoint));
 	const g = sceneGeometry(scene);
 	const barriers = barrierEdges(entry.realm);

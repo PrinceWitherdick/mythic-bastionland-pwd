@@ -50,7 +50,7 @@ describe("the window for a Realm's Myths", () => {
 
 	it("changes only which Myth it is: the number and the hex stay as they were", () => {
 		// Every change goes through the one place, which puts the Myth back in its own hex under its own number.
-		expect(app).toContain('const placeMyth = (realm, g, { number, hex, d6, d12, own }) => placeFeature(realm, g, hex, { kind: "myth", number, ...(own ? { own } : { d6, d12 }), omen: 0 });');
+		expect(readFileSync(join(import.meta.dirname, "../../module/rules/realm-edits.js"), "utf8")).toContain('export const placeMyth = (realm, g, { number, hex, d6, d12, own }) => placeFeature(realm, g, hex, { kind: "myth", number, ...(own ? { own } : { d6, d12 }), omen: 0 });');
 		expect(app).toContain("const hex = myth?.hex ?? remoteMythHex(freshRandom(), g, realm);");
 		expect(app).toContain("return hex ? placeMyth(realm, g, { number, hex, ...roll }) : realm;");
 		expect(app).toContain("rolled.reduce((next, myth) => placeMyth(next, g, myth), realm)");

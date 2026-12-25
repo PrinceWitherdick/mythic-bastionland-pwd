@@ -79,6 +79,10 @@ function sections() {
 		}
 	}
 	expect(found.length, "scores sections found to check").toBeGreaterThan(0);
+	// The Squire and Steed cards' own, to read only.
+	const card = readFileSync(join(root, "templates", "actor", "parts", "glance-scores.hbs"), "utf8").replace(/\r/g, "");
+	const [, grid] = /<div class="bastionland-scores bastionland-scores--card">([\s\S]*?)\n<\/div>/.exec(card);
+	found.push(["glance-scores.hbs", grid]);
 	return found;
 }
 
@@ -92,6 +96,7 @@ describe("the scores grid on the Knight, Squire, NPC and Structure sheets", () =
 	it("declares exactly as many columns as the cells are pinned to", () => {
 		const columns = tracks(rule(".bastionland-scores")["grid-template-columns"]);
 		expect(columns).toHaveLength(Math.max(...Object.values(CELLS)));
+		expect(tracks(rule(".bastionland-scores--card")["grid-template-columns"])).toHaveLength(columns.length);
 	});
 
 	/*

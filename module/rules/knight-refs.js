@@ -5,7 +5,7 @@
  * who knighted them share one, as they share a page in the book. Pure, so it
  * can be tested without Foundry.
  */
-import { isOwnRecord, isTableRoll } from "./book-art.js";
+import { isOwnRecord, isTableRoll, rollLabel, spreads } from "./book-art.js";
 
 export { isOwnRecord };
 
@@ -32,6 +32,26 @@ export function ownIdOf(ref) {
  * @returns {boolean} Whether it names one: a roll on the Knights table, or a Seer the Referee wrote.
  */
 export const isSeerRecord = (seer) => isTableRoll(seer) || isOwnRecord(seer);
+
+/**
+ * @param {unknown} record What the Realm records of a Sanctum's Seer, a Myth in a hex, or the Myth a Ruin echoes.
+ * @returns {string|null} Its ref, or null where it names none.
+ */
+export function recordRef(record) {
+	if (isOwnRecord(record)) return ownRef(record.own);
+	return isTableRoll(record) ? rollLabel(record.d6, record.d12) : null;
+}
+
+/**
+ * @param {string|null|undefined} ref
+ * @returns {{own: string}|{d6: number, d12: number}|null} What the Realm records of the Seer or Myth the ref names.
+ */
+export function recordOfRef(ref) {
+	const own = ownIdOf(ref);
+	if (own) return { own };
+	const spread = spreads().find(({ roll }) => roll === ref);
+	return spread ? { d6: spread.d6, d12: spread.d12 } : null;
+}
 
 /**
  * @param {{own?: string, roll?: string|null}|null|undefined} entry A Knight or Seer, of the book or written.

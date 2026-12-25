@@ -11,7 +11,7 @@ It is a world setting. Turning it on or off redraws the map and every open windo
 
 ## Your Knights
 
-You own every Knight in a solo world, so the system can't tell your Company from the Knights you run as Referee, such as a Holding's ruler, by who owns them. Make those an **NPC Knight** instead: tick **NPC Knight** in the title bar of their sheet. Every other Knight is one of the Company. See [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights).
+You own every Knight in a solo world, so the system can't tell your Company from the Knights you run as Referee, such as a Holding's ruler, by who owns them. Make those an **NPC Knight** instead: tick **NPC** in the title bar of their sheet. Every other Knight is one of the Company. See [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights).
 
 A Knight of the Company:
 

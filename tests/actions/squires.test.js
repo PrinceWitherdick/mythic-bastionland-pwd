@@ -34,7 +34,7 @@ vi.mock("../../module/compat.js", () => ({ queryAsker: (context) => context?.use
 /** What the active GM answers when asked. */
 let answered;
 
-const { claimSquire, knightSquire, onReleaseQuery, releaseSquire, takeSquire } = await import("../../module/actions/squires.js");
+const { claimSquire, dismissSquire, knightSquire, onReleaseQuery, registerPonyNames, releaseSquire, renameSquirePonies, steedNameShown, takeSquire } = await import("../../module/actions/squires.js");
 const { domainOwnership, onShareQuery, servingSquire, shareMade } = await import("../../module/actions/belonging.js");
 const { askActiveGM } = await import("../../module/ask-gm.js");
 const { confirmDialog } = await import("../../module/apps/ui.js");
@@ -143,7 +143,7 @@ describe("takeSquire", () => {
 		try {
 			const ned = await takeSquire(sir);
 			expect(ned.name).toBe(KNIGHT_NAMES[0]);
-			expect(Actor.implementation.create).toHaveBeenCalledWith(expect.objectContaining({ name: `squire.pony ${JSON.stringify({ name: KNIGHT_NAMES[0] })}`, type: "npc" }));
+			expect(Actor.implementation.create).toHaveBeenCalledWith(expect.objectContaining({ name: `squire.pony ${JSON.stringify({ name: KNIGHT_NAMES[0] })}`, type: "npc", prototypeToken: { actorLink: true }, flags: { [SYSTEM_ID]: { ponyName: `squire.pony ${JSON.stringify({ name: KNIGHT_NAMES[0] })}` } } }));
 		} finally {
 			random.mockRestore();
 		}
@@ -339,6 +339,78 @@ describe("claimSquire, as a Squire dropped on a Knight's sheet does", () => {
 	});
 });
 
+describe("dismissSquire", () => {
+	/** A Knight and the Squire who serves them. */
+	const pair = (system = {}, extra = {}) => {
+		const sir = knight("k1", { system: { squire: "Actor.s1" } });
+		const ned = squire("s1", { serves: sir.uuid, ...system }, extra);
+		game.actors = [sir, ned];
+		return { sir, ned };
+	};
+	const asked = () => confirmDialog.mock.calls.at(-1)[0];
+
+	beforeEach(() => confirmDialog.mockClear());
+
+	it("asks first, saying what it does and that dragging them onto the sheet takes them back", async () => {
+		const { sir, ned } = pair();
+		expect(await dismissSquire(sir)).toBe(true);
+		expect(asked().title).toBe("squire.dismissTitle");
+		expect(asked().message).toEqual([
+			'squire.dismissConfirm {"name":"Squire s1","knight":"Sir k1"}',
+			'squire.dismissBack {"name":"Squire s1","knight":"Sir k1"}'
+		]);
+		expect(sir.system.squire).toBe("");
+		expect(ned.system.serves).toBe("");
+	});
+
+	it("changes nothing when told no", async () => {
+		const { sir, ned } = pair();
+		confirmed = false;
+		expect(await dismissSquire(sir)).toBe(false);
+		expect(sir.update).not.toHaveBeenCalled();
+		expect(ned.update).not.toHaveBeenCalled();
+	});
+
+	it("tells a player only the Referee could bring back a Squire they don't own", async () => {
+		game.user.isGM = false;
+		game.users = Object.assign([{ id: "alys", isGM: false }], { activeGM: {} });
+		const { sir } = pair({}, { isOwner: false });
+		await dismissSquire(sir);
+		expect(asked().message[1]).toMatch(/^squire\.dismissBackReferee /);
+	});
+
+	it("tells a player the same in a Company too large for Squires, and why", async () => {
+		game.user.isGM = false;
+		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
+		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		const { sir } = pair();
+		await dismissSquire(sir);
+		expect(asked().message.slice(1)).toEqual(['squire.largeCompanyHint {"count":3}', expect.stringMatching(/^squire\.dismissBackReferee /)]);
+	});
+
+	it("leaves the Referee the drag in a Company that large, as they may grant one anyway", async () => {
+		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
+		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		const { sir } = pair();
+		await dismissSquire(sir);
+		expect(asked().message.slice(1)).toEqual(['squire.largeCompanyHint {"count":3}', expect.stringMatching(/^squire\.dismissBack /)]);
+	});
+
+	it("promises no way back for the Slain, who serve nobody", async () => {
+		const { sir } = pair({ slain: true });
+		await dismissSquire(sir);
+		expect(asked().message).toHaveLength(1);
+	});
+
+	it("only tidies a link to a Squire who's gone, without asking", async () => {
+		const sir = knight("k1", { system: { squire: "Actor.gone" } });
+		game.actors = [sir];
+		expect(await dismissSquire(sir)).toBe(true);
+		expect(confirmDialog).not.toHaveBeenCalled();
+		expect(sir.system.squire).toBe("");
+	});
+});
+
 describe("releaseSquire", () => {
 	it("parts them from the Knight's sheet, both sides", async () => {
 		const sir = knight("k1", { system: { squire: "Actor.s1" } });
@@ -461,5 +533,167 @@ describe("sharing what a player made, as the Referee would have", () => {
 		game.user.isGM = false;
 		expect(await shareMade([pony], sir)).toBe(true);
 		expect(askActiveGM).not.toHaveBeenCalled();
+	});
+});
+
+// The user's call: a pony nobody has named is renamed for real when its Squire is.
+describe("a Squire's pony follows their name", () => {
+	/** The pony's name as the stood-in wording makes one. */
+	const ponyOf = (name) => `squire.pony ${JSON.stringify({ name })}`;
+	/** What the rename writes: the name, and that it was given here. */
+	const FLAG = `flags.${SYSTEM_ID}.ponyName`;
+	const renamedTo = (name) => ({ name: ponyOf(name), [FLAG]: ponyOf(name) });
+	/** Put a pony under a name given here, as the system would. */
+	const give = (one, name) => Object.assign(one, { name, flags: { [SYSTEM_ID]: { ponyName: name } } });
+	let rename;
+	let noel;
+	let pony;
+
+	/** Who is at the table: `me` is this client's user, and `gm` whether the active GM is this client. */
+	function table({ me = "alys", gm = false, gmOn = true } = {}) {
+		const users = [{ id: "alys", isGM: false }, { id: "ben", isGM: false }, { id: "gm", isGM: true }].map((user) => ({ ...user, isSelf: user.id === me }));
+		game.users = Object.assign(users, { get: (id) => users.find((user) => user.id === id), activeGM: gmOn ? { ...users[2], isSelf: gm || me === "gm" } : null });
+		game.user = game.users.get(me);
+	}
+
+	beforeEach(() => {
+		globalThis.Hooks = { on: (name, fn) => name === "updateActor" && (rename = fn) };
+		registerPonyNames();
+		pony = give(actor({ id: "p1", type: "npc" }), ponyOf("Squire to Eve"));
+		// Alys owns it; Ben doesn't.
+		pony.canUserModify = (user) => user.isGM || user.id === "alys";
+		noel = squire("s1", { steed: pony.uuid });
+		noel.name = "Noel";
+		game.actors = [noel, pony];
+		Actor.implementation.updateDocuments = vi.fn(async () => []);
+		table();
+	});
+
+	afterEach(() => delete globalThis.Hooks);
+
+	it("renames a pony nobody has named, on the renamer's own client", () => {
+		rename(noel, { name: "Noel" }, {}, "alys");
+		expect(pony.update).toHaveBeenCalledWith(renamedTo("Noel"));
+	});
+
+	it("renames the Token it would be placed with, unless that has a name of its own", () => {
+		pony.prototypeToken = { name: pony.name };
+		rename(noel, { name: "Noel" }, {}, "alys");
+		expect(pony.update).toHaveBeenLastCalledWith({ ...renamedTo("Noel"), "prototypeToken.name": ponyOf("Noel") });
+		pony.name = ponyOf("Squire to Eve");
+		pony.prototypeToken = { name: "A grey pony" };
+		rename(noel, { name: "Noel" }, {}, "alys");
+		expect(pony.update).toHaveBeenLastCalledWith(renamedTo("Noel"));
+	});
+
+	it("writes it once: the other clients leave it to the renamer's", () => {
+		table({ me: "ben" });
+		rename(noel, { name: "Noel" }, {}, "alys");
+		table({ me: "gm" });
+		rename(noel, { name: "Noel" }, {}, "alys");
+		expect(pony.update).not.toHaveBeenCalled();
+	});
+
+	it("has the active GM write a pony the renamer can't", () => {
+		rename(noel, { name: "Noel" }, {}, "ben");
+		expect(pony.update).not.toHaveBeenCalled();
+		table({ me: "gm" });
+		rename(noel, { name: "Noel" }, {}, "ben");
+		expect(pony.update).toHaveBeenCalledWith(renamedTo("Noel"));
+	});
+
+	it("leaves it where the renamer can't write it and no GM is on", () => {
+		table({ me: "ben", gmOn: false });
+		rename(noel, { name: "Noel" }, {}, "ben");
+		expect(pony.update).not.toHaveBeenCalled();
+	});
+
+	it("keeps a name somebody gave the pony, though it reads as a given one does", async () => {
+		for (const name of ["Biscuit", ponyOf("Old Tom")]) {
+			pony.name = name;
+			rename(noel, { name: "Noel" }, {}, "alys");
+			await renameSquirePonies();
+			expect(steedNameShown(noel, pony)).toBe(name);
+		}
+		expect(pony.update).not.toHaveBeenCalled();
+		expect(Actor.implementation.updateDocuments).not.toHaveBeenCalled();
+	});
+
+	it("shows a pony nobody has named by its Squire's name now, before it's renamed", () => {
+		expect(steedNameShown(noel, pony)).toBe(ponyOf("Noel"));
+	});
+
+	it("does nothing for a pony named for them already, a change that isn't a rename, or somebody who isn't a Squire", () => {
+		give(pony, ponyOf("Noel"));
+		rename(noel, { name: "Noel" }, {}, "alys");
+		give(pony, ponyOf("Squire to Eve"));
+		rename(noel, { system: { virtues: { vig: { value: 3 } } } }, {}, "alys");
+		const sir = knight("k1", { system: { steed: pony.uuid } });
+		rename(sir, { name: "Sir Noel" }, {}, "alys");
+		rename(pony, { name: "Biscuit" }, {}, "alys");
+		expect(pony.update).not.toHaveBeenCalled();
+	});
+
+	// The user's call: a Squire still named for their Knight has no name of their own, so their pony is their Knight's Squire's.
+	describe("for a Squire still named for their Knight", () => {
+		/** The Squire's old name, and whose Squire's the pony then is, as the stood-in wording makes them. */
+		const namedFor = (knightName) => `squire.name ${JSON.stringify({ knight: knightName })}`;
+		const ofKnight = (knightName) => `squire.ofKnight ${JSON.stringify({ knight: knightName })}`;
+		let eve;
+
+		beforeEach(() => {
+			eve = knight("k1", { system: { squire: noel.uuid } });
+			eve.name = "Eve";
+			noel.name = namedFor("Eve");
+			noel.system.serves = eve.uuid;
+			give(pony, ponyOf(namedFor("Eve")));
+			game.actors = [eve, noel, pony];
+		});
+
+		it("names the pony their Knight's Squire's", () => {
+			rename(noel, { name: noel.name }, {}, "alys");
+			expect(pony.update).toHaveBeenCalledWith(renamedTo(ofKnight("Eve")));
+		});
+
+		it("follows the Knight's name as it is now, and their renaming", () => {
+			eve.name = "Evelyn";
+			rename(eve, { name: "Evelyn" }, {}, "alys");
+			expect(pony.update).toHaveBeenCalledWith(renamedTo(ofKnight("Evelyn")));
+		});
+
+		it("takes the Knight from the Squire's name where they serve nobody now", () => {
+			noel.system.serves = "";
+			rename(noel, { name: noel.name }, {}, "alys");
+			expect(pony.update).toHaveBeenCalledWith(renamedTo(ofKnight(JSON.stringify({ knight: "Eve" }))));
+		});
+
+		it("leaves a named Squire's pony alone when their Knight is renamed", () => {
+			noel.name = "Noel";
+			give(pony, ponyOf("Noel"));
+			rename(eve, { name: "Evelyn" }, {}, "alys");
+			expect(pony.update).not.toHaveBeenCalled();
+		});
+
+		it("is caught up with the rest", async () => {
+			await renameSquirePonies();
+			expect(Actor.implementation.updateDocuments).toHaveBeenCalledWith([{ _id: "p1", ...renamedTo(ofKnight("Eve")) }]);
+		});
+	});
+
+	it("catches up every such pony in a world, once, leaving named ones and those this user can't write", async () => {
+		const biscuit = actor({ id: "p2", name: "Biscuit", type: "npc" });
+		biscuit.canUserModify = () => true;
+		const locked = give(actor({ id: "p3", type: "npc" }), ponyOf("Squire to Ann"));
+		locked.canUserModify = () => false;
+		const tam = squire("s2", { steed: biscuit.uuid });
+		const wat = squire("s3", { steed: locked.uuid });
+		game.actors = [noel, pony, tam, biscuit, wat, locked, knight("k1")];
+		await renameSquirePonies();
+		expect(Actor.implementation.updateDocuments).toHaveBeenCalledWith([{ _id: "p1", ...renamedTo("Noel") }]);
+
+		give(pony, ponyOf("Noel"));
+		Actor.implementation.updateDocuments.mockClear();
+		await renameSquirePonies();
+		expect(Actor.implementation.updateDocuments).not.toHaveBeenCalled();
 	});
 });

@@ -28,7 +28,7 @@ import { openOfferedKnights, registerUnchosenKnightHooks } from "./module/action
 import { watchTableRenewals } from "./module/actions/knight-tables.js";
 import { watchRestocks } from "./module/actions/restock.js";
 import { KNIGHT_TOKEN_NAMES_STEP, registerKnightTokenNames, showExistingKnightNames } from "./module/actions/knight-token-names.js";
-import { KNIGHT_TOKEN_LINK_STEP, linkExistingKnightTokens, registerKnightTokenLink } from "./module/actions/knight-token-link.js";
+import { FOLLOWER_TOKEN_LINK_STEP, KNIGHT_TOKEN_LINK_STEP, STEED_TOKEN_LINK_STEP, linkExistingFollowerTokens, linkExistingKnightTokens, linkExistingSteedTokens, registerCompanionTokenLink, registerKnightTokenLink } from "./module/actions/knight-token-link.js";
 import { registerThreadsWatch } from "./module/actions/threads.js";
 import { registerMuster } from "./module/actions/muster.js";
 import { markTheSlain, SLAIN_STEP } from "./module/actions/slain.js";
@@ -45,7 +45,7 @@ import { addNewSiteButton, newSite } from "./module/actions/sites.js";
 import { registerOwnKnightRenameHooks } from "./module/actions/own-knight-renames.js";
 import { addNewKnightButton, newOwnKnight, renameOldOwnKnightsFolder } from "./module/actions/own-knights.js";
 import { addNewMythButton, newOwnMyth, renameOldOwnMythsFolder } from "./module/actions/own-myths.js";
-import { registerCompanionQueries, watchCompanySize } from "./module/actions/squires.js";
+import { SQUIRE_PONY_NAMES_STEP, registerCompanionQueries, registerPonyNames, renameSquirePonies, watchCompanySize } from "./module/actions/squires.js";
 import { registerSteedNames } from "./module/actions/steeds.js";
 import { COMPANION_LINES_STEP, COMPANION_NAMES_STEP, KNIGHT_PROPERTY_STEP, POSSESSION_DETAILS_STEP, POSSESSION_EFFECTS_STEP, POSSESSION_SPLITS_STEP, THROWN_AND_PAIRS_STEP, catchUpThrownAndPairs, dropCompanionLines, dropOwnerFromCompanionNames, fillPossessionDetails, fillPossessionEffects, retypeKnightProperty, splitKnightGear } from "./module/actions/property.js";
 import { TABLE_RESULTS_STEP, routeTableResults } from "./module/actions/table-stats.js";
@@ -81,6 +81,7 @@ import { SiteSheet } from "./module/apps/SiteSheet.js";
 import { OwnKnightSheet } from "./module/apps/OwnKnightSheet.js";
 import { OwnMythSheet } from "./module/apps/OwnMythSheet.js";
 import { openSparkTables, registerSparkTablesSetting, toggleSparkTables } from "./module/apps/SparkTables.js";
+import { registerPauseRules, showPauseRules } from "./module/apps/pause-rules.js";
 import { registerPhaseBanner, showPhaseBanner } from "./module/apps/PhaseBanner.js";
 import { showSeerbones } from "./module/apps/SeerbonesTable.js";
 import { registerRealmTour, registerToursSetting } from "./module/apps/realm-tour.js";
@@ -150,7 +151,7 @@ import { registerFonts } from "./module/fonts.js";
 import { BastionlandItemSheet } from "./module/sheets/BastionlandItemSheet.js";
 import { DomainSheet } from "./module/sheets/DomainSheet.js";
 import { GmToolkitSheet } from "./module/sheets/GmToolkitSheet.js";
-import { KnightSheet, registerDomainButtonHooks } from "./module/sheets/KnightSheet.js";
+import { KnightSheet } from "./module/sheets/KnightSheet.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
 import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
 import { StructureSheet } from "./module/sheets/StructureSheet.js";
@@ -348,6 +349,8 @@ Hooks.once("init", () => {
 		"bastionland.gambit-list": templatePath("actor/parts/gambit-list.hbs"),
 		"bastionland.scar-list": templatePath("actor/parts/scar-list.hbs"),
 		"bastionland.steed-block": templatePath("actor/parts/steed-block.hbs"),
+		"bastionland.glance-scores": templatePath("actor/parts/glance-scores.hbs"),
+		"bastionland.harm-button": templatePath("actor/parts/harm-button.hbs"),
 		"bastionland.book-table-line": templatePath("actor/parts/book-table-line.hbs"),
 		"bastionland.table-sentence": templatePath("actor/parts/table-sentence.hbs"),
 		"bastionland.renewal-die": templatePath("actor/parts/renewal-die.hbs"),
@@ -529,6 +532,8 @@ Hooks.once("init", () => {
 	registerArtIndexStamp();
 	// The rules text the system shows is the book's own, read from the GM's PDF.
 	registerBookText();
+	// The Basic Rules, one at a time while the game is paused.
+	registerPauseRules();
 	game.keybindings.register(SYSTEM_ID, "openRulebook", {
 		name: "bastionland.rulebook.keybinding.name",
 		hint: "bastionland.rulebook.keybinding.hint",
@@ -677,6 +682,8 @@ Hooks.once("init", () => {
 	registerKnightTokenNames();
 	// A Knight's Token is the Knight: what lands on it lands on their sheet.
 	registerKnightTokenLink();
+	// So are the Tokens of the steed they ride and of their followers.
+	registerCompanionTokenLink();
 	// The Combat tracker's button that brings the Company onto the Scene and into the fight.
 	registerMuster();
 	// What's left open is drawn again on every client once the Toolkit's list of it changes.
@@ -684,6 +691,8 @@ Hooks.once("init", () => {
 
 	// A steed renamed by its Knight keeps what the book called it under the name.
 	registerSteedNames();
+	// A Squire's pony nobody has named is renamed with its Squire.
+	registerPonyNames();
 
 	// What the Referee finishes for a player's companions: sharing those they made,
 	// parting a Knight and Squire, and restoring the Company members a Remedy reaches.
@@ -810,6 +819,10 @@ const WORLD_SETUP = Object.freeze([
 	{ key: KNIGHT_TOKEN_NAMES_STEP, run: showExistingKnightNames },
 	// Knights made while their Tokens took a copy of them, so a blow on the map never reached the sheet.
 	{ key: KNIGHT_TOKEN_LINK_STEP, run: linkExistingKnightTokens },
+	// Steeds taken while their Tokens took a copy of them, so a blow on the map never reached the rider's page.
+	{ key: STEED_TOKEN_LINK_STEP, run: linkExistingSteedTokens },
+	// And their followers, such as a hawk from a Knight's Property.
+	{ key: FOLLOWER_TOKEN_LINK_STEP, run: linkExistingFollowerTokens },
 	// Worlds from before Slain was a mark, when VIG 0 alone told the dead.
 	{ key: SLAIN_STEP, run: markTheSlain },
 	// Domains from before the Council was filled from the Court, when its seats were names written in.
@@ -827,6 +840,8 @@ const WORLD_SETUP = Object.freeze([
 	{ key: "hexNotesPages", run: tidyKeptJournals, repeats: "keptJournalPages" },
 	// Worlds from before the toolkit was the Referee's, whose toolkit and macro are still called GM Toolkit.
 	{ key: REFEREE_NAME_STEP, run: renameOldToolkit },
+	// Ponies made while Squires were named for their Knight, and still called "Squire to Eve’s Pony" after their Squire was named.
+	{ key: SQUIRE_PONY_NAMES_STEP, run: renameSquirePonies },
 	// Last, so every step before it still finds the Referee's Knights as Knights: worlds from before NPC
 	// Knights were an Actor type, whose Knights in the NPCs folder are played by the Referee.
 	{ key: NPC_KNIGHTS_STEP, run: convertNpcKnights }
@@ -842,6 +857,8 @@ Hooks.once("ready", async () => {
 	watchSeerbones();
 	// A draw of straws under way, for a browser that loads in the middle of one.
 	showStrawDraw();
+	// A world often loads paused.
+	showPauseRules();
 	// Each kind of Timeline entry in the colour the Referee chose for it.
 	applyKindColours();
 	// A world from when the Timeline was on or off has that as a choice of where it shows.
@@ -900,9 +917,6 @@ Hooks.once("ready", async () => {
 	// A new world's GM is welcomed last, on top of any sheets that came back.
 	greetGM();
 });
-
-// The Domain button on a Knight's sheet follows the Domain being renamed or deleted.
-registerDomainButtonHooks();
 
 // New Site sits in the Journal directory for GMs, and the rulebook for GMs and
 // for players the GM offers it to.

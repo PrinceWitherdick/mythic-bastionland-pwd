@@ -2,7 +2,8 @@ import { chooseActor } from "../apps/actor-pick.js";
 import { confirmDialog, inputDialog } from "../apps/ui.js";
 import { GOODS_PACKS } from "../book-art/goods-folders.js";
 import { postCard, statLabels, t } from "../chat/cards.js";
-import { BREED_FLAG, GALLOP_ROLL, bookSteeds, gallopBlocked, looksLikeSteed, steedBreedShown, steedStatLine, vigAfterGallop } from "../rules/steeds.js";
+import { BREED_FLAG, GALLOP_ROLL, bookSteeds, gallopBlocked, looksLikeSteed, squiresUnderKnights, steedBreedShown, steedStatLine, vigAfterGallop } from "../rules/steeds.js";
+import { isSquireName } from "../rules/squires.js";
 import { PICK_BLANK, pickedFrom } from "../rules/pick-list.js";
 import { blogRuleOn } from "../blog-setting.js";
 import { RAIDER_FLAG, RAIDER_MODE_SETTING, raiderGallops } from "../rules/raiders.js";
@@ -11,7 +12,8 @@ import { chooseCompany } from "./time.js";
 import { escapeHTML } from "../rules/text.js";
 import { isKnight } from "../rules/knight-types.js";
 import { COMPANION_FLAG, FOLLOWER_FLAG } from "./property.js";
-import { linkedActor, madeOwnership, shareMade, sharedOwnership } from "./belonging.js";
+import { linkedActor, madeLinked, madeOwnership, shareMade, sharedOwnership } from "./belonging.js";
+import { ponyRider, ponyUnnamed } from "./squires.js";
 import { deletionEntry } from "../compat.js";
 
 /**
@@ -125,6 +127,7 @@ export async function takeSteed(knight) {
 		name,
 		...(epithet ? { system: { ...data.system, epithet } } : {}),
 		folder: knight.folder?.id ?? null,
+		...madeLinked(data.prototypeToken),
 		...madeOwnership(knight)
 	});
 	if (!steed) return null;
@@ -132,6 +135,27 @@ export async function takeSteed(knight) {
 	await shareMade([steed], knight);
 	steed.sheet.render({ force: true });
 	return steed;
+}
+
+/**
+ * Dismiss the steed a Knight or Squire rides, from their sheet, asked first:
+ * the question says what it does and how the steed is taken back, by dragging
+ * it onto the sheet again (dropCompanion). A player who can't write the steed
+ * couldn't take it back, so they're told only the Referee could; and nothing
+ * is promised of a Slain steed, which is no steed.
+ * @param {Actor} rider
+ * @returns {Promise<Actor|null>} The rider, on foot now, or null where nothing changed.
+ */
+export async function dismissSteed(rider) {
+	const steed = steedOf(rider);
+	if (steed) {
+		const names = { steed: escapeHTML(steed.name), rider: escapeHTML(rider.name) };
+		const message = [t("steed.dismissConfirm", names)];
+		if (!steed.system.slain) message.push(t(steed.isOwner ? "steed.dismissBack" : "steed.dismissBackReferee", names));
+		if (!(await confirmDialog({ title: t("steed.dismissTitle"), icon: "fa-solid fa-horse", message }))) return null;
+	}
+	// A link to a steed that's gone is only tidied away.
+	return rider.update({ "system.steed": "" });
 }
 
 /**
@@ -267,9 +291,11 @@ async function fromCompendium(npc, knight) {
 		ui.notifications.warn(t("follower.fromDirectory"));
 		return null;
 	}
+	const data = game.actors.fromCompendium(npc);
 	return Actor.implementation.create({
-		...game.actors.fromCompendium(npc),
+		...data,
 		folder: knight.folder?.id ?? null,
+		...madeLinked(data.prototypeToken),
 		...madeOwnership(knight)
 	});
 }
@@ -293,6 +319,23 @@ export async function dropCompanion(knight, npc) {
 	const actor = npc.pack ? await fromCompendium(npc, knight) : npc;
 	if (!actor) return null;
 	return role === "steed" ? rideSteed(knight, actor, !npc.pack) : takeFollower(knight, actor, !npc.pack);
+}
+
+/**
+ * What a Gallop's card calls a steed, and whose it says it is. A Knight's goes
+ * by its own name. A Squire's pony never given one is "Squire Noel’s Pony",
+ * whatever the Squire was called when it was made; one with a name keeps it,
+ * and the line under it says it's Squire Noel's. A Squire still called
+ * "Squire to Thurstan" is "Thurstan’s Squire".
+ * @param {Actor} actor The rider.
+ * @param {Actor} steed
+ * @returns {{name: string, rider: string}}
+ */
+function gallopNames(actor, steed) {
+	if (!actor.system.isSquire) return { name: steed.name, rider: actor.name };
+	const squire = isSquireName(actor.name, t("squire.name")) ? ponyRider(actor) : t("squire.called", { name: actor.name });
+	if (ponyUnnamed(actor, steed)) return { name: t("squire.pony", { name: squire }), rider: actor.name };
+	return { name: steed.name, rider: squire };
 }
 
 /**
@@ -334,13 +377,24 @@ export async function gallop() {
 	await Actor.implementation.updateDocuments(galloped.map(({ steed, after }) => (
 		{ _id: steed.id, "system.virtues.vig.value": after }
 	)));
-	const entries = galloped.map(({ actor, steed, loss, before, after }) => ({
-		name: steed.name,
-		lines: [
-			t("steed.gallop.lost", { name: actor.name, loss, from: before, to: after }),
-			...(after === 0 ? [t("steed.gallop.exhaustedNow", { steed: steed.name })] : [])
-		]
-	}));
+	const entry = ({ actor, steed, loss, before, after }) => {
+		const { name, rider } = gallopNames(actor, steed);
+		return {
+			name,
+			lines: [
+				t("steed.gallop.lost", { name: rider, loss, from: before, to: after }),
+				...(after === 0 ? [t("steed.gallop.exhaustedNow", { steed: name })] : [])
+			]
+		};
+	};
+	// A Squire's steed is told under their Knight's.
+	const told = squiresUnderKnights(galloped.map((ride) => ({
+		ride,
+		uuid: ride.actor.uuid,
+		isSquire: Boolean(ride.actor.system.isSquire),
+		serves: ride.actor.system.serves
+	})));
+	const entries = told.map(({ rider, squires }) => ({ ...entry(rider.ride), under: squires.map((squire) => entry(squire.ride)) }));
 	return postCard(null, "report", { title: t("steed.gallop.title"), tagline: t("steed.gallop.tagline"), entries, hint: t("steed.gallop.hint") }, { rolls });
 }
 

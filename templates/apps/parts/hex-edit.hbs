@@ -1,5 +1,26 @@
 {{!-- Edit this hex: the GM's window opened from Edit hex in the title bar of Places (module/apps/HexEditor.js),
       built by hexEditContext in module/apps/hex-edit.js. Each field is written as it changes. --}}
+{{!-- One of a long table by name: data-search gives the list its search box (module/apps/dropdown.js). --}}
+{{#*inline "pickByName"}}
+<div class="form-group">
+	<label for="{{@root.partId}}-{{name}}">{{label}}</label>
+	<div class="form-fields">
+		<select id="{{@root.partId}}-{{name}}" name="{{name}}" data-search="{{search}}" data-search-none="{{noMatch}}">
+			{{#with pick.blank}}<option value="" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{localize "bastionland.realm.panel.pickNone"}}</option>{{/with}}
+			{{#each pick.book}}
+			<option value="{{value}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}</option>
+			{{/each}}
+			{{#if pick.own.length}}
+			<optgroup label="{{localize 'bastionland.ownKnight.yours'}}">
+				{{#each pick.own}}
+				<option value="{{value}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}</option>
+				{{/each}}
+			</optgroup>
+			{{/if}}
+		</select>
+	</div>
+</div>
+{{/inline}}
 <div class="bastionland-page bastionland-hex-edit">
 	<div class="form-group">
 		<label for="{{@root.partId}}-terrain">{{localize "bastionland.realm.panel.terrain"}}</label>
@@ -70,6 +91,7 @@
 				</select>
 			</div>
 		</div>
+		{{> pickByName pick=myth.choices name="myth" label=(localize "bastionland.realm.panel.kinds.myth") search=(localize "bastionland.mythChooser.search") noMatch=(localize "bastionland.mythChooser.noMatch")}}
 		<div class="form-group bastionland-hex-edit__myth-roll">
 			<label for="{{@root.partId}}-d6">{{localize "bastionland.realm.panel.mythRoll"}}</label>
 			<div class="form-fields">
@@ -134,7 +156,14 @@
 			</div>
 		</div>
 		{{/if}}
-		{{#if landmark.sanctum}}
+		{{#if landmark.echo}}
+		{{> pickByName pick=landmark.echo name="echo" label=(localize "bastionland.realm.panel.echo") search=(localize "bastionland.mythChooser.search") noMatch=(localize "bastionland.mythChooser.noMatch")}}
+		{{#if landmark.echo.reference}}
+		<p class="bastionland-hex-lore__hint">{{landmark.echo.reference}}</p>
+		{{/if}}
+		{{/if}}
+		{{#if landmark.seers}}
+		{{> pickByName pick=landmark.seers name="seer" label=(localize "bastionland.hexGm.seer.label") search=(localize "bastionland.seerChooser.search") noMatch=(localize "bastionland.seerChooser.noMatch")}}
 		<div class="form-group">
 			<label for="{{@root.partId}}-seer-d6">{{localize "bastionland.realm.panel.seerRoll"}}</label>
 			<div class="form-fields">

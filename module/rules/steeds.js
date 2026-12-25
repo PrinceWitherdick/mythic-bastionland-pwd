@@ -54,6 +54,22 @@ export function gallopBlocked(riders) {
 }
 
 /**
+ * The order a Gallop is told in: each Knight as they came, with the Squires
+ * who serve them beneath. A Squire whose Knight isn't galloping stands alone.
+ * @template {{uuid: string, isSquire?: boolean, serves?: string}} T
+ * @param {T[]} riders
+ * @returns {{rider: T, squires: T[]}[]}
+ */
+export function squiresUnderKnights(riders) {
+	const knights = new Set(riders.filter((rider) => !rider.isSquire).map((rider) => rider.uuid));
+	const follows = (rider) => Boolean(rider.isSquire) && knights.has(rider.serves);
+	return riders.filter((rider) => !follows(rider)).map((rider) => ({
+		rider,
+		squires: riders.filter((other) => follows(other) && other.serves === rider.uuid)
+	}));
+}
+
+/**
  * Whether an NPC dropped on a Knight is plainly a mount, taken to ride without
  * asking: one taken from the book's steeds, one with a trample, or one whose
  * name says it's a horse or pony. Anybody else may be a steed or a follower.

@@ -19,6 +19,7 @@ import {
 	changeAttack,
 	checkWielding,
 	defaultWielded,
+	wieldedAsAsked,
 	dismountLanded,
 	gambitAllowsSave,
 	gambitCanBeStrong,
@@ -150,6 +151,26 @@ describe("checkWielding", () => {
 		expect(checkWielding([poleaxe], { confined: true }).impaired).toBe(true);
 		expect(checkWielding([mace], { confined: true }).impaired).toBe(false);
 		expect(checkWielding([longbow], { confined: true, moved: true }).impaired).toBe(false);
+	});
+});
+
+describe("wieldedAsAsked", () => {
+	const cudgel = { damage: "d8", hefty: true };
+	const dagger = { damage: "d6" };
+	const shield = { damage: "d4", shield: true };
+	const bow = { damage: "d6", long: true, ranged: true };
+
+	it("opens on the weapon asked for alone, not the harder-hitting one beside it", () => {
+		expect(wieldedAsAsked([cudgel, dagger], 1, { hands: true })).toEqual([1]);
+	});
+
+	it("keeps a shield beside it where the hands allow one", () => {
+		expect(wieldedAsAsked([shield, cudgel, dagger], 2, { hands: true })).toEqual([0, 2]);
+		expect(wieldedAsAsked([bow, shield], 0, { hands: true })).toEqual([0]);
+	});
+
+	it("leaves out a shield a foe's Trap holds (p10)", () => {
+		expect(wieldedAsAsked([dagger, shield], 0, { hands: true, trapped: true })).toEqual([0]);
 	});
 });
 

@@ -43,6 +43,20 @@ export function armsOf(actor) {
 }
 
 /**
+ * Whether this client writes what follows from a change every client hears of,
+ * so that one does and only one: the client of whoever made the change, where
+ * they may change the actor too, else the active GM's.
+ * @param {string} userId Whoever made the change.
+ * @param {Actor} actor The actor to be written.
+ * @returns {boolean}
+ */
+export function writesAfter(userId, actor) {
+	const user = game.users.get(userId);
+	const theirs = Boolean(user) && actor.canUserModify(user, "update");
+	return Boolean(theirs ? user.isSelf : game.users.activeGM?.isSelf);
+}
+
+/**
  * The Squire a Knight's sheet names, while they still serve that Knight: not
  * Knighted since, nor taken by another Knight, nor, unless the dead are
  * wanted too, Slain.
@@ -63,6 +77,14 @@ export function servingSquire(knight, options) {
  * @returns {{ownership?: object}} Part of the creation data, empty for a player.
  */
 export const madeOwnership = (from) => (game.user.isGM ? { ownership: foundry.utils.deepClone(from.ownership) } : {});
+
+/**
+ * A steed or follower is one creature, so its Token is its sheet from the
+ * start. One already in the world is linked as it's taken on (knight-token-link.js).
+ * @param {object} [prototypeToken] What it's made from says of its Token.
+ * @returns {{prototypeToken: object}} Part of the creation data.
+ */
+export const madeLinked = (prototypeToken) => ({ prototypeToken: { ...prototypeToken, actorLink: true } });
 
 /**
  * The ownership a Knight's companion is given when the Referee links them:

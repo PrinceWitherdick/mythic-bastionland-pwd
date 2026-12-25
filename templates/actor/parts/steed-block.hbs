@@ -1,7 +1,8 @@
-{{!-- The steed ridden: what it is, what it tramples with, and the taking or letting go of one. --}}
+{{!-- The steed ridden: what it is, what it tramples with, its scores down the block with what's on it, and the taking or letting go of one. --}}
 				<section class="bastionland-block">
 					<h2 class="bastionland-heading">{{localize "bastionland.steed.label"}}</h2>
 					{{#if steed}}
+					<div class="bastionland-steed-stats">
 					<div class="bastionland-steed bastionland-reveal-host">
 						<img class="bastionland-steed__img" src="{{steed.img}}" alt="">
 						<div class="bastionland-steed__text">
@@ -17,11 +18,14 @@
 							<span class="bastionland-item__tags">{{#if steed.breed}}<span>{{steed.breed}}</span>{{/if}}{{#if steed.trample}}<span>{{steed.trample}}</span>{{/if}}</span>
 							{{/if}}
 						</div>
+						{{> "bastionland.harm-button" steed}}
 						{{#if editable}}
-						<button type="button" class="bastionland-icon bastionland-reveal" data-action="clearSteed" data-tooltip="{{localize 'bastionland.steed.clear'}}" aria-label="{{localize 'bastionland.steed.clear'}}">
+						<button type="button" class="bastionland-icon bastionland-reveal" data-action="clearSteed" data-tooltip="{{localize 'bastionland.steed.dismiss'}}" aria-label="{{localize 'bastionland.steed.dismiss'}}">
 							<i class="fa-solid fa-xmark" inert></i>
 						</button>
 						{{/if}}
+					</div>
+					{{> "bastionland.glance-scores" steed}}
 					</div>
 					{{else}}
 					<p class="bastionland-empty">{{localize "bastionland.steed.empty"}}</p>

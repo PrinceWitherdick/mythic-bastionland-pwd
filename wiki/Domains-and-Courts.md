@@ -1,6 +1,6 @@
 # Domains and Courts
 
-A **Domain** is an actor for a Holding someone rules (the book's p20 to p21). Its sheet keeps the ruler and their successor, the Holding on the Realm map, the Council and the tasks it has in hand, the Court, the Crises the Domain faces, its Grand Designs and the Warbands it has raised. The buttons along its top make the Domain's rolls: the Crisis Roll, Increased Collections and Drama in Court. A Knight who rules a Domain gets a button for it on their own sheet.
+A **Domain** is an actor for a Holding someone rules (the book's p20 to p21). Its sheet keeps the ruler and their successor, the Holding on the Realm map, the Council and the tasks it has in hand, the Court, the Crises the Domain faces, its Grand Designs and the Warbands it has raised. The buttons along its top make the Domain's rolls: the Crisis Roll, Increased Collections and Drama in Court. A Knight who rules a Domain has it listed under **Domain Posts** on their own sheet.
 
 ![The demo world's Domain sheet on its Rule page, with Dame Isolde Marrow's arms in the header, the toolbar of four buttons, Lordship, Authority with a mustered Warband, the Council with Sir Corvin Ashby as Envoy, and Pass On beside Seize by Force](images/domains-and-courts-rule.webp)
 
@@ -8,7 +8,7 @@ A **Domain** is an actor for a Holding someone rules (the book's p20 to p21). It
 
 There are several ways a Domain comes about. Whichever you use, the Domain is an ordinary actor in the Actors tab afterwards.
 
-- **From a Knight's sheet.** Every Knight (not a Squire) has a **Domain** button in the sheet's title bar, drawn dimmed while they rule nothing. Click it to found one. If a Domain already names that Knight as its **Ruler** and no other Knight rules it, you are asked first whether to **Rule** that Domain or **Found a New Domain**.
+- **From a Knight's sheet.** A Knight (not a Squire) who rules nothing has a **Found a Domain** button under **Domain Posts** on their Knight page. Click it to found one. If a Domain already names that Knight as its **Ruler** and no other Knight rules it, you are asked first whether to **Rule** that Domain or **Found a New Domain**.
 - **The Found a Domain window** asks for the **Holding** it rules (any Holding on any Realm map, or **None on the map yet**), a **Name** (left blank, it takes the Holding's name, or "*Knight*'s Domain" with no Holding), and which other Knights sit **In the Circle**. Press **Found It**. The Domain is made in the Knight's folder, the Knight is written in as its ruler, and a Referee founding it gives it the same owners as the Knight. Founding needs permission to create actors; a player without it is told to ask the Referee.
 - **Drag a Domain onto a Knight's sheet** from the Actors tab to make it the one they rule. A Domain with no ruler written in takes the Knight's name. Dragging from a compendium is refused.
 - **From the map.** On a Holding's hex, the Referee's part of the Places window has a **Ruler** line with **Grant to a Knight**. See [Places and the Lay of the Land](Places-and-the-Lay-of-the-Land). A Knight of the book's table who isn't in the world yet is made as an NPC Knight with a Domain ruling the Holding. Made to rule the Seat of Power, they start with 9 Glory, as a Knight-Dominant worthy of it.
@@ -169,15 +169,15 @@ Type what is being built into the row. Each row says when it will be ready, then
 
 - **Pass On** asks who succeeds the ruler. The named successor is filled in to start with, and the current ruler is left off the list of Knights. Pick a Knight or write a name, and press **Pass On**. The successor field is cleared, and the card reminds you the new ruler meets resistance.
 - **A ruling Knight who is Slain** sends the Referee a whispered card naming the Domain and its successor, with a **Succession** button that opens Pass On.
-- When the new ruler is one of the world's Knights, the Domain becomes theirs: their **Domain** button opens it, and the old ruler's button no longer does.
+- When the new ruler is one of the world's Knights, the Domain becomes theirs: it is the **Ruler** line of their **Domain Posts**, and no longer of the old ruler's.
 
 What happens to the player whose Knight died is on [Scars, Death and Successors](Scars-Death-and-Successors).
 
-## The Knight sheet's Domain button
+## The Domain on the Knight's sheet
 
-- The button reads the Domain's name and opens its sheet. While the Knight rules nothing it reads **Domain**, dimmed, and offers to found one.
-- A player who doesn't own the Knight sees the button only when the Knight already rules a Domain.
-- Squires never get the button.
+- The Domain a Knight rules is the **Ruler** line of **Domain Posts** on their Knight page. Click its name to open the Domain's sheet.
+- While the Knight rules nothing, **Found a Domain** sits at the foot of that block instead, for whoever can edit the Knight.
+- Squires have no Domain Posts, so they never get the button.
 
 > **Did you know?**
 > - The Domain sheet's seat names are buttons: clicking **Steward** sets the Steward a task. There is no separate "add task" button.

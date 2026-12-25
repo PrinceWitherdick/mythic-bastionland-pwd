@@ -14,6 +14,7 @@ import {
 	knightVerseFromItems,
 	mythTableFromItems,
 	mythTextFromItems,
+	pageFile,
 	pickPageArt,
 	paintedImages,
 	rgbaPixels,
@@ -576,7 +577,7 @@ describe("names and files", () => {
 			file: "knights/1-01-lantern-warden.webp"
 		});
 		expect(artFile("seer", 6, 12, null, "png").file).toBe("seers/6-12-seer.png");
-		expect(artDirectories()).toEqual([ART_ROOT, `${ART_ROOT}/knights`, `${ART_ROOT}/seers`, `${ART_ROOT}/myths`, `${ART_ROOT}/knight-tokens`]);
+		expect(artDirectories()).toEqual([ART_ROOT, `${ART_ROOT}/knights`, `${ART_ROOT}/seers`, `${ART_ROOT}/myths`, `${ART_ROOT}/knight-tokens`, `${ART_ROOT}/knight-pages`]);
 	});
 
 	it("names a Knight's token like their portrait, in its own folder", () => {
@@ -586,6 +587,14 @@ describe("names and files", () => {
 			file: "knight-tokens/1-01-lantern-warden.webp"
 		});
 		expect(tokenFile(6, 12, null, "png").file).toBe("knight-tokens/6-12-knight.png");
+	});
+
+	it("names the picture of a Knight's whole page like their portrait, in a folder of its own", () => {
+		expect(pageFile(1, 1, "The Lantern Warden")).toEqual({
+			dir: `${ART_ROOT}/knight-pages`,
+			fileName: "1-01-lantern-warden.webp",
+			file: "knight-pages/1-01-lantern-warden.webp"
+		});
 	});
 });
 

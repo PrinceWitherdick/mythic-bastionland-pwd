@@ -20,6 +20,7 @@ import {
 	indexEntry,
 	knightTextFromItems,
 	mythTextFromItems,
+	pageFile,
 	pickPageArt,
 	seerNameFromItems,
 	seerTextFromItems,
@@ -51,7 +52,7 @@ import { ensureDirectories, filePicker, uploadFile } from "./files.js";
 import { GOODS_PACKS, copyGoodsToWorld } from "./goods-folders.js";
 import { NPC_PACK, NPC_PACK_STEP, fillNpcPack } from "./npc-pack.js";
 import { fillPack } from "./packs.js";
-import { imageFormat, listPageImages, openPdf, saveImages, withPage } from "./pdf.js";
+import { imageFormat, listPageImages, openPdf, pagePictureFormat, saveImages, savePagePicture, withPage } from "./pdf.js";
 import { showImportReport } from "./report.js";
 import { useSquareTokens } from "./square-tokens.js";
 
@@ -59,6 +60,7 @@ import { useSquareTokens } from "./square-tokens.js";
  * The last INDEX_VERSION whose pictures differ from an earlier import's: 6 cut each Knight's square token.
  * Read again after an update, an index this new keeps the pictures it saved and only the text is read anew.
  * Raise it to INDEX_VERSION when a change alters the pictures themselves, such as how a token is cropped.
+ * A picture an earlier version didn't save at all, as with Knights' whole pages before 18, is saved without raising it.
  */
 const ART_VERSION = 6;
 
@@ -66,9 +68,10 @@ const ART_VERSION = 6;
 let running = false;
 
 /**
- * Save every Knight's and Seer's portrait and every Myth's illustration from
- * the GM's own copy of the rulebook into ART_ROOT, with an index keyed by roll
- * that also holds the text read from each page. The Import PDF macro runs this.
+ * Save every Knight's and Seer's portrait, every Myth's illustration and a
+ * picture of each Knight's whole page from the GM's own copy of the rulebook
+ * into ART_ROOT, with an index keyed by roll that also holds the text read from
+ * each page. The Import PDF macro runs this.
  * @param {File} [given] The rulebook, when the caller already has it, as
  *   bringInRulebook does. Without one the GM is asked to choose it.
  * @param {object} [options]
@@ -382,6 +385,22 @@ async function keptPictures() {
 }
 
 /**
+ * @param {{index: object, files: Set<string>}|null} kept From keptPictures.
+ * @param {string} kind
+ * @param {number} d6
+ * @param {number} d12
+ * @returns {object|undefined} What the earlier import's index has for a roll.
+ */
+const keptEntry = (kept, kind, d6, d12) => kept?.index[KIND_FOLDERS[kind]]?.find((entry) => entry.d6 === d6 && entry.d12 === d12);
+
+/**
+ * @param {{files: Set<string>}} kept From keptPictures.
+ * @param {unknown} path
+ * @returns {boolean} Whether a picture the earlier import saved is still on the server.
+ */
+const stillThere = (kept, path) => typeof path === "string" && kept.files.has(plainPath(path));
+
+/**
  * A picture the earlier import saved just as this one would: the same roll,
  * file name and size, and still on the server, with a Knight's token beside it.
  * @param {{index: object, files: Set<string>}|null} kept From keptPictures.
@@ -389,11 +408,24 @@ async function keptPictures() {
  */
 function keptPicture(kept, { kind, d6, d12, file, image, tokenName }) {
 	if (!kept || !image) return null;
-	const old = kept.index[KIND_FOLDERS[kind]]?.find((entry) => entry.d6 === d6 && entry.d12 === d12);
-	const there = (path) => typeof path === "string" && kept.files.has(plainPath(path));
-	if (!old || old.file !== file || old.width !== image.width || old.height !== image.height || !there(old.path)) return null;
+	const old = keptEntry(kept, kind, d6, d12);
+	if (!old || old.file !== file || old.width !== image.width || old.height !== image.height || !stillThere(kept, old.path)) return null;
 	if (kind !== "knight") return { path: old.path, token: null };
-	return there(old.token) && old.token.endsWith(`/${tokenName}`) ? { path: old.path, token: old.token } : null;
+	return stillThere(kept, old.token) && old.token.endsWith(`/${tokenName}`) ? { path: old.path, token: old.token } : null;
+}
+
+/**
+ * The picture of a Knight's whole page: the one an earlier import saved, or one drawn now.
+ * @param {object} page
+ * @param {{index: object, files: Set<string>}|null} kept From keptPictures.
+ * @param {{d6: number, d12: number, name: string|null, format: {extension: string, type: string}}} knight
+ * @returns {Promise<string|null>} Its path, or null if it couldn't be saved.
+ */
+async function knightPagePicture(page, kept, { d6, d12, name, format }) {
+	const target = pageFile(d6, d12, name, format.extension);
+	const old = keptEntry(kept, "knight", d6, d12)?.pagePicture;
+	if (stillThere(kept, old) && old.endsWith(`/${target.fileName}`)) return old;
+	return savePagePicture(page, target, format);
 }
 
 /**
@@ -447,6 +479,14 @@ async function savePageArt(pdf, OPS, spread, role, number, format, kept = null) 
 				});
 				if (!hasPageText(kind, entry)) report(kind, TEXT_REASONS[kind]);
 				entries.push(entry);
+			}
+
+			// Last on the page: once it has drawn one as for print, pdf.js lets go of every picture it decoded there,
+			// and a portrait still to be saved would wait on one that never comes.
+			const knight = entries.find((entry) => entry.kind === "knight");
+			if (knight) {
+				knight.pagePicture = await knightPagePicture(page, kept, { d6, d12, name: names.knight, format: pagePictureFormat(format) });
+				if (!knight.pagePicture) report("knight", "pagePicture");
 			}
 		});
 	} catch (error) {
@@ -553,6 +593,10 @@ async function showReport(index, indexPath, goodsLines = []) {
 			saved: listOf(kind).filter((entry) => entry.path).length,
 			total: listOf(kind).length
 		})),
+		t("bookArt.report.pagesSaved", {
+			saved: listOf("knight").filter((entry) => entry.pagePicture).length,
+			total: listOf("knight").length
+		}),
 		...KINDS.map((kind) => t("bookArt.report.textRead", {
 			kind: label(kind),
 			read: listOf(kind).filter((entry) => hasPageText(kind, entry)).length,

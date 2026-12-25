@@ -53,6 +53,3 @@ export const WEAKNESS_DICE = Object.freeze(["d6", "d8", "d10", "d12"]);
 
 /** Gambits in the order the character sheet prints them. */
 export const GAMBITS = Object.freeze(["bolster", "move", "repel", "stop", "impair", "trap", "dismount", "other"]);
-
-/** Gambits whose tooltip on the sheet adds a rule their short line leaves out (p10). */
-export const GAMBIT_DETAILS = Object.freeze(["move", "dismount"]);

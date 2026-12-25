@@ -158,6 +158,9 @@
 	--bastionland-font-text: 15px;
 	/* A solid button, and whatever stands beside one as tall: an even 34px, for the Caps face's even line. */
 	--bastionland-button-height: 2.125rem;
+	/* How wide the box of what a score stands at is, and the dotted box of its full: a layout with less room sets its own. */
+	--bastionland-score-box: 4rem;
+	--bastionland-score-max: 3.4rem;
 	/*
 	 * The shadow under what floats: a panel or a button held over the map, and
 	 * a list or a preview that drops over a window. Nothing lying on a page
@@ -250,7 +253,7 @@
 	color: var(--bastionland-ink);
 }
 
-/* The sheets' own header buttons, such as Domain and Knight Squire, and the
+/* The sheets' own header buttons, such as Ledger and Knight Squire, and the
    Realm palette's Appearance, carry a label, where Foundry's header controls
    are bare icons. */
 .bastionland .window-header button.bastionland-header-button {
@@ -266,7 +269,7 @@
 }
 
 /* A minimized window keeps only its title and close, as Foundry hides its own
-   controls there; the rule above would otherwise show NPC Knight, Domain and
+   controls there; the rule above would otherwise show NPC, Page and
    Ledger in the narrow bar, in place of the Knight's name. */
 .bastionland.minimized .window-header button.bastionland-header-button {
 	display: none;
@@ -275,6 +278,15 @@
 .bastionland-header-button span {
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+/* A pixel under the label's size. The label's line is 17px, an odd number, so
+   an icon in a 14px box landed on the other half of a pixel from the words: a
+   tick box hung 2px under the capitals and stood 1px over them, or the other
+   way about as the window moved. At 13px both round alike, and a tick box
+   stands a pixel clear of the capitals above and below. */
+.bastionland-header-button > i {
+	font-size: calc(var(--bastionland-font-floor) - 1px);
 }
 
 .bastionland-header-button--muted {
@@ -344,6 +356,17 @@
 	--checkbox-checkmark-color: var(--bastionland-paper);
 	--checkbox-disabled-color: var(--bastionland-rule);
 	--input-focus-outline-color: var(--bastionland-verdigris);
+}
+
+/*
+ * A radio list with none chosen yet is "indeterminate" to the browser, and Foundry
+ * paints its rings in the tick's colour, which here is the paper they sit on.
+ * They're drawn as any other radio not chosen.
+ */
+:is(.bastionland-page, .bastionland-dialog .window-content) input[type="radio"]:indeterminate::before {
+	position: static;
+	color: var(--checkbox-background-color);
+	font-family: var(--font-awesome);
 }
 
 :is(.bastionland-page, .bastionland-dialog .window-content, .mythic-bastionland-journal .journal-sidebar) :is(button, a.button) {
@@ -468,6 +491,7 @@
 	.bastionland-add,
 	.bastionland-travels__fold,
 	.bastionland-travels-journey__place,
+	.bastionland-squire-card__attack,
 	.bastionland-unchosen__by-hand,
 	.bastionland-chooser__start,
 	.bastionland-chooser__group,
@@ -644,10 +668,14 @@ a.button:focus:not(:focus-visible) {
 	align-items: center;
 }
 
-/* In the header the verse runs as one line, its two lines parted by a slash. */
+/* In the header the verse runs as one line, its two lines parted by a slash,
+   in the title's own upright face. */
 .bastionland-header > .bastionland-verse {
 	grid-area: verse;
 	margin: 0;
+	font-family: var(--bastionland-font-display);
+	font-style: normal;
+	font-weight: normal;
 }
 
 .bastionland-header > .bastionland-verse span {
@@ -1633,7 +1661,7 @@ a.button:focus:not(:focus-visible) {
 
 .bastionland-scores {
 	display: grid;
-	grid-template-columns: minmax(min-content, 8.5rem) 4rem 3.4rem minmax(max-content, 1fr);
+	grid-template-columns: minmax(min-content, 8.5rem) var(--bastionland-score-box) var(--bastionland-score-max) minmax(max-content, 1fr);
 	align-items: center;
 	justify-content: start;
 	gap: 0.35rem 0.4rem;
@@ -1701,7 +1729,7 @@ a.button:focus:not(:focus-visible) {
 }
 
 .bastionland-page .bastionland-box {
-	width: 4rem;
+	width: var(--bastionland-score-box);
 	height: 3.1rem;
 	padding: 0;
 	border: 3px solid var(--bastionland-ink);
@@ -1716,7 +1744,7 @@ a.button:focus:not(:focus-visible) {
 }
 
 .bastionland-page .bastionland-box--max {
-	width: 3.4rem;
+	width: var(--bastionland-score-max);
 	height: 2.7rem;
 	border: 2px dotted var(--bastionland-rule);
 	color: var(--bastionland-ink-soft);
@@ -3556,7 +3584,9 @@ a.button:focus:not(:focus-visible) {
 	border-left-color: var(--bastionland-rule);
 }
 
-.bastionland-warband.is-spent .bastionland-warband__img {
+/* A Slain Squire's picture on their Knight's page greys as a broken Warband's does. Their steed's keeps its colour. */
+.bastionland-warband.is-spent .bastionland-warband__img,
+.bastionland-squire-card.is-slain > :first-child .bastionland-steed__img {
 	filter: grayscale(1);
 	opacity: 0.6;
 }
@@ -3613,16 +3643,23 @@ a.button:focus:not(:focus-visible) {
 }
 
 .bastionland-steed__text .bastionland-item__tags > span {
-	white-space: nowrap;
+	display: inline-block;
 }
 
-.bastionland-steed__text .bastionland-item__tags > span + span::before {
+/* A point after each but the last, so a line that breaks does so after one. */
+.bastionland-steed__text .bastionland-item__tags > span:not(:last-child)::after {
 	content: " · ";
+	white-space: pre;
 }
 
 /* A tool pushed to the row's far right, where a Domain Posts row keeps its ×, such as the Successor's ×. */
 .bastionland-steed__end {
 	margin-inline-start: auto;
+}
+
+/* Two together stand side by side there, the first of them pushed over. */
+.bastionland-steed__end ~ .bastionland-steed__end {
+	margin-inline-start: 0;
 }
 
 .bastionland-steed__img {
@@ -3632,6 +3669,185 @@ a.button:focus:not(:focus-visible) {
 	border: 1px solid var(--bastionland-rule);
 	border-radius: 3px;
 	object-fit: cover;
+}
+
+/* ---------------------------------------------------------------- */
+/* Squire on the Knight sheet                                       */
+/* ---------------------------------------------------------------- */
+
+/* A Knight's Squire, on the plain page with no frame, as the Knight's own steed is: their picture
+   beside their name, and under it their scores, what's on them and what they hold. The steed they
+   ride follows under a dotted line. */
+.bastionland-squire-block {
+	container: bastionland-squire / inline-size;
+}
+
+.bastionland-squire-card {
+	display: flex;
+	flex-direction: column;
+}
+
+/* The Squire, then their steed: each a picture and a name as the steed's row is, with their
+   scores and what's on them under it, as a Knight's own steed has them under its row. */
+.bastionland-squire-card__part,
+.bastionland-steed-stats {
+	display: flex;
+	flex-direction: column;
+}
+
+:is(.bastionland-squire-card__part, .bastionland-steed-stats) > * {
+	padding: 0.2rem 0.35rem;
+}
+
+/* A dotted line parts the two, and the steed stands in from the Squire it belongs to. */
+.bastionland-squire-card__part + .bastionland-squire-card__part {
+	margin-top: 0.25rem;
+	margin-inline-start: 1.25rem;
+	padding-top: 0.25rem;
+	border-top: 1px dotted var(--bastionland-rule);
+}
+
+/* Each is known by their name, set in small caps as a stat block's is. */
+.bastionland-squire-card .bastionland-item__name {
+	font-family: var(--bastionland-font-caps);
+	letter-spacing: 0.03em;
+}
+
+/* Their scores run down the card as they do down the front page, a size smaller and to read
+   only: the name, the box of what it stands at, the dotted box of its full, and the Armour at
+   the end of the VIG row. */
+.bastionland-scores--card {
+	--bastionland-score-box: 2.75rem;
+	--bastionland-score-max: 2.375rem;
+	grid-template-columns: min-content var(--bastionland-score-box) var(--bastionland-score-max) minmax(max-content, 1fr);
+	gap: 0.25rem 0.375rem;
+}
+
+/* The Caps face centres on its small capitals, so a Virtue's full ones are let down to the middle
+   of the boxes. Guard is mostly small capitals, and sits there already. */
+.bastionland-scores--card .bastionland-score__name {
+	padding: 0.25rem 0 0;
+}
+
+.bastionland-scores--card .bastionland-score__abbr {
+	font-size: 1.25rem;
+}
+
+.bastionland-scores--card .bastionland-score__tail {
+	font-size: var(--bastionland-font-note);
+}
+
+.bastionland-scores--card .bastionland-score__name--word {
+	padding-top: 0;
+	font-size: 1.25rem;
+}
+
+.bastionland-page .bastionland-scores--card .bastionland-box {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 2rem;
+	border-width: 2px;
+	font-size: 1.25rem;
+	line-height: 1;
+}
+
+.bastionland-page .bastionland-scores--card .bastionland-box--max {
+	height: 1.75rem;
+	font-size: 1rem;
+}
+
+/* Capitals and a figure, let down as the Virtues are. It follows VIG's boxes after a little space,
+   rather than sitting out at the card's far edge as the front page's does. */
+.bastionland-scores--card .bastionland-armour--score {
+	justify-self: start;
+	padding: 0.3125rem 0 0 0.75rem;
+	font-size: 1.15rem;
+}
+
+/* With room for both, the Squire and their steed share the card side by side, a dotted line down
+   between them. They share its rows too, so their scores stay level whichever name runs longer.
+   The boxes are a touch narrower. Any narrower than this, and a Virtue's name, die and boxes
+   would run over the line. */
+@container bastionland-squire (min-width: 24rem) {
+	.bastionland-squire-card.has-steed {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: repeat(4, auto);
+	}
+
+	.bastionland-squire-card.has-steed > .bastionland-squire-card__part {
+		display: grid;
+		grid-row: span 4;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: subgrid;
+		align-content: start;
+	}
+
+	.bastionland-squire-card__part + .bastionland-squire-card__part {
+		margin: 0;
+		padding: 0;
+		border-top: 0;
+		border-left: 1px dotted var(--bastionland-rule);
+	}
+
+	.bastionland-squire-card.has-steed .bastionland-scores--card {
+		--bastionland-score-box: 2.5rem;
+		--bastionland-score-max: 2.125rem;
+		align-content: start;
+	}
+}
+
+/* Side by side in a narrower column, there's no room for an Armour beside VIG, so it goes under Guard. */
+@container bastionland-squire (min-width: 24rem) and (max-width: 32.5rem) {
+	.bastionland-squire-card.has-steed .bastionland-scores--card {
+		grid-template-columns: min-content var(--bastionland-score-box) var(--bastionland-score-max);
+	}
+
+	.bastionland-squire-card.has-steed .bastionland-armour--score {
+		grid-column: 1 / -1;
+		grid-row: 5;
+		padding: 0;
+	}
+}
+
+/* What the Squire holds, run on as the book lists arms: each name in ink with its die and
+   qualities after, kept whole on a line that has room for it. */
+.bastionland-squire-card__arms {
+	margin: 0;
+	font-size: var(--bastionland-font-note);
+}
+
+.bastionland-squire-card__arms > span {
+	display: inline-block;
+}
+
+/* A point after each but the last, so a line that breaks does so after one. */
+.bastionland-squire-card__arms > span:not(:last-child)::after {
+	content: " ·";
+	white-space: pre;
+}
+
+/* A weapon at hand is a button to attack with it, for whoever plays the Squire. */
+.bastionland-squire-card__attack {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3em;
+}
+
+.bastionland-squire-card__attack > i {
+	color: var(--bastionland-rubric);
+	font-size: 0.875em;
+}
+
+.bastionland-squire-card__attack:hover {
+	color: var(--bastionland-blood);
+	text-decoration: underline;
+}
+
+/* Broken, or all thrown: in the softer ink, as the row on their own sheet sits back. */
+.bastionland-squire-card__arms > .is-unusable {
+	color: var(--bastionland-ink-soft);
 }
 
 /* ---------------------------------------------------------------- */
@@ -5199,6 +5415,94 @@ a.button:focus:not(:focus-visible) {
 .bastionland-hex-readout__notes {
 	color: var(--bastionland-ink-soft);
 	font-style: italic;
+}
+
+/*
+ * The Basic Rules shown while the game is paused (module/apps/pause-rules.js):
+ * one dark band behind both Foundry's Game Paused banner and the rule under it,
+ * so they read as one thing. The band is Foundry's own, drawn darker and tall
+ * enough for the two; its banner gives up its band, its turning clock
+ * and its swelling and shrinking, and its words stand still in the top of this one. The
+ * writing is light in every Colour Scheme, as the band is dark in each.
+ *
+ * The pointer goes through the band to the map; a tap on the rule brings the
+ * next and a hover keeps it up. The fades are FADE_MS and TAPPED_FADE_MS there.
+ */
+.bastionland-pause-rules {
+	/* Clear of the banner's words, and up by half of what they and the rule come to, about the middle of the screen. */
+	padding: 80px 1rem 1rem;
+	position: fixed;
+	z-index: calc(var(--z-index-canvas, 0) + 1);
+	top: calc(50vh - 129px);
+	right: 0;
+	left: 0;
+	display: flex;
+	justify-content: center;
+	background: linear-gradient(
+		to right,
+		transparent,
+		var(--color-cool-5-75) calc(50% - 22rem * var(--bastionland-text-size, 1)),
+		var(--color-cool-5-75) calc(50% + 22rem * var(--bastionland-text-size, 1)),
+		transparent
+	);
+	pointer-events: none;
+}
+
+/* Foundry gives every figure a margin, which would stand the banner below the band's top. */
+.bastionland-pause-rules ~ #pause {
+	top: calc(50vh - 129px);
+	height: 72px;
+	margin: 0;
+	background: none;
+	animation: none;
+}
+
+.bastionland-pause-rules ~ #pause > img {
+	display: none;
+}
+
+.bastionland-pause-rules__card {
+	flex: 0 1 40rem;
+	color: var(--color-light-2);
+	cursor: pointer;
+	font-family: var(--bastionland-font-body);
+	font-size: 1.15rem;
+	font-variant-numeric: lining-nums;
+	line-height: 1.35;
+	pointer-events: auto;
+	text-align: center;
+}
+
+/* As tall as the longest rule whichever is up, so the band keeps its height, and the line under it its place, as they change. */
+.bastionland-pause-rules__rule {
+	box-sizing: border-box;
+	min-height: 8.25rem;
+	/* How long is the script's to say. */
+	transition: opacity var(--bastionland-pause-fade) ease-in-out;
+}
+
+.bastionland-pause-rules.is-fading .bastionland-pause-rules__rule {
+	opacity: 0;
+}
+
+.bastionland-pause-rules__rule > .bastionland-heading {
+	justify-content: center;
+	color: var(--color-light-3);
+}
+
+/* Centred, a heading has no margin to run a line out to. */
+.bastionland-pause-rules__rule > .bastionland-heading::after {
+	content: none;
+}
+
+.bastionland-pause-rules__words {
+	margin: 0;
+	text-wrap: balance;
+}
+
+.bastionland-pause-rules__card > .bastionland-pause-rules__next {
+	margin: 0.4rem 0 0;
+	color: var(--color-light-3);
 }
 
 /*
@@ -9260,6 +9564,60 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	line-height: 1.35;
 }
 
+/*
+ * A long list with a search box over it. The box stays put while the rows
+ * scroll under it, and the list opens at a height the eye can take in.
+ */
+.bastionland-dropdown.is-searchable {
+	display: flex;
+	flex-direction: column;
+	max-height: 24rem;
+	padding-top: 0;
+	overflow: hidden;
+}
+
+.is-searchable > .bastionland-dropdown__list {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.bastionland-dropdown > .bastionland-dropdown__search,
+.bastionland-dropdown > .bastionland-dropdown__search:focus {
+	flex: none;
+	width: 100%;
+	height: 2.1rem;
+	margin: 0;
+	padding: 0 0.85rem;
+	border: none;
+	border-bottom: 1px solid var(--bastionland-rule);
+	border-radius: 0;
+	outline: none;
+	background: transparent;
+	box-shadow: none;
+	color: var(--bastionland-ink);
+	font-family: var(--bastionland-font-body);
+	font-size: var(--bastionland-font-note);
+}
+
+.bastionland-dropdown__search::placeholder {
+	color: var(--bastionland-ink-soft);
+}
+
+.bastionland-dropdown__none {
+	flex: 1 0 auto;
+	padding: 0.35rem 0.85rem;
+	color: var(--bastionland-ink-soft);
+	font-family: var(--bastionland-font-body);
+	font-size: var(--bastionland-font-note);
+	font-style: italic;
+}
+
+.bastionland-dropdown :is(.bastionland-dropdown__option, .bastionland-dropdown__group, .bastionland-dropdown__none)[hidden] {
+	display: none;
+}
+
 /* Room around each word, which the browser's own list gives none of. */
 .bastionland-dropdown__option {
 	padding: 0.35rem 0.85rem;
@@ -9358,6 +9716,28 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	height: 100%;
 	border: 0;
 	background: var(--bastionland-paper-deep);
+}
+
+/* A Knight's page of the book fills the window's width and scrolls, where
+   Foundry's picture window would fit it whole, too small to read. */
+.application.bastionland-knight-page-window .window-content {
+	padding: 0;
+}
+
+.application.bastionland-knight-page-window figure {
+	display: block;
+	flex: 1;
+	min-height: 0;
+	padding: 0;
+	overflow-y: auto;
+}
+
+.application.bastionland-knight-page-window figure img {
+	display: block;
+	width: 100%;
+	max-width: none;
+	height: auto;
+	max-height: none;
 }
 
 .bastionland-rulebook-setup__buttons {

@@ -5,9 +5,14 @@ import {
 	SQUIRE_EQUIPMENT,
 	SQUIRE_IMAGE,
 	armsBorne,
+	changesGlance,
 	companySize,
+	glance,
+	isPonyName,
+	isPonyUnnamed,
 	isSquireName,
 	itemsGained,
+	knightInSquireName,
 	knightedChoice,
 	knightedLooks,
 	knightedVirtues,
@@ -171,6 +176,18 @@ describe("squireTabs", () => {
 	});
 });
 
+describe("isPonyName", () => {
+	it("knows the name a pony was made with, whoever its Squire was then", () => {
+		expect(isPonyName("Noel’s Pony", "{name}’s Pony")).toBe(true);
+		expect(isPonyName("Squire to Thurstan’s Pony", "{name}’s Pony")).toBe(true);
+	});
+
+	it("leaves a name of its own alone", () => {
+		expect(isPonyName("Bramble", "{name}’s Pony")).toBe(false);
+		expect(isPonyName("’s Pony", "{name}’s Pony")).toBe(false);
+	});
+});
+
 describe("isSquireName", () => {
 	it("knows the name a Squire was given, whoever they served", () => {
 		expect(isSquireName("Squire to Eve", "Squire to {knight}")).toBe(true);
@@ -271,5 +288,89 @@ describe("armsBorne", () => {
 	it("never lends a Knight anyone's arms, so a Knighted Squire with none goes blank", () => {
 		expect(armsBorne({ isSquire: false, heraldry: "" }, knight)).toEqual({ src: "", inherited: false });
 		expect(armsBorne({ heraldry: "own.webp" }, knight)).toEqual({ src: "own.webp", inherited: false });
+	});
+});
+
+describe("glance", () => {
+	const pony = { ...ponySystem(), armour: 0, conditions: {} };
+
+	it("gives each score as it stands, Virtues then GD, and their Armour", () => {
+		expect(glance(pony)).toEqual({
+			scores: [
+				{ key: "vig", value: 7, max: 7 },
+				{ key: "cla", value: 7, max: 7 },
+				{ key: "spi", value: 2, max: 2 },
+				{ key: "guard", value: 2, max: 2 }
+			],
+			armour: 0,
+			conditions: []
+		});
+		expect(glance({ ...pony, armour: 1 }).armour).toBe(1);
+	});
+
+	it("keeps what a harmed score stands at apart from its full", () => {
+		const harmed = { ...pony, virtues: { ...pony.virtues, vig: { value: 3, max: 7 } } };
+		expect(glance(harmed).scores[0]).toEqual({ key: "vig", value: 3, max: 7 });
+	});
+
+	it("names only the conditions that are on, the marked ones first, as the sheet lists them", () => {
+		const conditions = { impaired: true, exhausted: false, mounted: true, wounded: true, fatigued: false, slain: false };
+		expect(glance({ ...pony, conditions }).conditions).toEqual(["wounded", "mounted", "impaired"]);
+	});
+
+	it("reads someone with nothing written as all noughts, rather than failing", () => {
+		expect(glance(null)).toEqual({ scores: ["vig", "cla", "spi", "guard"].map((key) => ({ key, value: 0, max: 0 })), armour: 0, conditions: [] });
+	});
+});
+
+describe("isPonyUnnamed", () => {
+	const templates = { pony: "{name}’s Pony", squire: "Squire to {knight}" };
+	const noels = ["Noel", "Noel"];
+
+	it("knows a pony by the name the system gave it, whatever its Squire is called since", () => {
+		expect(isPonyUnnamed("Noel’s Pony", "Noel’s Pony", ["Tam", "Tam"], templates)).toBe(true);
+	});
+
+	it("leaves a name somebody gave it, though it ends as a given one does", () => {
+		expect(isPonyUnnamed("Old Tom’s Pony", "Noel’s Pony", noels, templates)).toBe(false);
+		expect(isPonyUnnamed("Old Tom’s Pony", undefined, noels, templates)).toBe(false);
+		expect(isPonyUnnamed("Biscuit", undefined, noels, templates)).toBe(false);
+	});
+
+	it("knows one from before the name given was kept by its Squire's name now, or the one every Squire was made with", () => {
+		expect(isPonyUnnamed("Noel’s Pony", undefined, noels, templates)).toBe(true);
+		expect(isPonyUnnamed("Squire to Eve’s Pony", undefined, noels, templates)).toBe(true);
+		expect(isPonyUnnamed("Eve’s Squire’s Pony", undefined, ["Squire to Eve", "Eve’s Squire"], templates)).toBe(true);
+	});
+});
+
+describe("knightInSquireName", () => {
+	it("gives the Knight a Squire is still named for", () => {
+		expect(knightInSquireName("Squire to Eve", "Squire to {knight}")).toBe("Eve");
+		expect(knightInSquireName("  squire to Eve the Silk Knight ", "Squire to {knight}")).toBe("Eve the Silk Knight");
+		expect(knightInSquireName("Écuyer de Eve, fidèle", "Écuyer de {knight}, fidèle")).toBe("Eve");
+	});
+
+	it("gives none for a Squire with a name of their own", () => {
+		expect(knightInSquireName("Noel", "Squire to {knight}")).toBe("");
+		expect(knightInSquireName("Squire to", "Squire to {knight}")).toBe("");
+		expect(knightInSquireName("", "Squire to {knight}")).toBe("");
+		// A name that only begins as the wording does.
+		expect(knightInSquireName("Squire Tobias", "Squire to {knight}")).toBe("");
+	});
+});
+
+describe("changesGlance", () => {
+	it("is so for a score, the Armour, a marked condition, or the steed ridden", () => {
+		for (const system of [{ virtues: { vig: { value: 3 } } }, { guard: { value: 0 } }, { armour: 1 }, { wounded: true }, { mounted: false }, { slain: true }, { steed: "Actor.pony" }]) {
+			expect(changesGlance({ system }), JSON.stringify(system)).toBe(true);
+		}
+	});
+
+	it("isn't for what a glance doesn't show", () => {
+		expect(changesGlance({ system: { notes: "<p>Met a Seer</p>", glory: 2, age: "mature" } })).toBe(false);
+		expect(changesGlance({ name: "Tam" })).toBe(false);
+		expect(changesGlance({ flags: { core: {} } })).toBe(false);
+		expect(changesGlance(undefined)).toBe(false);
 	});
 });

@@ -93,11 +93,12 @@ Some tables come round again, each new Season, each night or each day. For those
 
 ## Steeds
 
-A steed is an NPC of its own that the Knight rides: it has its own sheet, can be targeted in combat, and its Trample joins a mounted charge.
+A steed is an NPC of its own that the Knight rides: it has its own sheet, can be targeted in combat, and its Trample joins a mounted charge. Its Token shares that sheet, as a Knight's does, so Damage to the Token shows under the steed's name on the Knight's page.
 
 - **Click Take a Steed** in the empty Steed box. Pick one of the book's steeds (once the rulebook is imported), or **No stats yet** for one to fill in yourself, and give it a name or leave the box empty to name it later. The steed is made in the Knight's folder and its sheet opens.
 - **Or drag an NPC** from the Actors tab onto the Knight's sheet to ride it. (Drag from the Actors tab, not a compendium, so it can be targeted.)
 - **Click the steed's name** to open its sheet, the pencil beside it to **Name your steed**, or the × to stop riding it (the steed itself is kept).
+- **Click the broken heart** beside its name for **Take Damage**, or **click VIG, CLA or SPI** under it to roll that Save, without opening its sheet.
 
 Under the name the steed's kind is shown (when its name doesn't already say it) and its Trample. A steed you name keeps what the book called it as the line under its name on its own sheet, and its sheet says which Knight owns it.
 
@@ -107,7 +108,7 @@ A Knight whose book Property includes a steed or a beast companion (a hawk, a ho
 
 ### Followers
 
-Anyone else who follows the Knight, a companion from their Property or an NPC dropped on the sheet as a follower, is listed under **Followers**, below the Squire. The block shows only while there is one. **Click a follower's name** to open their sheet, or the × to let them go (they're kept in the Actors tab, no longer this Knight's).
+Anyone else who follows the Knight, a companion from their Property or an NPC dropped on the sheet as a follower, is listed under **Followers**, below the Squire. The block shows only while there is one. **Click a follower's name** to open their sheet, or the × to let them go (they're kept in the Actors tab, no longer this Knight's). A follower's Token shares their sheet, as a steed's does.
 
 ## Squires
 
@@ -116,6 +117,9 @@ A Knight in a Company of 2 Knights or fewer may keep a Squire (the book's p7).
 - **Click Take a Squire** in the empty Squire box. The system rolls 2d6 for each Virtue, sets GD 1, rolls a d6 for one piece of extra equipment, and makes the Squire with a dagger, that equipment and a pony to ride, named "Squire to (your Knight)". The rolls go to chat and the Squire's sheet opens.
 - **Or drag a Squire** from the Actors tab onto the Knight's sheet. If they serve another Knight, or this Knight already has a Squire, it asks first and unlinks the old ones. A Squire dropped by the Referee on a player's Knight goes to that player.
 - **Click the Squire's name** to open their sheet, or the × to unlink them (the Squire is kept). Unlinking clears both sheets.
+- **Click one of the Squire's weapons**, marked with crossed swords, to attack with it. The Attack window opens with that weapon ticked, and their shield if they hold one.
+- **Click the broken heart** beside the Squire's or their pony's name for **Take Damage**, or **click VIG, CLA or SPI** to roll that Save.
+- **Rest** on the Knight's page offers to rest the Squire and both mounts too. See [Saves, Luck and Feats](Saves-Luck-and-Feats#recovery-and-rest).
 - A Slain Squire can't be Knighted.
 
 The Company is counted as one Knight for each player who owns one, so a fallen Knight and their successor count once. In a bigger Company the empty Squire box says so, and **Take a Squire** is greyed out for players. The Referee can still grant one: they're asked to confirm. If a Company grows past 2 while Squires remain, the Referee gets a private note; whether the Squires stay is their call.

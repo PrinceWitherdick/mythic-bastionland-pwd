@@ -216,7 +216,10 @@ label.bastionland-settings__label:has(input[type="checkbox"]) {
 .bastionland-page:not(:is(.bastionland-page, .bastionland-dialog, .bastionland-card) *),
 .bastionland-dialog > .window-content,
 .bastionland-card:not(:is(.bastionland-page, .bastionland-dialog, .bastionland-card) *),
-.bastionland-dropdown__list {
+.bastionland-dropdown__search,
+.bastionland-dropdown__none,
+.bastionland-dropdown__list,
+.bastionland-pause-rules__card {
 	zoom: var(--bastionland-text-size, 1);
 }
 

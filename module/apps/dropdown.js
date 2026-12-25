@@ -1,3 +1,4 @@
+import { searchable } from "../rules/text.js";
 import { isSystemWindow } from "../system-id.js";
 import { viewport } from "./ui.js";
 
@@ -17,6 +18,10 @@ import { viewport } from "./ui.js";
  *
  * The panel goes on <body> with `position: fixed`, since the pages and the
  * dialogs scroll and a list placed inside one would be clipped by it.
+ *
+ * A select too long to look down, marked `data-search` with the words to show
+ * in an empty search box, has that box over its rows: typing leaves only the
+ * rows it finds. `data-search-none` is what it says when there are none.
  */
 
 /** The panel's class. Its parts take it as a prefix. */
@@ -50,6 +55,7 @@ const OPENS = new Set(["ArrowDown", "ArrowUp", " ", "F4"]);
  * @property {number} [index]     Where the option sits in the select.
  * @property {boolean} [disabled]
  * @property {boolean} [chosen]   Whether it's the select's value just now.
+ * @property {boolean} [hidden]   Whether the search box has left it out.
  */
 
 /**
@@ -122,7 +128,7 @@ export function placeDropdown(anchor, panel, viewport) {
 
 /**
  * The row a move lands on, passing over the group names and anything greyed
- * out. A move with nowhere to go stays where it is.
+ * out or left out by the search. A move with nowhere to go stays where it is.
  * @param {DropdownRow[]} rows
  * @param {number} from Where the move starts, or -1 for before the first row.
  * @param {number} by   1 down the list, -1 up it.
@@ -131,7 +137,7 @@ export function placeDropdown(anchor, panel, viewport) {
 export function step(rows, from, by) {
 	const start = from < 0 ? (by > 0 ? -1 : rows.length) : from;
 	for (let at = start + by; at >= 0 && at < rows.length; at += by) {
-		if (rows[at].kind === "option" && !rows[at].disabled) return at;
+		if (rows[at].kind === "option" && !rows[at].disabled && !rows[at].hidden) return at;
 	}
 	return from;
 }
@@ -179,9 +185,37 @@ export function typeahead(rows, typed, from) {
 }
 
 /**
+ * Leave out every row a search doesn't find, wherever in its name the words
+ * stand, and a group's name with the last of its rows. Nothing typed leaves
+ * them all in.
+ * @param {DropdownRow[]} rows Each is marked `hidden` or not.
+ * @param {string} term As typed.
+ * @returns {number} How many rows can still be seen, the group names not counted.
+ */
+export function siftRows(rows, term) {
+	const words = searchable(term.trim());
+	let group = null;
+	let found = 0;
+	for (const row of rows) {
+		if (row.kind === "group") {
+			group = row;
+			row.hidden = true;
+			continue;
+		}
+		row.hidden = !searchable(row.label).includes(words);
+		if (row.hidden) continue;
+		found += 1;
+		if (group) group.hidden = false;
+	}
+	return found;
+}
+
+/**
  * @typedef {object} OpenDropdown
  * @property {HTMLSelectElement} select
  * @property {HTMLElement} panel
+ * @property {HTMLInputElement|null} search The search box over the rows, where the select asks for one.
+ * @property {HTMLElement} cursor  What holds the keyboard while the list shows: the search box, or else the select.
  * @property {DropdownRow[]} rows
  * @property {number} active  The row the cursor is on, or -1.
  * @property {Map<number, HTMLElement>} options  Each drawn option by its row.
@@ -222,8 +256,31 @@ export function closeDropdown() {
 }
 
 /**
+ * Take the list down from under somebody who didn't ask for it to go. A search
+ * box being typed in goes with it, so the keyboard is handed to the select, or
+ * the one drawn in its place: left with nothing focused, the next letters typed
+ * would be Foundry's keybindings, and a space would pause the game.
+ */
+function dropList() {
+	if (!open) return;
+	const { select, search } = open;
+	const typing = Boolean(search) && document.activeElement === search;
+	closeDropdown();
+	if (!typing) return;
+	const heir = select.isConnected ? select : select.id && document.getElementById(select.id);
+	if (heir) heir.focus({ preventScroll: true });
+}
+
+/**
+ * @param {HTMLSelectElement} select The select a list is showing for.
+ * @param {{element?: HTMLElement|null}|undefined} app A window just drawn or closed.
+ * @returns {boolean} Whether the list still points at its select: another window's drawing doesn't move it.
+ */
+export const outlasts = (select, app) => Boolean(select.isConnected && !app?.element?.contains?.(select));
+
+/**
  * Put the cursor on a row: mark it, scroll it into sight, and name it as the
- * select's active descendant so a screen reader reads it.
+ * active descendant of whatever holds the keyboard so a screen reader reads it.
  * @param {number} at
  */
 function setActive(at) {
@@ -232,11 +289,11 @@ function setActive(at) {
 	open.active = at;
 	const element = open.options.get(at);
 	if (!element) {
-		open.select.removeAttribute("aria-activedescendant");
+		open.cursor.removeAttribute("aria-activedescendant");
 		return;
 	}
 	element.classList.add("is-active");
-	open.select.setAttribute("aria-activedescendant", element.id);
+	open.cursor.setAttribute("aria-activedescendant", element.id);
 	element.scrollIntoView({ block: "nearest" });
 }
 
@@ -254,6 +311,29 @@ function commit(at) {
 	select.selectedIndex = row.index;
 	select.dispatchEvent(new Event("input", { bubbles: true }));
 	select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/**
+ * The search box a select asks for with `data-search`, and the line shown when it finds nothing.
+ * @param {HTMLSelectElement} select
+ * @param {string} listId The list it searches.
+ * @returns {{search: HTMLInputElement, none: HTMLElement}|null}
+ */
+function searchBox(select, listId) {
+	const label = select.dataset.search;
+	if (!label) return null;
+	const search = document.createElement("input");
+	search.type = "search";
+	search.className = `${PANEL_CLASS}__search`;
+	search.placeholder = label;
+	search.autocomplete = "off";
+	search.spellcheck = false;
+	for (const [name, value] of Object.entries({ role: "combobox", "aria-label": label, "aria-expanded": "true", "aria-autocomplete": "list", "aria-controls": listId })) search.setAttribute(name, value);
+	const none = document.createElement("div");
+	none.className = `${PANEL_CLASS}__none`;
+	none.textContent = select.dataset.searchNone ?? "";
+	none.hidden = true;
+	return { search, none };
 }
 
 /**
@@ -280,15 +360,22 @@ function openDropdown(select) {
 	if (named) list.setAttribute("aria-label", named);
 	panel.append(list);
 
+	const box = searchBox(select, list.id);
+	if (box) {
+		panel.classList.add("is-searchable");
+		panel.prepend(box.search);
+		panel.append(box.none);
+	}
+
 	/** @type {Map<number, HTMLElement>} Each option as it's drawn, for the cursor to move between. */
 	const options = new Map();
-	rows.forEach((row, at) => {
+	const drawnRows = rows.map((row, at) => {
 		const element = document.createElement("div");
 		if (row.kind === "group") {
 			element.className = `${PANEL_CLASS}__group`;
 			element.textContent = row.label;
 			list.append(element);
-			return;
+			return element;
 		}
 		element.className = `${PANEL_CLASS}__option`;
 		element.id = `${list.id}-${at}`;
@@ -299,6 +386,7 @@ function openDropdown(select) {
 		element.textContent = row.label;
 		options.set(at, element);
 		list.append(element);
+		return element;
 	});
 
 	document.body.append(panel);
@@ -313,6 +401,8 @@ function openDropdown(select) {
 		left: `${place.left}px`,
 		width: `${place.width}px`,
 		maxHeight: `${place.maxHeight}px`,
+		// Searched, it keeps the height it opened at, so the box typed in never moves as the rows go.
+		height: box ? `${place.maxHeight}px` : "",
 		visibility: ""
 	});
 
@@ -325,7 +415,7 @@ function openDropdown(select) {
 		target.addEventListener(type, handler, capture);
 		listeners.push(() => target.removeEventListener(type, handler, capture));
 	};
-	open = { select, panel, rows, options, active: -1, listeners };
+	open = { select, panel, search: box?.search ?? null, cursor: box?.search ?? select, rows, options, active: -1, listeners };
 
 	on(panel, "click", (event) => {
 		const row = event.target.closest?.(`.${PANEL_CLASS}__option`);
@@ -339,12 +429,24 @@ function openDropdown(select) {
 	// A list placed against a box that's moving under it is no longer pointing
 	// at anything, so it comes down; a wheel over the list itself scrolls it.
 	on(document, "scroll", (event) => {
-		if (!panel.contains(event.target)) closeDropdown();
+		if (!panel.contains(event.target)) dropList();
 	}, true);
-	on(window, "resize", closeDropdown);
-	on(window, "blur", closeDropdown);
+	on(window, "resize", dropList);
+	on(window, "blur", dropList);
 
-	setActive(rows.findIndex((row) => row.chosen));
+	const toChosen = () => setActive(rows.findIndex((row) => row.chosen));
+	if (box) {
+		on(box.search, "input", () => {
+			const found = siftRows(rows, box.search.value);
+			drawnRows.forEach((element, at) => { element.hidden = Boolean(rows[at].hidden); });
+			box.none.hidden = found > 0;
+			// Enter takes the first row found.
+			if (box.search.value.trim()) setActive(step(rows, -1, 1));
+			else toChosen();
+		});
+		box.search.focus({ preventScroll: true });
+	}
+	toChosen();
 }
 
 /**
@@ -355,7 +457,9 @@ function openDropdown(select) {
  */
 function onMouseDown(event) {
 	if (open?.panel.contains(event.target)) {
-		// The list is nothing to put a caret in: the select keeps the focus.
+		// The search box takes its caret as any does.
+		if (event.target === open.search) return;
+		// The list is nothing to put a caret in: the select, or the search box, keeps the focus.
 		event.preventDefault();
 		return;
 	}
@@ -377,7 +481,14 @@ function onMouseDown(event) {
  * @param {KeyboardEvent} event
  */
 function onOpenKeyDown(event) {
-	const { rows, active } = open;
+	const { rows, active, search, select } = open;
+	// A letter still being composed is the search box's, its Enter and arrows too.
+	if (event.isComposing) return;
+	// The search box goes with the list, so the keyboard is given back to the select. A click
+	// doesn't, since the select would keep a ring it never had.
+	const giveBack = () => {
+		if (search) select.focus({ preventScroll: true });
+	};
 	const stop = () => {
 		event.preventDefault();
 		event.stopPropagation();
@@ -386,14 +497,19 @@ function onOpenKeyDown(event) {
 		case "Escape":
 			// Caught here, or Foundry would take it as closing the window behind.
 			stop();
+			giveBack();
 			closeDropdown();
 			return;
 		case "Enter":
 			stop();
+			// Nothing found is nothing to take: the box stays for another try.
+			if (search && active < 0) return;
+			giveBack();
 			commit(active);
 			return;
 		case "Tab":
 			// Not stopped: the press still carries the focus on, as it would from any control.
+			giveBack();
 			commit(active);
 			return;
 		case "ArrowDown":
@@ -405,10 +521,12 @@ function onOpenKeyDown(event) {
 			setActive(step(rows, active, -1));
 			return;
 		case "Home":
+			if (search) return;
 			stop();
 			setActive(step(rows, -1, 1));
 			return;
 		case "End":
+			if (search) return;
 			stop();
 			setActive(step(rows, rows.length, -1));
 			return;
@@ -423,6 +541,8 @@ function onOpenKeyDown(event) {
 		default:
 			break;
 	}
+	// The rest is typed into the search box, which has the caret.
+	if (search) return;
 	if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
 	stop();
 	// A space picks the row the cursor is on, unless it's part of a name being typed.
@@ -465,7 +585,11 @@ function onKeyDown(event) {
 export function registerDropdowns() {
 	document.addEventListener("mousedown", onMouseDown, true);
 	document.addEventListener("keydown", onKeyDown, true);
-	// A window drawn again replaces the select the list was pointing at.
-	Hooks.on("renderApplicationV2", closeDropdown);
-	Hooks.on("closeApplicationV2", closeDropdown);
+	// A window drawn again replaces the select the list was pointing at. Another window's drawing, as the Actors
+	// tab's on somebody else's change, is no reason to take a list down mid-word.
+	const onWindow = (app) => {
+		if (open && !outlasts(open.select, app)) dropList();
+	};
+	Hooks.on("renderApplicationV2", onWindow);
+	Hooks.on("closeApplicationV2", onWindow);
 }

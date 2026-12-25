@@ -30,7 +30,7 @@ When you pick a Knight in **Choose a Knight**, the right-hand side ends with **K
 
 ## Making the Seer an NPC (Referee)
 
-On a Knight's Seer page the Referee also sees **Make this Seer**. It brings the Seer into the world as an NPC of their own, built from the stat block on their Knight's page, and opens their sheet. If that Seer has been made already, in the world or by dragging them from the compendium, it opens the one that exists rather than making a second. A Seer whose stat block the book doesn't give (or Import PDF hasn't read) can't be made, and you're told so.
+On a Knight's Seer page the Referee also sees **Make NPC Sheet**. It makes an NPC sheet for the Seer in the Actors tab, filled in from the stat block on their Knight's page, and opens it. If that Seer has been made already, in the world or by dragging them from the compendium, it opens the one that exists rather than making a second. A Seer whose stat block the book doesn't give (or Import PDF hasn't read) can't be made, and you're told so.
 
 This works for the Seer of a [homebrew Knight](Choosing-a-Knight#homebrew-knights) too: the NPC is built from the Scores and Traits the Referee wrote for them, so one with no Scores written can't be made.
 
@@ -42,7 +42,9 @@ A Sanctum on the Realm map is home to a Seer. In the Places window's Referee par
 
 - **Roll the Seer** (or **Roll Another Seer**): rolls d6 and d12 on the Knights table for the Seer who lives there.
 - **Choose the Seer**: opens the **Choose the Seer** window to pick one by hand.
-- **Make this Seer**: makes the Seer living there an NPC, as above.
+- **Make NPC Sheet**: makes an NPC sheet for the Seer living there, as above.
+
+**Edit hex**, in the title bar of the Places window, has a **Seer** list too, with a search box to find one by name.
 
 ![The Choose the Seer window, with The Company's Seers at the top (each card saying which Knight they knighted), then Every Other Seer by d6 result with a search box, one Seer picked and the Make Them This Sanctum's Seer button](images/the-seer-chooser.webp)
 
@@ -55,7 +57,7 @@ In **Choose the Seer**:
 
 Until the rulebook is imported, the Seers go by their roll alone.
 
-The Seers of homebrew Knights have a **Homebrew** page of their own, after the six d6 results. Only **Choose the Seer** places one at a Sanctum: **Roll the Seer** only rolls the book's Seers. A homebrew Seer can be chosen before the rulebook is imported. Delete their Knight's Journal entry and the Sanctum's Seer reads **A Seer no longer written**.
+The Seers of homebrew Knights have a **Homebrew** page of their own, after the six d6 results. Only **Choose the Seer**, or the **Seer** list in **Edit hex**, places one at a Sanctum: **Roll the Seer** only rolls the book's Seers. A homebrew Seer can be chosen before the rulebook is imported. Delete their Knight's Journal entry and the Sanctum's Seer reads **A Seer no longer written**.
 
 ## See also
 - [The Knight Sheet](The-Knight-Sheet)

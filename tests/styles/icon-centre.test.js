@@ -542,7 +542,9 @@ describe("centring the letters", () => {
 		// The solid button's height is written once, and everything as tall reads it.
 		const solid = [...css.matchAll(/--bastionland-button-height:\s*([\d.]+rem)/g)].map((match) => match[1]);
 		expect(solid).toHaveLength(1);
-		const tall = [...css.matchAll(/[\s;{](height|min-height|--[\w-]+):\s*([^;}]+)/g)].filter(([, , value]) => value.trim() === solid[0]);
+		const tall = [...css.matchAll(/[\s;{](height|min-height|--[\w-]+):\s*([^;}]+)/g)]
+			// A score box's width, which only happens to be as much.
+			.filter(([, name, value]) => name !== "--bastionland-score-max" && value.trim() === solid[0]);
 		expect(tall.map(([, name]) => name)).toEqual(["--bastionland-button-height"]);
 		expect(rule("mythic-bastionland.css", ".bastionland-session-end .bastionland-button").height).toBe("var(--bastionland-button-height)");
 		const heights = [
@@ -578,6 +580,8 @@ describe("centring the letters", () => {
 	it("centres a radio or tick box on the first line of a two-line choice, with no fixed nudge", () => {
 		// The body font's line box is centred on its capitals, so the box's middle on the line's
 		// middle is its capitals' too. A fixed em nudge set it 2–3px low (measured 2026-10-25).
+		// With none chosen, Foundry would paint a radio's ring in the paper's own colour.
+		expect(rule("mythic-bastionland.css", ':is(.bastionland-page, .bastionland-dialog .window-content) input[type="radio"]:indeterminate::before')).toMatchObject({ color: "var(--checkbox-background-color)", position: "static" });
 		const input = rule("chat.css", ".bastionland-check:has(.bastionland-check__detail) > input");
 		expect(input["line-height"]).toBe("inherit");
 		expect(input["margin-block-start"]).toBe("calc((1lh - var(--checkbox-size)) / 2)");
@@ -677,7 +681,10 @@ describe("centring the letters", () => {
 		expect(posts).toContain('<ul class="bastionland-items bastionland-court">');
 		expect(posts).toContain('<div class="bastionland-item__line">');
 		expect(posts).toMatch(/<button type="button" class="bastionland-icon" data-action="\{\{leave\.action\}\}"/);
-		expect(posts).toMatch(/<div class="bastionland-adds">\s*<button type="button" class="bastionland-button" data-action="takeSeat"/);
+		expect(posts).toMatch(/<div class="bastionland-adds">\s*\{\{#if posts\.canTake\}\}\s*<button type="button" class="bastionland-button" data-action="takeSeat"/);
+		// Found a Domain is the same shared button beside it, spaced by the row's gap: both +0.5px, the small caps'
+		// target, at 1×, 1.25× and 1.5×, and a planted 4px caught (fixture/knight-posts-empty and -found, 2026-12-24).
+		expect(posts).toMatch(/\{\{#if posts\.canFound\}\}\s*<button type="button" class="bastionland-button" data-action="foundDomain"/);
 		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-card--pack|\.bastionland-die\.is-waiting(?![\w-])|data-block="posts"|data-pack-action/.test(selector)
 			|| endsWith(selector, "bastionland-court")));
 		const moved = own.filter(({ body }) => /(^|;|\s)(display|line-height|padding|padding-(top|bottom|block)|vertical-align|margin-block-start|top|translate|transform):/.test(body));
@@ -707,6 +714,64 @@ describe("centring the letters", () => {
 		const own = rules.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-council-seat__domains") || endsWith(selector, "bastionland-steed__end")));
 		const moved = own.filter(({ body }) => /(^|;|\s)(line-height|padding|padding-(top|bottom|block)|vertical-align|margin-block-start|align-items|align-self|top|translate|transform):/.test(body));
 		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
+	 * A Knight's page shows their Squire as a card: the conditions on them, and
+	 * on their steed, are the sheet's own pills in the sheet's own row list, and
+	 * the picture-and-name rows are the steed's. probe-squire-card.mjs on
+	 * fixture/knight-squire (a harmed Squire with three conditions, three
+	 * weapons and a pony) put every pill within 0.5px at 1×, 1.25× and 1.5×,
+	 * every entry of a row on one line, and caught a pill pushed down (2026-12-23).
+	 * The names are in the Caps face there: probe-mark-row.mjs put the ×'s ink
+	 * within 1.6px of the name's full capitals, which is its small capitals on
+	 * their mark, and caught a planted 3px. So the card may frame and space what
+	 * it holds and set its names' face, and nothing else of its own may reach a
+	 * pill, a row or the words' line.
+	 */
+	it("leaves the Squire card's pills and rows centred by the shared rules", () => {
+		const glance = readFileSync(join(root, "templates/actor/parts/glance-scores.hbs"), "utf8");
+		expect(glance).toContain('<ul class="bastionland-conditions">');
+		expect(glance).toContain('<li><span class="bastionland-condition bastionland-pill is-derived is-active" data-tooltip="{{hint}}">{{label}}</span></li>');
+		const sheet = readFileSync(join(root, "templates/actor/knight-sheet.hbs"), "utf8");
+		const card = sheet.slice(sheet.indexOf('class="bastionland-squire-card'), sheet.indexOf("{{squireEmpty}}"));
+		// Both rows are the steed's: a picture, then a name or a name over its tags.
+		expect(card.match(/<div class="bastionland-steed">\s*<img class="bastionland-steed__img"/g)).toHaveLength(2);
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-(squire-card|scores--card)/.test(selector)) && !selectors.some((selector) => selector.includes(":where(")));
+		expect(own.length).toBeGreaterThan(5);
+		const reaching = own.filter(({ selectors }) => selectors.some((selector) => /bastionland-(condition|pill|steed__(text|title|end)|item__name|icon)\b/.test(selector)));
+		expect(reaching.map(({ selectors }) => selectors.join(", "))).toEqual([".bastionland-squire-card .bastionland-item__name"]);
+		expect(rule("mythic-bastionland.css", ".bastionland-squire-card .bastionland-item__name")).toEqual({ "font-family": "var(--bastionland-font-caps)", "letter-spacing": "0.03em" });
+		// Their scores: probe-card-scores.mjs reads each name's, figure's and the Armour's ink against its row's solid box.
+		// Full capitals in the Caps face sat 2.5px high, so the Virtues and the Armour are let down; Guard, mostly small
+		// capitals, isn't. All then within 1.4px at 1×, 1.25× and 1.5×, and a planted 3px was caught (2026-12-23).
+		expect(rule("mythic-bastionland.css", ".bastionland-scores--card .bastionland-score__name").padding).toBe("0.25rem 0 0");
+		expect(rule("mythic-bastionland.css", ".bastionland-scores--card .bastionland-score__name--word")["padding-top"]).toBe("0");
+		expect(rule("mythic-bastionland.css", ".bastionland-scores--card .bastionland-armour--score").padding).toBe("0.3125rem 0 0 0.75rem");
+		const box = rule("mythic-bastionland.css", ".bastionland-page .bastionland-scores--card .bastionland-box");
+		expect(box).toMatchObject({ display: "flex", "align-items": "center", "justify-content": "center", "line-height": "1" });
+		for (const { selectors, body } of own) {
+			expect(body, selectors.join(", ")).not.toMatch(/(^|;|\s)(vertical-align|top|translate|transform|text-box|text-box-trim):/);
+		}
+	});
+
+	/*
+	 * What the Squire's card does in play: a broken heart beside each name, a die
+	 * beside each Virtue and crossed swords before each weapon. probe-mark-row.mjs
+	 * on fixture/knight-squire put the die within 0.8px of its Virtue's capitals,
+	 * the swords 0px from their weapon's, and the heart within 1.7px of the name's
+	 * full capitals, where the × sits too, which is its small capitals on their
+	 * mark, at 1×, 1.25× and 1.5× (2026-12-24).
+	 */
+	it("centres the Squire card's heart, dice and swords on the words beside them", () => {
+		const css = "mythic-bastionland.css";
+		expect(rule(css, ".bastionland-squire-card__attack")).toEqual({ display: "inline-flex", "align-items": "center", gap: "0.3em" });
+		expect(rule(css, ".bastionland-squire-card__attack > i")).toEqual({ color: "var(--bastionland-rubric)", "font-size": "0.875em" });
+		expect(rule(css, ".bastionland-score__die")["align-self"]).toBe("center");
+		// The heart is the shared icon button in the ×'s own row, so the ×'s measurement stands for it too.
+		const heart = readFileSync(join(root, "templates/actor/parts/harm-button.hbs"), "utf8");
+		expect(heart).toContain('class="bastionland-icon bastionland-steed__end"');
+		expect(rule(css, ".bastionland-steed__end ~ .bastionland-steed__end")).toEqual({ "margin-inline-start": "0" });
 	});
 
 	/*

@@ -7,7 +7,7 @@ import { BREED_FLAG, steedBreedShown } from "../rules/steeds.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { worldKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
-import { COMPANION_FLAG, shareMade } from "./belonging.js";
+import { COMPANION_FLAG, madeLinked, shareMade } from "./belonging.js";
 
 /**
  * The world setup step that reads older Knights' Property into weapons and
@@ -104,6 +104,7 @@ export async function makeCompanions(items, { folder = null, ownership, id } = {
 		// Its own name only: whose companion it is, its sheet says.
 		name: companion.name,
 		folder,
+		...madeLinked(),
 		...(handed ? { ownership: handed } : {}),
 		flags: {
 			[SYSTEM_ID]: {

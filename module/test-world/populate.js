@@ -65,7 +65,7 @@ import { crisesDrawn, crisisFor, crisisResult, holdingRef } from "../rules/domin
 import { createDuel } from "../rules/duel.js";
 import { hasTable } from "../rules/knight-tables.js";
 import { CAST_FLAG } from "../rules/myth-cast.js";
-import { SQUIRE_EQUIPMENT, SQUIRE_GUARD, SQUIRE_IMAGE, SQUIRE_VIRTUE_ROLL, ponySystem, squireEquipment, squireItems, squireSystem } from "../rules/squires.js";
+import { PONY_NAME_FLAG, SQUIRE_EQUIPMENT, SQUIRE_GUARD, SQUIRE_IMAGE, SQUIRE_VIRTUE_ROLL, ponySystem, squireEquipment, squireItems, squireSystem } from "../rules/squires.js";
 import { CHARGES, chargePath } from "../rules/heraldry-charges.js";
 import { MAX_INLINE_LENGTH, PAINTING_HEIGHT, PAINTING_WIDTH, PAINT_SCALE, randomArms } from "../rules/heraldry.js";
 import { rollKnightName } from "../rules/knight-names.js";
@@ -1684,7 +1684,8 @@ class TestGame {
 		lines.push({ label: t("squire.equipmentRoll", { roll: equipment.total }), value: names[squireEquipment(equipment.total).key] });
 
 		const folder = knight.folder?.id ?? this.folders.Actor.id;
-		const pony = await Actor.implementation.create({ name: t("squire.pony", { name: SQUIRE_NAME }), type: "npc", system: ponySystem(), folder, flags: testFlags() });
+		const ponyName = t("squire.pony", { name: SQUIRE_NAME });
+		const pony = await Actor.implementation.create({ name: ponyName, type: "npc", system: ponySystem(), folder, flags: { [SYSTEM_ID]: { ...testFlags()[SYSTEM_ID], [PONY_NAME_FLAG]: ponyName } } });
 		const squire = await Actor.implementation.create({
 			name: SQUIRE_NAME,
 			type: "knight",

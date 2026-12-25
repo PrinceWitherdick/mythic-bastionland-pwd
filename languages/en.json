@@ -1000,6 +1000,8 @@
       "toNextRank": "{needed} more Glory to {rank}",
       "worthiest": "Ready for the City Quest",
       "knightTitle": "{name} the {type} Knight",
+      "bookPage": "Page",
+      "bookPageHint": "See this Knight’s page in the rulebook",
       "squireTitle": "Squire: {name}",
       "add": "Add {type}",
       "edit": "Edit",
@@ -1279,6 +1281,8 @@
       "unproven": "Unproven",
       "take": "Take a Seat",
       "takeHint": "Give this Knight a seat on a Domain’s Council.",
+      "found": "Found a Domain",
+      "foundHint": "This Knight rules no Domain yet. Found one, or drag a Domain here from the Actors tab.",
       "takeTitle": "Seat {name} on a Council",
       "takeIntro": "Which seat does {name} take? Every seat but the Circle goes to one of the Domain’s Retainers, so {name} joins its Court as one if they haven’t already.",
       "seatEmpty": "Empty",
@@ -1312,8 +1316,8 @@
       "unnamed": "Write the Seer who knighted them above, beside “Knighted by”. A Seer from the book fills in their picture and what the book says.",
       "portrait": "Choose the Seer’s picture",
       "infoEmpty": "Filled in from the book once the Seer beside “Knighted by” is one of the book’s and Import PDF has been run.",
-      "make": "Make this Seer",
-      "makeHint": "Bring this Seer into the world as an NPC of their own, from the book’s stat block, or open the one made already.",
+      "make": "Make NPC Sheet",
+      "makeHint": "Makes an NPC sheet for this Seer, with their stats filled in, and puts it in the Actors tab. If they already have one, this opens it.",
       "noStatBlock": "The book gives this Seer no stat block, or Import PDF hasn’t read it yet.",
       "notes": "Notes"
     },
@@ -1344,11 +1348,20 @@
       "servesNobody": "A Squire who serves no Knight. Drag this Squire onto a Knight’s sheet.",
       "mastersArms": "The arms of {knight}, whom they serve",
       "mastersArmsPaint": "The arms of {knight}, whom they serve. Paint heraldry of their own",
-      "clear": "No longer linked",
+      "dismiss": "Dismiss Squire",
+      "dismissTitle": "Dismiss This Squire?",
+      "dismissConfirm": "{name} would no longer serve {knight}. They keep everything they have, and stay in the Actors tab.",
+      "dismissBack": "To take them back, drag them from the Actors tab onto {knight}’s sheet.",
+      "dismissBackReferee": "Only the Referee could bring them back, by dragging them from the Actors tab onto {knight}’s sheet.",
+      "attackWith": "Attack with {weapon}",
+      "takeDamage": "Take Damage: {name}",
+      "rollSave": "Roll a {virtue} Save for {name}",
       "hint": "An apprentice rather than a Knight: no Glory and no Feats until they’re Knighted, when each Virtue rises by d6.",
       "knight": "Knight this Squire",
       "name": "Squire to {knight}",
       "pony": "{name}’s Pony",
+      "called": "Squire {name}",
+      "ofKnight": "{knight}’s Squire",
       "title": "A Squire",
       "tagline": "{name} serves {knight}",
       "equipmentRoll": "Equipment, d6 showing {roll}",
@@ -1455,6 +1468,8 @@
       "restedAfterCombat": "The danger has passed: {names} restore Guard, and are no longer Fatigued or Exposed.",
       "rested": "A moment’s calm: GD restored to {value}, and no longer Fatigued or Exposed.",
       "restedSworn": "A moment’s calm: no longer Fatigued or Exposed. GD stays at {value} while their quest is sworn.",
+      "togetherIntro": "Others riding with {name} need the rest too. Each one ticked has GD back to full, and is no longer Fatigued or Exposed.",
+      "restedTogether": "A moment’s calm: {names} restore GD, and are no longer Fatigued or Exposed.",
       "swornHeld": "{names} get no GD back while their quest is sworn.",
       "restTitle": "Rest: {name}",
       "restIntro": "{name} takes a moment’s calm, once the danger has passed (Recovery, p9).",
@@ -1761,7 +1776,11 @@
         "slain": "{name}’s {steed} is Slain."
       },
       "cantCreate": "Taking a steed creates it as an NPC, so it needs a user who is allowed to create actors. Ask the Referee, or drag a steed here from the Actors tab.",
-      "clear": "No longer ride this steed",
+      "dismiss": "Dismiss Steed",
+      "dismissTitle": "Dismiss This Steed?",
+      "dismissConfirm": "{rider} would ride {steed} no longer. It stays in the Actors tab, as it is.",
+      "dismissBack": "To take it back, drag it from the Actors tab onto {rider}’s sheet.",
+      "dismissBackReferee": "Only the Referee could bring it back, by dragging it from the Actors tab onto {rider}’s sheet.",
       "riddenBy": "{rider} rides {steed}. Only the Referee can take it from them.",
       "changeTitle": "Change Steeds?",
       "takeFrom": "{rider} rides {steed} now, and would ride it no longer.",
@@ -1896,21 +1915,17 @@
     },
     "feats": {
       "label": "Feats",
-      "knightHint": "All three Feats are known to every Knight.",
       "smite": {
         "name": "Smite",
-        "summary": "A melee Attack gains d12, or Blast.",
-        "where": "Smite is chosen in the Attack window, which makes its Save."
+        "summary": "A melee Attack gains d12, or Blast."
       },
       "focus": {
         "name": "Focus",
-        "summary": "A Gambit that costs no die.",
-        "where": "Focus is pressed on the Attack card, which makes its Save."
+        "summary": "A Gambit that costs no die."
       },
       "deny": {
         "name": "Deny",
-        "summary": "Strike out one die of an Attack on you or an ally beside you.",
-        "where": "Deny is pressed on the Attack card, which makes its Save."
+        "summary": "Strike out one die of an Attack on you or an ally beside you."
       },
       "saveOrFatigue": "{virtue} Save or become Fatigued.",
       "alreadyFatigued": "{name} is Fatigued: no Feats again until they’ve rested.",
@@ -1940,7 +1955,6 @@
         "dismount": "Dismount",
         "other": "Other effect"
       },
-      "target": "A Gambit can only affect somebody the Attack was aimed at.",
       "marks": {
         "someone": "a foe",
         "impair": "{name}'s Impair Gambit Impairs a weapon of yours for your next turn.",
@@ -1948,10 +1962,6 @@
         "trap": "{name}'s Trap Gambit holds a shield of yours until their next turn, so leave it out of this Attack.",
         "impairWeapon": "{name}'s Impair Gambit Impairs your {weapon} for your next turn: an Attack with it rolls a single d4, but your other weapons still fight.",
         "clear": "Clear this once it has run its course."
-      },
-      "details": {
-        "move": "A Move that works even after moving, or when movement is otherwise barred.",
-        "dismount": "A rider knocked from the saddle takes d6 Damage, added to the Attack’s dice in combat."
       }
     },
     "save": {
@@ -2380,7 +2390,10 @@
       "movedOn": "The Company has moved since, so that choice no longer applies.",
       "travelled": "Hexes travelled this {phase}: {count}. Travelling takes the whole Phase, so end it once the Company stops. Any Wilderness Roll comes as it ends.",
       "endPhase": "End the {phase}",
-      "phaseGone": "That Phase has already ended."
+      "phaseGone": "That Phase has already ended.",
+      "takeBack": "Take the move back",
+      "tookBack": "The Company is back at {hex}. That move’s visits and pace are forgotten, and whatever it found stays found.",
+      "cantTakeBack": "That move can’t be taken back any more: the Company has moved since, or it was taken back already."
     },
     "phaseEnd": {
       "title": "The {phase} Ends",
@@ -3242,8 +3255,6 @@
       "muster": "Can muster {count} Warbands. The Marshal decides their training and armament.",
       "notes": "Court & Notes",
       "button": "Domain",
-      "openHint": "Open the Domain this Knight rules",
-      "foundHint": "This Knight rules no Domain yet. Found one, or drag a Domain here from the Actors tab.",
       "noneLinked": "{name} rules no Domain yet.",
       "askTitle": "Found a Domain?",
       "askNamed": "{name} rules no Domain yet, but {domain} names them as its ruler. Make it theirs, or found a new Domain?",
@@ -3339,13 +3350,13 @@
           "influenceTagline": "The Seat of Power",
           "influencePrompt": "A prompt for it: {prompt}.",
           "influenceNoPrompt": "Something wicked has hold of the Seat of Power.",
-          "influenceHint": "One Knight rules a Holding, with the rest of the Company in their Circle (p6). Where the Knights aren’t made yet, found the Domain later from the ruling Knight’s Domain button, ticking the others into the Circle.",
+          "influenceHint": "One Knight rules a Holding, with the rest of the Company in their Circle (p6). Where the Knights aren’t made yet, found the Domain later with Found a Domain on the ruling Knight’s sheet, ticking the others into the Circle.",
           "domainTitle": "Who Rules?",
           "domainQuestion": "One Knight rules a Holding, with the rest of the Company in their Circle (p6). Which Knight rules?",
           "domainWhich": "Which Knight rules",
           "domainOk": "Found the Domain",
           "domainLater": "Decide Later",
-          "domainLaterDetail": "Found it later from the ruling Knight’s Domain button, ticking the others into the Circle."
+          "domainLaterDetail": "Found it later with Found a Domain on the ruling Knight’s sheet, ticking the others into the Circle."
         }
       },
       "begins": "The Company begins at the Seat of Power, {hex}.",
@@ -5590,6 +5601,9 @@
     "knightTokenLink": {
       "differed": "Knight tokens now share their Knight’s sheet. These tokens had marks of their own that no longer show, so check their sheets: {names}."
     },
+    "companionTokenLink": {
+      "differed": "The tokens of a Knight’s steed and followers now share their sheets. These tokens had marks of their own that no longer show, so check their sheets: {names}."
+    },
     "muster": {
       "button": "Bring the Company onto this Scene and into the fight",
       "brought": "Brought into the fight: {names}.",
@@ -5600,7 +5614,7 @@
     },
     "npcKnight": {
       "toggle": {
-        "label": "NPC Knight",
+        "label": "NPC",
         "isNpc": "An NPC Knight, played by the Referee, as is a Squire of theirs no player owns: kept out of the Company's rolls, mornings and pursuits, and wavering as NPCs do. Click to make them a Knight of the Company's.",
         "isCompany": "A Knight of the Company's, or one a player may take up. Click to make them an NPC Knight, played by the Referee, such as a Holding's ruler or a rival to duel."
       },
@@ -5797,7 +5811,7 @@
     },
     "bookArt": {
       "title": "Import PDF",
-      "intro": "Choose your copy of the Mythic Bastionland rulebook, the {pages}-page PDF. Every Knight’s and Seer’s portrait and every Myth’s illustration is saved for this system to use. So is the text the choosers fill characters in from: each Knight’s Property, Ability and Passion, each Seer’s Virtues, each Myth’s Omens and Cast, and the Spark Tables. So is Creating a Realm (p14), shown beside a Realm you draw by hand. A Referee also gets compendiums of the weapons, armour, gear, beasts, hirelings, Warbands and structures from Arms & Goods.",
+      "intro": "Choose your copy of the Mythic Bastionland rulebook, the {pages}-page PDF. Every Knight’s and Seer’s portrait, every Myth’s illustration and a picture of each Knight’s page is saved for this system to use. So is the text the choosers fill characters in from: each Knight’s Property, Ability and Passion, each Seer’s Virtues, each Myth’s Omens and Cast, and the Spark Tables. So is Creating a Realm (p14), shown beside a Realm you draw by hand. A Referee also gets compendiums of the weapons, armour, gear, beasts, hirelings, Warbands and structures from Arms & Goods.",
       "choose": "Rulebook PDF",
       "chooseHint": "The file is read in your browser and never uploaded.",
       "outputHint": "Pictures are saved to {root} in your Foundry data folder, replacing any from an earlier import.",
@@ -5839,6 +5853,7 @@
       "report": {
         "title": "PDF Imported",
         "saved": "{kind} art: {saved} of {total} saved",
+        "pagesSaved": "Knight pages: {saved} of {total} saved",
         "textRead": "{kind} text: {read} of {total} read",
         "sparkRead": "Spark Tables: {read} of {total} read",
         "cityQuestRead": "City Quest: {omens} of {total} Omens and {cast} of the Cast read",
@@ -5865,6 +5880,7 @@
           "extra": "more than one picture matched, so the largest was saved",
           "decode": "the picture couldn’t be read",
           "upload": "the server didn’t accept the file",
+          "pagePicture": "the picture of the whole page couldn’t be saved, so the Knight’s sheet has no Page button",
           "text": "the Knight’s Property, Ability or Passion couldn’t be read, so the chooser won’t fill them in",
           "mythText": "the Omens or Cast couldn’t be read, so the NPC chooser won’t list them",
           "seerText": "the Seer’s Virtues and traits couldn’t be read, so the NPC chooser won’t fill them in",
@@ -6467,6 +6483,10 @@
           "ok": "Move Here"
         },
         "seerRoll": "Seer rolled",
+        "echo": "Echoes",
+        "pickNone": "None yet",
+        "pickHeld": "{name} ({where})",
+        "pickAt": "at {hex}",
         "roll": "Roll",
         "reference": "{name}, page {page}",
         "omensSeen": "Omens seen: {omen} of {count}",
@@ -7277,6 +7297,10 @@
         "name": "Rule Word Popups",
         "hint": "Hovering a rule word, such as Exposed, Hefty or Gambit, in Mythic Bastionland’s windows and chat cards shows what the book says it means."
       },
+      "pauseRules": {
+        "name": "Basic Rules while Paused",
+        "hint": "While the game is paused, show the book’s Basic Rules in the Game Paused banner, one at a time and changing slowly. Everyone at the table sees the same one. They are read from your rulebook PDF, so there are none until it’s imported. Untick to hide them in this browser only: everyone else keeps theirs."
+      },
       "artPreviews": {
         "name": "Larger Art on Hover",
         "hint": "Show a larger copy of a Knight’s, Seer’s or Myth’s picture beside it while the pointer is over it."
@@ -7290,6 +7314,26 @@
       "roll": "Roll {dice} for a suggestion",
       "again": "{dice} gave {total} — click to roll it again",
       "result": "→ {total}"
+    },
+    "pauseRules": {
+      "next": "Click for next rule",
+      "cards": {
+        "saves": { "title": "Saves" },
+        "virtues": { "title": "Virtues" },
+        "turns": { "title": "Turns" },
+        "surprise": { "title": "Surprise" },
+        "reaction": { "title": "Reaction" },
+        "exposed": { "title": "Exposed" },
+        "feats": { "title": "Feats" },
+        "death": { "title": "Death" },
+        "impaired": { "title": "Impaired" },
+        "blast": { "title": "Blast" },
+        "evade": { "title": "Damage: Evaded" },
+        "scar": { "title": "Damage: A Scar" },
+        "wounded": { "title": "Damage: Wounded" },
+        "mortalWound": { "title": "Damage: A Mortal Wound" },
+        "slain": { "title": "Damage: Slain" }
+      }
     },
     "keywords": {
       "unread": "Import your rulebook PDF to read what this means here."

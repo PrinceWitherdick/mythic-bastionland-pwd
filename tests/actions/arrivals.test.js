@@ -27,7 +27,15 @@ vi.mock("../../module/chat/cards.js", () => ({
 }));
 vi.mock("../../module/chat/hex-target.js", () => ({ hexTarget: (at) => at }));
 vi.mock("../../module/actions/calendar.js", () => ({ getCalendar: () => ({ ...calendar }) }));
-vi.mock("../../module/actions/company.js", () => ({ setCompanyHex: vi.fn() }));
+/** The Company's own Token on the Realm, where it has one, and the hex it stands in. */
+let companyToken = null;
+let companyHex = null;
+vi.mock("../../module/actions/company.js", () => ({
+	companyTokenHex: () => companyHex,
+	findCompanyToken: () => companyToken,
+	setCompanyHex: vi.fn(),
+	undoCompanyMove: vi.fn(async () => companyToken)
+}));
 vi.mock("../../module/actions/hex-names.js", () => ({ hexLabel: ({ col, row }) => `${col},${row}` }));
 vi.mock("../../module/actions/journey.js", () => ({
 	COMPANY_MOVED_HOOK: "moved",
@@ -73,7 +81,7 @@ vi.mock("../../module/actions/solo.js", async () => {
 const { noticeArrival, takeBackMove } = await import("../../module/actions/arrivals.js");
 const { advancePhase } = await import("../../module/actions/time.js");
 const { postCard, registerCardButtons } = await import("../../module/chat/cards.js");
-const { setCompanyHex } = await import("../../module/actions/company.js");
+const { setCompanyHex, undoCompanyMove } = await import("../../module/actions/company.js");
 const { wildernessRoll } = await import("../../module/actions/wilderness.js");
 const { revealMythsReached } = await import("../../module/actions/solo.js");
 const { forgetMoveVisits, setHeldBack } = await import("../../module/actions/journey.js");
@@ -120,6 +128,8 @@ beforeEach(() => {
 	weather = null;
 	settings = new Map();
 	landing = null;
+	companyToken = null;
+	companyHex = null;
 	heldMove = null;
 	heldKeys = [];
 	let moves = 0;
@@ -345,6 +355,117 @@ describe("a move followed", () => {
 		}
 	});
 
+	it("offers to take the move back on its card, where the Company's own Token made it", async () => {
+		const moved = { entered: [hex(5, 5)], ended: true, from: hex(5, 4) };
+		const offered = () => lastCard().actions.map(({ key }) => key);
+		// Knights who each moved a Token of their own take theirs back with Undo.
+		await noticeArrival(scene, moved, { movements: ["tokMove"] });
+		expect(offered()).not.toContain("takeBack");
+		companyToken = { id: "company" };
+		await noticeArrival(scene, moved, { movements: ["tokMove"] });
+		// Last, after what the move calls for.
+		expect(offered().slice(-2)).toEqual(["endPhase", "takeBack"]);
+		expect(vi.mocked(postCard).mock.calls.at(-1)[3].flags[SYSTEM_ID].arrived.movements).toEqual(["tokMove"]);
+		// A move nobody's Token is known to have made has nothing to name for Undo.
+		await noticeArrival(scene, moved);
+		expect(offered()).not.toContain("takeBack");
+	});
+
+	it("takes the move back from its card as Undo does, putting the Token back where it set off", async () => {
+		const scene = realmScene("undo6");
+		companyToken = { id: "company" };
+		companyHex = hex(5, 5);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		// Pressed as soon as the card is posted, it waits for the move to be kept. The card goes with the move, so no press is kept.
+		expect(await press("takeBack", undefined, scene)).toBe(false);
+		expect(undoCompanyMove).toHaveBeenCalledWith(scene, hex(5, 4), "tokMove1");
+		expect(ui.notifications.info).toHaveBeenCalledWith("arrival.tookBack");
+	});
+
+	it("forgets the move itself where the Token already stands where it set off, as no move puts it back", async () => {
+		const scene = realmScene("undo7");
+		companyToken = { id: "company" };
+		companyHex = hex(5, 4);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		vi.mocked(forgetMoveVisits).mockClear();
+		await press("takeBack", undefined, scene);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(5, 5)], { "5,5": 1 });
+		expect(scene.flags.companyMoves).toBeUndefined();
+	});
+
+	it("takes back only the Company's last move from a card, and none once it's taken back or the Token is gone", async () => {
+		const scene = realmScene("undo8");
+		companyToken = { id: "company" };
+		companyHex = hex(5, 6);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["first"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		const earlier = vi.mocked(postCard).mock.calls.at(-1)[3].flags;
+		follow(scene, { entered: [hex(5, 6)], ended: true, from: hex(5, 5), orders: Promise.resolve({ "5,6": 2 }), movements: ["second"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(2), { interval: 1 });
+		const { handler } = vi.mocked(registerCardButtons).mock.calls.at(-1)[0];
+		game.scenes = { get: () => scene };
+
+		// The earlier move's card: the Company has moved since.
+		expect(await handler({ dataset: { arrival: "takeBack" } }, { flags: earlier })).toBe(false);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+		expect(ui.notifications.info).toHaveBeenLastCalledWith("arrival.cantTakeBack");
+
+		// The last move's, with no Company Token left to put back.
+		companyToken = null;
+		await press("takeBack", undefined, scene);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+
+		// Taken back with Undo meanwhile, its card has nothing left to take.
+		companyToken = { id: "company" };
+		expect(await takeBackMove(scene, hex(5, 5), "second")).toBe(true);
+		await press("takeBack", undefined, scene);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+	});
+
+	it("takes nothing back once the Company has moved on without choosing to, as past a Barrier, which isn't kept", async () => {
+		const scene = realmScene("undo10");
+		companyToken = { id: "company" };
+		companyHex = hex(5, 5);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		follow(scene, { entered: [hex(9, 9)], ended: true, from: hex(5, 5), chosen: false, movements: ["tokMove2"] });
+		companyHex = hex(9, 9);
+		expect(await press("takeBack", undefined, scene)).toBe(false);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+		expect(ui.notifications.info).toHaveBeenLastCalledWith("arrival.cantTakeBack");
+	});
+
+	it("takes back a move a blind roll drifted, from the hex it drifted into", async () => {
+		const scene = realmScene("undo11");
+		companyToken = { id: "company" };
+		landing = hex(2, 2);
+		companyHex = hex(2, 2);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5), orders: Promise.resolve({ "8,6": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		await press("takeBack", undefined, scene);
+		expect(undoCompanyMove).toHaveBeenCalledWith(scene, hex(8, 5), "tokMove1");
+	});
+
+	it("takes a move's arrival card away with the move, and no other's", async () => {
+		const scene = realmScene("undo9");
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(scene.setFlag).toHaveBeenCalled(), { interval: 1 });
+		const card = (id, arrival, movements) => ({ id, flags: { [SYSTEM_ID]: { arrival, arrived: { movements } } } });
+		game.messages = [card("mine", "undo9", ["tokMove1"]), card("later", "undo9", ["tokMove2"]), card("elsewhere", "other", ["tokMove1"]), { id: "plain", flags: {} }];
+		const deleteDocuments = vi.fn(async () => []);
+		globalThis.ChatMessage = { implementation: { deleteDocuments } };
+		expect(await takeBackMove(scene, hex(5, 4), "tokMove1")).toBe(true);
+		expect(deleteDocuments).toHaveBeenCalledWith(["mine"]);
+	});
+
 	it("takes moves back with Undo the last first", async () => {
 		const scene = realmScene("undo2");
 		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }) });
@@ -502,10 +623,12 @@ describe("a move followed", () => {
 		solo = true;
 		try {
 			weather = "dire";
-			await noticeArrival(scene, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) });
+			await noticeArrival(scene, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) }, { movements: ["tokMove1"] });
 			expect(lastCard().actions.map(({ key }) => key)).toEqual(["stay", "onward"]);
 			await press("onward");
 			expect(lastCard().actions.map(({ key }) => key)).toEqual(["mood"]);
+			// The same move's card, so it goes with the first when the move is taken back.
+			expect(vi.mocked(postCard).mock.calls.at(-1)[3].flags[SYSTEM_ID].arrived.movements).toEqual(["tokMove1"]);
 		} finally {
 			solo = false;
 		}

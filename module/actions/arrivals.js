@@ -9,7 +9,7 @@ import { samePhase } from "../rules/time.js";
 import { nextOmen } from "../rules/wilderness.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
-import { setCompanyHex } from "./company.js";
+import { companyTokenHex, findCompanyToken, setCompanyHex, undoCompanyMove } from "./company.js";
 import { hexLabel } from "./hex-names.js";
 import { settleBlindTravel } from "./night-travel.js";
 import { hexesReached, keptBackByWeather } from "./held-back.js";
@@ -190,16 +190,21 @@ export async function noticeArrival(scene, { entered = [], ended = false, from =
 	if (!game.user.isGM || !chosen || !isRealmScene(scene) || !entered.length) return null;
 	const now = getCalendar();
 	const { lines, actions, paced, held, thread } = await arrivalNotes(scene, { entered, ended, from }, now);
-	keepMove(scene, { movements, from, entered: chose ?? entered, orders, paced, when: { ...now }, held: held ? move : null, thread })
+	keepMove(scene, { movements, from, entered: chose ?? entered, at: entered.at(-1), orders, paced, when: { ...now }, held: held ? move : null, thread })
 		.catch((error) => console.error(`${SYSTEM_ID} | Couldn't keep the Company's move for Undo`, error));
 	// The card keeps the arrivals only of a move held back, so only then does it wait for the journey's write.
 	if (held) orders = (await orders) ?? null;
 	if (!lines.length) return null;
 	const here = entered.at(-1);
+	// A Token dragged to the wrong hex is taken back from the card that tells of it, as Undo takes it. Only the
+	// Company's own Token: Knights who each moved a Token of their own each take theirs back with Undo.
+	const undoable = Boolean(movements.length && from && findCompanyToken(scene));
+	if (undoable) actions.push({ key: "takeBack", icon: "fa-solid fa-rotate-left", label: t("arrival.takeBack") });
 	// The Phase it came in and the hexes counted toward its pace, kept for buttons pressed later,
-	// and the hexes dire weather may have held it back from, with the move they were held back on
-	// and the arrivals there, so Stay forgets this move's and no later one's.
-	const arrived = { when: { ...now }, paced, ...(held ? { held: entered, ...heldRecord(entered, move, orders) } : {}) };
+	// the hexes dire weather may have held it back from, with the move they were held back on
+	// and the arrivals there, so Stay forgets this move's and no later one's, and the ids of the
+	// Tokens' moves that made it, so the card is known for the move's once that's taken back.
+	const arrived = { when: { ...now }, paced, ...(movements.length ? { movements } : {}), ...(held ? { held: entered, ...heldRecord(entered, move, orders) } : {}) };
 	return postArrivalCard(scene, here, { lines, actions }, arrived);
 }
 
@@ -233,6 +238,7 @@ function postArrivalCard(scene, hex, { lines, actions }, arrived) {
  * @property {string[]} movements The ids of the Tokens' moves that made it.
  * @property {{col: number, row: number}|null} from
  * @property {{col: number, row: number}[]} entered
+ * @property {{col: number, row: number}} at Where it left the Company, a blind drift counted.
  * @property {Record<string, number>|null} orders The arrival each of its hexes became, by hex key.
  * @property {number} paced The hexes it counted toward the Phase's pace.
  * @property {object} when The Phase it came in.
@@ -298,9 +304,10 @@ const pickOrders = (orders, entered) => Object.fromEntries(entered.map(hexKey).f
  * A move of the Company's taken back with Undo, its Token put back in the hex
  * it set off from: the visits it made, the hexes it counted toward the Phase's
  * pace, and that it was at a Holding with a Thread, are forgotten, and it's no
- * longer held back by dire weather. What it found stays found. The move is the
- * one the Undo names; where it names none, the last kept, if it set off from
- * where the Token was put back. A move not kept is left alone. GMs only.
+ * longer held back by dire weather. What it found stays found. Its arrival card
+ * goes too, whose buttons would act on a move never made. The move is the one
+ * the Undo names; where it names none, the last kept, if it set off from where
+ * the Token was put back. A move not kept is left alone. GMs only.
  * @param {Scene} scene
  * @param {{col: number, row: number}} back The hex the Token was put back in.
  * @param {string|null} [undone] The id of the Token's move the Undo took back.
@@ -320,10 +327,34 @@ export async function takeBackMove(scene, back, undone = null) {
 		made.orders ? forgetMoveVisits(scene, made.entered, made.orders) : null,
 		uncountPace({ when: made.when, paced: made.paced }),
 		made.thread ? forgetSeenAtHolding(scene, made.thread) : null,
-		made.held && heldBack(scene).move === made.held ? setHeldBack(scene, []) : null
+		made.held && heldBack(scene).move === made.held ? setHeldBack(scene, []) : null,
+		dropArrivalCards(scene, made)
 	]);
 	return true;
 }
+
+/**
+ * Take away the arrival cards that tell of a move taken back: End the Phase,
+ * Gallop or an Omen pressed there would act on a move the Company never made.
+ * @param {Scene} scene
+ * @param {MoveMade} made
+ * @returns {Promise<unknown>}
+ */
+async function dropArrivalCards(scene, made) {
+	const ids = (game.messages?.filter((message) => {
+		const flags = message.flags?.[SYSTEM_ID];
+		return flags?.arrival === scene.id && Boolean(flags.arrived?.movements?.some((id) => made.movements?.includes(id)));
+	}) ?? []).map((message) => message.id);
+	return ids.length ? ChatMessage.implementation.deleteDocuments(ids) : null;
+}
+
+/**
+ * The Company's last move kept for Undo, once any change to those kept is written: a card pressed as
+ * soon as it's posted may be ahead of its own move being kept.
+ * @param {Scene} scene
+ * @returns {Promise<MoveMade|null>}
+ */
+const lastMoveKept = (scene) => changeMovesKept(scene, (moves) => ({ result: moves.at(-1) ?? null }));
 
 /**
  * Forget a move kept for Undo that dire weather sent back, which Stay took back already.
@@ -476,7 +507,7 @@ const ARRIVAL_ACTIONS = {
 		return moved;
 	},
 	// Played alone, let on through dire weather: the hexes it came into are found, any Myth's Omen offered,
-	// and a Holding's mood.
+	// and a Holding's mood. Its card is the move's as much as the first, so it goes with it when that's taken back.
 	async onward(scene, _hex, arrived) {
 		const entered = arrived.held ?? [];
 		if (!entered.length) return null;
@@ -487,9 +518,30 @@ const ARRIVAL_ACTIONS = {
 		await keepThreadNoted(scene, arrived.move, thread?.noted);
 		const notes = joinNotes(mythNotes(scene, entered), holdingNotes(scene, entered.at(-1)), thread);
 		if (!notes.lines.length) return true;
-		return postArrivalCard(scene, entered.at(-1), notes, { when: arrived.when, paced: 0 });
+		return postArrivalCard(scene, entered.at(-1), notes, { when: arrived.when, paced: 0, ...(arrived.movements?.length ? { movements: arrived.movements } : {}) });
 	},
 	gallop: () => gallop(),
+	// A Token dragged to the wrong hex: put back where the move set off, as Foundry's Undo puts it, which this
+	// world's Undo rules then hear of as they hear Ctrl+Z (takeBackMove), forgetting the move and taking this
+	// card away. Only the last move kept, since an earlier one would leave the Company's later visits standing, and
+	// only while the Company stands where it ended: a move it didn't choose since, as past a Barrier with
+	// Unconstrained Movement, isn't kept, but it has moved all the same.
+	async takeBack(scene, _hex, arrived) {
+		const made = await lastMoveKept(scene);
+		const move = arrived.movements?.find((id) => made?.movements?.includes(id));
+		const here = findCompanyToken(scene) ? companyTokenHex(scene) : null;
+		const back = sameHex(here, made?.from);
+		if (!move || !(back || (made.from && sameHex(here, made.at ?? made.entered?.at(-1))))) {
+			ui.notifications.info(t("arrival.cantTakeBack"));
+			return false;
+		}
+		// Already standing there, no move puts it back, so nothing would be heard: forgotten here instead.
+		if (back) await takeBackMove(scene, made.from, move);
+		else await undoCompanyMove(scene, made.from, move);
+		ui.notifications.info(t("arrival.tookBack", { hex: hexLabel(made.from, scene) }));
+		// The card goes with the move, so no press is kept on it.
+		return false;
+	},
 	async omen(scene, hex, arrived) {
 		if (!hex) return null;
 		// Shown as they came in, so the Phase they came in has had its Omen, whenever the button was pressed.

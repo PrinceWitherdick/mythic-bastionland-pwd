@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { edgeKey, hexCentre, hexDistance, hexLine, realmGeometry } from "../../module/rules/realm-geometry.js";
-import { barriersMet, movePathProblem, openWay, realmMoveProblem } from "../../module/rules/realm-movement.js";
+import { barriersMet, movePathProblem, openWay, realmMoveProblem, wayOpen } from "../../module/rules/realm-movement.js";
 
 const g = realmGeometry();
 const hex = (col, row) => ({ col, row });
@@ -61,6 +61,24 @@ describe("movePathProblem", () => {
 			.toEqual({ reason: "barrier", from: hex(5, 5), to: hex(5, 6) });
 		expect(movePathProblem(g, barriers, [centre(2, 2), { x: 230.94, y: 10 }]))
 			.toEqual({ reason: "offMap", from: hex(2, 2), to: null });
+	});
+});
+
+describe("wayOpen", () => {
+	const barriers = new Set([edgeKey(hex(3, 3), hex(4, 3))]);
+
+	it("is open a hex at a time across the Realm", () => {
+		expect(wayOpen(g, barriers, hex(3, 3), [hex(4, 2), hex(5, 3)])).toBe(true);
+		expect(wayOpen(g, null, hex(3, 3), [hex(4, 3), hex(4, 3), hex(5, 3)])).toBe(true);
+		// From nowhere on the Realm, the first hex is where the way starts.
+		expect(wayOpen(g, barriers, null, [hex(4, 3), hex(5, 3)])).toBe(true);
+	});
+
+	it("is shut by a Barrier, a hex off the Realm or a step further than the next hex", () => {
+		expect(wayOpen(g, barriers, hex(3, 3), [hex(4, 3), hex(5, 3)])).toBe(false);
+		expect(wayOpen(g, barriers, hex(9, 1), [null, hex(11, 1)])).toBe(false);
+		expect(wayOpen(g, barriers, hex(9, 1), [hex(10, 0), hex(11, 1)])).toBe(false);
+		expect(wayOpen(g, barriers, hex(2, 2), [hex(5, 2)])).toBe(false);
 	});
 });
 
