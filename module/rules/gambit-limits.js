@@ -8,7 +8,7 @@
  *   No Gambit Stacking   a foe is the target of each kind of Gambit once a turn
  *   Natural weapons      claws, bites and tramples can't be Impaired by the Gambit
  *   Uncertain initiative in a plain fight each Knight Saves CLA or misses the first turn
- *   Rookie Knights       Virtues on 2d6, and one Gambit at each foe from any one Attack
+ *   Rookie Knights       Virtues on 2d6 (a Raider's too), and one Gambit at each foe from any one Attack
  *
  * Bolster is never limited, and nor is Move, which is done to nobody. Pure,
  * so it can be tested without Foundry.

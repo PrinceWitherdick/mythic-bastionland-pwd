@@ -32,12 +32,17 @@ export const RAIDER_LISTS = Object.freeze({
 /** The lists' names, in order. */
 export const RAIDER_LIST_KEYS = Object.freeze(Object.keys(RAIDER_LISTS));
 
-/** What every Raider carries: the blade they hide, and their share of what the ship holds for its crew. */
+/**
+ * What every Raider carries: the blade they hide, and their share of what the
+ * ship holds for its crew. Each is as the posts print it, which mark the axe
+ * hefty and the javelins not, as a Knight's page prints theirs; and like a
+ * Knight's, the javelins are thrown.
+ */
 export const RAIDER_KIT = Object.freeze([
 	weapon("blade", { damage: "d6" }),
 	weapon("axe", { damage: "d8", hefty: true }),
 	Object.freeze({ key: "shield", type: "armour", system: Object.freeze({ kind: "shield", armour: 1, damage: "d4", wooden: true }) }),
-	weapon("javelins", { damage: "d6", hefty: true, quantity: Object.freeze({ value: 3, max: 3 }) })
+	weapon("javelins", { damage: "d6", ranged: true, quantity: Object.freeze({ value: 3, max: 3 }) })
 ]);
 
 /** A Raider's standing by their Gold, at the marks a Knight's Rank takes Glory: `glory` is the Gold, kept in the same box. */

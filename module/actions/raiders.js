@@ -13,17 +13,17 @@
  */
 import { chooseOne } from "../apps/actor-pick.js";
 import { confirmDialog, renderOpenWindows } from "../apps/ui.js";
-import { postCard, t } from "../chat/cards.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
+import { postCard, statLabels, t } from "../chat/cards.js";
 import { DEFAULT_START, startFor } from "../rules/creation.js";
 import { KNIGHT_TYPE } from "../rules/knight-types.js";
 import { GOLD_RANKS, RAIDER_CREW, RAIDER_FLAG, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_SHIP, SEA_WOLF, goldStanding, grandCompanyDraw, nextGoldStanding, raiderMade } from "../rules/raiders.js";
 import { actorFromStatBlock } from "../rules/stat-blocks.js";
-import { VIRTUES, hasUnrolledVirtues } from "../rules/virtues.js";
 import { escapeHTML, paragraphs } from "../rules/text.js";
+import { SCORES, VIRTUES, hasUnrolledVirtues } from "../rules/virtues.js";
 import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { fillKnightByHand, isUnchosen } from "./new-knight.js";
+import { fillKnightByHand, isUnchosen, rollStartScores } from "./new-knight.js";
 import { addRefereeRoll } from "./referee-extras.js";
 
 /** The world setting that brings Raider Mode in. */
@@ -128,6 +128,18 @@ function knackItems(knacks) {
 	];
 }
 
+/** A score rolled, or set, and unspent. */
+const fixed = (value) => ({ value, max: value });
+
+/**
+ * @param {Record<string, number>} scores From rollStartScores.
+ * @returns {string} Such as "VIG 12, CLA 9, SPI 14, GD 4", for a card.
+ */
+const scoreLine = (scores) => {
+	const labels = statLabels();
+	return SCORES.map((key) => `${labels[key]} ${scores[key]}`).join(", ");
+};
+
 /**
  * Make a Knight a Raider: ask their three choices, roll their Virtues and
  * Guard as a Knight newly come to the Realm rolls theirs, unless they're
@@ -142,19 +154,12 @@ export async function makeRaider(actor) {
 	const chosen = await askRaiderChoices();
 	const made = chosen ? raiderMade(chosen) : null;
 	if (!made) return null;
-	const start = startFor(DEFAULT_START);
-	const rolls = [];
 	const update = { "system.knightType": "", [`flags.${SYSTEM_ID}.${RAIDER_FLAG}`]: { ...chosen, feats: made.feats } };
-	const scores = [];
-	if (hasUnrolledVirtues(actor.system)) {
-		const rolled = async (formula, path, label) => {
-			const roll = await new Roll(formula).evaluate();
-			rolls.push(roll);
-			Object.assign(update, { [`${path}.value`]: roll.total, [`${path}.max`]: roll.total });
-			scores.push(`${label} ${roll.total}`);
-		};
-		for (const virtue of VIRTUES) await rolled(start.virtues, `system.virtues.${virtue}`, t(`virtues.${virtue}.abbr`));
-		await rolled(start.guard, "system.guard", t("guard.abbr"));
+	// "Roll your character as normal": as the world's Young Knights are, so on 2d6 where they're Rookies (actions/big-companies.js).
+	const rolled = hasUnrolledVirtues(actor.system) ? await rollStartScores(startFor(DEFAULT_START)) : null;
+	for (const [key, score] of Object.entries(rolled?.scores ?? {})) {
+		const path = key === "guard" ? "system.guard" : `system.virtues.${key}`;
+		Object.assign(update, { [`${path}.value`]: score, [`${path}.max`]: score });
 	}
 	const same = game.actors.filter((other) => {
 		const theirs = other !== actor && !other.system?.slain ? other.getFlag(SYSTEM_ID, RAIDER_FLAG) : null;
@@ -166,8 +171,8 @@ export async function makeRaider(actor) {
 	if (isUnchosen(actor)) await fillKnightByHand(actor);
 	const knacks = made.knacks.map((key) => t(`raiders.choices.${key}.name`)).join(", ");
 	const clash = same.length ? ` ${t("raiders.new.same", { names: same.map((other) => other.name).join(", ") })}` : "";
-	const said = scores.length ? t("raiders.new.made", { name: actor.name, knacks, scores: scores.join(", ") }) : t("raiders.new.madeUnrolled", { name: actor.name, knacks });
-	await postCard(actor, "note", { icon: RAIDER_ICON, text: `${said}${clash}` }, { rolls });
+	const said = rolled ? t("raiders.new.made", { name: actor.name, knacks, scores: scoreLine(rolled.scores) }) : t("raiders.new.madeUnrolled", { name: actor.name, knacks });
+	await postCard(actor, "note", { icon: RAIDER_ICON, text: `${said}${clash}` }, { rolls: rolled?.rolls ?? [] });
 	return actor;
 }
 
@@ -206,15 +211,8 @@ export async function launchLongship() {
 		sailing.find((actor) => actor.type === "structure")?.sheet?.render(true);
 		return sailing;
 	}
-	const rolls = [];
-	const rolled = async (formula) => {
-		const roll = await new Roll(formula).evaluate();
-		rolls.push(roll);
-		return { value: roll.total, max: roll.total };
-	};
-	const virtues = {};
-	for (const virtue of VIRTUES) virtues[virtue] = await rolled(SEA_WOLF.virtues);
-	const guard = await rolled(SEA_WOLF.guard);
+	const { scores, rolls } = await rollStartScores(SEA_WOLF);
+	const virtuesOf = (from) => Object.fromEntries(VIRTUES.map((virtue) => [virtue, fixed(from[virtue])]));
 	// Armed as the book's own stat blocks are read, from a line set out as it prints them.
 	const names = Object.fromEntries(["shield", "axe", "javelins", "blade"].map((key) => [key, t(`raiders.items.${key}`)]));
 	const arms = `A1 (${names.shield}), ${names.axe} (d8 hefty), ${names.shield} (d4), 3 ${names.javelins} (d6), ${names.blade} (d6)`;
@@ -222,7 +220,6 @@ export async function launchLongship() {
 	const mark = { flags: { [SYSTEM_ID]: { [RAIDER_SHIP_FLAG]: true } } };
 	const wolf = armed(t("raiders.ship.wolf"));
 	const crew = armed(t("raiders.ship.crew"));
-	const fixed = (value) => ({ value, max: value });
 	const made = await Actor.implementation.createDocuments([
 		{
 			...mark,
@@ -232,17 +229,16 @@ export async function launchLongship() {
 			ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
 			system: { kind: "ship", guard: fixed(RAIDER_SHIP.guard), armour: RAIDER_SHIP.armour, carries: t("raiders.ship.carries") }
 		},
-		{ ...mark, type: "npc", name: wolf.name, items: wolf.items, system: { ...wolf.system, virtues, guard, notes: `<p>${escapeHTML(t("raiders.ship.wolfNote", { gold: SEA_WOLF.gold }))}</p>` } },
+		{ ...mark, type: "npc", name: wolf.name, items: wolf.items, system: { ...wolf.system, virtues: virtuesOf(scores), guard: fixed(scores.guard), notes: paragraphs(t("raiders.ship.wolfNote", { gold: SEA_WOLF.gold })) } },
 		{
 			...mark,
 			type: "npc",
 			name: crew.name,
 			items: crew.items,
-			system: { ...crew.system, scale: "warband", virtues: Object.fromEntries(VIRTUES.map((virtue) => [virtue, fixed(RAIDER_CREW[virtue])])), guard: fixed(RAIDER_CREW.guard) }
+			system: { ...crew.system, scale: "warband", virtues: virtuesOf(RAIDER_CREW), guard: fixed(RAIDER_CREW.guard) }
 		}
 	]);
-	const scores = [...VIRTUES.map((virtue) => `${t(`virtues.${virtue}.abbr`)} ${virtues[virtue].value}`), `${t("guard.abbr")} ${guard.value}`].join(", ");
-	await postCard(null, "note", { icon: RAIDER_ICON, text: t("raiders.ship.made", { scores }) }, { rolls });
+	await postCard(null, "note", { icon: RAIDER_ICON, text: t("raiders.ship.made", { scores: scoreLine(scores) }) }, { rolls });
 	return made;
 }
 

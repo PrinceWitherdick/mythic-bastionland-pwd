@@ -18,7 +18,7 @@ let gmAnswers;
 
 vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (items) => { const pick = picks.shift(); return pick === undefined ? null : items.find((item) => item.key === pick || item.feat?.key === pick) ?? items.at(-1); }) }));
 vi.mock("../../module/apps/ui.js", () => ({ renderOpenWindows: vi.fn(), confirmDialog: vi.fn(async () => confirms) }));
-vi.mock("../../module/actions/new-knight.js", () => ({ fillKnightByHand: vi.fn(async () => {}), isUnchosen: (actor) => Boolean(actor.blank) }));
+vi.mock("../../module/actions/new-knight.js", async (importOriginal) => ({ ...(await importOriginal()), fillKnightByHand: vi.fn(async () => {}), isUnchosen: (actor) => Boolean(actor.blank) }));
 vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await importOriginal()), postCard: vi.fn(async () => ({})), statLabels: () => ({ vig: "VIG", cla: "CLA", spi: "SPI", guard: "GD" }), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (_key, fallback) => (on ? true : fallback) }));
 vi.mock("../../module/actions/ledger.js", () => ({ causedBy: (key) => ({ cause: key }) }));
@@ -397,6 +397,9 @@ describe("Raider Mode", () => {
 		picks = ["stone", "thorns", "sail"];
 		dice = [12, 9, 8, 4];
 		await expect(makeRaider(isolde)).resolves.toBe(isolde);
+		// Rolled as normal, so on 2d6 in this world, whose Young Knights are Rookies.
+		expect(vi.mocked(postCard).mock.calls.at(-1)[3].rolls.map(({ formula }) => formula)).toEqual(["2d6", "2d6", "2d6", "1d6"]);
+		expect(lastText()).toContain('"scores":"VIG 12, CLA 9, SPI 8, GD 4"');
 		expect(isolde.update).toHaveBeenCalledWith({
 			"system.knightType": "",
 			[`flags.${SYSTEM_ID}.raider`]: { birth: "stone", childhood: "thorns", now: "sail", feats: ["focus"] },

@@ -157,6 +157,8 @@ describe("Raider Mode", () => {
 
 	it("arms every Raider alike, and adds what their choices carry", () => {
 		expect(RAIDER_KIT.map(({ key }) => key)).toEqual(["blade", "axe", "shield", "javelins"]);
+		// As the posts print them: the axe is hefty and the javelins aren't.
+		expect(RAIDER_KIT.filter(({ system }) => system.hefty).map(({ key }) => key)).toEqual(["axe"]);
 		const made = raiderMade({ birth: "ice", childhood: "thorns", now: "stories" });
 		expect(made.items.map(({ key }) => key)).toEqual(["blade", "axe", "shield", "javelins", "furs", "thorns", "horn", "mask"]);
 		expect(made.items.find(({ key }) => key === "furs")).toMatchObject({ type: "armour", system: { kind: "plates", armour: 1 } });
