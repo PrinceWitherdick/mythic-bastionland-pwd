@@ -1,11 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SETTING_GROUPS, formatRange, groupKeys, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue } from "../../module/rules/settings-tab.js";
+import { SETTING_GROUPS, formatRange, groupKeys, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../../module/rules/settings-tab.js";
 import { WEATHER_PARTS } from "../../module/rules/weather.js";
 
 describe("the Settings page's groups", () => {
 	it("shows a player their own settings, and the Referee's to GMs alone", () => {
 		expect(groupsFor(false).map((group) => group.id)).toEqual(["reading", "windows"]);
-		expect(groupsFor(true).map((group) => group.id)).toEqual(["reading", "windows", "referee", "weather"]);
+		expect(groupsFor(true).map((group) => group.id)).toEqual(["reading", "windows", "referee", "blog", "weather"]);
 	});
 
 	it("offers each setting once", () => {
@@ -112,9 +114,28 @@ describe("settingValue", () => {
 	});
 });
 
-describe("the blog's Landmarks setting", () => {
-	it("is offered to the Referee only, beside the other world rules", () => {
+describe("the rules from the author's blog", () => {
+	const blog = SETTING_GROUPS.find((group) => group.id === "blog");
+
+	it("are the Referee's alone, one by one or all together", () => {
 		expect(offersSetting("blogLandmarks", true)).toBe(true);
 		expect(offersSetting("blogLandmarks", false)).toBe(false);
+		expect(wholeGroupKeys("blog", true)).toEqual(blog.keys);
+		expect(wholeGroupKeys("blog", false)).toEqual([]);
+	});
+
+	it("are the only group turned on or off as a whole", () => {
+		for (const id of ["reading", "windows", "referee", "weather", "none"]) expect(wholeGroupKeys(id, true)).toEqual([]);
+	});
+
+	it("all sit in one group: as many as there are settings marked (Blog)", () => {
+		const named = [];
+		const walk = (value) => {
+			if (typeof value?.name === "string" && value.name.endsWith("(Blog)")) named.push(value.name);
+			for (const each of Object.values(value ?? {})) if (each && typeof each === "object") walk(each);
+		};
+		walk(JSON.parse(readFileSync(join(import.meta.dirname, "../../languages/en.json"), "utf8")));
+		expect(named).toContain("One-session Realms (Blog)");
+		expect(blog.keys).toHaveLength(named.length);
 	});
 });

@@ -30,6 +30,24 @@
 	margin-bottom: 0;
 }
 
+.bastionland-settings__group > .bastionland-hint {
+	margin: 0;
+	max-width: 44rem;
+}
+
+/* The buttons that turn a whole group on or off, and how many of it are on. */
+.bastionland-settings__all {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+}
+
+.bastionland-settings__all > .bastionland-button {
+	flex: none;
+	width: auto;
+}
+
 /* The name on the left and its control on the right, with the hint beneath both. */
 .bastionland-settings__row {
 	display: grid;

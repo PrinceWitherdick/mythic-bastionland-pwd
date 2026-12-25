@@ -7136,9 +7136,15 @@
         "reading": "Reading",
         "windows": "Windows",
         "referee": "For the Referee",
+        "blog": "From the Author’s Blog",
         "weather": "Weather on the Map"
       },
       "forTable": "For the whole table.",
+      "blogNote": "Rules Chris McDowall, who made Mythic Bastionland, has posted on his blog. None is from the book. Tick the ones you want, or turn them all on or off together.",
+      "all": {
+        "on": "Turn All On",
+        "off": "Turn All Off"
+      },
       "picks": {
         "weatherParts": {
           "name": "Types of Weather",

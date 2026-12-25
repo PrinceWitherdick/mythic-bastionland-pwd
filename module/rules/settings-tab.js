@@ -22,7 +22,8 @@ export const SETTINGS_TAB = "settings";
  * anyone else. `picks` gather tick boxes that belong together into one
  * drop-down of tick boxes under the group's rows, so a long run of them
  * doesn't fill the page. `menus` are registered settings windows, offered as
- * buttons under the rest.
+ * buttons under the rest. A `note` is a line under the heading. A group marked
+ * `all` holds tick boxes only, and can be turned on or off as a whole.
  */
 export const SETTING_GROUPS = Object.freeze([
 	{
@@ -40,8 +41,17 @@ export const SETTING_GROUPS = Object.freeze([
 	{
 		id: "referee",
 		title: "bastionland.settingsTab.groups.referee",
-		keys: ["soloPlay", "duplicateKnights", "blogLandmarks", "holdingThreads", "feastPursuits", "monthNames", "knightlyGrind", "strangeKnights", "raiderMode", "betweenEvents", "howTheyDied", "squireDetails", "mythicRivers", "sceptres", "noGambitStacking", "naturalWeaponsResist", "uncertainInitiative", "rookieKnights", "hexLorePrompt", "hexLoreFirstArrival", "hexJournals", "siteJournals", "hexCoordinates", "direWeather", "rulebookForPlayers", "attackFx", "showTimeline"],
+		keys: ["soloPlay", "duplicateKnights", "hexLorePrompt", "hexLoreFirstArrival", "hexJournals", "siteJournals", "hexCoordinates", "direWeather", "rulebookForPlayers", "attackFx", "showTimeline"],
 		menus: ["wildernessTables", "realmAppearance", "welcome"],
+		gmOnly: true
+	},
+	{
+		// The rules from the author's blog, none of them the book's: every "(Blog)" setting, and no other.
+		id: "blog",
+		title: "bastionland.settingsTab.groups.blog",
+		note: "bastionland.settingsTab.blogNote",
+		keys: ["oneSessionRealms", "blogLandmarks", "mythicRivers", "holdingThreads", "feastPursuits", "monthNames", "betweenEvents", "howTheyDied", "seerbones", "squireDetails", "strangeKnights", "raiderMode", "sceptres", "knightlyGrind", "rookieKnights", "noGambitStacking", "naturalWeaponsResist", "uncertainInitiative"],
+		all: true,
 		gmOnly: true
 	},
 	{
@@ -70,6 +80,16 @@ export const groupsFor = (isGM) => SETTING_GROUPS.filter((group) => isGM || !gro
  * @returns {string[]} Every setting the group offers, its rows' and its drop-downs'.
  */
 export const groupKeys = (group) => [...group.keys, ...(group.picks ?? []).flatMap((pick) => pick.keys)];
+
+/**
+ * @param {string} id
+ * @param {boolean} isGM
+ * @returns {string[]} The settings this person may turn on or off together, none for a group that isn't changed as a whole.
+ */
+export const wholeGroupKeys = (id, isGM) => {
+	const group = groupsFor(isGM).find((each) => each.id === id && each.all);
+	return group ? groupKeys(group) : [];
+};
 
 /**
  * @param {string} key

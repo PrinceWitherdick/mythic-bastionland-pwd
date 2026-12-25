@@ -7,6 +7,15 @@
 	{{#each settingGroups}}
 	<section class="bastionland-settings__group" data-settings-group="{{id}}">
 		<h2 class="bastionland-heading">{{localize title}}</h2>
+		{{#if note}}<p class="bastionland-hint">{{localize note}}</p>{{/if}}
+		{{!-- Every box in the group ticked or cleared at once, with how many are ticked now. --}}
+		{{#if all}}
+		<div class="bastionland-settings__all">
+			<button type="button" class="bastionland-button" data-action="settingsGroupAll" data-group="{{id}}" data-on="true"><i class="fa-solid fa-check-double" inert></i> {{localize "bastionland.settingsTab.all.on"}}</button>
+			<button type="button" class="bastionland-button" data-action="settingsGroupAll" data-group="{{id}}" data-on="false"><i class="fa-solid fa-xmark" inert></i> {{localize "bastionland.settingsTab.all.off"}}</button>
+			<span class="bastionland-settings__count" data-group-summary>{{all.summary}}</span>
+		</div>
+		{{/if}}
 
 		{{#each rows}}
 		<div class="bastionland-settings__row{{#if isCheck}} bastionland-settings__row--check{{/if}}">

@@ -130,6 +130,46 @@ describe("changeSetting", () => {
 	});
 });
 
+describe("a group turned on or off as a whole", () => {
+	beforeEach(() => {
+		for (const key of ["blogLandmarks", "seerbones", "sceptres"]) game.settings.settings.set(...setting(key, { name: key, type: Boolean, scope: "world", default: false }));
+		Object.assign(values, { blogLandmarks: false, seerbones: true, sceptres: false });
+		game.i18n = { format: (key, data) => `${key} ${data.count}/${data.total}` };
+	});
+
+	it("reads how many are on, and no other group does", () => {
+		const groups = tab.settingGroupsView({ isGM: true });
+		expect(groups.find((group) => group.id === "blog")).toMatchObject({ note: "bastionland.settingsTab.blogNote", all: { summary: "bastionland.settingsTab.pick.some 1/3" } });
+		expect(groups.filter((group) => group.id !== "blog").every((group) => group.all === null)).toBe(true);
+	});
+
+	it("writes each that isn't so already, and nothing else", async () => {
+		game.user.isGM = true;
+		expect(await tab.changeWholeGroup("blog", true)).toBe(2);
+		expect(game.settings.set.mock.calls.map(([, key, value]) => [key, value])).toEqual([["blogLandmarks", true], ["sceptres", true]]);
+		expect(values.rulebookForPlayers).toBe(true);
+		expect(await tab.changeWholeGroup("blog", false)).toBe(3);
+		expect([values.blogLandmarks, values.seerbones, values.sceptres]).toEqual([false, false, false]);
+	});
+
+	it("is refused to a player, and for a group that isn't changed as a whole", async () => {
+		expect(await tab.changeWholeGroup("blog", true)).toBe(0);
+		game.user.isGM = true;
+		expect(await tab.changeWholeGroup("referee", false)).toBe(0);
+		expect(game.settings.set).not.toHaveBeenCalled();
+	});
+
+	it("counts again as one box is ticked", () => {
+		const line = { textContent: "" };
+		const boxes = [{ checked: true }, { checked: true }, { checked: false }];
+		const group = { querySelector: () => line, querySelectorAll: () => boxes };
+		const sheet = new (class extends tab.SettingsTabMixin(class { _onChangeForm() {} }) {})();
+		game.user.isGM = true;
+		sheet._onChangeForm({}, { target: { type: "checkbox", checked: true, dataset: { setting: "sceptres" }, closest: (holder) => (holder === "[data-settings-group]" ? group : null) } });
+		expect(line.textContent).toBe("bastionland.settingsTab.pick.some 2/3");
+	});
+});
+
 describe("openSystemSettings", () => {
 	it("opens Foundry's settings window on this system's settings", async () => {
 		game.settings.sheet = { tabGroups: {}, render: vi.fn() };
@@ -243,7 +283,7 @@ describe("SettingsTabMixin", () => {
 	});
 
 	it("opens the system's settings windows and Foundry's", () => {
-		expect(Object.keys(tab.SettingsTabMixin(Base).DEFAULT_OPTIONS.actions)).toEqual(["openSettingsMenu", "openAllSettings"]);
+		expect(Object.keys(tab.SettingsTabMixin(Base).DEFAULT_OPTIONS.actions)).toEqual(["openSettingsMenu", "openAllSettings", "settingsGroupAll"]);
 	});
 });
 

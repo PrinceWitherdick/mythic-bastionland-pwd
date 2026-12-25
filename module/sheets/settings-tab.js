@@ -1,6 +1,6 @@
 import { t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
-import { SETTINGS_TAB, formatRange, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue } from "../rules/settings-tab.js";
+import { SETTINGS_TAB, formatRange, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../rules/settings-tab.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /**
@@ -79,10 +79,14 @@ export function settingGroupsView(user = game.user) {
 	const settings = registered();
 	if (!settings) return [];
 	return groupsFor(Boolean(user?.isGM))
-		.map((group) => ({
+		.map((group) => ({ group, rows: rowsFor(settings, group.keys) }))
+		.map(({ group, rows: shown }) => ({
 			id: group.id,
 			title: group.title,
-			rows: rowsFor(settings, group.keys),
+			note: group.note ?? "",
+			// How many are on is read beside the buttons that turn the whole group on or off.
+			all: group.all ? { summary: pickText(shown.filter((row) => row.checked).length, shown.length) } : null,
+			rows: shown,
 			picks: (group.picks ?? []).map((pick) => {
 				// Only tick boxes go in a drop-down of them.
 				const rows = rowsFor(settings, pick.keys).filter((row) => row.isCheck);
@@ -125,6 +129,27 @@ export async function changeSetting(key, raw) {
 }
 
 /**
+ * Turn every setting of a group on, or every one off, such as the rules from
+ * the author's blog. Those already so are left alone.
+ * @param {string} id A group marked `all` in module/rules/settings-tab.js.
+ * @param {boolean} on
+ * @returns {Promise<number>} How many were changed.
+ */
+export async function changeWholeGroup(id, on) {
+	const keys = wholeGroupKeys(id, Boolean(game.user?.isGM))
+		.filter((key) => registered()?.has(`${SYSTEM_ID}.${key}`) && Boolean(currentValue(key)) !== on);
+	// Each is a document of its own, so none waits on another.
+	await Promise.all(keys.map((key) => game.settings.set(SYSTEM_ID, key, on)));
+	return keys.length;
+}
+
+/** Say a setting couldn't be saved. */
+const notSaved = (error) => {
+	console.error(error);
+	ui.notifications.error(t("settingsTab.notSaved"));
+};
+
+/**
  * Open one of the system's settings windows, such as the Welcome.
  * @param {string} id As registered with registerMenu.
  */
@@ -161,14 +186,18 @@ function showValue(control, value) {
 }
 
 /**
- * Read a drop-down of tick boxes' summary again from its boxes.
- * @param {HTMLElement|null} pick The drop-down's `details`.
+ * Read again how many boxes are ticked, wherever a control's own drop-down or
+ * group says so.
+ * @param {HTMLElement} control
  */
-function showPickSummary(pick) {
-	const summary = pick?.querySelector("[data-pick-summary]");
-	if (!summary) return;
-	const boxes = pick.querySelectorAll('input[type="checkbox"][data-setting]');
-	summary.textContent = pickText([...boxes].filter((box) => box.checked).length, boxes.length);
+function showSummaries(control) {
+	for (const [holder, line] of [["[data-settings-pick]", "[data-pick-summary]"], ["[data-settings-group]", "[data-group-summary]"]]) {
+		const within = control.closest?.(holder);
+		const summary = within?.querySelector(line);
+		if (!summary) continue;
+		const boxes = [...within.querySelectorAll('input[type="checkbox"][data-setting]')];
+		summary.textContent = pickText(boxes.filter((box) => box.checked).length, boxes.length);
+	}
 }
 
 /**
@@ -186,7 +215,7 @@ export function registerSettingsTabHooks() {
 		const value = currentValue(key);
 		for (const control of controls) {
 			showValue(control, value);
-			showPickSummary(control.closest("[data-settings-pick]"));
+			showSummaries(control);
 		}
 	};
 	Hooks.on("clientSettingChanged", (id) => sync(id));
@@ -205,7 +234,8 @@ export const SettingsTabMixin = (Base) => class extends Base {
 	static DEFAULT_OPTIONS = {
 		actions: {
 			openSettingsMenu: (_event, target) => openSettingsMenu(target.dataset.menu),
-			openAllSettings: () => openSystemSettings()
+			openAllSettings: () => openSystemSettings(),
+			settingsGroupAll: (_event, target) => changeWholeGroup(target.dataset.group, target.dataset.on === "true").catch(notSaved)
 		}
 	};
 
@@ -269,11 +299,8 @@ export const SettingsTabMixin = (Base) => class extends Base {
 		const control = event.target;
 		const key = control?.dataset?.setting;
 		if (!key) return super._onChangeForm(formConfig, event);
-		showPickSummary(control.closest?.("[data-settings-pick]"));
-		changeSetting(key, control.type === "checkbox" ? control.checked : control.value).catch((error) => {
-			console.error(error);
-			ui.notifications.error(t("settingsTab.notSaved"));
-		});
+		showSummaries(control);
+		changeSetting(key, control.type === "checkbox" ? control.checked : control.value).catch(notSaved);
 	}
 
 	/**

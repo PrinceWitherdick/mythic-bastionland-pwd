@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { SETTING_GROUPS } from "../module/rules/settings-tab.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { fileFor } from "./repo-files.js";
 
@@ -264,6 +265,14 @@ describe("system boot", () => {
 		expect(game.system.api.awardGlory).toBeTypeOf("function");
 		expect(game.system.api.getCalendar).toBeTypeOf("function");
 		expect(Object.isFrozen(game.system.api)).toBe(true);
+	});
+
+	it("lists every setting marked (Blog) in the Settings tab's blog group, and no other", () => {
+		const lang = JSON.parse(readFileSync(join(import.meta.dirname, "../languages/en.json"), "utf8"));
+		const words = (key) => String(key ?? "").split(".").reduce((node, part) => node?.[part], lang);
+		const marked = game.settings.register.mock.calls.filter(([, , config]) => String(words(config.name)).endsWith("(Blog)"));
+		expect(marked.map(([, key]) => key).sort()).toEqual([...SETTING_GROUPS.find(({ id }) => id === "blog").keys].sort());
+		for (const [, , config] of marked) expect([config.default, words(config.hint)]).toEqual([false, expect.any(String)]);
 	});
 
 	it("has words for every roll and button an optional rule adds, and each the Time page asks for", async () => {
