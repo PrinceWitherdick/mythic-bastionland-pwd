@@ -43,6 +43,12 @@ vi.mock("../../module/actions/journey.js", () => ({
 }));
 // What else follows the Company into a hex, done once the Referee lets it on through dire weather.
 vi.mock("../../module/actions/hex-lore.js", () => ({ rollFirstArrival: vi.fn(async () => []) }));
+// What a Holding's Thread makes of an arrival, where a test says; otherwise as holding-threads.js works it out.
+let threadNotes = null;
+vi.mock("../../module/actions/holding-threads.js", async (importOriginal) => {
+	const real = await importOriginal();
+	return { ...real, forgetSeenAtHolding: vi.fn(async () => true), threadArrivalNotes: vi.fn(async (...args) => threadNotes ?? real.threadArrivalNotes(...args)) };
+});
 vi.mock("../../module/actions/homecoming.js", () => ({ welcomeHome: vi.fn(async () => []) }));
 vi.mock("../../module/actions/sighted.js", () => ({ revealSighted: vi.fn(async () => []) }));
 vi.mock("../../module/actions/timeline-events.js", () => ({ timelineArrivals: vi.fn(async () => {}) }));
@@ -73,6 +79,7 @@ const { revealMythsReached } = await import("../../module/actions/solo.js");
 const { forgetMoveVisits, setHeldBack } = await import("../../module/actions/journey.js");
 const { settleBlindTravel } = await import("../../module/actions/night-travel.js");
 const { rollFirstArrival } = await import("../../module/actions/hex-lore.js");
+const { forgetSeenAtHolding } = await import("../../module/actions/holding-threads.js");
 const { welcomeHome } = await import("../../module/actions/homecoming.js");
 const { revealSighted } = await import("../../module/actions/sighted.js");
 const { timelineArrivals } = await import("../../module/actions/timeline-events.js");
@@ -103,6 +110,8 @@ const lastCard = () => vi.mocked(postCard).mock.calls.at(-1)?.[2] ?? null;
 
 beforeEach(() => {
 	vi.mocked(postCard).mockClear();
+	vi.mocked(forgetSeenAtHolding).mockClear();
+	threadNotes = null;
 	realm = emptyRealm(g, "wild");
 	realm.myths = [{ id: "m1", hex: hex(8, 6), number: 1, d6: 1, d12: 1, omen: 2, revealed: false }];
 	realm.holdings = [{ id: "h1", hex: hex(2, 2), style: "castle", seat: true, name: "" }];
@@ -306,6 +315,34 @@ describe("a move followed", () => {
 		expect(settings.get("companyPace").count).toBe(0);
 		// Taken back once only.
 		expect(await takeBackMove(scene, hex(5, 4))).toBe(false);
+	});
+
+	it("has Undo forget the Company was at a Holding with a Thread, at once or let on through dire weather", async () => {
+		const noted = { id: "h1", seen: null, met: 1, when: { ...calendar } };
+		threadNotes = { lines: [], actions: [], noted };
+		const reached = realmScene("undoThread1");
+		follow(reached, { entered: [hex(2, 2)], ended: true, from: hex(2, 3), orders: Promise.resolve({ "2,2": 1 }) });
+		await vi.waitFor(() => expect(reached.flags.companyMoves).toHaveLength(1), { interval: 1 });
+		expect(await takeBackMove(reached, hex(2, 3))).toBe(true);
+		expect(forgetSeenAtHolding).toHaveBeenCalledExactlyOnceWith(reached, noted);
+
+		vi.mocked(forgetSeenAtHolding).mockClear();
+		solo = true;
+		try {
+			weather = "dire";
+			const held = realmScene("undoThread2");
+			follow(held, { entered: [hex(2, 2)], ended: true, from: hex(2, 3), orders: Promise.resolve({ "2,2": 1 }) });
+			await vi.waitFor(() => expect(held.flags.companyMoves).toHaveLength(1), { interval: 1 });
+			// Not there yet, so there's nothing of it to forget until it's let on.
+			expect(held.flags.companyMoves[0].thread).toBeNull();
+			await vi.waitFor(() => expect(lastCard().actions.map(({ key }) => key)).toContain("onward"), { interval: 1 });
+			await press("onward", undefined, held);
+			expect(held.flags.companyMoves[0]).toMatchObject({ thread: noted, paced: 1 });
+			expect(await takeBackMove(held, hex(2, 3))).toBe(true);
+			expect(forgetSeenAtHolding).toHaveBeenCalledExactlyOnceWith(held, noted);
+		} finally {
+			solo = false;
+		}
 	});
 
 	it("takes moves back with Undo the last first", async () => {

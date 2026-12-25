@@ -14,7 +14,7 @@ import { hexLabel } from "./hex-names.js";
 import { settleBlindTravel } from "./night-travel.js";
 import { hexesReached, keptBackByWeather } from "./held-back.js";
 import { rollFirstArrival } from "./hex-lore.js";
-import { progressRoll, threadArrivalNotes } from "./holding-threads.js";
+import { forgetSeenAtHolding, progressRoll, threadArrivalNotes } from "./holding-threads.js";
 import { welcomeHome } from "./homecoming.js";
 import { COMPANY_MOVED_HOOK, COMPANY_MOVES_FLAG, COMPANY_MOVE_UNDONE_HOOK, forgetMoveVisits, heldBack, setHeldBack } from "./journey.js";
 import { liveRealm } from "./myth-notes.js";
@@ -133,8 +133,9 @@ function holdingNotes(scene, here) {
  * @param {Scene} scene
  * @param {{entered: object[], ended: boolean, from: object|null}} move
  * @param {import("../rules/time.js").Calendar} now
- * @returns {Promise<{lines: string[], actions: object[], paced: number, held: boolean}>} With the hexes counted
- *   toward the pace, and whether dire weather may have held the Company back.
+ * @returns {Promise<{lines: string[], actions: object[], paced: number, held: boolean, thread: object|null}>} With the
+ *   hexes counted toward the pace, whether dire weather may have held the Company back, and what the Thread of the
+ *   Holding reached was before (holding-threads.js).
  */
 async function arrivalNotes(scene, { entered, ended, from }, now) {
 	const lines = [];
@@ -161,13 +162,14 @@ async function arrivalNotes(scene, { entered, ended, from }, now) {
 	// weather may be keeping it where it was, which Stay or Onward settles first.
 	const ends = ended && !held;
 	// A Holding's mood only once the Company is there, and whether its Thread moved on while it was away.
-	const notes = joinNotes({ lines, actions }, mythNotes(scene, entered), ends ? holdingNotes(scene, here) : null, ends ? await threadArrivalNotes(scene, here, now) : null);
+	const thread = ends ? await threadArrivalNotes(scene, here, now) : null;
+	const notes = joinNotes({ lines, actions }, mythNotes(scene, entered), ends ? holdingNotes(scene, here) : null, thread);
 	if (ends) {
 		const phase = t(`time.phases.${now.phase}`);
 		notes.lines.unshift(t("arrival.travelled", { count: pace.count, phase }));
 		notes.actions.push({ key: "endPhase", icon: "fa-solid fa-hourglass-end", label: t("arrival.endPhase", { phase }) });
 	}
-	return { ...notes, paced: pace.counted, held };
+	return { ...notes, paced: pace.counted, held, thread: thread?.noted ?? null };
 }
 
 /**
@@ -187,8 +189,8 @@ async function arrivalNotes(scene, { entered, ended, from }, now) {
 export async function noticeArrival(scene, { entered = [], ended = false, from = null, chosen = true }, { move = null, orders = null, chose = null, movements = [] } = {}) {
 	if (!game.user.isGM || !chosen || !isRealmScene(scene) || !entered.length) return null;
 	const now = getCalendar();
-	const { lines, actions, paced, held } = await arrivalNotes(scene, { entered, ended, from }, now);
-	keepMove(scene, { movements, from, entered: chose ?? entered, orders, paced, when: { ...now }, held: held ? move : null })
+	const { lines, actions, paced, held, thread } = await arrivalNotes(scene, { entered, ended, from }, now);
+	keepMove(scene, { movements, from, entered: chose ?? entered, orders, paced, when: { ...now }, held: held ? move : null, thread })
 		.catch((error) => console.error(`${SYSTEM_ID} | Couldn't keep the Company's move for Undo`, error));
 	// The card keeps the arrivals only of a move held back, so only then does it wait for the journey's write.
 	if (held) orders = (await orders) ?? null;
@@ -235,6 +237,7 @@ function postArrivalCard(scene, hex, { lines, actions }, arrived) {
  * @property {number} paced The hexes it counted toward the Phase's pace.
  * @property {object} when The Phase it came in.
  * @property {string|null} held The id it's held back under by dire weather.
+ * @property {import("./holding-threads.js").ThreadNoted|null} [thread] What the Thread of the Holding it reached was before.
  */
 
 /** How many moves back Undo can take the Company's visits and pace with it. */
@@ -293,11 +296,11 @@ const pickOrders = (orders, entered) => Object.fromEntries(entered.map(hexKey).f
 
 /**
  * A move of the Company's taken back with Undo, its Token put back in the hex
- * it set off from: the visits it made and the hexes it counted toward the
- * Phase's pace are forgotten, and it's no longer held back by dire weather.
- * What it found stays found. The move is the one the Undo names; where it names
- * none, the last kept, if it set off from where the Token was put back. A move
- * not kept is left alone. GMs only.
+ * it set off from: the visits it made, the hexes it counted toward the Phase's
+ * pace, and that it was at a Holding with a Thread, are forgotten, and it's no
+ * longer held back by dire weather. What it found stays found. The move is the
+ * one the Undo names; where it names none, the last kept, if it set off from
+ * where the Token was put back. A move not kept is left alone. GMs only.
  * @param {Scene} scene
  * @param {{col: number, row: number}} back The hex the Token was put back in.
  * @param {string|null} [undone] The id of the Token's move the Undo took back.
@@ -316,6 +319,7 @@ export async function takeBackMove(scene, back, undone = null) {
 	await Promise.all([
 		made.orders ? forgetMoveVisits(scene, made.entered, made.orders) : null,
 		uncountPace({ when: made.when, paced: made.paced }),
+		made.thread ? forgetSeenAtHolding(scene, made.thread) : null,
 		made.held && heldBack(scene).move === made.held ? setHeldBack(scene, []) : null
 	]);
 	return true;
@@ -330,6 +334,18 @@ export async function takeBackMove(scene, back, undone = null) {
 function dropHeldMove(scene, move) {
 	if (!move) return Promise.resolve();
 	return changeMovesKept(scene, (moves) => (moves.some((made) => made.held === move) ? { moves: moves.filter((made) => made.held !== move) } : {}));
+}
+
+/**
+ * Keep with a held move, once it's let on, what the Thread of the Holding it reached was before, for Undo.
+ * @param {Scene} scene
+ * @param {string|undefined} move The held move's id.
+ * @param {import("./holding-threads.js").ThreadNoted|null|undefined} thread
+ * @returns {Promise<void>}
+ */
+function keepThreadNoted(scene, move, thread) {
+	if (!move || !thread) return Promise.resolve();
+	return changeMovesKept(scene, (moves) => ({ moves: moves.map((made) => (made.held === move ? { ...made, thread } : made)) }));
 }
 
 /**
@@ -467,7 +483,9 @@ const ARRIVAL_ACTIONS = {
 		if (!stillHeld(scene, arrived)) return movedOn();
 		await setHeldBack(scene, []);
 		await reachHeldHexes(scene, entered);
-		const notes = joinNotes(mythNotes(scene, entered), holdingNotes(scene, entered.at(-1)), await threadArrivalNotes(scene, entered.at(-1), getCalendar()));
+		const thread = await threadArrivalNotes(scene, entered.at(-1), getCalendar());
+		await keepThreadNoted(scene, arrived.move, thread?.noted);
+		const notes = joinNotes(mythNotes(scene, entered), holdingNotes(scene, entered.at(-1)), thread);
 		if (!notes.lines.length) return true;
 		return postArrivalCard(scene, entered.at(-1), notes, { when: arrived.when, paced: 0 });
 	},

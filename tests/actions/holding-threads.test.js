@@ -25,7 +25,7 @@ const { inputDialog } = await import("../../module/apps/ui.js");
 const { postCard } = await import("../../module/chat/cards.js");
 const { timelineThreadOmens } = await import("../../module/actions/timeline-events.js");
 const {
-	HOLDING_THREADS_FLAG, getHoldingThreads, holdingAt, holdingThreadView, progressRoll, seenAtHolding, stepHoldingThread, threadArrivalNotes,
+	HOLDING_THREADS_FLAG, forgetSeenAtHolding, getHoldingThreads, holdingAt, holdingThreadView, progressRoll, seenAtHolding, stepHoldingThread, threadArrivalNotes,
 	threadRoll, threadRollOffer, writeHoldingThread
 } = await import("../../module/actions/holding-threads.js");
 
@@ -287,21 +287,47 @@ describe("coming back to a Holding", () => {
 		const scene = realmScene({ town: thread("Old Feud", 1, undefined, when(1)) });
 		await expect(threadArrivalNotes(scene, townHex, when(9))).resolves.toEqual({
 			lines: ['holdingThreads.arrival.away {"hex":"9.9"}'],
-			actions: [{ key: "progress", hex: "9,9", icon: "fa-solid fa-hourglass-half", label: "holdingThreads.progress.name" }]
+			actions: [{ key: "progress", hex: "9,9", icon: "fa-solid fa-hourglass-half", label: "holdingThreads.progress.name" }],
+			noted: { id: "town", seen: when(1), met: 1, when: when(9) }
 		});
 		expect(getHoldingThreads(scene).holdings.town.seen).toEqual(when(9));
 	});
 
 	it("says nothing after a few days, before the Thread has begun, or with Threads not in use", async () => {
 		const soon = realmScene({ town: thread("Old Feud", 1, undefined, when(1)) });
-		await expect(threadArrivalNotes(soon, townHex, when(3))).resolves.toBeNull();
+		await expect(threadArrivalNotes(soon, townHex, when(3))).resolves.toEqual({ lines: [], actions: [], noted: { id: "town", seen: when(1), met: 1, when: when(3) } });
+		// Known to be there today already, there's nothing for an Undo to put back.
+		await expect(threadArrivalNotes(soon, townHex, when(3, { phase: "night" }))).resolves.toEqual({ lines: [], actions: [], noted: null });
 		expect(getHoldingThreads(soon).holdings.town.seen).toEqual(when(3));
-		await expect(threadArrivalNotes(realmScene({ town: thread("Old Feud", 0, undefined, when(1)) }), townHex, when(9))).resolves.toBeNull();
+		await expect(threadArrivalNotes(realmScene({ town: thread("Old Feud", 0, undefined, when(1)) }), townHex, when(9))).resolves.toMatchObject({ lines: [], actions: [] });
 		await expect(threadArrivalNotes(realmScene(), townHex, when(9))).resolves.toBeNull();
 		on = false;
 		const off = realmScene({ town: thread("Old Feud", 1, undefined, when(1)) });
 		await expect(threadArrivalNotes(off, townHex, when(9))).resolves.toBeNull();
 		expect(off.update).not.toHaveBeenCalled();
+	});
+
+	it("forgets the Company was there as its move is undone, so the days away still call for the roll", async () => {
+		const scene = realmScene({ town: thread("Old Feud", 1, undefined, when(1)) });
+		const { noted } = await threadArrivalNotes(scene, townHex, when(9));
+		await expect(forgetSeenAtHolding(scene, noted)).resolves.toBe(true);
+		expect(getHoldingThreads(scene).holdings.town.seen).toEqual(when(1));
+		expect((await threadArrivalNotes(scene, townHex, when(11))).actions).toHaveLength(1);
+		// A first arrival undone was never made.
+		const first = realmScene({ town: thread("Old Feud", 1) });
+		await forgetSeenAtHolding(first, (await threadArrivalNotes(first, townHex, when(9))).noted);
+		expect(getHoldingThreads(first).holdings.town.seen).toBeNull();
+	});
+
+	it("leaves it as it is once an Omen came to pass there, or the Company was noted there later", async () => {
+		const moved = realmScene({ town: thread("Old Feud", 1, undefined, when(1)) });
+		const { noted } = await threadArrivalNotes(moved, townHex, when(9));
+		rolled = 2;
+		await progressRoll(moved, townHex, when(9));
+		await expect(forgetSeenAtHolding(moved, noted)).resolves.toBe(false);
+		const later = realmScene({ town: thread("Old Feud", 1, undefined, when(10)) });
+		await expect(forgetSeenAtHolding(later, noted)).resolves.toBe(false);
+		expect(getHoldingThreads(later).holdings.town.seen).toEqual(when(10));
 	});
 
 	it("notes the Company at a Holding once a day at most", async () => {

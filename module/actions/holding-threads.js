@@ -16,7 +16,7 @@ import {
 import { serialWrites } from "../rules/queue.js";
 import { featureAt } from "../rules/realm.js";
 import { hexKey } from "../rules/realm-geometry.js";
-import { sameDay } from "../rules/time.js";
+import { sameDay, samePhase } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
 import { hexLabel } from "./hex-names.js";
@@ -313,22 +313,46 @@ export function seenAtHolding(scene, hex, when) {
 }
 
 /**
+ * @typedef {object} ThreadNoted What a Thread was before the Company's arrival was noted on it.
+ * @property {string} id The Holding's.
+ * @property {import("../rules/time.js").Calendar|null} seen When the Company was last known to be there.
+ * @property {number} met How many of its Omens had come to pass.
+ * @property {import("../rules/time.js").Calendar} when The Phase the arrival was noted in.
+ */
+
+/**
+ * Take back that the Company was at a Holding, as its move there is undone, so
+ * its days away are counted from when it was really last there. Left as it is
+ * once an Omen has come to pass or been taken back since, or the Company has
+ * been noted there in a later Phase. GMs only.
+ * @param {Scene} scene
+ * @param {ThreadNoted} noted
+ * @returns {Promise<boolean>}
+ */
+export const forgetSeenAtHolding = (scene, { id, seen, met, when }) => editHoldingThreads(scene, (threads) => {
+	const thread = threadOf(threads, id);
+	return thread && thread.met === met && samePhase(thread.seen, when) ? { [id]: { ...thread, seen } } : {};
+});
+
+/**
  * What the Referee is told as the Company comes into a Holding whose Thread
  * may have moved on while it was away, with the button that makes the
  * Progress Roll. The Company is noted as there from now. GMs only.
  * @param {Scene} scene
  * @param {{col: number, row: number}|null} here Where the Company stopped.
  * @param {import("../rules/time.js").Calendar} now
- * @returns {Promise<{lines: string[], actions: object[]}|null>} Null where nothing is called for.
+ * @returns {Promise<{lines: string[], actions: object[], noted: ThreadNoted|null}|null>} Null where no Thread is.
+ *   With no lines where nothing is called for, and `noted` null where it was known to be there today already.
  */
 export async function threadArrivalNotes(scene, here, now) {
 	const holding = holdingThreadsOn() ? holdingAt(scene, here) : null;
 	const thread = holding ? threadOf(getHoldingThreads(scene), holding.id) : null;
 	if (!thread) return null;
 	const due = progressDue(thread, now);
-	await seenAtHolding(scene, here, now);
-	if (!due) return null;
+	const noted = (await seenAtHolding(scene, here, now)) ? { id: holding.id, seen: thread.seen, met: thread.met, when: { ...now } } : null;
+	if (!due) return { lines: [], actions: [], noted };
 	return {
+		noted,
 		lines: [t("holdingThreads.arrival.away", { hex: hexLabel(here, scene) })],
 		actions: [{ key: "progress", hex: hexKey(here), icon: "fa-solid fa-hourglass-half", label: t("holdingThreads.progress.name") }]
 	};
