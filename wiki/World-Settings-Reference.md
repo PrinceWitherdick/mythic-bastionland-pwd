@@ -57,6 +57,32 @@ The settings marked **(Blog)** aren't from the book. Each follows a post on the 
 | **Natural Weapons Resist Impair (Blog)** | Off | The Impair Gambit isn't offered against a foe whose every weapon is a natural one: a trample, one named for a part of the body, or an NPC set to wield All at once. |
 | **Uncertain Initiative (Blog)** | Off | As a Combat begins, Roll Surprise opens with the players' own ticked: each Saves CLA or misses the first turn of a plain fight. |
 
+### Where the blog's rules come from
+
+Each setting follows one of these posts. One ruling of his has no setting, as it settles what the book leaves open.
+
+| What it is here | His post |
+|---|---|
+| One-session Realms | [Mythic One-Shots](https://www.bastionland.com/2025/05/mythic-one-shots.html) |
+| More Landmarks | [More Landmarks](https://www.bastionland.com/2025/10/more-landmarks.html) |
+| Holding Threads | [Holding Threads](https://www.bastionland.com/2025/09/holding-threads.html) |
+| Feast Pursuits | [Mythic Feasts](https://www.bastionland.com/2025/09/mythic-feasts.html) |
+| Name the Months | [A Mythic Calendar](https://www.bastionland.com/2024/10/a-mythic-calendar.html) |
+| The Knightly Grind | [The Knightly Grind](https://www.bastionland.com/2025/08/the-knightly-grind.html) |
+| Strange Knights | [Strange Knights](https://www.bastionland.com/2025/10/strange-knights.html) |
+| Raider Mode | [Raider Mode](https://www.bastionland.com/2023/11/mythic-bastionland-raider-mode.html), and [Big Companies](https://www.bastionland.com/2026/03/big-companies.html) for the Grand Company |
+| Between the Seasons and Ages | [Between the Seasons](https://www.bastionland.com/2025/05/between-seasons.html) and [Between the Ages](https://www.bastionland.com/2025/05/between-ages.html), in his words |
+| How Did They Die? | [How Did they Die?](https://www.bastionland.com/2025/05/how-did-they-die.html), in his words |
+| d72 Squires | [d72 Squires](https://www.bastionland.com/2025/07/d72-squires.html), in his words |
+| Mythic Rivers | [Mythic Rivers](https://www.bastionland.com/2025/08/mythic-rivers.html) |
+| The d6 Sceptres | [The d6 Sceptres](https://www.bastionland.com/2024/12/the-d6-sceptres.html) |
+| Seerbones | [Seerbones](https://www.bastionland.com/2025/06/seerbones.html) |
+| No Gambit Stacking, Natural Weapons Resist Impair, Uncertain Initiative | [Impairing Impairing](https://www.bastionland.com/2025/07/impairing-impairing.html) |
+| Rookie Knights | [Big Companies](https://www.bastionland.com/2026/03/big-companies.html) |
+| A hex as near to one Holding as to another is disputed (no setting) | [The Tax, the Tithe, and the Levy](https://www.bastionland.com/2025/10/the-tax-tithe-and-levy.html) |
+
+His answers to rules questions, [Guidance from the Seers](https://www.bastionland.com/2025/07/guidance-from-seers-mythic-bastionland.html), were read too, to check the system against.
+
 ### Weather on the map
 
 All of these need FXMaster. Without it the weather is still rolled and kept, and none of it is drawn.

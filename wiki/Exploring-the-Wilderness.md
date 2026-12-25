@@ -131,7 +131,7 @@ An **Other** Landmark is one of your own. It has no button: give it a name in Pl
 
 ### More Landmarks from the blog
 
-Chris McDowall, who made Mythic Bastionland, offers six more Landmarks in a post on his blog, More Landmarks. They aren't from the book, so they're off until the Referee turns on **More Landmarks (Blog)** in the world settings (see [World Settings Reference](World-Settings-Reference)). While it's on, they are rolled into new Realms and offered wherever you place a Landmark. Turning it off again leaves those already placed where they are.
+Chris McDowall, who made Mythic Bastionland, offers six more Landmarks in a post on his blog, [More Landmarks](https://www.bastionland.com/2025/10/more-landmarks.html). They aren't from the book, so they're off until the Referee turns on **More Landmarks (Blog)** in the world settings (see [World Settings Reference](World-Settings-Reference)). While it's on, they are rolled into new Realms and offered wherever you place a Landmark. Turning it off again leaves those already placed where they are.
 
 Each one's tab in Places says, in the system's own words, what it is and links the post. Some carry more:
 

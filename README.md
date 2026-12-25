@@ -120,11 +120,35 @@ Buttons in the Roll Tables tab roll the book's quick tables (the Luck Roll, Pass
 
 #### Rules from the author's blog
 
-Chris McDowall has posted more rules on his blog than the book holds. Many of them are here, each a world setting that is off until the Referee turns it on: Blog Landmarks, Holding Threads, Feast Pursuits, the months' names, the Knightly Grind, Strange Knights, Raider Mode, his d66 tables for what happens between Seasons and Ages and for how the old die, d72 Squires, Mythic Rivers, the d6 Sceptres, and four levers for big Companies. None is from the book, and he calls several of them untested. The wiki's Time, Phases and Seasons page says what each does.
+Chris McDowall has posted more rules on his blog than the book holds. Many of them are here, each a world setting that is off until the Referee turns it on, one by one or all together on the Toolkit's Settings tab: One-session Realms, More Landmarks, Holding Threads, Feast Pursuits, the months' names, the Knightly Grind, Strange Knights, Raider Mode, his d66 tables for what happens between Seasons and Ages and for how the old die, d72 Squires, Mythic Rivers, the d6 Sceptres, four levers for big Companies, and two of his games of Seerbones. None is from the book, and he calls several of them untested. The wiki's Time, Phases and Seasons page says what each does.
+
+Each comes from a post you can read in full:
+
+| What it is here | His post |
+|---|---|
+| One-session Realms | [Mythic One-Shots](https://www.bastionland.com/2025/05/mythic-one-shots.html) |
+| More Landmarks | [More Landmarks](https://www.bastionland.com/2025/10/more-landmarks.html) |
+| Holding Threads | [Holding Threads](https://www.bastionland.com/2025/09/holding-threads.html) |
+| Feast Pursuits | [Mythic Feasts](https://www.bastionland.com/2025/09/mythic-feasts.html) |
+| Name the Months | [A Mythic Calendar](https://www.bastionland.com/2024/10/a-mythic-calendar.html) |
+| The Knightly Grind | [The Knightly Grind](https://www.bastionland.com/2025/08/the-knightly-grind.html) |
+| Strange Knights | [Strange Knights](https://www.bastionland.com/2025/10/strange-knights.html) |
+| Raider Mode | [Raider Mode](https://www.bastionland.com/2023/11/mythic-bastionland-raider-mode.html), and [Big Companies](https://www.bastionland.com/2026/03/big-companies.html) for the Grand Company |
+| Between the Seasons and Ages | [Between the Seasons](https://www.bastionland.com/2025/05/between-seasons.html) and [Between the Ages](https://www.bastionland.com/2025/05/between-ages.html), in his words |
+| How Did They Die? | [How Did they Die?](https://www.bastionland.com/2025/05/how-did-they-die.html), in his words |
+| d72 Squires | [d72 Squires](https://www.bastionland.com/2025/07/d72-squires.html), in his words |
+| Mythic Rivers | [Mythic Rivers](https://www.bastionland.com/2025/08/mythic-rivers.html) |
+| The d6 Sceptres | [The d6 Sceptres](https://www.bastionland.com/2024/12/the-d6-sceptres.html) |
+| Seerbones | [Seerbones](https://www.bastionland.com/2025/06/seerbones.html) |
+| No Gambit Stacking, Natural Weapons Resist Impair, Uncertain Initiative | [Impairing Impairing](https://www.bastionland.com/2025/07/impairing-impairing.html) |
+| Rookie Knights | [Big Companies](https://www.bastionland.com/2026/03/big-companies.html) |
+| A hex as near to one Holding as to another is disputed (no setting) | [The Tax, the Tithe, and the Levy](https://www.bastionland.com/2025/10/the-tax-tithe-and-levy.html) |
+
+His answers to rules questions, [Guidance from the Seers](https://www.bastionland.com/2025/07/guidance-from-seers-mythic-bastionland.html), were read too, to check the system against.
 
 ### Art and text from your own book
 
-None of Chris McDowall's text ships with the system, and of his art only the free Blank Realm sheet's legend does. If you own the rulebook PDF, the **Import PDF** macro (or the **Welcome** window a new world opens with) reads your copy, locally in your browser, and brings in:
+None of the book's text ships with the system (the tables marked above as in his words are from his blog), and of its art only the free Blank Realm sheet's legend does. If you own the rulebook PDF, the **Import PDF** macro (or the **Welcome** window a new world opens with) reads your copy, locally in your browser, and brings in:
 
 - the book's own words for the rules the system shows: Travel and Exploration beside the map, the Knighthood page, the rule word tips, the Scars, the seasonal events, and the Council and Court. Until then each shows the system's own short line or nothing, with the page to read;
 - every Knight's and Seer's portrait and every Myth's illustration;
