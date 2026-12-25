@@ -30,6 +30,7 @@ The system makes its macros in your world and places them on each user's hotbar 
 | 4 | **Luck Roll** | Asks which way to read the roll (the Luck Roll table, or stated odds such as "Likely"), then rolls it. |
 | 5 | **Attack** | Opens the Attack dialog for the selected Token, as its sheet's **Attack** button does. With several selected, asks which attacks. |
 | First free | **Draw Straws** | Starts a draw of straws among the Company's Knights. See [Draw Straws](The-Referee-Toolkit#draw-straws). |
+| First free | **Tutorial** | Opens the lessons. See [The Tutorial](The-Tutorial). |
 | 9 | **Import PDF** | Brings in your rulebook PDF. See [Bringing In Your Rulebook](Bringing-In-Your-Rulebook). |
 | 0 | **End the Session** | Opens the end-of-session window. See [Ending a Session](Ending-a-Session). |
 
@@ -42,11 +43,12 @@ With **Solo Play** on, the Referee also gets the players' **Places** and **Timel
 | 1 | **Attack** | Opens the Attack dialog for your selected Token or, with none selected, your Knight, without opening the sheet. |
 | 2 | **Places** | Opens the Company's record of where it has been. See [Travels and Places](Travels-and-Places). |
 | 3 | **Timeline** | Opens the [Campaign Timeline](The-Campaign-Timeline). Only while the Timeline is turned on. |
+| First free | **Tutorial** | Opens the lessons. See [The Tutorial](The-Tutorial). |
 | 0 | **Luck Roll** | The same Luck Roll. |
 
 Foundry's number keys run the hotbar's slots, so a player targets with `T` and presses `1` to attack, keeping the map in view; the Referee presses `5`.
 
-Players can run the Attack, Luck Roll, Places and Timeline macros but not the Referee's. The system keeps each macro's script up to date as it changes, and a name you give a macro is kept.
+Players can run the Attack, Luck Roll, Places, Timeline and Tutorial macros but not the Referee's. The system keeps each macro's script up to date as it changes, and a name you give a macro is kept.
 
 ![The Referee's hotbar at the foot of the screen with Referee Toolkit, Rulebook, New Site, Luck Roll and Attack in slots 1 to 5, Import PDF in slot 9 and End the Session in slot 0, each a white drawing on a dark square tile](images/macros-and-hotkeys-hotbar.webp)
 
@@ -101,6 +103,7 @@ The system's functions for macros are on `game.system.api`. Most of them are for
 | `openHexLore({ scene, hex })` | Opens one hex of a Realm in Places, with its Lay of the Land for the Referee. |
 | `openTimeline()` | Opens the Campaign Timeline window, when the Timeline is on. |
 | `openSessionEnd()` | Opens the end-of-session window. |
+| `openTutorial()` | Opens the Tutorial's lessons. See [The Tutorial](The-Tutorial). |
 | `openSeerbones()` | Asks others to a game of Seerbones, or shows the one being played, while **Seerbones (Blog)** is on. |
 | `drawStraws()` | Asks which Knights draw, then starts a draw of straws on every screen (Referee). See [Draw Straws](The-Referee-Toolkit#draw-straws). |
 | `newSite()` | Starts a new Site. |

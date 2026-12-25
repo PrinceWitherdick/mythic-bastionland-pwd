@@ -3,6 +3,7 @@
 **Start here**
 - [Installing and Recommended Modules](Installing-and-Recommended-Modules)
 - [Bringing In Your Rulebook](Bringing-In-Your-Rulebook)
+- [The Tutorial](The-Tutorial)
 - [Hidden Tricks](Hidden-Tricks)
 - [FAQ and Troubleshooting](FAQ-and-Troubleshooting)
 
