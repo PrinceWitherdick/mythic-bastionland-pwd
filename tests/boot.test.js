@@ -578,7 +578,11 @@ describe("KnightModel", () => {
 		expect(["smite", "focus", "deny"].map((key) => model({}).knowsFeat(key))).toEqual([true, true, true]);
 		expect(model({ isSquire: true }).knowsFeat("smite")).toBe(false);
 		const raider = model({ parent: { flags: { [SYSTEM_ID]: { raider: { feats: ["deny"] } } } } });
+		const reading = vi.spyOn(game.settings, "get").mockImplementation((_scope, key) => key === "raiderMode");
 		expect(["smite", "focus", "deny"].map((key) => raider.knowsFeat(key))).toEqual([false, false, true]);
+		// With Raider Mode turned off, they play as any Knight does.
+		reading.mockRestore();
+		expect(["smite", "focus", "deny"].map((key) => raider.knowsFeat(key))).toEqual([true, true, true]);
 	});
 
 	it("lets a Squire perform the one Feat their own telling gave, and bars a Sceptre's wielder the Feat it bars", () => {

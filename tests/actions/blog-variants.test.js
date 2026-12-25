@@ -469,6 +469,8 @@ describe("Raider Mode", () => {
 		expect(menu(squire)).toEqual([]);
 		on = false;
 		expect(menu(knight())).toEqual([]);
+		// The way back stays with the mode off.
+		expect(menu(knight({ flags: { raider: { feats: [] } } }))).toEqual(["bastionland.raiders.unmake.button"]);
 	});
 
 	it("shows a Raider's Gold and standing where a Knight's sheet shows Glory and Rank", () => {
@@ -480,6 +482,9 @@ describe("Raider Mode", () => {
 		brand.system.glory = 12;
 		expect(raiderStanding(brand).next).toBe("raiders.gold.highest");
 		expect(raiderStanding(knight())).toBeNull();
+		// A Knight's sheet again while Raider Mode is off.
+		on = false;
+		expect(raiderStanding(brand)).toBeNull();
 	});
 
 	it("makes a Raider a Knight again once it's agreed to, taking only the knacks their choices gave", async () => {
@@ -495,6 +500,10 @@ describe("Raider Mode", () => {
 		expect(brand.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["knack"]);
 		expect(brand.unsetFlag).toHaveBeenCalledWith(SYSTEM_ID, "raider");
 		await expect(unmakeRaider(knight())).resolves.toBeNull();
+		// It works with the mode off too.
+		on = false;
+		const una = knight({ flags: { raider: { feats: [] } } });
+		await expect(unmakeRaider(una)).resolves.toBe(una);
 	});
 
 	it("launches one Longship: a ship of 7GD, a Sea Wolf rolled, and the crew as a Warband, all armed", async () => {

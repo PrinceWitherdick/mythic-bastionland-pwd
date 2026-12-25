@@ -4,7 +4,7 @@ import { stanceOf } from "../rules/stances.js";
 import { nextRank, rankForGlory } from "../rules/glory.js";
 import { blogRuleOn } from "../blog-setting.js";
 import { SQUIRE_FEAT_FLAG } from "../rules/blog-tables.js";
-import { RAIDER_FLAG, raiderKnowsFeat } from "../rules/raiders.js";
+import { RAIDER_FLAG, RAIDER_MODE_SETTING, raiderKnowsFeat } from "../rules/raiders.js";
 import { sceptreBars, sceptresWielded } from "../rules/sceptres.js";
 import { STRANGE_KNIGHTS_SETTING, strangeOrderIn } from "../rules/strange-knights.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -102,9 +102,9 @@ export class KnightModel extends foundry.abstract.TypeDataModel {
 	/**
 	 * All three Feats are known to every Knight (p7). A Squire isn't a Knight yet.
 	 * A Raider, made with Raider Mode (actions/raiders.js), is no Knight either,
-	 * and knows only the Feats their choices gave. A Strange Knight, while the
-	 * world has them (actions/strange-knights.js), has their realm's three in
-	 * place of the book's.
+	 * and knows only the Feats their choices gave. A Strange Knight
+	 * (actions/strange-knights.js) has their realm's three in place of the
+	 * book's. Each holds only while the world has that rule in use.
 	 * @param {string} [key] One of FEATS' keys.
 	 * @returns {boolean}
 	 */
@@ -114,7 +114,7 @@ export class KnightModel extends foundry.abstract.TypeDataModel {
 		if (this.isSquire) return Boolean(key) && flags?.[SQUIRE_FEAT_FLAG] === key;
 		// A Sceptre bars one Feat to whoever wields it (rules/sceptres.js).
 		if (key && sceptreBars(sceptresWielded(this.parent?.items), key)) return false;
-		if (flags?.[RAIDER_FLAG]) return raiderKnowsFeat(flags[RAIDER_FLAG], key);
+		if (flags?.[RAIDER_FLAG] && blogRuleOn(RAIDER_MODE_SETTING)) return raiderKnowsFeat(flags[RAIDER_FLAG], key);
 		return !(strangeOrderIn(flags) && blogRuleOn(STRANGE_KNIGHTS_SETTING));
 	}
 

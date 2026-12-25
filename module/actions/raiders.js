@@ -17,7 +17,7 @@ import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { postCard, statLabels, t } from "../chat/cards.js";
 import { DEFAULT_START, startFor } from "../rules/creation.js";
 import { KNIGHT_TYPE } from "../rules/knight-types.js";
-import { GOLD_RANKS, RAIDER_CREW, RAIDER_FLAG, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_SHIP, SEA_WOLF, goldStanding, grandCompanyDraw, nextGoldStanding, raiderMade } from "../rules/raiders.js";
+import { GOLD_RANKS, RAIDER_CREW, RAIDER_FLAG, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_MODE_SETTING, RAIDER_SHIP, SEA_WOLF, goldStanding, grandCompanyDraw, nextGoldStanding, raiderMade } from "../rules/raiders.js";
 import { actorFromStatBlock } from "../rules/stat-blocks.js";
 import { escapeHTML, paragraphs } from "../rules/text.js";
 import { SCORES, VIRTUES, hasUnrolledVirtues } from "../rules/virtues.js";
@@ -25,9 +25,6 @@ import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { fillKnightByHand, isUnchosen, rollStartScores } from "./new-knight.js";
 import { addRefereeRoll } from "./referee-extras.js";
-
-/** The world setting that brings Raider Mode in. */
-export const RAIDER_MODE_SETTING = "raiderMode";
 
 /** @returns {boolean} Whether Raider Mode is in use. */
 export const raiderModeOn = () => blogRuleOn(RAIDER_MODE_SETTING);
@@ -42,25 +39,30 @@ const RAIDER_SHIP_FLAG = "raiderShip";
 
 /**
  * @param {Actor|null|undefined} actor
- * @returns {boolean} Whether they were made a Raider.
+ * @returns {boolean} Whether they were made a Raider, whether or not Raider Mode is in use now.
  */
-export const isRaider = (actor) => Boolean(actor?.getFlag?.(SYSTEM_ID, RAIDER_FLAG));
+const madeRaider = (actor) => Boolean(actor?.getFlag?.(SYSTEM_ID, RAIDER_FLAG));
+
+/**
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean} Whether they're a Raider now: nobody is while Raider Mode isn't in use, so they play as a Knight.
+ */
+export const isRaider = (actor) => raiderModeOn() && madeRaider(actor);
 
 /**
  * Register the setting, the Time page's button for the Referee's tools, and
  * Make Them a Raider in the menu of a Knight's sheet, each there while it's on.
- * Called during init.
+ * The way back from it stays while it's off. Called during init.
  */
 export function registerRaiders() {
 	registerBlogRule(RAIDER_MODE_SETTING, "raiders.setting", () => renderOpenWindows("bastionland-sheet"));
 	addRefereeRoll({ key: "raiderTools", name: "raiders.tools.button", detail: "raiders.tools.hint", icon: RAIDER_ICON, listed: false, shown: raiderModeOn, run: raiderTools });
 	addActorMenuEntry((actor) => {
 		// A Knight a player may play: not one the Referee plays, or a Squire.
-		if (!raiderModeOn() || actor.type !== KNIGHT_TYPE || actor.system?.isSquire) return null;
-		// Somebody a Raider already is offered the way back.
-		return isRaider(actor)
-			? { action: "bastionlandUnmakeRaider", icon: RAIDER_ICON, label: "bastionland.raiders.unmake.button", onClick: () => unmakeRaider(actor) }
-			: { action: "bastionlandMakeRaider", icon: RAIDER_ICON, label: "bastionland.raiders.new.button", onClick: () => makeRaider(actor) };
+		if (actor.type !== KNIGHT_TYPE || actor.system?.isSquire) return null;
+		// Somebody a Raider already is offered the way back, even with the mode off, as their knacks are still on their sheet.
+		if (madeRaider(actor)) return { action: "bastionlandUnmakeRaider", icon: RAIDER_ICON, label: "bastionland.raiders.unmake.button", onClick: () => unmakeRaider(actor) };
+		return raiderModeOn() ? { action: "bastionlandMakeRaider", icon: RAIDER_ICON, label: "bastionland.raiders.new.button", onClick: () => makeRaider(actor) } : null;
 	});
 }
 
@@ -184,7 +186,7 @@ export async function makeRaider(actor) {
  * @returns {Promise<Actor|null>} Null if they weren't one, or the window was closed.
  */
 export async function unmakeRaider(actor) {
-	if (!actor?.isOwner || !isRaider(actor)) return null;
+	if (!actor?.isOwner || !madeRaider(actor)) return null;
 	if (!(await confirmDialog({ title: t("raiders.unmake.title", { name: actor.name }), icon: RAIDER_ICON, message: t("raiders.unmake.message", { name: escapeHTML(actor.name) }) }))) return null;
 	const knacks = Array.from(actor.items ?? []).filter((item) => item.type === "ability" && item.getFlag?.(SYSTEM_ID, RAIDER_ITEM_FLAG) === "knack").map((item) => item.id);
 	if (knacks.length) await actor.deleteEmbeddedDocuments("Item", knacks);

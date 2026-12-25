@@ -9,8 +9,10 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 
 let company;
 let actors;
+let raiderMode;
 
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), statLabels: () => ({}), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
+vi.mock("../../module/client-settings.js", () => ({ read: (key, fallback) => (key === "raiderMode" ? raiderMode : fallback) }));
 vi.mock("../../module/actions/time.js", () => ({ chooseCompany: vi.fn(async () => company.map((actor) => ({ actor }))) }));
 vi.mock("../../module/actions/belonging.js", () => ({
 	linkedActor: (uuid) => actors.find((actor) => actor.uuid === uuid) ?? null,
@@ -36,6 +38,7 @@ function afoot(name, childhood = null) {
 }
 
 beforeEach(() => {
+	raiderMode = true;
 	postCard.mockClear();
 	globalThis.game = { user: { isGM: true } };
 	globalThis.ui = { notifications: { warn: vi.fn() } };
@@ -60,6 +63,16 @@ describe("a Raider who Gallops as a steed", () => {
 		await gallop();
 		expect(Actor.implementation.updateDocuments).toHaveBeenCalledWith([{ _id: "Brand", "system.virtues.vig.value": 5 }]);
 		expect(postCard.mock.calls[0][2].entries[0].name).toBe("Brand");
+	});
+
+	it("needs a steed like anybody else while Raider Mode is off", async () => {
+		raiderMode = false;
+		const brand = afoot("Brand", "travel");
+		company = [brand];
+		actors = [brand];
+		await gallop();
+		expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
+		expect(Actor.implementation.updateDocuments).not.toHaveBeenCalled();
 	});
 
 	it("lets nobody else Gallop afoot: another Raider, or a Knight", async () => {

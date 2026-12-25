@@ -12,6 +12,9 @@
 import { RANKS, nextRank, rankForGlory } from "./glory.js";
 import { shuffled } from "./random.js";
 
+/** The world setting that brings Raider Mode in. */
+export const RAIDER_MODE_SETTING = "raiderMode";
+
 /** The actor flag a Raider carries: their three choices, and the Feats those gave, as `{birth, childhood, now, feats}`. */
 export const RAIDER_FLAG = "raider";
 
