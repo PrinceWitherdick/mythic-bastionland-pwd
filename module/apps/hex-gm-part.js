@@ -347,7 +347,7 @@ function ruledFrom(scene, realm, g, hex) {
 	const rivals = nearestHoldings(realm, g, hex);
 	if (rivals.length > 1) {
 		const others = rivals.filter((each) => each !== holding).map((each) => holdingName(each, t));
-		return t("hexGm.ruledFrom.disputed", { holding: name, others: others.join(t("hexGm.ruledFrom.and")) });
+		return t("hexGm.ruledFrom.disputed", { holding: name, others: new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(others) });
 	}
 	return domains.length ? t("hexGm.ruledFrom.domain", { holding: name, domain: domains.join(", ") }) : t("hexGm.ruledFrom.holding", { holding: name });
 }

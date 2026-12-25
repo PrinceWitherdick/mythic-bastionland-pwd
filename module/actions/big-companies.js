@@ -6,6 +6,8 @@
  * made Mythic Bastionland.
  */
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
+import { t } from "../chat/cards.js";
+import { parseDice } from "../rules/attack.js";
 import { DEFAULT_START } from "../rules/creation.js";
 import { ROOKIE_VIRTUES, gambitBar, gambitsElsewhere, onlyNaturalWeapons } from "../rules/gambit-limits.js";
 
@@ -44,22 +46,38 @@ export function registerBigCompanies() {
 export const rookieStart = (start) => (rookieKnightsOn() && start?.key === DEFAULT_START ? { ...start, virtues: ROOKIE_VIRTUES } : start);
 
 /**
- * Which Gambits the limits in use bar on an Attack, as it stands now.
- * @param {import("../rules/attack.js").AttackState} attack
- * @param {import("../rules/attack.js").AttackState[]} others Every Attack card's state this user can see.
- * @returns {(key: string) => "oneEach"|"noStacking"|null} Why a Gambit is barred, if it is.
+ * What somebody fights with, as onlyNaturalWeapons takes it.
+ * @param {Actor} foe
+ * @returns {{free: boolean, weapons: {name: string, trample: boolean}[]}}
  */
-export function gambitBars(attack, others) {
-	const limits = { oneEach: rookieKnightsOn(), noStacking: noGambitStackingOn() };
-	if (!limits.oneEach && !limits.noStacking) return () => null;
-	const state = { standing: attack.gambits ?? [], elsewhere: limits.noStacking ? gambitsElsewhere(attack, others) : [] };
-	return (key) => gambitBar(key, state, limits);
-}
+const fightsWith = (foe) => ({
+	free: foe.system?.wields === "free",
+	weapons: [...(foe.items ?? [])]
+		.filter((item) => item.system?.equipped && parseDice(item.system.damage).length)
+		.map((item) => ({ name: item.name, trample: Boolean(item.system.trample) }))
+});
 
 /**
- * Whether the Impair Gambit is beyond an Attack's foes for their weapons
- * being natural ones, where the world has that lever pulled.
- * @param {{free: boolean, weapons: {name?: string, trample?: boolean}[]}[]} foes As onlyNaturalWeapons takes them.
- * @returns {boolean}
+ * Take the Gambits the limits in use keep off an Attack out of those it could
+ * be offered, as it stands now.
+ * @param {import("../rules/attack.js").AttackState} attack
+ * @param {string[]} offered The Gambits it would be offered with no limit.
+ * @param {object} around
+ * @param {Actor[]} around.foes Whom it's aimed at.
+ * @param {() => import("../rules/attack.js").AttackState[]} around.others Reads every Attack card's state this user can
+ *   see, asked only where a limit needs them.
+ * @returns {{offered: string[], note: string}} Those left, and what to say of the rest: blank where no limit took any.
  */
-export const impairResisted = (foes) => naturalWeaponsResistOn() && onlyNaturalWeapons(foes);
+export function limitGambits(attack, offered, { foes, others }) {
+	const limits = { oneEach: rookieKnightsOn(), noStacking: noGambitStackingOn() };
+	const state = { standing: attack.gambits ?? [], elsewhere: limits.noStacking ? gambitsElsewhere(attack, others()) : [] };
+	const barred = offered.filter((key) => gambitBar(key, state, limits));
+	const resisted = naturalWeaponsResistOn() && onlyNaturalWeapons(foes.map(fightsWith));
+	return {
+		offered: offered.filter((key) => !barred.includes(key) && !(key === "impair" && resisted)),
+		note: [
+			barred.length ? t("bigCompanies.notOffered", { gambits: barred.map((key) => t(`gambits.names.${key}`)).join(", ") }) : null,
+			resisted ? t("bigCompanies.naturalNote") : null
+		].filter(Boolean).join(" ")
+	};
+}

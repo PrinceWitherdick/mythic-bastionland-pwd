@@ -8,7 +8,7 @@ import { chooseOne } from "../apps/actor-pick.js";
 import { postCard, t } from "../chat/cards.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { SCEPTRES, SCEPTRE_FLAG, sceptreFor, sceptreGives, sceptresWielded } from "../rules/sceptres.js";
-import { escapeHTML } from "../rules/text.js";
+import { creditedParagraphs } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { addRefereeRoll } from "./referee-extras.js";
@@ -28,18 +28,12 @@ export function registerSceptres() {
 }
 
 /**
- * @param {Actor|null|undefined} actor
- * @returns {object[]} The Sceptres they wield, from SCEPTRES.
- */
-export const wieldedSceptres = (actor) => sceptresWielded(actor?.items, SYSTEM_ID);
-
-/**
  * What the Sceptres somebody wields do for a Feat as they perform it.
  * @param {Actor|null|undefined} actor
  * @param {"smite"|"focus"|"deny"} feat
- * @returns {string[]} As sceptreGives lists them.
+ * @returns {ReturnType<typeof sceptreGives>}
  */
-export const sceptreFeat = (actor, feat) => sceptreGives(wieldedSceptres(actor), feat);
+export const sceptreFeat = (actor, feat) => sceptreGives(sceptresWielded(actor?.items), feat);
 
 /**
  * Item data for a Sceptre: a weapon with its dice, named and told in the world's words.
@@ -52,7 +46,7 @@ export const sceptreItem = (sceptre) => ({
 	system: {
 		...structuredClone(sceptre.system),
 		equipped: false,
-		description: `<p>${escapeHTML(t(`sceptres.kinds.${sceptre.key}.text`))}</p><p>${escapeHTML(t("sceptres.barred", { feat: t(`feats.${sceptre.bars}.name`) }))}</p><p><em>${escapeHTML(t("sceptres.credit"))}</em></p>`
+		description: creditedParagraphs(t("sceptres.credit"), t(`sceptres.kinds.${sceptre.key}.text`), t("sceptres.barred", { feat: t(`feats.${sceptre.bars}.name`) }))
 	},
 	flags: { [SYSTEM_ID]: { [SCEPTRE_FLAG]: sceptre.key } }
 });
@@ -74,12 +68,12 @@ export async function giveSceptre() {
 		ui.notifications.warn(t("sceptres.give.nobody"));
 		return null;
 	}
-	const knight = await chooseOne(knights.map((actor) => ({ actor, name: actor.name })), { title: t("sceptres.give.name"), message: t("sceptres.give.whose"), icon: SCEPTRE_ICON, ok: t("sceptres.give.ok"), unchosen: true });
+	const knight = await chooseOne(knights, { title: t("sceptres.give.name"), message: t("sceptres.give.whose"), icon: SCEPTRE_ICON, ok: t("sceptres.give.ok"), unchosen: true });
 	if (!knight) return null;
 	const roll = picked.key === "roll" ? await new Roll("1d6").evaluate() : null;
 	const sceptre = roll ? sceptreFor(roll.total) : SCEPTRES.find((each) => each.key === picked.key);
-	const [item] = await knight.actor.createEmbeddedDocuments("Item", [sceptreItem(sceptre)]);
-	await postCard(knight.actor, "note", { icon: SCEPTRE_ICON, text: t("sceptres.give.given", { name: knight.actor.name, sceptre: t(`sceptres.kinds.${sceptre.key}.name`) }) }, { rolls: roll ? [roll] : [] });
+	const [item] = await knight.createEmbeddedDocuments("Item", [sceptreItem(sceptre)]);
+	await postCard(knight, "note", { icon: SCEPTRE_ICON, text: t("sceptres.give.given", { name: knight.name, sceptre: t(`sceptres.kinds.${sceptre.key}.name`) }) }, { rolls: roll ? [roll] : [] });
 	return item ?? null;
 }
 

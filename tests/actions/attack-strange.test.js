@@ -134,7 +134,7 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 
 	it("adds its die, and is paid for as the Attack is made", async () => {
 		target(foe("Moss"));
-		plan = { key: "rampage", name: "Rampage", used: true, die: 12, blast: true, doubles: false, pay: vi.fn(async () => {}) };
+		plan = { name: "Rampage", die: 12, blast: true, doubles: false, pay: vi.fn(async () => {}) };
 		inputDialog.mockResolvedValue({ "source.sword": true, strange: true });
 		await attack(tal());
 		expect(formulas).toEqual(["1d8 + 1d12"]);
@@ -144,7 +144,7 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 
 	it("makes the blow a Blast, rolled at each of several targets apart", async () => {
 		target(foe("Moss"), foe("Wren"));
-		plan = { key: "rampage", name: "Rampage", used: true, die: 12, blast: true, doubles: false, pay: vi.fn(async () => {}) };
+		plan = { name: "Rampage", die: 12, blast: true, doubles: false, pay: vi.fn(async () => {}) };
 		inputDialog.mockResolvedValue({ "source.sword": true, strange: true });
 		await attack(tal());
 		expect(ui.notifications.warn).not.toHaveBeenCalled();
@@ -154,7 +154,7 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 
 	it("rolls every die twice over for a Feat that doubles them", async () => {
 		target(foe("Moss"));
-		plan = { key: "strike", name: "Strike", used: true, die: null, blast: false, doubles: true, pay: vi.fn(async () => {}) };
+		plan = { name: "Strike", die: null, blast: false, doubles: true, pay: vi.fn(async () => {}) };
 		inputDialog.mockResolvedValue({ "source.sword": true, strange: true, bonus: "d6" });
 		await attack(tal());
 		expect(formulas).toEqual(["1d8 + 1d6 + 1d8 + 1d6"]);
@@ -162,7 +162,7 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 
 	it("still costs what its d6 took where the Feat was lost, with nothing added", async () => {
 		target(foe("Moss"));
-		plan = { key: "strike", name: "Strike", used: false, die: null, blast: false, doubles: false, pay: vi.fn(async () => {}) };
+		plan = { name: "Strike", die: null, blast: false, doubles: false, pay: vi.fn(async () => {}) };
 		inputDialog.mockResolvedValue({ "source.sword": true, strange: true });
 		await attack(tal());
 		expect(formulas).toEqual(["1d8"]);
@@ -172,7 +172,7 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 	it("is no use to an Impaired Attack, which costs nothing for it", async () => {
 		target(foe("Moss"));
 		marksOn.mockReturnValue([{ key: "impair", weapon: null, hint: "Impaired" }]);
-		plan = { key: "rampage", name: "Rampage", used: true, die: 12, blast: true, doubles: false, pay: vi.fn(async () => {}) };
+		plan = { name: "Rampage", die: 12, blast: true, doubles: false, pay: vi.fn(async () => {}) };
 		inputDialog.mockResolvedValue({ "source.sword": true, strange: true });
 		await attack(tal());
 		expect(planStrangeFeat).not.toHaveBeenCalled();
@@ -214,16 +214,18 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 		const knight = tal();
 		let exerted = true;
 		knight.getFlag = (_scope, key) => (key === "exerted" ? exerted : undefined);
-		knight.unsetFlag = vi.fn(async () => { exerted = false; });
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const spent = `flags.${SYSTEM_ID}.-=exerted`;
+		knight.update = vi.fn(async (changes) => { if (spent in changes) exerted = false; });
 		const ticked = () => Object.fromEntries(inputDialog.mock.calls.at(-1)[0].context.declarations.map(({ key, checked }) => [key, checked]));
 		// Unticked again by hand, the Exert is kept for a later blow.
 		inputDialog.mockResolvedValue({ "source.sword": true });
 		await attack(knight);
 		expect(ticked()).toMatchObject({ strongGambits: true, blast: false });
-		expect(knight.unsetFlag).not.toHaveBeenCalled();
+		expect(exerted).toBe(true);
 		inputDialog.mockResolvedValue({ "source.sword": true, "declare.strongGambits": true });
 		await attack(knight);
-		expect(knight.unsetFlag).toHaveBeenCalledOnce();
+		expect(knight.update).toHaveBeenCalledWith(expect.objectContaining({ [spent]: null }));
 		await attack(knight);
 		expect(ticked().strongGambits).toBe(false);
 	});

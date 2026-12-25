@@ -15,6 +15,7 @@ import {
 } from "../rules/holding-threads.js";
 import { serialWrites } from "../rules/queue.js";
 import { featureAt } from "../rules/realm.js";
+import { hexKey } from "../rules/realm-geometry.js";
 import { sameDay } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
@@ -282,14 +283,14 @@ export async function progressRoll(scene, hex, when = getCalendar()) {
  * @param {Scene|null} scene
  * @param {{col: number, row: number}|null} hex Where the Company stands.
  * @param {import("../rules/time.js").Calendar} ending The Phase ending.
- * @returns {{hex: {col: number, row: number}}|null} The Holding's hex, or null where no roll is called for.
+ * @returns {{col: number, row: number}|null} The Holding's hex, or null where no roll is called for.
  */
 export function threadRollOffer(scene, hex, ending) {
 	if (!holdingThreadsOn() || ending?.phase !== "morning") return null;
 	const holding = holdingAt(scene, hex);
 	if (!holding) return null;
 	const { here, seat } = threadsFor(scene, holding);
-	return omensLeft(here) > 0 || omensLeft(seat) > 0 ? { hex: holding.hex } : null;
+	return omensLeft(here) > 0 || omensLeft(seat) > 0 ? holding.hex : null;
 }
 
 /**
@@ -328,7 +329,7 @@ export async function threadArrivalNotes(scene, here, now) {
 	if (!due) return null;
 	return {
 		lines: [t("holdingThreads.arrival.away", { hex: hexLabel(here, scene) })],
-		actions: [{ key: "progress", hex: `${here.col},${here.row}`, icon: "fa-solid fa-hourglass-half", label: t("holdingThreads.progress.name") }]
+		actions: [{ key: "progress", hex: hexKey(here), icon: "fa-solid fa-hourglass-half", label: t("holdingThreads.progress.name") }]
 	};
 }
 

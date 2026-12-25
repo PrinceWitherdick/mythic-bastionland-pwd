@@ -515,6 +515,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 		return strangeKnight(this.actor);
 	}
 
+	/** @this {BastionlandActorSheet} */
 	static #onAttack() {
 		return attack(this.actor);
 	}

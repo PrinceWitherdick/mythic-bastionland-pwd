@@ -277,16 +277,8 @@ export const cameHome = (home, entered) => entered.some((hex) => sameHex(hex, ho
  * @returns {object|null} One of the Realm's Holdings, or null for a Realm with none.
  */
 export function rulingHolding(realm, g, hex) {
-	let best = null;
-	let bestDistance = Infinity;
-	for (const holding of realm.holdings) {
-		const distance = hexDistance(g, holding.hex, hex);
-		if (distance < bestDistance || (distance === bestDistance && holding.seat && !best.seat)) {
-			best = holding;
-			bestDistance = distance;
-		}
-	}
-	return best;
+	const nearest = nearestHoldings(realm, g, hex);
+	return nearest.find((holding) => holding.seat) ?? nearest[0] ?? null;
 }
 
 /**

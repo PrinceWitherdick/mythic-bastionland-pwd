@@ -55,7 +55,7 @@ import { askPhaseEnd, dieUntended, forgetDeprived, markMorningSettled, takeMorni
 import { seenAtHolding, threadRoll } from "./holding-threads.js";
 import { followPursuits, makingsFor } from "./pursuits.js";
 import { markLongAbsences } from "./homecoming.js";
-import { rollVirtueLosses } from "./virtue-loss.js";
+import { lostLine, rollVirtueLosses } from "./virtue-loss.js";
 import { direWeatherRisk, forgetWeatherRun, rollRefereeTable } from "./referee-rolls.js";
 import { howTheyDied } from "./blog-tables.js";
 import { refereeButtons } from "./referee-extras.js";
@@ -1039,17 +1039,16 @@ export async function sufferHardship(key) {
  * @returns {Promise<object[]>} The card's entries.
  */
 export async function virtueLoss(actors, virtue, { title }) {
-	const abbr = t(`virtues.${virtue}.abbr`);
 	const rolls = [];
 	const entries = [];
 	const updates = [];
 	for (const actor of actors) {
 		const { update, taken } = await rollVirtueLosses(actor, [{ virtue }]);
 		if (!taken.length) continue;
-		const [{ roll, from, to }] = taken;
-		rolls.push(roll);
+		const [loss] = taken;
+		rolls.push(loss.roll);
 		updates.push([actor, update]);
-		entries.push({ name: actor.name, lines: [t("time.hardship.lost", { amount: roll.total, virtue: abbr, from, to })] });
+		entries.push({ name: actor.name, lines: [lostLine(loss)] });
 	}
 	await updateActors(updates, causedBy("hardship"));
 	await postCard(null, "report", { title, tagline: calendarLabel(getCalendar()), entries, hint: t("time.hardship.notDamage") }, { rolls });

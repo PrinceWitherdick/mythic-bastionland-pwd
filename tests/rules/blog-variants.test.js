@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BURDENS, COSTLY_ACTIONS, GRIND_LOSS, LANDMARK_TOLLS, costlyFails, grindCalled } from "../../module/rules/knightly-grind.js";
+import { BURDENS, COSTLY_ACTIONS, GRIND_LOSS, LANDMARK_TOLLS, costlyFails } from "../../module/rules/knightly-grind.js";
 import {
 	GOLD_RANKS, GRAND_COMPANY_KINDS, RAIDER_CREW, RAIDER_KIT, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_SHIP, SEA_WOLF,
 	goldStanding, grandCompanyDraw, nextGoldStanding, raiderChoices, raiderGallops, raiderKnowsFeat, raiderMade
 } from "../../module/rules/raiders.js";
 import { RANKS } from "../../module/rules/glory.js";
-import { GAMBLE_RESULTS, STRANGE_ORDERS, STRANGE_ORDER_KEYS, gambleResult, strangeAttackFeat, strangeBar, strangeFeat, strangeOathLines, strangeOrderIn } from "../../module/rules/strange-knights.js";
+import { GAMBLE_RESULTS, STRANGE_ORDERS, STRANGE_ORDER_KEYS, gambleResult, strangeAttackFeat, strangeBar, strangeOathLines, strangeOrderIn } from "../../module/rules/strange-knights.js";
 import { VIRTUES } from "../../module/rules/virtues.js";
 
 /**
@@ -17,6 +17,7 @@ import { VIRTUES } from "../../module/rules/virtues.js";
  */
 
 const lang = JSON.parse(readFileSync(join(import.meta.dirname, "../../languages/en.json"), "utf8")).bastionland;
+const strangeFeat = (order, key) => STRANGE_ORDERS[order].feats.find((feat) => feat.key === key);
 const said = (path) => path.split(".").reduce((node, part) => node?.[part], lang);
 
 describe("the Knightly Grind", () => {
@@ -27,12 +28,6 @@ describe("the Knightly Grind", () => {
 		expect(COSTLY_ACTIONS.map(({ key, virtue }) => [key, virtue])).toEqual([["exert", "vig"], ["commune", "cla"], ["rally", "spi"]]);
 	});
 
-	it("tells a Burden from a Landmark's toll, and knows neither by another name", () => {
-		expect(grindCalled("ache")).toEqual({ key: "ache", virtue: "vig", kind: "burden" });
-		expect(grindCalled("ruin")).toEqual({ key: "ruin", virtue: "spi", kind: "toll" });
-		expect(grindCalled("exert")).toBeNull();
-	});
-
 	it("has a costly action fail where its cost empties the Virtue", () => {
 		expect([costlyFails(0), costlyFails(1), costlyFails(-2)]).toEqual([true, false, true]);
 	});
@@ -41,80 +36,6 @@ describe("the Knightly Grind", () => {
 		for (const { key } of BURDENS) expect(said(`knightlyGrind.burdens.${key}.name`)).toEqual(expect.any(String));
 		for (const { key } of LANDMARK_TOLLS) expect(said(`knightlyGrind.tolls.${key}.detail`)).toContain("{virtue}");
 		for (const { key } of COSTLY_ACTIONS) expect([said(`knightlyGrind.costly.kinds.${key}.detail`), said(`knightlyGrind.costly.kinds.${key}.done`)]).toEqual([expect.any(String), expect.any(String)]);
-	});
-});
-
-describe("a Raider's Gold, ship and Company", () => {
-	it("gives a standing by their Gold, and says what the next one needs", () => {
-		expect([0, 2, 3, 8, 9, 30].map(goldStanding)).toEqual(["worm", "worm", "crow", "wolf", "bear", "hawk"]);
-		expect(nextGoldStanding(4)).toEqual({ key: "wolf", needed: 2 });
-		expect(nextGoldStanding(12)).toBeNull();
-		for (const { key } of GOLD_RANKS) expect(said(`raiders.gold.worth.${key}`)).toEqual(expect.any(String));
-	});
-
-	it("has only a Raider raised on the road Gallop as a steed", () => {
-		expect([raiderGallops({ childhood: "travel" }), raiderGallops({ childhood: "toil" }), raiderGallops(undefined)]).toEqual([true, false, false]);
-	});
-
-	it("puts a Sea Wolf's Gold at the mark that makes one, over a ship and crew with the post's numbers", () => {
-		expect(SEA_WOLF).toEqual({ virtues: "1d12 + 6", guard: "2d6", gold: 6 });
-		expect(RAIDER_SHIP).toEqual({ guard: 7, armour: 1 });
-		expect(RAIDER_CREW).toEqual({ vig: 13, cla: 10, spi: 10, guard: 4 });
-	});
-
-	it("draws a Grand Company's lots with each kind somebody's, from three of each", () => {
-		let seed = 7;
-		const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-		for (let players = 3; players <= 9; players++) {
-			const drawn = grandCompanyDraw(players, random);
-			expect(drawn).toHaveLength(players);
-			for (const kind of GRAND_COMPANY_KINDS) {
-				const count = drawn.filter((each) => each === kind).length;
-				expect(count).toBeGreaterThanOrEqual(1);
-				expect(count).toBeLessThanOrEqual(3);
-			}
-		}
-		// Too few for one of each: nobody draws the same lot. More than nine: the lots are made again.
-		expect(new Set(grandCompanyDraw(2, random)).size).toBe(2);
-		expect(grandCompanyDraw(12, random)).toHaveLength(12);
-		expect(grandCompanyDraw(0, random)).toEqual([]);
-	});
-});
-
-describe("a Raider's Gold, ship and Company", () => {
-	it("gives a standing by their Gold, and says what the next one needs", () => {
-		expect([0, 2, 3, 8, 9, 30].map(goldStanding)).toEqual(["worm", "worm", "crow", "wolf", "bear", "hawk"]);
-		expect(nextGoldStanding(4)).toEqual({ key: "wolf", needed: 2 });
-		expect(nextGoldStanding(12)).toBeNull();
-		for (const { key } of GOLD_RANKS) expect(said(`raiders.gold.worth.${key}`)).toEqual(expect.any(String));
-	});
-
-	it("has only a Raider raised on the road Gallop as a steed", () => {
-		expect([raiderGallops({ childhood: "travel" }), raiderGallops({ childhood: "toil" }), raiderGallops(undefined)]).toEqual([true, false, false]);
-	});
-
-	it("puts a Sea Wolf's Gold at the mark that makes one, over a ship and crew with the post's numbers", () => {
-		expect(SEA_WOLF).toEqual({ virtues: "1d12 + 6", guard: "2d6", gold: 6 });
-		expect(RAIDER_SHIP).toEqual({ guard: 7, armour: 1 });
-		expect(RAIDER_CREW).toEqual({ vig: 13, cla: 10, spi: 10, guard: 4 });
-	});
-
-	it("draws a Grand Company's lots with each kind somebody's, from three of each", () => {
-		let seed = 7;
-		const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-		for (let players = 3; players <= 9; players++) {
-			const drawn = grandCompanyDraw(players, random);
-			expect(drawn).toHaveLength(players);
-			for (const kind of GRAND_COMPANY_KINDS) {
-				const count = drawn.filter((each) => each === kind).length;
-				expect(count).toBeGreaterThanOrEqual(1);
-				expect(count).toBeLessThanOrEqual(3);
-			}
-		}
-		// Too few for one of each: nobody draws the same lot. More than nine: the lots are made again.
-		expect(new Set(grandCompanyDraw(2, random)).size).toBe(2);
-		expect(grandCompanyDraw(12, random)).toHaveLength(12);
-		expect(grandCompanyDraw(0, random)).toEqual([]);
 	});
 });
 
@@ -195,8 +116,6 @@ describe("Strange Knights", () => {
 		expect(strangeFeat("isles", "breathe").guard).toBe("full");
 		const others = STRANGE_ORDER_KEYS.flatMap((key) => STRANGE_ORDERS[key].feats).filter(({ key }) => !["hate", "breathe"].includes(key));
 		expect(others.every(({ guard }) => guard === undefined)).toBe(true);
-		expect(strangeFeat("fens", "breathe")).toBeNull();
-		expect(strangeFeat("nowhere", "hate")).toBeNull();
 	});
 
 	it("gamble a Tundra Feat on a d6: lost on a 1, Fatigued on a 2 or 3, free on more", () => {
@@ -252,7 +171,7 @@ describe("Raider Mode", () => {
 	});
 
 	it("counts Gold at the marks a Knight's Rank takes Glory", () => {
-		expect(GOLD_RANKS.map(({ gold }) => gold)).toEqual(RANKS.map(({ glory }) => glory));
+		expect(GOLD_RANKS.map(({ glory }) => glory)).toEqual(RANKS.map(({ glory }) => glory));
 	});
 
 	it("has words for every choice, thing carried and standing", () => {

@@ -11,9 +11,10 @@ import { ROOKIE_VIRTUES, UNLIMITED_GAMBITS, gambitBar, gambitsElsewhere, isNatur
 
 let on;
 
+vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await importOriginal()), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (key, fallback) => (on.includes(key) ? true : fallback) }));
 
-const { gambitBars, impairResisted, registerBigCompanies, rookieStart } = await import("../../module/actions/big-companies.js");
+const { limitGambits, registerBigCompanies, rookieStart } = await import("../../module/actions/big-companies.js");
 const { rollStartScores } = await import("../../module/actions/new-knight.js");
 const { startFor } = await import("../../module/rules/creation.js");
 
@@ -32,19 +33,19 @@ describe("which Gambits a limit bars", () => {
 	const standing = [{ key: "bolster" }, { key: "impair" }];
 
 	it("bars nothing while no limit is in use, and never Bolster or Move", () => {
-		expect(gambitBar("impair", { standing })).toBeNull();
-		for (const key of UNLIMITED_GAMBITS) expect(gambitBar(key, { standing, elsewhere: [key] }, { oneEach: true, noStacking: true })).toBeNull();
+		expect(gambitBar("impair", { standing })).toBe(false);
+		for (const key of UNLIMITED_GAMBITS) expect(gambitBar(key, { standing, elsewhere: [key] }, { oneEach: true, noStacking: true })).toBe(false);
 	});
 
 	it("lets a Rookie Knight's Attack aim one Gambit at its foe, whatever its kind", () => {
-		expect(gambitBar("stop", { standing }, { oneEach: true })).toBe("oneEach");
-		expect(gambitBar("stop", { standing: [{ key: "bolster" }, { key: "move" }] }, { oneEach: true })).toBeNull();
+		expect(gambitBar("stop", { standing }, { oneEach: true })).toBe(true);
+		expect(gambitBar("stop", { standing: [{ key: "bolster" }, { key: "move" }] }, { oneEach: true })).toBe(false);
 	});
 
 	it("lets each kind be tried at a foe once a turn, on this card or another", () => {
-		expect(gambitBar("impair", { standing }, { noStacking: true })).toBe("noStacking");
-		expect(gambitBar("stop", { standing }, { noStacking: true })).toBeNull();
-		expect(gambitBar("stop", { standing, elsewhere: ["stop"] }, { noStacking: true })).toBe("noStacking");
+		expect(gambitBar("impair", { standing }, { noStacking: true })).toBe(true);
+		expect(gambitBar("stop", { standing }, { noStacking: true })).toBe(false);
+		expect(gambitBar("stop", { standing, elsewhere: ["stop"] }, { noStacking: true })).toBe(true);
 	});
 
 	it("counts the Gambits of other Attacks at the same foe in the same round of the same Combat", () => {
@@ -64,11 +65,16 @@ describe("which Gambits a limit bars", () => {
 
 	it("reads the world's settings for an Attack card as it stands", () => {
 		const attack = { place: { combat: "c1", round: 1 }, targets: [{ uuid: "wolf" }], gambits: [{ key: "impair" }] };
-		expect(gambitBars(attack, [])("impair")).toBeNull();
+		const others = vi.fn(() => []);
+		const limited = () => limitGambits(attack, ["impair", "stop", "bolster"], { foes: [], others });
+		expect(limited()).toEqual({ offered: ["impair", "stop", "bolster"], note: "" });
+		// The other cards are read only for the limit that counts them.
+		expect(others).not.toHaveBeenCalled();
 		on = ["noGambitStacking"];
-		expect([gambitBars(attack, [])("impair"), gambitBars(attack, [])("stop")]).toEqual(["noStacking", null]);
+		expect(limited()).toEqual({ offered: ["stop", "bolster"], note: 'bigCompanies.notOffered {"gambits":"gambits.names.impair"}' });
+		expect(others).toHaveBeenCalledOnce();
 		on = ["rookieKnights"];
-		expect([gambitBars(attack, [])("stop"), gambitBars(attack, [])("bolster")]).toEqual(["oneEach", null]);
+		expect(limited().offered).toEqual(["bolster"]);
 	});
 });
 
@@ -86,9 +92,19 @@ describe("natural weapons", () => {
 		expect([onlyNaturalWeapons([wolf]), onlyNaturalWeapons([wolf, thing]), onlyNaturalWeapons([wolf, brigand]), onlyNaturalWeapons([])]).toEqual([true, true, false, false]);
 		// Somebody with nothing to fight with has nothing natural either.
 		expect(onlyNaturalWeapons([{ free: true, weapons: [] }])).toBe(false);
-		expect(impairResisted([wolf])).toBe(false);
+	});
+
+	it("are read off a foe's sheet, counting only what they fight with", () => {
+		const attack = { place: null, targets: [], gambits: [] };
+		const foe = (wields, ...weapons) => ({ system: { wields }, items: weapons.map(([name, system = {}]) => ({ name, system: { equipped: true, damage: "d8", ...system } })) });
+		const against = (...foes) => limitGambits(attack, ["impair", "stop"], { foes, others: () => [] });
+		const wolf = foe("", ["Bite"], ["Spear", { equipped: false }], ["Collar", { damage: "" }]);
+		expect(against(wolf)).toEqual({ offered: ["impair", "stop"], note: "" });
 		on = ["naturalWeaponsResist"];
-		expect([impairResisted([wolf]), impairResisted([brigand])]).toEqual([true, false]);
+		expect(against(wolf)).toEqual({ offered: ["stop"], note: "bigCompanies.naturalNote" });
+		expect(against(foe("free", ["Lash"])).offered).toEqual(["stop"]);
+		expect(against(foe("", ["Rush", { trample: true }])).offered).toEqual(["stop"]);
+		expect(against(foe("", ["Axe"], ["Kick"])).offered).toEqual(["impair", "stop"]);
 	});
 });
 

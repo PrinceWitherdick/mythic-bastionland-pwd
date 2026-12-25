@@ -13,7 +13,7 @@ import { companyMovedThisNight } from "./night-travel.js";
 import { wildernessByTheBook } from "./wilderness-table.js";
 import { weatherIn } from "./referee-rolls.js";
 import { daySkyTables } from "./sky-weather.js";
-import { rollVirtueLosses } from "./virtue-loss.js";
+import { lostLine, rollVirtueLosses } from "./virtue-loss.js";
 import { phaseRollAt } from "./phase-roll.js";
 import { companySituation } from "./wilderness.js";
 import { keptFromMe } from "./solo.js";
@@ -275,7 +275,7 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 		scene: standing?.scene ?? null,
 		wilderness: Boolean(data.wilderness) && wildernessDue({ calls, mode: chosen, atBarrier }),
 		rollFirst: Boolean(first && data.rollFirst) && wildernessDue({ calls, mode: chosen }),
-		thread: thread && data.thread ? thread.hex : null,
+		thread: data.thread ? thread : null,
 		dire,
 		sky: data.sky ? sky : null,
 		members: rows.flatMap(({ actor, companion }, index) =>
@@ -333,10 +333,7 @@ export async function takeMorningLosses({ mode, dire, members }, ending) {
 		if (!kinds.length) continue;
 		const { update, taken } = await rollVirtueLosses(actor, kinds.map((kind) => ({ kind, virtue: HARDSHIPS.find(({ key }) => key === kind).virtue })));
 		rolls.push(...taken.map(({ roll }) => roll));
-		const lines = taken.map(({ kind, virtue, roll, from, to }) => {
-			const lost = t("time.hardship.lost", { amount: roll.total, virtue: t(`virtues.${virtue}.abbr`), from, to });
-			return t("phaseEnd.morning.line", { kind: t(`time.hardship.kinds.${kind}.label`), lost });
-		});
+		const lines = taken.map((loss) => t("phaseEnd.morning.line", { kind: t(`time.hardship.kinds.${loss.kind}.label`), lost: lostLine(loss) }));
 		updates.push(actor.update(update, causedBy("hardship")));
 		entries.push({ name: actor.name, lines });
 	}

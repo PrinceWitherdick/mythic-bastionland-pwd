@@ -10,7 +10,7 @@ import { postCard, t } from "../chat/cards.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { SQUIRE_FEAT_FLAG, d66, squireDetail } from "../rules/blog-tables.js";
 import { isKnight } from "../rules/knight-types.js";
-import { escapeHTML } from "../rules/text.js";
+import { creditedParagraphs } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { addRefereeRoll } from "./referee-extras.js";
@@ -130,7 +130,7 @@ export async function rollSquireDetail(virtues) {
 	const detail = squireDetail(rolls[0].total, rolls[1].total);
 	const title = t(`blogTables.squire.sets.${detail.set}.title`);
 	const text = t(`blogTables.squire.sets.${detail.set}.entries.${detail.entry}`);
-	const items = [{ type: "ability", name: title, system: { description: `<p>${escapeHTML(text)}</p><p><em>${escapeHTML(t("blogTables.credit"))}</em></p>` } }];
+	const items = [{ type: "ability", name: title, system: { description: creditedParagraphs(t("blogTables.credit"), text) } }];
 	if (detail.item) items.push({ type: detail.item.type, name: t(`blogTables.squire.items.${detail.set}-${detail.entry}`), system: { ...structuredClone(detail.item.system), equipped: true } });
 	// Raised to the mark, never lowered to it.
 	const raised = detail.virtue ? { ...virtues, [detail.virtue.key]: Math.max(virtues[detail.virtue.key] ?? 0, detail.virtue.to) } : { ...virtues };

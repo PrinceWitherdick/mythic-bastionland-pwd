@@ -21,7 +21,7 @@ export const UNLIMITED_GAMBITS = Object.freeze(["bolster", "move"]);
 export const ROOKIE_VIRTUES = "2d6";
 
 /**
- * Why a Gambit can't be declared on an Attack, if a limit in use bars it.
+ * Whether a limit in use keeps a Gambit from being declared on an Attack.
  * @param {string} key The Gambit.
  * @param {object} state
  * @param {{key: string}[]} [state.standing] The Gambits standing on this Attack's card.
@@ -29,13 +29,12 @@ export const ROOKIE_VIRTUES = "2d6";
  * @param {object} [limits]
  * @param {boolean} [limits.oneEach] One Gambit at each foe from any one Attack (Rookie Knights).
  * @param {boolean} [limits.noStacking] Each kind of Gambit at a foe once a turn.
- * @returns {"oneEach"|"noStacking"|null}
+ * @returns {boolean}
  */
 export function gambitBar(key, { standing = [], elsewhere = [] } = {}, { oneEach = false, noStacking = false } = {}) {
-	if (UNLIMITED_GAMBITS.includes(key)) return null;
-	if (oneEach && standing.some((gambit) => !UNLIMITED_GAMBITS.includes(gambit.key))) return "oneEach";
-	if (noStacking && (standing.some((gambit) => gambit.key === key) || elsewhere.includes(key))) return "noStacking";
-	return null;
+	if (UNLIMITED_GAMBITS.includes(key)) return false;
+	if (oneEach && standing.some((gambit) => !UNLIMITED_GAMBITS.includes(gambit.key))) return true;
+	return noStacking && (standing.some((gambit) => gambit.key === key) || elsewhere.includes(key));
 }
 
 /**

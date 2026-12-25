@@ -14,13 +14,19 @@
  * A Sceptre is a weapon carrying a flag that names it. It counts while it's
  * wielded: equipped, and not broken. Pure, so it can be tested without Foundry.
  */
+import { SYSTEM_ID } from "../system-id.js";
 
 const sceptre = (key, system, more) => Object.freeze({ key, system: Object.freeze(system), ...more });
 
-/** The six, in the order a d6 gives them. Names and wording live under `bastionland.sceptres`. */
+/**
+ * The six, in the order a d6 gives them. Names and wording live under
+ * `bastionland.sceptres`. What a Sceptre does for a Smite is what it adds to
+ * the blow: its `die`, a `blast`, or `ignoresArmour`. What it does for Focus
+ * or Deny is a word for the card to act on.
+ */
 export const SCEPTRES = Object.freeze([
-	sceptre("bludgeon", { damage: "d10", long: true }, { bars: "focus", smite: "both" }),
-	sceptre("deathsHead", { damage: "d10", long: true }, { bars: "deny", smite: "noArmour" }),
+	sceptre("bludgeon", { damage: "d10", long: true }, { bars: "focus", smite: Object.freeze({ die: 12, blast: true }) }),
+	sceptre("deathsHead", { damage: "d10", long: true }, { bars: "deny", smite: Object.freeze({ ignoresArmour: true }) }),
 	sceptre("masterMace", { damage: "d8", hefty: true }, { bars: "smite", focus: "strong" }),
 	sceptre("duellistsRod", { damage: "d10", long: true }, { bars: "deny", focus: "two" }),
 	sceptre("smithiesMaul", { damage: "d10", long: true }, { bars: "smite", deny: "destroys" }),
@@ -43,13 +49,12 @@ export function sceptreFor(d6) {
  * The Sceptres somebody wields: each weapon of theirs flagged as one, while
  * it's equipped and whole.
  * @param {Iterable<{type: string, system?: object, flags?: object}>|null|undefined} items
- * @param {string} scope The system's id, which the flag is kept under.
  * @returns {object[]} From SCEPTRES.
  */
-export function sceptresWielded(items, scope) {
+export function sceptresWielded(items) {
 	return [...(items ?? [])]
 		.filter((item) => item.type === "weapon" && item.system?.equipped && !item.system.broken)
-		.map((item) => SCEPTRES.find((each) => each.key === item.flags?.[scope]?.[SCEPTRE_FLAG]))
+		.map((item) => SCEPTRES.find((each) => each.key === item.flags?.[SYSTEM_ID]?.[SCEPTRE_FLAG]))
 		.filter(Boolean);
 }
 
@@ -63,6 +68,7 @@ export const sceptreBars = (wielded, feat) => wielded.some((each) => each.bars =
 /**
  * @param {object[]} wielded From sceptresWielded.
  * @param {"smite"|"focus"|"deny"} feat
- * @returns {string[]} What their Sceptres do for the Feat: "both", "noArmour", "strong", "two", "destroys", "move".
+ * @returns {(string|{die?: number, blast?: boolean, ignoresArmour?: boolean})[]} What each does for the Feat: "strong" or
+ *   "two" for Focus, "destroys" or "move" for Deny, and what it adds to the blow for a Smite.
  */
 export const sceptreGives = (wielded, feat) => wielded.map((each) => each[feat]).filter(Boolean);

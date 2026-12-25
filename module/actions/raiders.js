@@ -17,10 +17,10 @@ import { postCard, t } from "../chat/cards.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { DEFAULT_START, startFor } from "../rules/creation.js";
 import { KNIGHT_TYPE } from "../rules/knight-types.js";
-import { GOLD_RANKS, RAIDER_CREW, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_SHIP, SEA_WOLF, goldStanding, grandCompanyDraw, nextGoldStanding, raiderMade } from "../rules/raiders.js";
+import { GOLD_RANKS, RAIDER_CREW, RAIDER_FLAG, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_SHIP, SEA_WOLF, goldStanding, grandCompanyDraw, nextGoldStanding, raiderMade } from "../rules/raiders.js";
 import { actorFromStatBlock } from "../rules/stat-blocks.js";
-import { escapeHTML } from "../rules/text.js";
 import { VIRTUES, hasUnrolledVirtues } from "../rules/virtues.js";
+import { escapeHTML, paragraphs } from "../rules/text.js";
 import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { fillKnightByHand, isUnchosen } from "./new-knight.js";
@@ -28,9 +28,6 @@ import { addRefereeRoll } from "./referee-extras.js";
 
 /** The world setting that brings Raider Mode in. */
 export const RAIDER_MODE_SETTING = "raiderMode";
-
-/** The actor flag a Raider carries: their three choices, and the Feats those gave, as `{birth, childhood, now, feats}`. */
-export const RAIDER_FLAG = "raider";
 
 /** @returns {boolean} Whether Raider Mode is in use. */
 export const raiderModeOn = () => blogRuleOn(RAIDER_MODE_SETTING);
@@ -83,7 +80,7 @@ export function raiderStanding(actor) {
 		hint: t("raiders.gold.hint"),
 		heading: t("raiders.gold.standing"),
 		headingHint: t("raiders.gold.standingHint"),
-		ranks: GOLD_RANKS.map(({ key, gold: mark }) => ({ key, glory: mark, label: t(`raiders.gold.ranks.${key}`), worthy: t(`raiders.gold.worth.${key}`), active: key === standing })),
+		ranks: GOLD_RANKS.map(({ key, glory }) => ({ key, glory, label: t(`raiders.gold.ranks.${key}`), worthy: t(`raiders.gold.worth.${key}`), active: key === standing })),
 		next: next ? t("raiders.gold.toNext", { needed: next.needed, rank: t(`raiders.gold.ranks.${next.key}`) }) : t("raiders.gold.highest")
 	};
 }
@@ -123,8 +120,8 @@ const itemData = ({ key, type, system = {} }) => ({ type, name: t(`raiders.items
  * @returns {object[]} Item data.
  */
 function knackItems(knacks) {
-	const ranks = GOLD_RANKS.map(({ key, gold }) => t("raiders.gold.rank", { gold, rank: t(`raiders.gold.ranks.${key}`) })).join(" ");
-	const said = (name, text) => ({ type: "ability", name, system: { description: `<p>${escapeHTML(text)}</p>` }, flags: { [SYSTEM_ID]: { [RAIDER_ITEM_FLAG]: "knack" } } });
+	const ranks = GOLD_RANKS.map(({ key, glory }) => t("raiders.gold.rank", { gold: glory, rank: t(`raiders.gold.ranks.${key}`) })).join(" ");
+	const said = (name, text) => ({ type: "ability", name, system: { description: paragraphs(text) }, flags: { [SYSTEM_ID]: { [RAIDER_ITEM_FLAG]: "knack" } } });
 	return [
 		...knacks.map((key) => said(t(`raiders.choices.${key}.name`), t(`raiders.choices.${key}.detail`))),
 		said(t("raiders.gold.name"), `${t("raiders.gold.text")} ${ranks}`)

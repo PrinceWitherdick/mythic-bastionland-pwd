@@ -11,10 +11,11 @@ import { chooseOne } from "../apps/actor-pick.js";
 import { renderOpenWindows } from "../apps/ui.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { postCard, t } from "../chat/cards.js";
+import { deletionUpdate, setOrDeleteEntry } from "../compat.js";
 import { isKnight } from "../rules/knight-types.js";
 import {
 	STRANGE_GUARD, STRANGE_KNIGHTS_SETTING, STRANGE_LOSS, STRANGE_OATH_FLAG, STRANGE_ORDERS, STRANGE_ORDER_FLAG, STRANGE_ORDER_KEYS,
-	gambleResult, strangeAttackFeat, strangeBar, strangeOathLines
+	gambleResult, strangeAttackFeat, strangeBar, strangeOathLines, strangeOrderIn
 } from "../rules/strange-knights.js";
 import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -37,10 +38,7 @@ const conditionsOf = (actor) => ({ fatigued: Boolean(actor.system.fatigued), ...
  * @param {Actor|null|undefined} actor
  * @returns {string|null} The realm they're of, where they're a Strange Knight.
  */
-export function strangeOrderOf(actor) {
-	const order = actor?.getFlag?.(SYSTEM_ID, STRANGE_ORDER_FLAG);
-	return STRANGE_ORDER_KEYS.includes(order) ? order : null;
-}
+export const strangeOrderOf = (actor) => strangeOrderIn({ [STRANGE_ORDER_FLAG]: actor?.getFlag?.(SYSTEM_ID, STRANGE_ORDER_FLAG) });
 
 /**
  * @param {Actor|null|undefined} actor
@@ -81,8 +79,11 @@ export async function chooseStrangeOrder(actor) {
 	});
 	if (!picked) return undefined;
 	// Another realm's Oath isn't theirs, so the lines written for the one they leave go with it.
-	if (picked.key !== strangeOrderOf(actor) && actor.getFlag(SYSTEM_ID, STRANGE_OATH_FLAG)) await actor.unsetFlag(SYSTEM_ID, STRANGE_OATH_FLAG);
-	await (picked.key ? actor.setFlag(SYSTEM_ID, STRANGE_ORDER_FLAG, picked.key) : actor.unsetFlag(SYSTEM_ID, STRANGE_ORDER_FLAG));
+	const leaves = picked.key !== strangeOrderOf(actor) && actor.getFlag(SYSTEM_ID, STRANGE_OATH_FLAG);
+	await actor.update({
+		...Object.fromEntries([setOrDeleteEntry(`flags.${SYSTEM_ID}.${STRANGE_ORDER_FLAG}`, picked.key)]),
+		...(leaves ? deletionUpdate(`flags.${SYSTEM_ID}.${STRANGE_OATH_FLAG}`) : {})
+	});
 	return picked.key;
 }
 
@@ -241,13 +242,12 @@ async function whoWoundedThem(actor) {
 		.map((combatant) => combatant.actor)
 		.filter((each) => each && each.uuid !== actor.uuid);
 	if (!others.length) return null;
-	const picked = await chooseOne(others.map((other) => ({ other, name: other.name })), {
+	return chooseOne(others, {
 		title: t("strangeKnights.hate.title", { name: actor.name }),
 		message: t("strangeKnights.hate.which"),
 		icon: STRANGE_ICON,
 		ok: t("strangeKnights.hate.ok")
 	});
-	return picked?.other ?? null;
 }
 
 /**
@@ -320,10 +320,8 @@ export const strangeBlast = (actor, choice) => Boolean(choice?.strange) && Boole
 
 /**
  * @typedef {object} StrangePlan A Strange Knight's Feat declared for an Attack, its cost rolled.
- * @property {string} key
  * @property {string} name
- * @property {boolean} used Whether it takes effect.
- * @property {number|null} die The die it adds to the blow.
+ * @property {number|null} die The die it adds to the blow. A Feat lost on its d6 adds nothing.
  * @property {boolean} blast
  * @property {boolean} doubles
  * @property {() => Promise<void>} pay Pays the cost and tells the table, once the Attack is made.
@@ -348,9 +346,7 @@ export async function planStrangeFeat(actor, { charging = false } = {}) {
 	}
 	const cost = await rollStrangeCost(actor, order, feat);
 	return {
-		key: feat.key,
 		name: featName(feat),
-		used: cost.used,
 		die: cost.used ? feat.die ?? null : null,
 		blast: cost.used && Boolean(feat.blast),
 		doubles: cost.used && Boolean(feat.doubles),

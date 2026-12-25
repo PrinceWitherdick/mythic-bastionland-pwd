@@ -20,6 +20,7 @@
  * A Thread is kept for its Holding on the Realm's Scene, by the Holding's id.
  * Pure, so it can be tested without Foundry.
  */
+import { hexKey } from "./realm-geometry.js";
 import { OMEN_COUNT } from "./realm.js";
 import { d6Band } from "./referee-rolls.js";
 import { compareCalendars, isCalendar, normalizeCalendar } from "./time.js";
@@ -53,7 +54,7 @@ const HEX_KEY = /^-?\d+,-?\d+$/;
  * @param {{col: number, row: number}|null|undefined} hex
  * @returns {string|null} The hex as a Thread keeps it.
  */
-export const threadHexKey = (hex) => (Number.isInteger(hex?.col) && Number.isInteger(hex?.row) ? `${hex.col},${hex.row}` : null);
+export const threadHexKey = (hex) => (Number.isInteger(hex?.col) && Number.isInteger(hex?.row) ? hexKey(hex) : null);
 
 /**
  * @typedef {object} HoldingThreads

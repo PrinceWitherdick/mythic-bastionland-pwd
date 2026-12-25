@@ -1,3 +1,5 @@
+import { t } from "../chat/cards.js";
+
 /**
  * Virtue Loss (p9), rolled for one character: each loss taken from what the
  * one before it left, never below 0. Nothing is written here; the update comes
@@ -24,3 +26,11 @@ export async function rollVirtueLosses(actor, losses) {
 	}
 	return { update, taken };
 }
+
+/**
+ * A Virtue Loss as a card tells it, such as "Loses 4 VIG: 12 → 8."
+ * @param {{virtue: string, roll?: Roll, amount?: number, from: number, to: number}} loss As rollVirtueLosses gives
+ *   it. `amount` is for a loss that isn't one roll's total.
+ * @returns {string}
+ */
+export const lostLine = ({ virtue, roll, amount = roll.total, from, to }) => t("time.hardship.lost", { amount, virtue: t(`virtues.${virtue}.abbr`), from, to });

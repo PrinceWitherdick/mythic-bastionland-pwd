@@ -19,6 +19,7 @@
  * own words, so they're read there and not kept here. Pure, so it can be
  * tested without Foundry.
  */
+import { d6Band } from "./referee-rolls.js";
 
 /** The world setting that brings Strange Knights in, and the actor flag naming the realm a Knight is of. */
 export const STRANGE_KNIGHTS_SETTING = "strangeKnights";
@@ -69,13 +70,6 @@ export const STRANGE_ORDER_KEYS = Object.freeze(Object.keys(STRANGE_ORDERS));
 
 /**
  * @param {string|null|undefined} order
- * @param {string} key
- * @returns {StrangeFeat|null} One of that realm's Feats.
- */
-export const strangeFeat = (order, key) => STRANGE_ORDERS[order]?.feats.find((each) => each.key === key) ?? null;
-
-/**
- * @param {string|null|undefined} order
  * @returns {StrangeFeat|null} The one Feat of that realm used as an Attack is made.
  */
 export const strangeAttackFeat = (order) => STRANGE_ORDERS[order]?.feats.find((each) => each.when === "attack") ?? null;
@@ -115,8 +109,4 @@ export const GAMBLE_RESULTS = Object.freeze(["ruin", "fatigue", "free"]);
  * @param {number} d6
  * @returns {"ruin"|"fatigue"|"free"} What a Tundra Feat costs this time.
  */
-export function gambleResult(d6) {
-	if (!Number.isInteger(d6) || d6 < 1 || d6 > 6) throw new RangeError(`${d6} isn't a d6 roll`);
-	if (d6 === 1) return "ruin";
-	return d6 <= 3 ? "fatigue" : "free";
-}
+export const gambleResult = (d6) => GAMBLE_RESULTS[d6Band(d6)];

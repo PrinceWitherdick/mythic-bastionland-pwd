@@ -493,12 +493,28 @@ export const omensMet = (context) => ({ [OMENS_OPTION]: context });
  */
 export async function timelineOmens(scene, myth, { from, to, hex = null, news = false }) {
 	const id = completedMythId(scene.id, myth);
-	if (to < from) await forgetEverywhere(Array.from({ length: from - to }, (_, index) => timelineKeys.omen(id, to + index + 1)), [COMPANY_TRACK, scene]);
+	const title = t(news ? "timeline.auto.omenNews" : "timeline.auto.omen", { number: myth.number });
+	await omenRows(scene, { from, to, hex, key: (omen) => timelineKeys.omen(id, omen), title: () => title });
+}
+
+/**
+ * A row for each Omen newly come to pass, on the Company's thread and the
+ * Realm's; or the rows of those taken back, forgotten.
+ * @param {Scene} scene
+ * @param {object} omens
+ * @param {number} omens.from How many had come to pass.
+ * @param {number} omens.to How many have now.
+ * @param {{col: number, row: number}|null} omens.hex Where.
+ * @param {(omen: number) => string} omens.key Each one's row, by its number from 1.
+ * @param {(omen: number) => string} omens.title
+ */
+async function omenRows(scene, { from, to, hex, key, title }) {
+	const tracks = [COMPANY_TRACK, scene];
+	if (to < from) await forgetEverywhere(Array.from({ length: from - to }, (_, index) => key(to + index + 1)), tracks);
 	if (to <= from) return;
 	const { place } = placeOf(scene, hex);
-	const title = t(news ? "timeline.auto.omenNews" : "timeline.auto.omen", { number: myth.number });
-	const met = Array.from({ length: to - from }, (_, index) => ({ source: "omen", key: timelineKeys.omen(id, from + index + 1), title, place }));
-	await recordOnTracks([COMPANY_TRACK, scene], met);
+	const omens = Array.from({ length: to - from }, (_, index) => from + index + 1);
+	await recordOnTracks(tracks, omens.map((omen) => ({ source: "omen", key: key(omen), title: title(omen), place })));
 }
 
 /**
@@ -514,15 +530,13 @@ export async function timelineOmens(scene, myth, { from, to, hex = null, news = 
  * @param {number} omens.count How many the Thread has.
  */
 export async function timelineThreadOmens(scene, holding, { from, to, count }) {
-	const key = (omen) => timelineKeys.threadOmen(scene.id, holding.id, omen);
-	if (to < from) await forgetEverywhere(Array.from({ length: from - to }, (_, index) => key(to + index + 1)), [COMPANY_TRACK, scene]);
-	if (to <= from) return;
-	const { place } = placeOf(scene, holding.hex);
-	const met = Array.from({ length: to - from }, (_, index) => {
-		const number = from + index + 1;
-		return { source: "omen", key: key(number), title: t(number >= count ? "timeline.auto.threadLast" : "timeline.auto.threadOmen", { number }), place };
+	await omenRows(scene, {
+		from,
+		to,
+		hex: holding.hex,
+		key: (omen) => timelineKeys.threadOmen(scene.id, holding.id, omen),
+		title: (number) => t(number >= count ? "timeline.auto.threadLast" : "timeline.auto.threadOmen", { number })
 	});
-	await recordOnTracks([COMPANY_TRACK, scene], met);
 }
 
 /**

@@ -60,6 +60,13 @@ export function titleCase(text, { minorWords = MINOR_WORDS, apostrophes = false 
 export const paragraphs = (...texts) => texts.filter(Boolean).map((text) => `<p>${escapeHTML(text)}</p>`).join("");
 
 /**
+ * @param {string} credit Whose words they are, set in italics after them.
+ * @param {...string} texts As `paragraphs` takes them.
+ * @returns {string} HTML.
+ */
+export const creditedParagraphs = (credit, ...texts) => `${paragraphs(...texts)}<p><em>${escapeHTML(credit)}</em></p>`;
+
+/**
  * "The Heron" reads "the Heron" inside a sentence.
  * @param {string} name
  * @returns {string}

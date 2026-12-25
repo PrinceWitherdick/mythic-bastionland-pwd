@@ -20,6 +20,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { causedBy } from "./ledger.js";
 import { timelineDismissed, timelineMustered } from "./timeline-events.js";
 import { MUSTERED_FLAG, madeOwnership, shareMade } from "./belonging.js";
+import { lostLine } from "./virtue-loss.js";
 
 /**
  * Raising soldiers and keeping them (p11). A Holding musters its Warbands
@@ -262,7 +263,6 @@ export async function wearWarbandDown(warband, strain) {
 	const spi = strainedSpirit(from, roll.total);
 	await warband.update({ [`system.virtues.${UPKEEP_VIRTUE}.value`]: spi }, causedBy("upkeep"));
 
-	const abbr = t(`virtues.${UPKEEP_VIRTUE}.abbr`);
 	await postCard(warband, "report", {
 		title: t("warband.upkeep.title"),
 		tagline: t(`warband.upkeep.strains.${strain}.label`),
@@ -270,7 +270,7 @@ export async function wearWarbandDown(warband, strain) {
 			name: warband.name,
 			lines: [
 				t(`warband.upkeep.strains.${strain}.text`),
-				t("time.hardship.lost", { amount: roll.total, virtue: abbr, from, to: spi })
+				lostLine({ virtue: UPKEEP_VIRTUE, roll, from, to: spi })
 			]
 		}],
 		hint: willNotFollowOrders(spi) ? t("warband.upkeep.broken", { name: warband.name }) : t("warband.upkeep.notDamage")

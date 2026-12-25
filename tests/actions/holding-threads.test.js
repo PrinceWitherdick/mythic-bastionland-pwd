@@ -176,8 +176,8 @@ describe("the Thread Roll", () => {
 	const both = () => realmScene({ town: thread("Old Feud", 0), seat: thread("A Cold Hearth", 1) });
 
 	it("is offered as a Morning ends in a Holding whose Thread, or the Seat's, has more to give", () => {
-		expect(threadRollOffer(both(), townHex, when(3))).toEqual({ hex: townHex });
-		expect(threadRollOffer(realmScene({ seat: thread("A Cold Hearth", 1) }), townHex, when(3))).toEqual({ hex: townHex });
+		expect(threadRollOffer(both(), townHex, when(3))).toEqual(townHex);
+		expect(threadRollOffer(realmScene({ seat: thread("A Cold Hearth", 1) }), townHex, when(3))).toEqual(townHex);
 		expect(threadRollOffer(both(), townHex, when(3, { phase: "afternoon" }))).toBeNull();
 		expect(threadRollOffer(both(), { col: 6, row: 6 }, when(3))).toBeNull();
 		expect(threadRollOffer(realmScene({ town: thread("Old Feud", 3) }), townHex, when(3))).toBeNull();

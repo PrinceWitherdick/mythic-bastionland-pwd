@@ -41,6 +41,19 @@ const RALLY_QUERY = `${SYSTEM_ID}.grindRally`;
 const abbr = (virtue) => t(`virtues.${virtue}.abbr`);
 
 /**
+ * One of the Grind's costs in words, to choose from or to head a card.
+ * @param {"burdens"|"tolls"|"costly.kinds"} kind
+ * @param {{key: string, virtue: string}} cost
+ * @returns {{key: string, virtue: string, name: string, detail: string}}
+ */
+const said = (kind, { key, virtue }) => ({
+	key,
+	virtue,
+	name: t(`knightlyGrind.${kind}.${key}.name`),
+	detail: t(`knightlyGrind.${kind}.${key}.detail`, { virtue: abbr(virtue) })
+});
+
+/**
  * Register the setting, the Time page's button for calling on it, and the
  * costly actions in the menu of a Knight's sheet, each there while it's on.
  * Called during init.
@@ -61,12 +74,6 @@ export function registerKnightlyGrind() {
  */
 export async function callTheGrind() {
 	if (!game.user.isGM) return null;
-	const said = (kind, { key, virtue }) => ({
-		key,
-		virtue,
-		name: t(`knightlyGrind.${kind}.${key}.name`),
-		detail: t(`knightlyGrind.${kind}.${key}.detail`, { virtue: abbr(virtue) })
-	});
 	const picked = await chooseOne([...BURDENS.map((each) => said("burdens", each)), ...LANDMARK_TOLLS.map((each) => said("tolls", each))], {
 		title: t("knightlyGrind.title"),
 		message: t("knightlyGrind.which"),
@@ -100,9 +107,7 @@ export async function takeLandmarkToll(type) {
 	if (!game.user.isGM || !knightlyGrindOn()) return null;
 	if (!type) return callTheGrind();
 	const toll = landmarkToll(type);
-	if (!toll) return null;
-	const virtue = abbr(toll.virtue);
-	return suffer({ virtue: toll.virtue, name: t(`knightlyGrind.tolls.${toll.key}.name`), detail: t(`knightlyGrind.tolls.${toll.key}.detail`, { virtue }) });
+	return toll ? suffer(said("tolls", toll)) : null;
 }
 
 /** @returns {Actor[]} The Knights of the Company who are Fatigued, whom a Rally could lift it from. */
@@ -153,12 +158,7 @@ export async function onRallyQuery(data = {}, context = {}) {
  */
 export async function costlyAction(actor) {
 	if (!knightlyGrindOn() || !actor?.isOwner) return null;
-	const picked = await chooseOne(COSTLY_ACTIONS.map(({ key, virtue }) => ({
-		key,
-		virtue,
-		name: t(`knightlyGrind.costly.kinds.${key}.name`),
-		detail: t(`knightlyGrind.costly.kinds.${key}.detail`, { virtue: abbr(virtue) })
-	})), {
+	const picked = await chooseOne(COSTLY_ACTIONS.map((each) => said("costly.kinds", each)), {
 		title: t("knightlyGrind.costly.title", { name: actor.name }),
 		message: t("knightlyGrind.costly.which"),
 		intro: t("knightlyGrind.costly.intro"),
@@ -176,12 +176,12 @@ export async function costlyAction(actor) {
 			ui.notifications.warn(t("knightlyGrind.costly.rallyNobody", { name: actor.name }));
 			return null;
 		}
-		ally = (await chooseOne(allies.map((other) => ({ other, name: other.name })), {
+		ally = await chooseOne(allies, {
 			title: picked.name,
 			message: t("knightlyGrind.costly.rallyWho"),
 			icon: GRIND_ICON,
 			ok: t("knightlyGrind.costly.pay")
-		}))?.other;
+		});
 		if (!ally) return null;
 	}
 	const { update, taken } = await rollVirtueLosses(actor, [{ virtue: picked.virtue, dice: GRIND_LOSS }]);

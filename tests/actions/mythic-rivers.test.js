@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RIVER_FOLLOW_ON, RIVER_TABLES, readRiver, roughCrossing, sweptAway } from "../../module/rules/mythic-rivers.js";
+import { RIVER_TABLES, readRiver, roughCrossing, sweptAway } from "../../module/rules/mythic-rivers.js";
 
 /**
  * Mythic Rivers, from the author's blog: how each of its tables is read, and
@@ -61,7 +61,7 @@ describe("the river's tables", () => {
 		}
 		for (const result of RIVER_TABLES.mercy) expect(words.mercy[result]).toEqual(expect.any(String));
 		// A bad River Travel roll goes on to a table of its own.
-		expect(Object.entries(RIVER_FOLLOW_ON).every(([result, table]) => RIVER_TABLES.travel.includes(result) && RIVER_TABLES[table])).toBe(true);
+		expect(RIVER_TABLES.travel.filter((result) => RIVER_TABLES[result])).toEqual(["disaster", "problem"]);
 	});
 
 	it("add a Rough Crossing's dice, and sweep away whoever it leaves at VIG 0", () => {

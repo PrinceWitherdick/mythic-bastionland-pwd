@@ -7,13 +7,14 @@
  * Mythic Bastionland.
  */
 import { postCard, t } from "../chat/cards.js";
-import { RIVER_FOLLOW_ON, ROUGH_CROSSING_AGAIN, ROUGH_CROSSING_LOSS, readRiver, roughCrossing, sweptAway } from "../rules/mythic-rivers.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
+import { ROUGH_CROSSING_AGAIN, ROUGH_CROSSING_LOSS, readRiver, roughCrossing, sweptAway } from "../rules/mythic-rivers.js";
 import { updateActors } from "./actor-updates.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { causedBy } from "./ledger.js";
 import { addRefereeRoll } from "./referee-extras.js";
 import { chooseCompany } from "./time.js";
+import { lostLine } from "./virtue-loss.js";
 
 /** The world setting that brings Mythic Rivers in. */
 export const MYTHIC_RIVERS_SETTING = "mythicRivers";
@@ -60,12 +61,12 @@ export async function rollRiverTravel() {
 	const rolls = [roll];
 	const said = [t(`mythicRivers.tables.travel.${result}`)];
 	let then = null;
-	const next = RIVER_FOLLOW_ON[result];
-	if (next) {
+	// A Boat Disaster and a Boat Problem each have a table of their own.
+	if (result !== "kind") {
 		const second = await d6();
 		rolls.push(second);
-		then = readRiver(next, second.total);
-		said.push(t("mythicRivers.rolled", { d6: second.total, text: t(`mythicRivers.tables.${next}.${then}`) }));
+		then = readRiver(result, second.total);
+		said.push(t("mythicRivers.rolled", { d6: second.total, text: t(`mythicRivers.tables.${result}.${then}`) }));
 	}
 	await postRiverRoll("riverTravel", rolls, said.join(" "));
 	return { d6: roll.total, result, then };
@@ -132,7 +133,7 @@ export async function makeRoughCrossing() {
 		} while (dice.at(-1) === ROUGH_CROSSING_AGAIN && dice.length < 20);
 		const { loss, to, swept } = roughCrossing(dice, vig);
 		updates.push([actor, { "system.virtues.vig.value": to }]);
-		const lines = [t("time.hardship.lost", { amount: loss, virtue: t("virtues.vig.abbr"), from: vig, to })];
+		const lines = [lostLine({ virtue: "vig", amount: loss, from: vig, to })];
 		if (dice.length > 1) lines.push(t("mythicRivers.roughCrossing.again", { dice: dice.join(" + ") }));
 		if (swept) {
 			const carried = await sweep();

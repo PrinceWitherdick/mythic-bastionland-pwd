@@ -15,7 +15,7 @@ let picks;
 let world;
 let dice;
 
-vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (items) => { const pick = picks.shift(); return pick === undefined ? null : items.find((item) => item.key === pick || item.actor?.name === pick) ?? null; }) }));
+vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (items) => { const pick = picks.shift(); return pick === undefined ? null : items.find((item) => (item.key ?? item.name) === pick) ?? null; }) }));
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (_key, fallback) => (on ? true : fallback) }));
 vi.mock("../../module/actions/knights.js", () => ({ inCompany: () => true, worldKnights: () => world }));
@@ -67,11 +67,11 @@ describe("the six Sceptres", () => {
 
 	it("count only while wielded: equipped, and whole", () => {
 		const items = [held("masterMace"), held("gustWand", { equipped: false }), held("deathsHead", { broken: true }), { type: "weapon", system: { equipped: true } }, held("nothing")];
-		const wielded = sceptresWielded(items, SYSTEM_ID);
+		const wielded = sceptresWielded(items);
 		expect(wielded.map(({ key }) => key)).toEqual(["masterMace"]);
 		expect([sceptreBars(wielded, "smite"), sceptreBars(wielded, "focus")]).toEqual([true, false]);
 		expect([sceptreGives(wielded, "focus"), sceptreGives(wielded, "deny")]).toEqual([["strong"], []]);
-		expect(sceptresWielded(null, SYSTEM_ID)).toEqual([]);
+		expect(sceptresWielded(null)).toEqual([]);
 	});
 });
 
@@ -124,7 +124,7 @@ describe("what a Sceptre makes of a Feat", () => {
 		await expect(tellSceptreDeny(smith, { melee: false })).resolves.toEqual([]);
 		await expect(tellSceptreDeny(knight("Corvin", [held("gustWand")]), { melee: false })).resolves.toEqual(["move"]);
 		await expect(tellSceptreDeny(knight("Oswin"), { melee: true })).resolves.toEqual([]);
-		expect(sceptreFeat(knight("Una", [held("bludgeon")]), "smite")).toEqual(["both"]);
+		expect(sceptreFeat(knight("Una", [held("bludgeon")]), "smite")).toEqual([{ die: 12, blast: true }]);
 	});
 
 	it("lets one Focus buy a second Gambit, and no third, and a Strong one only where it's said", () => {

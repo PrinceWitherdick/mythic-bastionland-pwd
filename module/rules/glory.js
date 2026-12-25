@@ -14,12 +14,13 @@ export const RANKS = Object.freeze([
 
 /**
  * @param {number} glory
+ * @param {readonly {key: string, glory: number}[]} [ranks] In ascending order: a Knight's, unless another ladder is given.
  * @returns {string} The key of the highest Rank this much Glory reaches.
  */
-export function rankForGlory(glory) {
+export function rankForGlory(glory, ranks = RANKS) {
 	const value = Number(glory) || 0;
-	let reached = RANKS[0];
-	for (const rank of RANKS) {
+	let reached = ranks[0];
+	for (const rank of ranks) {
 		if (value >= rank.glory) reached = rank;
 	}
 	return reached.key;
@@ -60,11 +61,12 @@ export function changeGlory(glory, amount) {
 /**
  * How far a Knight is from their next Rank.
  * @param {number} glory
- * @returns {{key: string, needed: number}|null} Null once Knight-Radiant.
+ * @param {readonly {key: string, glory: number}[]} [ranks] As rankForGlory takes them.
+ * @returns {{key: string, needed: number}|null} Null at the highest: once Knight-Radiant.
  */
-export function nextRank(glory) {
+export function nextRank(glory, ranks = RANKS) {
 	const value = Number(glory) || 0;
-	const next = RANKS.find((rank) => rank.glory > value);
+	const next = ranks.find((rank) => rank.glory > value);
 	return next ? { key: next.key, needed: next.glory - value } : null;
 }
 

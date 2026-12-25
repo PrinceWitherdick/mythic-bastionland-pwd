@@ -41,9 +41,11 @@ const { keepLastingDice } = await import("../../module/actions/lasting-dice.js")
 const { attack } = await import("../../module/actions/attack.js");
 const { STRANGE_ORDER_FLAG, chooseStrangeOrder, planStrangeFeat, registerStrangeKnights, strangeAttackOffer, strangeBlast, strangeFeatRows, strangeKnight, strangeOath, strangeOrderOf, useStrangeFeat } = await import("../../module/actions/strange-knights.js");
 const { drawGrandCompany, launchLongship, makeRaider, raiderStanding, raiderTools, registerRaiders, unmakeRaider } = await import("../../module/actions/raiders.js");
-const { strangeFeat } = await import("../../module/rules/strange-knights.js");
+const { STRANGE_ORDERS } = await import("../../module/rules/strange-knights.js");
 
-/** A Knight whose updates land on them, with whatever flags they're given. */
+const strangeFeat = (order, key) => STRANGE_ORDERS[order].feats.find((feat) => feat.key === key);
+
+/** A Knight whose updates land on their flags, with whatever flags they're given. */
 function knight({ vig = 10, cla = 10, spi = 10, guard = 3, guardMax = 6, flags = {}, fatigued = false, conditions = {} } = {}) {
 	const actor = {
 		name: "Isolde",
@@ -54,7 +56,13 @@ function knight({ vig = 10, cla = 10, spi = 10, guard = 3, guardMax = 6, flags =
 		getFlag: (scope, key) => (scope === SYSTEM_ID ? flags[key] : undefined),
 		setFlag: vi.fn(async (_scope, key, value) => { flags[key] = value; }),
 		unsetFlag: vi.fn(async (_scope, key) => { delete flags[key]; }),
-		update: vi.fn(async () => {}),
+		update: vi.fn(async (changes) => {
+			for (const [path, value] of Object.entries(changes)) {
+				const key = path.startsWith(`flags.${SYSTEM_ID}.`) ? path.split(".").at(-1) : null;
+				if (key?.startsWith("-=")) delete flags[key.slice(2)];
+				else if (key) flags[key] = value;
+			}
+		}),
 		createEmbeddedDocuments: vi.fn(async () => [])
 	};
 	return actor;
@@ -236,7 +244,7 @@ describe("Strange Knights", () => {
 		const isolde = knight();
 		picks = ["isles"];
 		await strangeKnight(isolde);
-		expect(isolde.setFlag).toHaveBeenCalledWith(SYSTEM_ID, STRANGE_ORDER_FLAG, "isles");
+		expect(isolde.update).toHaveBeenCalledWith({ [`flags.${SYSTEM_ID}.${STRANGE_ORDER_FLAG}`]: "isles" });
 		expect(strangeOrderOf(isolde)).toBe("isles");
 		// Their sheet menu asks again, where none makes them a Knight of the book again.
 		registerStrangeKnights();
@@ -245,7 +253,6 @@ describe("Strange Knights", () => {
 		expect(controls.map(({ label }) => label)).toEqual(["bastionland.strangeKnights.menu"]);
 		picks = [null];
 		await controls[0].onClick();
-		expect(isolde.unsetFlag).toHaveBeenCalledWith(SYSTEM_ID, STRANGE_ORDER_FLAG);
 		expect(strangeOrderOf(isolde)).toBeNull();
 		on = false;
 		await expect(chooseStrangeOrder(isolde)).resolves.toBeUndefined();
@@ -255,10 +262,11 @@ describe("Strange Knights", () => {
 		const isolde = knight({ flags: { strangeOrder: "fens", strangeOath: { 0: "A line of the Fens" } } });
 		picks = ["fens"];
 		await chooseStrangeOrder(isolde);
-		expect(isolde.unsetFlag).not.toHaveBeenCalled();
+		expect(strangeOath(isolde).lines[0].value).toBe("A line of the Fens");
 		picks = ["tundra"];
 		await chooseStrangeOrder(isolde);
-		expect(isolde.unsetFlag).toHaveBeenCalledWith(SYSTEM_ID, "strangeOath");
+		// Both in the one write.
+		expect(isolde.update).toHaveBeenLastCalledWith({ [`flags.${SYSTEM_ID}.${STRANGE_ORDER_FLAG}`]: "tundra", [`flags.${SYSTEM_ID}.-=strangeOath`]: null });
 		expect(strangeOath(isolde).lines.map(({ value }) => value)).toEqual(["", "", ""]);
 	});
 
@@ -293,7 +301,7 @@ describe("Strange Knights", () => {
 	it("rolls an Attack Feat's cost as it's declared, and pays it only once the blow is made", async () => {
 		const isolde = knight({ flags: { strangeOrder: "isles" } });
 		const rampage = await planStrangeFeat(isolde);
-		expect(rampage).toMatchObject({ key: "rampage", used: true, die: 12, blast: true, doubles: false });
+		expect(rampage).toMatchObject({ name: "strangeKnights.feats.rampage.name", die: 12, blast: true, doubles: false });
 		expect(isolde.update).not.toHaveBeenCalled();
 		await rampage.pay();
 		expect(isolde.update).toHaveBeenCalledWith({ "system.fatigued": true }, { cause: "feat" });
@@ -305,9 +313,9 @@ describe("Strange Knights", () => {
 		await expect(planStrangeFeat(isolde, { charging: false })).resolves.toBeNull();
 		expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
 		dice = [5];
-		await expect(planStrangeFeat(isolde, { charging: true })).resolves.toMatchObject({ key: "strike", used: true, doubles: true, die: null });
+		await expect(planStrangeFeat(isolde, { charging: true })).resolves.toMatchObject({ name: "strangeKnights.feats.strike.name", doubles: true, die: null });
 		dice = [1];
-		await expect(planStrangeFeat(isolde, { charging: true })).resolves.toMatchObject({ used: false, doubles: false });
+		await expect(planStrangeFeat(isolde, { charging: true })).resolves.toMatchObject({ die: null, blast: false, doubles: false });
 		await expect(planStrangeFeat(knight(), { charging: true })).resolves.toBeNull();
 		await expect(planStrangeFeat(knight({ fatigued: true, flags: { strangeOrder: "tundra" } }), { charging: true })).resolves.toBeNull();
 	});

@@ -15,7 +15,7 @@ import { causedBy } from "./ledger.js";
 import { addRefereeRoll } from "./referee-extras.js";
 import { evaluateSave } from "./saves.js";
 import { chooseCompany } from "./time.js";
-import { rollVirtueLosses } from "./virtue-loss.js";
+import { lostLine, rollVirtueLosses } from "./virtue-loss.js";
 
 export { FEAST_PURSUITS_SETTING };
 
@@ -65,7 +65,7 @@ export async function feastPursuits() {
 		if (losses.length) {
 			const { update, taken } = await rollVirtueLosses(actor, losses);
 			rolls.push(...taken.map((loss) => loss.roll));
-			lines.push(...taken.map(({ virtue, roll: lost, from, to }) => t("time.hardship.lost", { amount: lost.total, virtue: t(`virtues.${virtue}.abbr`), from, to })));
+			lines.push(...taken.map(lostLine));
 			if (taken.length) updates.push([actor, update]);
 		}
 		// Somebody with no Virtues to Save with, as a guest written in by hand may be, makes none.

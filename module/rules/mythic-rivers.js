@@ -20,7 +20,7 @@
  */
 import { d6Band } from "./referee-rolls.js";
 
-/** Each table's three results, worst first. */
+/** Each table's three results, worst first. A River Travel's disaster and problem go on to the table of that name. */
 export const RIVER_TABLES = Object.freeze({
 	travel: Object.freeze(["disaster", "problem", "kind"]),
 	problem: Object.freeze(["choked", "dangerous", "rough"]),
@@ -29,9 +29,6 @@ export const RIVER_TABLES = Object.freeze({
 	swept: Object.freeze(["farAndMercy", "far", "near"]),
 	mercy: Object.freeze(["dead", "wakes", "spared"])
 });
-
-/** The table a River Travel result goes on to, where it does. */
-export const RIVER_FOLLOW_ON = Object.freeze({ disaster: "disaster", problem: "problem" });
 
 /**
  * @param {string} table One of RIVER_TABLES' keys.

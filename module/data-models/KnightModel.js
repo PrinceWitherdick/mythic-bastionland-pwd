@@ -4,7 +4,7 @@ import { stanceOf } from "../rules/stances.js";
 import { nextRank, rankForGlory } from "../rules/glory.js";
 import { blogRuleOn } from "../blog-setting.js";
 import { SQUIRE_FEAT_FLAG } from "../rules/blog-tables.js";
-import { raiderKnowsFeat } from "../rules/raiders.js";
+import { RAIDER_FLAG, raiderKnowsFeat } from "../rules/raiders.js";
 import { sceptreBars, sceptresWielded } from "../rules/sceptres.js";
 import { STRANGE_KNIGHTS_SETTING, strangeOrderIn } from "../rules/strange-knights.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -113,8 +113,8 @@ export class KnightModel extends foundry.abstract.TypeDataModel {
 		// But for the one Feat a Squire's own telling gave them, where the world rolls such things (rules/blog-tables.js).
 		if (this.isSquire) return Boolean(key) && flags?.[SQUIRE_FEAT_FLAG] === key;
 		// A Sceptre bars one Feat to whoever wields it (rules/sceptres.js).
-		if (key && sceptreBars(sceptresWielded(this.parent?.items, SYSTEM_ID), key)) return false;
-		if (flags?.raider) return raiderKnowsFeat(flags.raider, key);
+		if (key && sceptreBars(sceptresWielded(this.parent?.items), key)) return false;
+		if (flags?.[RAIDER_FLAG]) return raiderKnowsFeat(flags[RAIDER_FLAG], key);
 		return !(strangeOrderIn(flags) && blogRuleOn(STRANGE_KNIGHTS_SETTING));
 	}
 

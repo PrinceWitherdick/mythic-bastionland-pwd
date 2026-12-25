@@ -49,17 +49,6 @@ export const EXERT_FLAG = "exerted";
 export const COSTLY_ACTIONS = kinds(["exert", "vig"], ["commune", "cla"], ["rally", "spi"]);
 
 /**
- * @param {string} key One of BURDENS' or LANDMARK_TOLLS' keys.
- * @returns {{key: string, virtue: string, kind: "burden"|"toll"}|null} What the Referee calls on, or null for anything else.
- */
-export function grindCalled(key) {
-	const burden = BURDENS.find((each) => each.key === key);
-	if (burden) return { ...burden, kind: "burden" };
-	const toll = LANDMARK_TOLLS.find((each) => each.key === key);
-	return toll ? { ...toll, kind: "toll" } : null;
-}
-
-/**
  * @param {number} left What the Virtue stands at once the cost is paid.
  * @returns {boolean} Whether a costly action fails, its cost having emptied the Virtue.
  */

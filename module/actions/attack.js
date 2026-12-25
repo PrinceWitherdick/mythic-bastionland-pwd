@@ -38,6 +38,7 @@ import { planStrangeFeat, strangeAttackOffer, strangeBlast } from "./strange-kni
 import { sceptreGives, sceptresWielded } from "../rules/sceptres.js";
 import { diceAimedAt, diceForBlow } from "../rules/lasting-dice.js";
 import { downBy, outOfFight } from "../rules/virtues.js";
+import { deletionUpdate } from "../compat.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chatIsPublic, gmIds, playBlowFx } from "./attack-fx.js";
 import { alternateText } from "./items.js";
@@ -623,8 +624,7 @@ function readWielding(actor, sources, choice, { joining = null, duel = null, off
 	const warband = actor.system.scale === "warband";
 	// A Blast however it comes; checkWielding adds a Blast weapon, of those not set aside.
 	const blast = isBlastAttack({
-		// A Strange Knight's Feat may make it one too (actions/strange-knights.js), and so may a Smite with a Sceptre that gives both.
-		granted: declaredGrants(choice, offers, declarableBy(actor)).blast || strangeBlast(actor, choice) || (Boolean(choice.smite) && smiteWith(chosen).includes("both")),
+		granted: blastGranted(declaredGrants(choice, offers, declarableBy(actor)), { strange: strangeBlast(actor, choice), sceptre: choice.smite ? smiteWith(chosen) : {} }),
 		smite: choice.smite,
 		againstIndividuals: warband && Boolean(choice.againstIndividuals)
 	});
@@ -648,11 +648,29 @@ function readWielding(actor, sources, choice, { joining = null, duel = null, off
 }
 
 /**
- * What the Sceptres a blow is made with do for a Smite (rules/sceptres.js).
- * @param {AttackSource[]} chosen What strikes.
- * @returns {string[]} "both" where the Smite gives its d12 and its Blast, "noArmour" where it strikes past Armour.
+ * @typedef {object} SceptreSmite What the Sceptres a blow is made with add to a Smite (rules/sceptres.js).
+ * @property {number} [die] A die of the Smite's own, whichever way it was declared.
+ * @property {boolean} [blast]
+ * @property {boolean} [ignoresArmour]
  */
-const smiteWith = (chosen) => sceptreGives(sceptresWielded(chosen.map((source) => source.item).filter(Boolean), SYSTEM_ID), "smite");
+
+/**
+ * @param {AttackSource[]} chosen What strikes.
+ * @returns {SceptreSmite} Empty with no Sceptre that betters a Smite.
+ */
+const smiteWith = (chosen) => Object.assign({}, ...sceptreGives(sceptresWielded(chosen.map((source) => source.item).filter(Boolean)), "smite"));
+
+/**
+ * Whether something other than the weapons or a Smite for a Blast makes the
+ * blow one: an Ability or the player's word, a Strange Knight's Feat
+ * (actions/strange-knights.js), or a Smite with a Sceptre.
+ * @param {ReturnType<typeof declaredGrants>} declared
+ * @param {object} feats
+ * @param {boolean} [feats.strange] The Strange Knight's Feat used makes it one.
+ * @param {SceptreSmite} [feats.sceptre] Empty where the blow isn't a Smite.
+ * @returns {boolean}
+ */
+const blastGranted = (declared, { strange = false, sceptre = {} }) => Boolean(declared.blast || strange || sceptre.blast);
 
 /**
  * The dialog's boxes that dice are typed in, each with what it says when one
@@ -1066,13 +1084,14 @@ function attackDialogContext({ actor, joining, sources, armed, wielded, remember
  * @param {boolean} blow.melee
  * @param {AttackSource[]} blow.chosen What strikes.
  * @param {AttackPlan["smite"]} blow.smite
+ * @param {SceptreSmite} blow.sceptre Empty where the blow isn't a Smite.
  * @param {import("./strange-knights.js").StrangePlan|null} [blow.strange] A Strange Knight's Feat, which may add a die.
  * @param {ReturnType<typeof declaredGrants>} blow.declared
  * @returns {{typedBonus: {faces: number, label: string}[], bonusDice: {faces: number, label: string, item?: string}[], onceDice: object[]}}
  *   `typedBonus` is what was typed in, which may be kept for the rest of the fight; `onceDice` the kept dice
  *   this blow has that were theirs for one blow only.
  */
-function bonusDiceOf({ choice, lasting, melee, chosen, smite, strange = null, declared }) {
+function bonusDiceOf({ choice, lasting, melee, chosen, smite, sceptre, strange = null, declared }) {
 	const typedBonus = parseDice(choice.bonus).map((faces) => ({ faces, label: t("attack.bonus") }));
 	// Their dice for the rest of the fight, each left out only when unticked.
 	// One kept for melee only sits out a shot (p32, p98).
@@ -1092,6 +1111,8 @@ function bonusDiceOf({ choice, lasting, melee, chosen, smite, strange = null, de
 	if (strange?.die) bonusDice.push({ faces: strange.die, label: strange.name });
 	// A die an Ability adds to the blow it's used in, as a charge's +d12 (p92).
 	for (const { die, name } of declared.dice) bonusDice.push(...parseDice(die).map((faces) => ({ faces, label: name })));
+	// The d12 a Sceptre gives a Smite for something else, never a second beside the Smite's own.
+	if (sceptre.die && smite?.mode !== "d12") bonusDice.push({ faces: sceptre.die, label: t("feats.smite.name") });
 	return { typedBonus, bonusDice, onceDice: keptForBlow.filter((die) => die.once) };
 }
 
@@ -1130,9 +1151,9 @@ function attackCosts({ actor, joining, choice, remembered, riding, warband, lead
 		// and forgets a leader who no longer does.
 		const leaderUuid = leader?.uuid ?? "";
 		if (warband && actor.system.leader !== leaderUuid) update["system.leader"] = leaderUuid;
-		if (actor.isOwner && Object.keys(update).length) await actor.update(update);
 		// What they paid to Exert for is had with this blow's Gambits.
-		if (actor.isOwner && choice.declare?.strongGambits && actor.getFlag?.(SYSTEM_ID, EXERT_FLAG)) await actor.unsetFlag(SYSTEM_ID, EXERT_FLAG);
+		if (choice.declare?.strongGambits && actor.getFlag?.(SYSTEM_ID, EXERT_FLAG)) Object.assign(update, deletionUpdate(`flags.${SYSTEM_ID}.${EXERT_FLAG}`));
+		if (actor.isOwner && Object.keys(update).length) await actor.update(update);
 		// The Smite's Save is already rolled, so it's paid for as it's made, called off or not.
 		if (smite) await payFeat(actor, smite.save, "smite");
 		// A Strange Knight's Feat is paid for the same way, its cost rolled before the blow.
@@ -1325,11 +1346,10 @@ async function planAttack(actor, joining = null) {
 	// A Strange Knight's Feat for an Attack is declared the same way, and as little use to an Impaired one.
 	const strange = choice.strange && !impaired ? await planStrangeFeat(actor, { charging: situation.charging }) : null;
 
-	const { typedBonus, bonusDice, onceDice } = bonusDiceOf({ choice, lasting, melee, chosen, smite, strange, declared });
-	// A Smite with a Sceptre: both its d12 and its Blast, or a blow that strikes past Armour (rules/sceptres.js).
-	const sceptre = smite ? smiteWith(chosen) : [];
-	if (sceptre.includes("both") && smite.mode !== "d12") bonusDice.push({ faces: 12, label: t("feats.smite.name") });
-	if (sceptre.includes("noArmour")) declared.ignoresArmour = true;
+	const sceptre = smite ? smiteWith(chosen) : {};
+	if (sceptre.ignoresArmour) declared.ignoresArmour = true;
+
+	const { typedBonus, bonusDice, onceDice } = bonusDiceOf({ choice, lasting, melee, chosen, smite, sceptre, strange, declared });
 	// A known weakness joins each card at whoever has it, and only while it's ticked.
 	const exploited = weaknesses.filter((_weakness, index) => choice.weakness?.[index]);
 
@@ -1340,7 +1360,7 @@ async function planAttack(actor, joining = null) {
 	if (strange?.doubles && !impaired) dice = [...dice, ...dice.map((die) => ({ ...die }))];
 
 	// A Blast declared for an Ability isn't a Feat, so it holds even when the Attack is Impaired.
-	const blast = isBlastAttack({ granted: declared.blast || Boolean(strange?.blast) || sceptre.includes("both"), smite: smite?.mode, againstIndividuals, weapons: chosen.map((item) => item.system) });
+	const blast = isBlastAttack({ granted: blastGranted(declared, { strange: strange?.blast, sceptre }), smite: smite?.mode, againstIndividuals, weapons: chosen.map((item) => item.system) });
 	// An Attack in a duel is against the other duelist, whatever else is targeted.
 	const inDuel = duel && choice.duel ? duel : null;
 	// Those the dialog weighed it at, not whoever is targeted now: a Token targeted during the Smite roll isn't weighed.

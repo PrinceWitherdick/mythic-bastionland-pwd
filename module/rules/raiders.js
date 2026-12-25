@@ -9,6 +9,11 @@
  * or a knack of their own. They count Gold where a Knight counts Glory, at the
  * same marks. Pure, so it can be tested without Foundry.
  */
+import { RANKS, nextRank, rankForGlory } from "./glory.js";
+import { shuffled } from "./random.js";
+
+/** The actor flag a Raider carries: their three choices, and the Feats those gave, as `{birth, childhood, now, feats}`. */
+export const RAIDER_FLAG = "raider";
 
 const pick = (key, gives = {}) => Object.freeze({ key, ...gives });
 const weapon = (key, system) => Object.freeze({ key, type: "weapon", system: Object.freeze(system) });
@@ -35,14 +40,8 @@ export const RAIDER_KIT = Object.freeze([
 	weapon("javelins", { damage: "d6", hefty: true, quantity: Object.freeze({ value: 3, max: 3 }) })
 ]);
 
-/** A Raider's standing by their Gold, at the marks a Knight's Rank takes Glory. */
-export const GOLD_RANKS = Object.freeze([
-	Object.freeze({ key: "worm", gold: 0 }),
-	Object.freeze({ key: "crow", gold: 3 }),
-	Object.freeze({ key: "wolf", gold: 6 }),
-	Object.freeze({ key: "bear", gold: 9 }),
-	Object.freeze({ key: "hawk", gold: 12 })
-]);
+/** A Raider's standing by their Gold, at the marks a Knight's Rank takes Glory: `glory` is the Gold, kept in the same box. */
+export const GOLD_RANKS = Object.freeze(["worm", "crow", "wolf", "bear", "hawk"].map((key, index) => Object.freeze({ key, glory: RANKS[index].glory })));
 
 /**
  * @param {Record<string, string>} chosen One key from each of RAIDER_LISTS, by list.
@@ -87,20 +86,13 @@ export const raiderGallops = (raider) => raider?.childhood === "travel";
  * @param {number} gold
  * @returns {string} The key of the highest of GOLD_RANKS this much Gold reaches.
  */
-export function goldStanding(gold) {
-	const value = Number(gold) || 0;
-	return GOLD_RANKS.reduce((reached, rank) => (value >= rank.gold ? rank : reached), GOLD_RANKS[0]).key;
-}
+export const goldStanding = (gold) => rankForGlory(gold, GOLD_RANKS);
 
 /**
  * @param {number} gold
  * @returns {{key: string, needed: number}|null} The standing above theirs and the Gold still needed for it, or null at the highest.
  */
-export function nextGoldStanding(gold) {
-	const value = Number(gold) || 0;
-	const next = GOLD_RANKS.find((rank) => rank.gold > value);
-	return next ? { key: next.key, needed: next.gold - value } : null;
-}
+export const nextGoldStanding = (gold) => nextRank(gold, GOLD_RANKS);
 
 /**
  * The ship the Raiders serve on, the Sea Wolf who leads it, and the rest of
@@ -108,7 +100,7 @@ export function nextGoldStanding(gold) {
  * it has only Guard and Armour; the Sea Wolf's Virtues and Guard are rolled.
  */
 export const RAIDER_SHIP = Object.freeze({ guard: 7, armour: 1 });
-export const SEA_WOLF = Object.freeze({ virtues: "1d12 + 6", guard: "2d6", gold: GOLD_RANKS.find((rank) => rank.key === "wolf").gold });
+export const SEA_WOLF = Object.freeze({ virtues: "1d12 + 6", guard: "2d6", gold: GOLD_RANKS.find((rank) => rank.key === "wolf").glory });
 export const RAIDER_CREW = Object.freeze({ vig: 13, cla: 10, spi: 10, guard: 4 });
 
 /** What a Grand Company's lots are drawn from: three of each, as the later post on big Companies has it. */
@@ -125,16 +117,8 @@ export const GRAND_COMPANY_LOTS = 3;
  */
 export function grandCompanyDraw(players, random = Math.random) {
 	const count = Math.max(0, Math.floor(Number(players) || 0));
-	const shuffled = (list) => {
-		const out = [...list];
-		for (let at = out.length - 1; at > 0; at--) {
-			const other = Math.floor(random() * (at + 1));
-			[out[at], out[other]] = [out[other], out[at]];
-		}
-		return out;
-	};
-	const rest = () => shuffled(GRAND_COMPANY_KINDS.flatMap((kind) => Array(GRAND_COMPANY_LOTS - 1).fill(kind)));
-	let pool = [...shuffled(GRAND_COMPANY_KINDS), ...rest()];
-	while (pool.length < count) pool = [...pool, ...shuffled(GRAND_COMPANY_KINDS.flatMap((kind) => Array(GRAND_COMPANY_LOTS).fill(kind)))];
-	return shuffled(pool.slice(0, count));
+	const lots = (each) => shuffled(GRAND_COMPANY_KINDS.flatMap((kind) => Array(each).fill(kind)), random);
+	const pool = [...lots(1), ...lots(GRAND_COMPANY_LOTS - 1)];
+	while (pool.length < count) pool.push(...lots(GRAND_COMPANY_LOTS));
+	return shuffled(pool.slice(0, count), random);
 }

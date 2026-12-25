@@ -3252,7 +3252,6 @@
       "ruledFrom": {
         "holding": "Under the rule of {holding}, the nearest Holding.",
         "disputed": "Disputed: this hex is as near to {others} as to {holding}. It’s counted among the lands of {holding}.",
-        "and": " and ",
         "domain": "Under the rule of {holding}, the nearest Holding, and so of {domain}."
       },
       "tabs": {
