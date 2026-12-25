@@ -39,9 +39,11 @@ Rules:
 
 - **No raw colour outside a token definition.** No hex, no `rgb()` of a colour a token already holds, and no `var(--bastionland-x, #fallback)`. **[Knight]**, guarded by `tests/styles/colour-schemes.test.js`.
 - **Shade and light go through the scheme.** A darkening wash is `rgb(var(--bastionland-shade-rgb) / a)`; a pale well is `rgb(var(--bastionland-sheen-rgb) / calc(a * var(--bastionland-sheen)))`. Never raw black or white, and never `color-mix()` with them, or a dark scheme gets it backwards. **[Knight]**, guarded.
+- **A wash laid over the map is raw black**, as Draw Straws' is and the darkening outside a frame box: it lies on the map and Foundry's own furniture, not on paper, and the scheme's shade turns pale under a dark scheme, which would veil the map in white. **[Open]**
 - **Fade text with `--bastionland-ink-soft`, never with `opacity`.** Faded ink fell below the contrast floor on parchment. Opacity is for glyphs and for a whole row that is switched off. **[Owner]**
 - The page's highlight is `--bastionland-page-sheen`; use the token, don't retype the gradient. **[Knight]**
 - **A shadow comes from one of two tokens**: `--bastionland-lift` under a panel or button held over the map, `--bastionland-float` under a list or preview that drops over a window. A shadow is dark on any paper, so these are the one place raw black is right. **[Owner]**, guarded by `tests/styles/style-guide.test.js`.
+- **A picture's path is never handed to the stylesheet in a custom property.** A `url()` in a variable is read from the folder of the stylesheet that uses it, not the page's, and nothing is drawn. Set `background-image` on the element itself, or use an `<img>`. Guarded for Draw Straws by `tests/apps/straw-draw.test.js`.
 - A local custom property is fine for a value one component computes (`--pill-pad`, `--bastionland-narrow-order`). A second name for a shared colour is not.
 
 ## 3. Type

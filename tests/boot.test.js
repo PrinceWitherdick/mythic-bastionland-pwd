@@ -165,6 +165,8 @@ describe("system boot", () => {
 		expect(hooks.preDeleteActor).toBeTypeOf("function");
 		expect(hooks.renderDialogV2).toBeTypeOf("function");
 		expect(game.system.api.openGmToolkit).toBeTypeOf("function");
+		// Draw Straws, for the Referee's macro.
+		expect(game.system.api.drawStraws).toBeTypeOf("function");
 	});
 
 	it("makes the GM Toolkit each GM's character, so core's own C opens it, and keeps their chat their own", () => {

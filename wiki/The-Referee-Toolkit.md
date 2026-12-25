@@ -37,6 +37,7 @@ The banner across the top shows which Realm the pages are about and where the Co
 - **The Realm.** With one Realm Scene, its name is shown. With several, it's a dropdown: pick the Realm the Myths and Places pages should show. Until you pick, the pages follow the Realm on the canvas, or else the first Realm. Once you pick one, they stay on it whatever the canvas shows, so a click always acts on the Realm the page names.
 - **The Company is in ...** names the hex the Company's Token stands in. **Click it** (**Show on the Map**) to view that Realm, pan to the hex, ping it and ring it in green, and open the hex in Places. The ping and ring are for you alone, so no player learns where anything hidden lies. When the Company's Token isn't on this Realm's map, the banner says so instead.
 - **Click the portrait** to choose a new picture for the Toolkit.
+- **The wheat icon** starts [Draw Straws](#draw-straws) among the Company's Knights.
 - **The book icon** opens your rulebook in the reader. While the world has no copy of the rulebook yet, the icon is dimmed and clicking it opens the window that points the world at your PDF. See [The Rulebook Reader](The-Rulebook-Reader).
 
 ### The calendar
@@ -51,6 +52,24 @@ The Season, Phase, Age and weather are covered on [Time, Phases and Seasons](Tim
 > **Did you know?**
 > - Pointing at anything in the Toolkit that names a hex (a place row, a Myth's hex chip, the Company's hex in the banner) rings that hex in green on the map, as long as that Realm is the Scene on the canvas.
 > - With **Reduce Motion** on, Show on the Map jumps straight to the hex instead of panning.
+
+### Draw Straws
+
+When the Company has to settle who is stuck with something, such as the night watch or going first through the door, let them draw straws. Agree aloud what the short straw means, then click **the wheat icon** in the banner or run the **Draw Straws** macro.
+
+1. **Tick the Knights who draw.** Every living Knight of the Company starts ticked. Squires are listed too, unticked. It takes at least two.
+2. **A cup of straws comes up in the middle of every screen**, over a darkened map, so nobody misses it. The Knights are called on one at a time, in a random order.
+3. **Whoever's turn it is drags a straw up out of the cup.** Let go before it comes free and it drops back in, so they can change their mind and try another. Pulled far enough, it is taken. Everyone else watches it move.
+4. **Each straw pulled stands beside the cup at its full length.** The draw ends when someone pulls the short one, and a card in chat records who it was.
+
+- **You can pull for anyone.** If a player is away, drag a straw yourself on their Knight's turn.
+- **Call It Off** ends a draw early, with no card. Starting Draw Straws again while a draw is under way offers to call that one off first. Once a draw has ended, **Put the Cup Away** clears the cup from every screen. A player can put it away on their own screen too.
+- From the keyboard, Tab to a straw and press Enter or Space to take it.
+- A browser that loads or reloads in the middle of a draw joins it where it stands.
+
+> **Did you know?**
+> - Every Knight has the same chance. No straw is short until it is pulled: each pull is short one time in as many as there are straws left. That works out the same as hiding one short straw among them, and it leaves nothing for anyone to peek at.
+> - The cup is a wooden noggin painted by Wilbur M Rice around 1941, and the straws are an ear of wheat from a botanical plate of the early 1800s. Both are free of copyright.
 
 ## Myths and Omens
 

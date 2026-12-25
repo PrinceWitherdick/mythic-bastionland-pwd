@@ -29,6 +29,7 @@ The system makes its macros in your world and places them on each user's hotbar 
 | 3 | **New Site** | Starts a new Site map. See [Sites](Sites). |
 | 4 | **Luck Roll** | Asks which way to read the roll (the Luck Roll table, or stated odds such as "Likely"), then rolls it. |
 | 5 | **Attack** | Opens the Attack dialog for the selected Token, as its sheet's **Attack** button does. With several selected, asks which attacks. |
+| First free | **Draw Straws** | Starts a draw of straws among the Company's Knights. See [Draw Straws](The-Referee-Toolkit#draw-straws). |
 | 9 | **Import PDF** | Brings in your rulebook PDF. See [Bringing In Your Rulebook](Bringing-In-Your-Rulebook). |
 | 0 | **End the Session** | Opens the end-of-session window. See [Ending a Session](Ending-a-Session). |
 
@@ -101,6 +102,7 @@ The system's functions for macros are on `game.system.api`. Most of them are for
 | `openTimeline()` | Opens the Campaign Timeline window, when the Timeline is on. |
 | `openSessionEnd()` | Opens the end-of-session window. |
 | `openSeerbones()` | Asks others to a game of Seerbones, or shows the one being played, while **Seerbones (Blog)** is on. |
+| `drawStraws()` | Asks which Knights draw, then starts a draw of straws on every screen (Referee). See [Draw Straws](The-Referee-Toolkit#draw-straws). |
 | `newSite()` | Starts a new Site. |
 | `newOwnMyth()` | Starts a homebrew Myth. See [Myths and Omens](Myths-and-Omens#homebrew-myths). |
 | `newOwnKnight()` | Starts a homebrew Knight, with their Seer (Referee). See [Choosing a Knight](Choosing-a-Knight#homebrew-knights). |

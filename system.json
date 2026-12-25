@@ -62,7 +62,8 @@
     "styles/gm-toolkit.css",
     "styles/settings.css",
     "styles/timeline.css",
-    "styles/core-windows.css"
+    "styles/core-windows.css",
+    "styles/straws.css"
   ],
   "languages": [
     {

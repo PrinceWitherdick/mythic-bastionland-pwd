@@ -6,7 +6,7 @@ import { split } from "../mocks/css.js";
 
 const root = join(import.meta.dirname, "..", "..");
 const sheets = Object.fromEntries(
-	["mythic-bastionland.css", "chat.css", "gm-toolkit.css", "timeline.css", "core-windows.css"].map((name) => [
+	["mythic-bastionland.css", "chat.css", "gm-toolkit.css", "timeline.css", "core-windows.css", "straws.css"].map((name) => [
 		name,
 		readFileSync(join(root, "styles", name), "utf8")
 	])
@@ -816,5 +816,34 @@ describe("centring the letters", () => {
 		});
 		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__card")["--h"]).toMatch(/^round\(.+, 1px\)$/);
 		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__actions .bastionland-button")).toEqual({ flex: "none", "min-width": "9rem" });
+	});
+
+	/*
+	 * Draw Straws builds its card in script (module/apps/StrawDraw.js), so no template shows what it
+	 * draws: each Knight who has drawn is a pill, and the Referee's Call It Off and Put the Cup Away
+	 * are the shared button. A headless render measured 0 off the middle for every one of them at
+	 * 1x, 1.25x and 1.5x, and flagged every one once its padding was put out (2026-12-21). None may
+	 * move its words off what was measured.
+	 */
+	it("draws Draw Straws' names as pills and its buttons as the shared button", () => {
+		const screen = readFileSync(join(root, "module/apps/StrawDraw.js"), "utf8");
+		expect(screen).toContain('el("span", `bastionland-pill bastionland-straws__name${short ? " is-active" : ""}`, drawer.name)');
+		expect(screen).toContain('el("button", "bastionland-button")');
+		expect(screen).toContain('el("div", "bastionland-page bastionland-straws__card")');
+		// A pill made in script is found by no class attribute, so its own rule is held here: a block, padded through the pill's sums.
+		expect(rule("straws.css", ".bastionland-straws__name")).toMatchObject({
+			display: "inline-block",
+			padding: "var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem)",
+			border: "var(--pill-border, 1px) solid var(--bastionland-rule)",
+			"border-radius": "999px"
+		});
+		// The button keeps the shared rule's box: only how it sits in its row is its own.
+		expect(rule("straws.css", ".bastionland-straws__actions .bastionland-button")).toEqual({ flex: "none", "min-width": "9rem" });
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-straws__(name|actions)/.test(selector)));
+		expect(own.length).toBeGreaterThan(2);
+		const pill = own.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-straws__name")));
+		expect(pill.filter(({ body }) => /(^|;|\s)display:\s*(inline-)?(flex|grid)/.test(body)).map(({ selectors }) => selectors.join(", "))).toEqual([]);
+		const moved = own.filter(({ body }) => /(^|;|\s)(line-height|padding-(top|bottom|block)|vertical-align|top|transform|font-family):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
 	});
 });

@@ -1,0 +1,281 @@
+/*
+ * Draw Straws (module/apps/StrawDraw.js): a dark wash over the whole screen
+ * with a parchment card in its middle, holding the cup the straws stand in.
+ *
+ * Everything in the scene is sized as a share of the cup's height, --h, so it
+ * grows and shrinks as one. The script sets the shares that come from the
+ * pictures on the root (module/rules/straw-art.js, module/rules/straws.js):
+ * --cup-w, --straw-w, --stem-x, --showing and --long. It gives each straw its picture itself.
+ */
+
+.bastionland-straws {
+	position: fixed;
+	inset: 0;
+	/* Over every window, under Foundry's tooltips and notifications. */
+	z-index: 5000;
+	display: grid;
+	place-items: center;
+	padding: 1rem;
+	/* The wash lies over the map and Foundry's own furniture, not on the page, so it is dark under
+	   every Colour Scheme: the scheme's own shade turns pale on dark paper, and would veil the map in white. */
+	background-color: rgb(0 0 0 / 0.6);
+	animation: bastionland-straws-in 200ms ease-out;
+}
+
+@keyframes bastionland-straws-in {
+	from {
+		opacity: 0;
+	}
+}
+
+.bastionland-straws__card {
+	--h: clamp(9rem, 33vh, 20rem);
+	flex: none;
+	gap: 0.5rem;
+	width: min(100%, 46rem);
+	max-height: 100%;
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 6px;
+	box-shadow: var(--bastionland-lift);
+}
+
+.bastionland-straws__title {
+	margin: 0;
+}
+
+.bastionland-straws__turn {
+	margin: 0;
+	font-size: 1.3rem;
+	text-align: center;
+}
+
+.bastionland-straws.is-ended .bastionland-straws__turn {
+	color: var(--bastionland-blood);
+}
+
+/* Kept a line tall while it is empty, so the cup doesn't jump when the draw ends. */
+.bastionland-straws__hint {
+	min-height: 1lh;
+	margin: 0;
+	text-align: center;
+}
+
+/* Whose turn it is, the cup, and the straws already pulled, all standing on one line. Tall enough
+   for a straw to be pulled until it is taken, and for a long one to stand beside the cup. A taken
+   straw sliding clear rises past the top of it, over the words above, for the moment it takes. */
+.bastionland-straws__stage {
+	display: grid;
+	flex: none;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: end;
+	height: calc(var(--h) * 1.6);
+	user-select: none;
+}
+
+.bastionland-straws__who {
+	justify-self: end;
+}
+
+.bastionland-straws__face {
+	display: block;
+	width: calc(var(--h) * 0.56);
+	height: calc(var(--h) * 0.56);
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 3px;
+	background: var(--bastionland-paper-deep);
+	object-fit: cover;
+	object-position: top;
+}
+
+/* Room either side for the straws to fan out past the cup. */
+.bastionland-straws__cup {
+	position: relative;
+	width: calc(var(--h) * var(--cup-w));
+	height: var(--h);
+	margin-inline: calc(var(--h) * 0.24);
+}
+
+/* The cup twice over: whole behind the straws, and with its mouth cleared in front of them. */
+.bastionland-straws__cup-back,
+.bastionland-straws__cup-front {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	border: none;
+	pointer-events: none;
+}
+
+/* The straws are let show anywhere above the lip, and under it only inside the cup's own
+   outline: a straw that leans far has its foot out past the cup's side, where the front of
+   the cup isn't there to hide it. */
+.bastionland-straws__standing {
+	position: absolute;
+	inset: 0;
+	clip-path: polygon(-400% -400%, 500% -400%, 500% 27%, 88% 27%, 88% 96%, 10% 96%, 10% 27%, -400% 27%);
+}
+
+/*
+ * A straw in the cup. Its corner is put where its stem meets the cup's lip
+ * (--x, --y), it leans about that point (--lean), and it is slid back along its
+ * own length so --showing of it stands above the lip. --lift pulls it further.
+ */
+.bastionland-straws__straw {
+	--lift: 0;
+	--nudge: 0;
+	--length: var(--long);
+	position: absolute;
+	top: calc(var(--y) * 100%);
+	left: calc(var(--x) * 100%);
+	width: calc(var(--h) * var(--straw-w));
+	height: calc(var(--h) * var(--length));
+	outline: none;
+	transform: rotate(calc(var(--lean) * 1deg)) translate(calc(var(--stem-x) * -100%), calc(var(--h) * (var(--showing) + var(--lift) + var(--nudge)) * -1));
+	transform-origin: 0 0;
+	transition: transform 120ms ease-out;
+	pointer-events: none;
+}
+
+.bastionland-straws__stalk,
+.bastionland-straws__pulled {
+	background: top left / 100% auto no-repeat;
+}
+
+.bastionland-straws__stalk {
+	position: absolute;
+	inset: 0;
+}
+
+/* The ear nods to the right of its stem as it is drawn; on the cup's left it nods left, turned about the stem. */
+.bastionland-straws__stalk.is-flipped {
+	transform: scaleX(-1);
+	transform-origin: calc(var(--stem-x) * 100%) 0;
+}
+
+/* What the pointer takes hold of: only the part of the straw standing out of the cup. */
+.bastionland-straws__grip {
+	position: absolute;
+	top: 0;
+	right: -0.3rem;
+	left: -0.3rem;
+	height: calc(var(--h) * (var(--showing) + var(--lift) + var(--nudge)));
+	border-radius: 3px;
+	touch-action: none;
+}
+
+.bastionland-straws__straw.is-live .bastionland-straws__grip {
+	cursor: grab;
+	pointer-events: auto;
+}
+
+/* A straw pointed at stirs, to say it can be pulled. */
+.bastionland-straws__straw.is-live:has(.bastionland-straws__grip:hover) {
+	--nudge: 0.02;
+}
+
+.bastionland-straws__straw.is-held {
+	--nudge: 0;
+	transition: none;
+}
+
+.bastionland-straws__straw.is-held .bastionland-straws__grip {
+	cursor: grabbing;
+}
+
+/* While a pull is being answered nothing else can be taken hold of. */
+.bastionland-straws.is-waiting .bastionland-straws__grip {
+	cursor: progress;
+}
+
+/* Moved on somebody else's screen: eased between the places it is told of. */
+.bastionland-straws__straw.is-remote {
+	transition: transform 70ms linear;
+}
+
+/* Let go of: it falls back, gathering speed. */
+.bastionland-straws__straw.is-dropping {
+	transition: transform 240ms cubic-bezier(0.55, 0, 0.9, 0.45);
+}
+
+/* Taken: it slides clear of the cup and shows how long it is. */
+.bastionland-straws__straw.is-leaving {
+	transition: transform 520ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.bastionland-straws__straw:focus-visible .bastionland-straws__grip {
+	outline: 2px solid var(--bastionland-verdigris);
+	outline-offset: 2px;
+}
+
+/* The straws pulled so far stand beside the cup on its own ground, each at its full length. */
+.bastionland-straws__rack {
+	display: flex;
+	align-items: flex-end;
+	gap: calc(var(--h) * 0.012);
+	justify-self: start;
+	height: 100%;
+}
+
+.bastionland-straws__pulled {
+	flex: none;
+	width: calc(var(--h) * var(--straw-w));
+	height: calc(var(--h) * var(--length));
+	animation: bastionland-straws-stand 240ms ease-out;
+}
+
+@keyframes bastionland-straws-stand {
+	from {
+		opacity: 0;
+		transform: translateY(-8%);
+	}
+}
+
+/* Who has drawn, in the order they did: the same order the pulled straws stand in. */
+.bastionland-straws__drawn {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+	justify-content: center;
+	min-height: 1.5rem;
+}
+
+.bastionland-straws__name {
+	display: inline-block;
+	padding: var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem);
+	border: var(--pill-border, 1px) solid var(--bastionland-rule);
+	border-radius: 999px;
+	color: var(--bastionland-ink);
+	font-size: 1rem;
+}
+
+/* Whoever drew the short straw. */
+.bastionland-straws__name.is-active {
+	border-color: var(--bastionland-blood);
+	background: var(--bastionland-blood);
+	color: var(--bastionland-paper);
+}
+
+.bastionland-straws__actions {
+	display: flex;
+	justify-content: center;
+	min-height: var(--bastionland-button-height);
+}
+
+/* The shared button would stretch the row's width. */
+.bastionland-straws__actions .bastionland-button {
+	flex: none;
+	min-width: 9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bastionland-straws,
+	.bastionland-straws__pulled {
+		animation: none;
+	}
+
+	.bastionland-straws__straw,
+	.bastionland-straws__straw:is(.is-remote, .is-dropping, .is-leaving) {
+		transition: none;
+	}
+}
