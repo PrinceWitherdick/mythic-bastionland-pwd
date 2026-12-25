@@ -10303,3 +10303,259 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	line-height: 1;
 	white-space: nowrap;
 }
+
+/* ---------------------------------------------------------------- */
+/* Seerbones                                                        */
+/* ---------------------------------------------------------------- */
+
+/* A dark wash over the whole screen with a parchment card in its middle
+   (module/apps/SeerbonesTable.js). Over every window, under Foundry's tooltips
+   and notifications. The wash lies on the map and Foundry's own furniture, not
+   on paper, so it's dark under every Colour Scheme. */
+.bastionland-seerbones {
+	position: fixed;
+	inset: 0;
+	z-index: 5000;
+	display: grid;
+	place-items: center;
+	padding: 1rem;
+	background-color: rgb(0 0 0 / 0.6);
+	animation: bastionland-seerbones-in 200ms ease-out;
+}
+
+/* Laid aside while a question about it is asked, which would open under it. */
+.bastionland-seerbones.is-aside {
+	display: none;
+}
+
+@keyframes bastionland-seerbones-in {
+	from {
+		opacity: 0;
+	}
+}
+
+.bastionland-seerbones__card {
+	/* The fists' height, in whole pixels so the names under them fall on one. */
+	--h: round(clamp(5.5rem, 19vh, 11rem), 1px);
+	flex: none;
+	gap: 0.5rem;
+	width: min(100%, 46rem);
+	max-height: 100%;
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 6px;
+	box-shadow: var(--bastionland-lift);
+}
+
+.bastionland-seerbones__title,
+.bastionland-seerbones__kind,
+.bastionland-seerbones__turn,
+.bastionland-seerbones__last {
+	margin: 0;
+	text-align: center;
+}
+
+.bastionland-seerbones__turn {
+	font-size: 1.3rem;
+}
+
+.bastionland-seerbones.is-over .bastionland-seerbones__turn {
+	color: var(--bastionland-blood);
+}
+
+/* Kept a line tall while it's empty, so the hands don't jump as the first are opened. */
+.bastionland-seerbones__last {
+	min-height: 1lh;
+}
+
+.bastionland-seerbones__hands {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1rem;
+	user-select: none;
+}
+
+.bastionland-seerbones__hand {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.3rem;
+	min-width: 0;
+}
+
+/* Room for the pieces over a fist, whether or not there are any. */
+.bastionland-seerbones__held {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	justify-content: center;
+	gap: 0.3rem;
+	min-height: 3.5rem;
+}
+
+.bastionland-seerbones__fist {
+	display: block;
+	height: var(--h);
+}
+
+.bastionland-seerbones__fist-img {
+	display: block;
+	width: auto;
+	max-width: none;
+	height: 100%;
+	border: none;
+	pointer-events: none;
+}
+
+.bastionland-seerbones__fist.is-right .bastionland-seerbones__fist-img {
+	transform: scaleX(-1);
+}
+
+.bastionland-page button:is(.bastionland-seerbones__fist, .bastionland-seerbones__piece) {
+	min-height: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	cursor: pointer;
+	transition: transform 120ms ease-out;
+}
+
+/* A fist or a piece pointed at stirs, to say it can be picked. */
+.bastionland-page button:is(.bastionland-seerbones__fist, .bastionland-seerbones__piece):hover {
+	transform: translateY(-4px);
+}
+
+.bastionland-page button.bastionland-seerbones__fist {
+	height: var(--h);
+}
+
+.bastionland-seerbones__piece,
+.bastionland-page button.bastionland-seerbones__piece {
+	display: block;
+	flex: none;
+	width: 3.5rem;
+	height: 3.5rem;
+}
+
+.bastionland-seerbones__piece-img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: none;
+	object-fit: contain;
+	pointer-events: none;
+}
+
+.bastionland-seerbones__pouch {
+	display: flex;
+	justify-content: center;
+	gap: 0.9rem;
+	min-height: 5.25rem;
+}
+
+.bastionland-seerbones__slot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+/* A piece in this user's hand leaves its place in the pouch faint. */
+.bastionland-seerbones__slot.is-taken .bastionland-seerbones__piece {
+	opacity: 0.3;
+}
+
+/* A hand's name, and the killer's mark. */
+.bastionland-seerbones__label {
+	display: inline-block;
+	padding: var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem);
+	border: var(--pill-border, 1px) solid var(--bastionland-rule);
+	border-radius: 999px;
+	color: var(--bastionland-ink);
+	font-size: 1rem;
+	white-space: nowrap;
+}
+
+.bastionland-seerbones__label:is(.is-active, .is-killer) {
+	border-color: var(--bastionland-blood);
+	background: var(--bastionland-blood);
+	color: var(--bastionland-paper);
+}
+
+.bastionland-seerbones__seats {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem 1.6rem;
+}
+
+.bastionland-seerbones__seat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.2rem;
+	min-width: 6rem;
+	max-width: 11rem;
+	text-align: center;
+}
+
+.bastionland-seerbones__face {
+	display: block;
+	width: 3.5rem;
+	height: 3.5rem;
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 3px;
+	background: var(--bastionland-paper-deep);
+	object-fit: cover;
+	object-position: top;
+}
+
+/* Whoever the game waits on, and in the end whoever won. */
+.bastionland-seerbones__seat.is-turn .bastionland-seerbones__face {
+	outline: 2px solid var(--bastionland-blood);
+	outline-offset: 1px;
+}
+
+.bastionland-seerbones__seat.is-turn .bastionland-seerbones__name {
+	color: var(--bastionland-blood);
+}
+
+.bastionland-seerbones__seat.is-out .bastionland-seerbones__face {
+	opacity: 0.4;
+}
+
+/* Kept a piece tall while it's empty, so the card doesn't jump as the first is won. */
+.bastionland-seerbones__own {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.2rem;
+	min-height: 1.75rem;
+}
+
+.bastionland-seerbones__own .bastionland-seerbones__piece {
+	width: 1.75rem;
+	height: 1.75rem;
+}
+
+.bastionland-seerbones__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+/* The shared button would stretch the row's width. */
+.bastionland-seerbones__actions .bastionland-button {
+	flex: none;
+	min-width: 9rem;
+}
+
+/* While a move is being answered, nothing else can be done. */
+.bastionland-seerbones.is-waiting .bastionland-seerbones__card {
+	cursor: progress;
+}
+
+.bastionland-seerbones.is-waiting :is(button, input) {
+	pointer-events: none;
+}

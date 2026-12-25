@@ -484,6 +484,140 @@
         "hint": "Gives New Realm’s Custom Realm page a Start from list, with three Realms made to last one session: a small one with a single Myth, one with a little more room, and a full Realm with two Myths. A Realm already made stays as it is either way. Not from the book: they come from Mythic One-Shots, a post on the blog of Chris McDowall, who made Mythic Bastionland."
       }
     },
+    "seerbones": {
+      "setting": {
+        "name": "Seerbones (Blog)",
+        "hint": "Lets anybody at the table ask others to a game of Seerbones, a pastime of the Realm played with five small pieces hidden in the hands. It comes up on every screen, with the whole table watching. Start one from the menu of a character’s sheet, or from Referee Rolls. Nothing in it touches a sheet: what’s wagered is said aloud. Not from the book: it comes from Seerbones, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+      },
+      "title": "Seerbones",
+      "menu": "Play Seerbones",
+      "detail": "Ask players to a game of hidden pieces, as anybody they meet.",
+      "credit": "From Seerbones, on the author’s blog.",
+      "referee": "The Referee",
+      "games": {
+        "hunter": {
+          "name": "The Hunter’s Game",
+          "detail": "For two. Hide a piece in a fist, and guess where the other hid theirs. One of the five is the killer.",
+          "rules": "By turns, one hides a piece in a fist. Guess the hand and the piece is yours; guess wrong and it’s theirs. But one piece is the killer: miss it and you lose at once, or declare it before the hand opens and you win at once. Declare it wrongly and they keep the piece. With every piece taken, whoever has the most wins."
+        },
+        "apprentice": {
+          "name": "The Apprentice’s Game",
+          "detail": "For two to five. Split your pieces between your hands, and lose whatever the next player picks.",
+          "rules": "The five pieces are dealt out. By turns, each splits theirs between two closed hands, and the next player picks one and keeps what’s in it. Whoever has no pieces is out, and the last one left wins. Playing safe is frowned on."
+        }
+      },
+      "start": {
+        "which": "Which game?",
+        "who": "Who with?",
+        "player": "{name} ({player})",
+        "hint": "The Hunter’s Game takes one other player, and the Apprentice’s one to four. The pieces are yours, so you name the killer or deal them out, and hide first. Agree any stakes aloud.",
+        "ok": "Ask Them"
+      },
+      "asWhom": {
+        "who": "Play as",
+        "intro": "Everybody sees the name and picture you play under.",
+        "nobody": "Nobody in particular.",
+        "ok": "Play as Them"
+      },
+      "asked": "{name} asks you to a game of Seerbones: {game}.",
+      "askedThem": "They’ve been asked. The game begins once everybody has answered.",
+      "play": "Play",
+      "notNow": "Not Now",
+      "isOff": "The game of Seerbones is off.",
+      "off": "Seerbones isn’t in use in this world. The Referee can turn it on in the settings.",
+      "nobody": "There’s nobody else here to play with.",
+      "busy": "A game of Seerbones is already being got up or played.",
+      "noReferee": "Seerbones needs a Referee to be connected.",
+      "refused": "That move couldn’t be made: the game had moved on, or the hands had to be closed again.",
+      "waiting": {
+        "text": "{name} has asked for a game, which waits on {others}. Call it off?",
+        "wait": "Keep Waiting"
+      },
+      "pieces": {
+        "bone": "Knucklebone",
+        "shell": "Shell",
+        "acorn": "Acorn",
+        "ring": "Ring",
+        "die": "Die"
+      },
+      "thePieces": {
+        "bone": "the knucklebone",
+        "shell": "the shell",
+        "acorn": "the acorn",
+        "ring": "the ring",
+        "die": "the die"
+      },
+      "killer": "Killer",
+      "theKiller": "{piece}, the killer",
+      "hands": {
+        "left": "Left",
+        "right": "Right"
+      },
+      "handWords": {
+        "left": "left",
+        "right": "right"
+      },
+      "pickHand": {
+        "left": "Pick the left hand",
+        "right": "Pick the right hand"
+      },
+      "otherHand": "{piece}: move it to the other hand",
+      "turn": {
+        "killer": {
+          "yours": "Agree on a piece to be the killer, then press it.",
+          "theirs": "{name} names the killer, once you’ve agreed on it."
+        },
+        "deal": {
+          "yours": "Five pieces don’t go evenly. Tick who has one more: {count} to give.",
+          "theirs": "{name} deals out the pieces."
+        },
+        "hide": {
+          "yours": {
+            "hunter": "Press a piece to take it in a fist, and again to change hands.",
+            "apprentice": "Split your pieces: press one to change hands."
+          },
+          "theirs": "{name} is closing their hands."
+        },
+        "pick": {
+          "yours": {
+            "hunter": "Which hand is it in? Press one, or declare the killer.",
+            "apprentice": "Press one of {other}’s hands: what’s in it is yours."
+          },
+          "theirs": "{other}’s hands are closed. {name} picks.",
+          "alone": "Only the killer is left, so it counts as any other piece. Which hand?"
+        }
+      },
+      "outcomes": {
+        "declaredKiller": "{picker} declared the killer, and there it was: {pieces}.",
+        "declaredWrong": "{picker} declared the killer, but it was {pieces}. {hider} keeps it.",
+        "foundKiller": "{picker} found the killer in the {hand} hand. It goes back with the rest.",
+        "found": "{picker} found {pieces} in the {hand} hand, and keeps it.",
+        "missedKiller": "{picker} picked the {hand} hand. The killer was in the other.",
+        "missed": "{picker} picked the {hand} hand, and it was empty. {hider} keeps {pieces}.",
+        "took": "{picker} picked {hider}’s {hand} hand and takes {pieces}.",
+        "empty": "{picker} picked {hider}’s {hand} hand, and it was empty."
+      },
+      "won": {
+        "killer": "{name} wins by the killer.",
+        "most": "{name} wins with the most pieces.",
+        "last": "{name} wins with all five pieces.",
+        "gaveUp": "{name} wins, the last one left playing."
+      },
+      "lost": "{name} lost.",
+      "extra": "One more",
+      "isOut": "Out",
+      "gaveUp": "Gave up",
+      "dealOut": "Deal Them Out",
+      "closeHands": "Close My Hands",
+      "declare": "Declare the Killer",
+      "giveUp": "Give Up",
+      "giveUpAsk": "Give up this game of Seerbones? Your pieces go to the next player.",
+      "playOn": "Play On",
+      "lookAway": "Look Away",
+      "yourTurn": "It’s your turn at Seerbones. Choose Play Seerbones in the menu of a character’s sheet to see the game again.",
+      "putAway": "Put Them Away",
+      "callOff": "Call It Off"
+    },
     "sceptres": {
       "setting": {
         "name": "The d6 Sceptres (Blog)",

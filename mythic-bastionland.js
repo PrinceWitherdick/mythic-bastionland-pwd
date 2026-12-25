@@ -16,6 +16,7 @@ import { registerBlogTables } from "./module/actions/blog-tables.js";
 import { registerBigCompanies } from "./module/actions/big-companies.js";
 import { registerMythicRivers } from "./module/actions/mythic-rivers.js";
 import { registerSceptres } from "./module/actions/sceptres.js";
+import { openSeerbones, registerSeerbones, watchSeerbones } from "./module/actions/seerbones.js";
 import { registerRefereeExtras } from "./module/actions/referee-extras.js";
 import { registerStrangeKnights } from "./module/actions/strange-knights.js";
 import { registerDuplicateKnightGuard, registerDuplicateKnights } from "./module/actions/knights.js";
@@ -81,6 +82,7 @@ import { OwnKnightSheet } from "./module/apps/OwnKnightSheet.js";
 import { OwnMythSheet } from "./module/apps/OwnMythSheet.js";
 import { openSparkTables, registerSparkTablesSetting, toggleSparkTables } from "./module/apps/SparkTables.js";
 import { registerPhaseBanner, showPhaseBanner } from "./module/apps/PhaseBanner.js";
+import { showSeerbones } from "./module/apps/SeerbonesTable.js";
 import { registerRealmTour, registerToursSetting } from "./module/apps/realm-tour.js";
 import { registerTravelRulesSetting } from "./module/apps/TravelRules.js";
 import { openWildernessTables, registerWildernessTablesMenu } from "./module/apps/WildernessTables.js";
@@ -219,6 +221,8 @@ const API = Object.freeze({
 	// a player's, which once showed the calendar to read, says where it stands.
 	openTimePanel: () => (game.user.isGM ? openGmToolkit("time") : ui.notifications.info(calendarLabel(getCalendar()))),
 	openSessionEnd,
+	// A game of Seerbones, while the world has them in use: anybody may ask for one.
+	openSeerbones: () => openSeerbones(),
 	newSite,
 	newOwnMyth,
 	newOwnKnight,
@@ -646,6 +650,7 @@ Hooks.once("init", () => {
 	registerMythicRivers();
 	registerBigCompanies();
 	registerSceptres();
+	registerSeerbones();
 	registerMonthNames();
 	registerWildernessTables();
 	registerWildernessTablesMenu();
@@ -824,6 +829,9 @@ Hooks.once("ready", async () => {
 	watchWrites();
 	// The Phase at the top of the screen, for everyone at the table.
 	showPhaseBanner();
+	// A game of Seerbones being played, for a browser that loads in the middle of one; or one it's being asked to.
+	showSeerbones();
+	watchSeerbones();
 	// Each kind of Timeline entry in the colour the Referee chose for it.
 	applyKindColours();
 	// A world from when the Timeline was on or off has that as a choice of where it shows.

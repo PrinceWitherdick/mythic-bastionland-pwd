@@ -4,6 +4,7 @@ import Handlebars from "handlebars";
 import { describe, expect, it } from "vitest";
 import { AGES, ARMOUR_KINDS, DERIVED_CONDITIONS, FEATS, GAMBIT_DETAILS, GAMBITS, LINKED_ACTORS, MARKED_CONDITIONS, NPC_SCALES, PROPERTY_TYPES } from "../module/config.js";
 import { BOOK_TEXT_KIND, CITY_QUEST_KIND, KINDS, PROBLEM_REASONS, RULES_KIND, SPARK_KIND } from "../module/rules/book-art.js";
+import { OUTCOMES as SEERBONES_OUTCOMES } from "../module/rules/seerbones.js";
 import { RULE_PAGES } from "../module/rules/rule-pages.js";
 import { STANDARD_KIT, STARTS } from "../module/rules/creation.js";
 import { GLORY_AWARDS, RANKS } from "../module/rules/glory.js";
@@ -195,6 +196,13 @@ describe("localization", () => {
 		...LANDMARK_TYPES.map((key) => `realm.landmarks.${key}`),
 		// Each sort of Grotto, Fountain and Willow has a name and a note of its own.
 		...Object.entries(LANDMARK_VARIANTS).flatMap(([type, variants]) => partsOf(`realm.landmarks.variants.${type}`, [...variants], ["label", "text"])),
+		...["bone", "shell", "acorn", "ring", "die"].flatMap((piece) => [`seerbones.pieces.${piece}`, `seerbones.thePieces.${piece}`]),
+		...SEERBONES_OUTCOMES.map((outcome) => `seerbones.outcomes.${outcome}`),
+		...["killer", "most", "last", "gaveUp"].map((how) => `seerbones.won.${how}`),
+		...["hands", "handWords", "pickHand"].flatMap((group) => ["left", "right"].map((hand) => `seerbones.${group}.${hand}`)),
+		...partsOf("seerbones.games", ["hunter", "apprentice"], ["name", "detail", "rules"]),
+		...["killer", "deal", "hide", "pick"].map((phase) => `seerbones.turn.${phase}.theirs`),
+		...["killer.yours", "deal.yours", "hide.yours.hunter", "hide.yours.apprentice", "pick.yours.hunter", "pick.yours.apprentice"].map((key) => `seerbones.turn.${key}`),
 		"blogLandmarks.setting.name",
 		"blogLandmarks.setting.hint",
 		...COMPANY_STARTS.flatMap((start) => [`company.starts.${start}.name`, `company.starts.${start}.hint`]),

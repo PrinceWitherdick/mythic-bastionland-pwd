@@ -796,4 +796,25 @@ describe("centring the letters", () => {
 		const moved = own.filter(({ body }) => /(^|;|\s)(display|height|min-height|line-height|padding|padding-(top|bottom|block)|align-items|vertical-align|top|transform|font-family):/.test(body));
 		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
 	});
+
+	/*
+	 * Seerbones builds its card in script (module/apps/SeerbonesTable.js), so no template shows what it draws: a
+	 * hand's name and the killer's mark are pills, and everything to press in words is the shared button. A headless
+	 * render measured 0 off the middle for every one at 1x, 1.25x and 1.5x (2026-12-24), once the fists over the
+	 * names were a whole number of pixels tall: at a fraction, the names read a pixel low at 1x.
+	 */
+	it("draws Seerbones' names as pills on whole pixels, and its buttons as the shared button", () => {
+		const screen = readFileSync(join(root, "module/apps/SeerbonesTable.js"), "utf8");
+		expect(screen.match(/bastionland-seerbones__label/g)).toHaveLength(2);
+		expect(screen.match(/bastionland-pill bastionland-seerbones__label/g)).toHaveLength(2);
+		expect(screen).toContain('el("button", "bastionland-button")');
+		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__label")).toMatchObject({
+			display: "inline-block",
+			padding: "var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem)",
+			border: "var(--pill-border, 1px) solid var(--bastionland-rule)",
+			"border-radius": "999px"
+		});
+		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__card")["--h"]).toMatch(/^round\(.+, 1px\)$/);
+		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__actions .bastionland-button")).toEqual({ flex: "none", "min-width": "9rem" });
+	});
 });

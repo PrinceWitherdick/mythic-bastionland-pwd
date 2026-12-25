@@ -1,0 +1,14 @@
+<div class="bastionland-dialog__body">
+	{{!-- Asking others to a game of Seerbones (actions/seerbones.js): which game, and who with. --}}
+	{{> "bastionland.pick-list" name="kind" legend=(localize "bastionland.seerbones.start.which") choices=kinds full=true}}
+	<fieldset>
+		<legend>{{localize "bastionland.seerbones.start.who"}}</legend>
+		{{#each players}}
+		<label class="bastionland-check">
+			<input type="checkbox" name="player-{{id}}" data-player {{checked checked}}>
+			<span class="bastionland-check__label">{{name}}</span>
+		</label>
+		{{/each}}
+	</fieldset>
+	<p class="hint">{{localize "bastionland.seerbones.start.hint"}}</p>
+</div>
