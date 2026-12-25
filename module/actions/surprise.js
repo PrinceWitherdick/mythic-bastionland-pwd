@@ -71,12 +71,13 @@ export async function rollSurprise(combat = game.combat) {
 const SURPRISED_FLAG = "surprised";
 
 /**
- * Pass over a surprised Combatant's turn in the first round. The active GM
- * moves the tracker on.
+ * Pass over a surprised Combatant's turn in the first round. GMs only, and on
+ * one client alone: the active GM's as a turn comes round, or that of whoever
+ * rolled the Saves, who may be another.
  * @param {Combat} combat
  */
 async function skipSurprised(combat) {
-	if (!game.users.activeGM?.isSelf || !combat?.started || combat.round > 1) return;
+	if (!combat?.started || combat.round > 1) return;
 	const current = combat.combatant;
 	if (!current?.getFlag(SYSTEM_ID, SURPRISED_FLAG)) return;
 	await postCard(null, "note", { icon: "fa-solid fa-bolt", text: t("surprise.skipped", { name: current.name }) });
@@ -86,10 +87,13 @@ async function skipSurprised(combat) {
 /** Called during init. */
 export function registerSurpriseHooks() {
 	// Round 0 becoming 1 is a turn change too; combatStart comes before the Combat has started.
-	Hooks.on("combatTurnChange", (combat) => skipSurprised(combat));
-	// With initiative uncertain, every fight opens on the Surprise window, for the Referee who began it.
+	Hooks.on("combatTurnChange", (combat) => {
+		if (game.users.activeGM?.isSelf) skipSurprised(combat);
+	});
+	// With initiative uncertain, every fight opens on the Surprise window, for the Referee who began it: Foundry
+	// calls this in their browser alone, whether or not they're the active GM.
 	Hooks.on("combatStart", (combat) => {
-		if (uncertainInitiativeOn() && game.users.activeGM?.isSelf) rollSurprise(combat);
+		if (uncertainInitiativeOn() && game.user.isGM) rollSurprise(combat);
 	});
 }
 

@@ -70,6 +70,24 @@ describe("Surprise rolled once the fight is under way (p8)", () => {
 		expect(combat.nextTurn).toHaveBeenCalledTimes(1);
 	});
 
+	it("skips it for a Referee who isn't the active one, who rolled; and as a turn comes round, only the active one does", async () => {
+		const { registerSurpriseHooks } = await import("../../module/actions/surprise.js");
+		const hooks = {};
+		globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
+		registerSurpriseHooks();
+		delete globalThis.Hooks;
+		game.users.activeGM.isSelf = false;
+		const combat = fight({ started: true, round: 1, turnOf: "Bandit" });
+		inputDialog.mockResolvedValue({ "unready-1": true });
+		await rollSurprise(combat);
+		expect(combat.nextTurn).toHaveBeenCalledTimes(1);
+		await hooks.combatTurnChange(combat);
+		expect(combat.nextTurn).toHaveBeenCalledTimes(1);
+		game.users.activeGM.isSelf = true;
+		hooks.combatTurnChange(combat);
+		await vi.waitFor(() => expect(combat.nextTurn).toHaveBeenCalledTimes(2));
+	});
+
 	it("leaves the turn alone when it's somebody else's, or past the first round", async () => {
 		for (const setup of [{ started: true, round: 1, turnOf: "Moss" }, { started: true, round: 2, turnOf: "Bandit" }, { started: false, round: 0, turnOf: "Bandit" }]) {
 			const combat = fight(setup);
@@ -100,9 +118,14 @@ describe("uncertain initiative, a lever from the author's blog", () => {
 		hooks.combatStart(combat);
 		await Promise.resolve();
 		expect(drawn()).toMatchObject({ uncertain: true, combatants: [{ name: "Moss", checked: true }, { name: "Bandit", checked: false }] });
-		// Only the Referee who is the active one is shown it.
+		// A Referee who began it is shown it though another is the active one: Foundry tells their browser alone.
 		inputDialog.mockClear();
 		game.users = { activeGM: { isSelf: false } };
+		hooks.combatStart(combat);
+		expect(inputDialog).toHaveBeenCalledTimes(1);
+		// Never a player.
+		inputDialog.mockClear();
+		game.user.isGM = false;
 		hooks.combatStart(combat);
 		expect(inputDialog).not.toHaveBeenCalled();
 		delete globalThis.Hooks;
