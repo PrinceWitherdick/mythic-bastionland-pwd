@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addsPiece, columnsToRedo, companionStats, entryStats, isCompanionLine, namingColumn, retypeFor, retypedWeapon, snapshotBefore, statsForItem, tableSubject, tableTargets, takesStats } from "../../module/rules/table-stats.js";
+import { addsPiece, borrowingColumns, columnsToRedo, companionStats, entryStats, isCompanionLine, namingColumn, retypeFor, retypedWeapon, snapshotBefore, statsForItem, tableSubject, tableTargets, takesStats } from "../../module/rules/table-stats.js";
 
 // Made-up entries in the book's shape: a form and its dice, a specialist die, a trample.
 describe("entryStats", () => {
@@ -198,5 +198,38 @@ describe("columnsToRedo", () => {
 		const named = table([["Lost", "Badger"]], [1, 1], 30);
 		expect(columnsToRedo(named, {})).toEqual([1]);
 		expect(columnsToRedo(named, { 1: { actor: "Actor.pal", kind: "name", named: "Badger" } })).toEqual([]);
+	});
+});
+
+// Ways to fight said without dice, which take the weapon's own.
+describe("a way to fight that borrows the weapon's dice (p132, p136)", () => {
+	const blade = { type: "weapon", system: { damage: "d8", hefty: true, long: true, slow: false, ranged: false } };
+
+	it("throws it by its own dice, without the qualities of a blade in the hand", () => {
+		const thrown = entryStats("Can be thrown a long way");
+		expect(thrown).toMatchObject({ kind: "alternate", borrows: true });
+		expect(statsForItem(thrown, blade)).toMatchObject({ kind: "alternate", system: { "alternate.label": "thrown", "alternate.damage": "d8", "alternate.ranged": true, "alternate.hefty": false, "alternate.long": false } });
+	});
+
+	it("still takes dice printed for the throw over the weapon's own", () => {
+		expect(entryStats("Can be thrown (d4)")).not.toHaveProperty("borrows");
+	});
+
+	it("rolls both halves of one that splits, whatever number of dice it has", () => {
+		const pair = entryStats("Splits into two halves");
+		expect(statsForItem(pair, blade).system).toMatchObject({ "alternate.damage": "2d8", "alternate.pair": true });
+		expect(statsForItem(pair, { type: "weapon", system: { damage: "2d6" } }).system["alternate.damage"]).toBe("4d6");
+		expect(statsForItem(pair, { type: "weapon", system: { damage: "d6+d4" } }).system["alternate.damage"]).toBe("2d6+2d4");
+	});
+
+	it("is carried again after the weapon's own dice change, and not otherwise", () => {
+		const table = { name: "Odd Blade", columns: ["Form", "Quirk"], rows: [["Curved (d8)", "Can be thrown far"], ["Straight (d10)", "Hums"]], rolls: [1, 1] };
+		expect(borrowingColumns(table, [0])).toEqual([1]);
+		expect(borrowingColumns(table, [0, 1])).toEqual([]);
+		expect(borrowingColumns(table, [1])).toEqual([]);
+		expect(borrowingColumns({ ...table, rolls: [1, 2] }, [0])).toEqual([]);
+		// Its last result gave the weapon dice this one takes away.
+		expect(borrowingColumns({ ...table, rolls: [0, 1] }, [0])).toEqual([]);
+		expect(borrowingColumns({ ...table, rolls: [0, 1] }, [0], (column) => column === 0)).toEqual([1]);
 	});
 });

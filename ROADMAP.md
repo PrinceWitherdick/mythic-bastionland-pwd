@@ -377,6 +377,12 @@ Each needs its world setting turned on first; all are off by default.
 - [ ] **T-312** **Seerbones with NPCs**: as Referee, with two NPCs on the Scene, choose **Referee Rolls** → **Seerbones**. Tick a player and both NPCs under **Who do you play?**, choose **They Do, by Their Clarity** and **The Apprentice's Game**. Once the player accepts, the NPCs deal, hide and pick for themselves, with a pause in which the table sees what was in the last hands; the Referee's screen has nothing to press for them but **Call It Off**. Start another with **I Do**: the card says which NPC's turn it is. Have a player ask the Referee to a game: the same list comes up after **Play**. Reload the Referee's browser on an NPC's turn: they still make it.
 - [ ] **T-313** Fixes to the blog's rules. **Uncertain Initiative**, with two Referees: the one who isn't the active GM begins a Combat, and **Roll Surprise** opens for them; whoever fails and has the first turn is passed over. **Holding Threads**: undo a move into a Holding with a begun Thread after a long time away, then go there again: the arrival card still offers **Progress Roll**. **Strange Knights**: use **Hate** in a Combat and close the window asking who: nothing is paid. **Raider Mode** or **The d6 Sceptres** turned off: a Raider's sheet reads as a Knight's, with **No Longer a Raider** still in its menu, and a Sceptre wielded bars no Feat.
 
+### Knight pages audit 2026-12-24
+
+All 72 Knight pages against what the system builds from them.
+
+- [ ] **T-321** **Table results that use the weapon's own dice** (p132, p136): roll the entry for melee, for throwing and for splitting in two. The weapon gains that way to attack with its own dice (two of them when split), and a new form of the weapon changes both.
+
 ### Scars
 - [ ] **T-30** *(was R-8)* A Knight takes a Humiliation Scar from an Attack card. The Scar card says "Revenge on … settles it", and the sheet's row reads "(revenge on …)". Bringing that foe down (Mortal Wound, Slain, or a Warband routed) posts a **Revenge?** card, and **Revenge Is Had** settles the Scar with its d6. A second press only says it's settled, and another player's press is refused. A Scar rolled from the sheet takes the foe's name in its item window, which is matched by name. Renaming the foe there drops the old one. (p9)
 

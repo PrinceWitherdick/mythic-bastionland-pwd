@@ -801,6 +801,8 @@ const WORLD_SETUP = Object.freeze([
 	{ key: COMPANION_LINES_STEP, run: dropCompanionLines },
 	{ key: POWER_KITS_STEP, run: fillPowerKits, repeats: ABILITY_KITS_STEP },
 	{ key: TABLE_RESULTS_STEP, run: routeTableResults },
+	// The Knight audit of 2026-12-24: table results that fight with the weapon's own dice.
+	{ key: "tableResultsBorrowed", run: () => routeTableResults({ borrowed: true }), repeats: TABLE_RESULTS_STEP },
 	// Worlds that imported the book before a weapon's Damage could burn on each round (p173).
 	{ key: LINGERING_CAST_STEP, run: markLingeringAttacks },
 	// Again, for the Cast the book fields only as Warbands though their names don't say so.

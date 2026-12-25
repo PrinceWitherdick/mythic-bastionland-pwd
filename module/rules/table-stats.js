@@ -22,6 +22,12 @@ const BARE = /^(?:\d*d\d+|A\d+)\b/i;
 const SPECIALIST_ASIDE = /\(\s*(\+\s*\d*d\d+\s+[^()]+?)\s*\)\s*$/i;
 /** "Can be thrown (d6)": another way to fight with what the table is about. */
 const THROWN_ENTRY = /^can be thrown\s*\(\s*(\d*d\d+)\s*\)$/i;
+/** A way to fight that uses the weapon's own dice, said without printing any (p132, p136). */
+const BORROWED = Object.freeze([
+	[/^can also be used (?:in|for) melee\b/i, { "alternate.label": "in melee", "alternate.ranged": false }],
+	[/^can be thrown\b[^(]*$/i, { "alternate.label": "thrown", "alternate.ranged": true, "alternate.hefty": false, "alternate.long": false, "alternate.slow": false }],
+	[/^splits into two\b/i, { "alternate.label": "as a pair", "alternate.pair": true }]
+]);
 /** A companion's Guard, as "Marsh heron (5GD)". */
 const GUARD_ENTRY = /\(\s*(\d+)\s*GD\s*\)\s*$/i;
 /** Armour that counts only sometimes, as "Only protects at sea". */
@@ -34,6 +40,7 @@ const ONLY_PROTECTS = /^only protects\s+(.+)$/i;
  *   a companion's Guard, actor updates under `system.`.
  * @property {string} [name] What the entry names, where it names a piece of its own, such as "Spiked gloves".
  * @property {string} [armourKind] For named armour, the type of piece it names.
+ * @property {boolean} [borrows] A way to fight that takes its dice from the weapon it lands on, from statsForItem.
  * @property {string} [words] The entry as printed, to match a companion's attack it speaks of, as "talons".
  */
 
@@ -53,6 +60,8 @@ export function entryStats(entry) {
 	if (trample) return { kind: "trample", system: { damage: trample[1].toLowerCase() } };
 	const thrown = THROWN_ENTRY.exec(text);
 	if (thrown) return { kind: "alternate", system: { "alternate.label": "thrown", "alternate.damage": thrown[1].toLowerCase(), "alternate.ranged": true } };
+	const borrowed = BORROWED.find(([pattern]) => pattern.test(text));
+	if (borrowed) return { kind: "alternate", borrows: true, system: { ...borrowed[1] } };
 	const guard = GUARD_ENTRY.exec(text);
 	if (guard) return { kind: "guard", system: { "guard.value": Number(guard[1]), "guard.max": Number(guard[1]) } };
 	// "Only shields you by night": Armour that counts only then.
@@ -87,12 +96,14 @@ export function entryStats(entry) {
 /**
  * The stats a result gives the possession it lands on, where that possession
  * takes them its own way: a shield takes a weapon's dice as another way to
- * fight with it, as one with a bladed rim might.
+ * fight with it, as one with a bladed rim might, and a way to fight printed
+ * without dice takes the weapon's own.
  * @param {EntryStats} stats
  * @param {{type: string}} item
  * @returns {EntryStats}
  */
 export function statsForItem(stats, item) {
+	if (stats?.borrows) return { kind: "alternate", system: borrowedWay(stats.system, item?.system ?? {}) };
 	if (item?.type !== "armour" || stats?.kind !== "weapon") return stats;
 	const system = {
 		"alternate.label": String(stats.name ?? "").toLowerCase(),
@@ -100,6 +111,37 @@ export function statsForItem(stats, item) {
 		...Object.fromEntries(ALTERNATE_QUALITIES.map((key) => [`alternate.${key}`, Boolean(stats.system[key])]))
 	};
 	return { kind: "alternate", system };
+}
+
+/**
+ * Another way to fight with a weapon, by its own dice and qualities but for
+ * those the entry changes. Split in two, both halves strike, each with its dice.
+ * @param {Record<string, unknown>} said What the entry says of it, by path.
+ * @param {{damage?: string}} weapon The weapon's system data.
+ * @returns {Record<string, unknown>} Every quality written, so rolling again leaves none behind.
+ */
+function borrowedWay(said, weapon) {
+	const damage = String(weapon.damage ?? "").trim();
+	const twice = damage.replace(/(\d*)d(\d+)/gi, (_dice, count, faces) => `${2 * (Number(count) || 1)}d${faces}`);
+	return {
+		"alternate.damage": said["alternate.pair"] ? twice : damage,
+		...Object.fromEntries(ALTERNATE_QUALITIES.map((key) => [`alternate.${key}`, Boolean(weapon[key])])),
+		"alternate.pair": false,
+		...said
+	};
+}
+
+/**
+ * The columns to carry again after these, since their results take a weapon's
+ * own dice and one of these has just said what those are (p132), or no longer does.
+ * @param {{columns: string[], rows: string[][], rolls: number[], page?: number|null}} table
+ * @param {number[]} columns Those being carried.
+ * @param {(column: number) => boolean} [gaveDice] Whether a column's last result gave the weapon its dice.
+ * @returns {number[]}
+ */
+export function borrowingColumns(table, columns, gaveDice = () => false) {
+	if (!columns.some((column) => gaveDice(column) || rolledStats(table, column)?.kind === "weapon")) return [];
+	return table.columns.map((_name, column) => column).filter((column) => !columns.includes(column) && rolledStats(table, column)?.borrows);
 }
 
 /**
@@ -301,6 +343,17 @@ export function columnStats(table, column, entry) {
 }
 
 /**
+ * The stats of what a column rolled.
+ * @param {{rows: string[][], rolls?: number[], page?: number|null}} table A Knight's book table.
+ * @param {number} column
+ * @returns {EntryStats|null} Null for a column not rolled yet.
+ */
+export function rolledStats(table, column) {
+	const roll = table.rolls?.[column] ?? 0;
+	return roll ? columnStats(table, column, table.rows[roll - 1]?.[column]) : null;
+}
+
+/**
  * The rolled columns of a Knight's table whose result goes somewhere else
  * now than it went when it was rolled: onto a companion rather than the line
  * naming it, as a thrown way to fight rather than the weapon's own dice, as a
@@ -316,7 +369,7 @@ export function columnsToRedo(table, applied) {
 		if (!roll) return false;
 		const was = applied?.[column] ?? null;
 		if (namingColumn(table) === column) return was?.kind !== "name";
-		const stats = columnStats(table, column, table.rows[roll - 1]?.[column]);
+		const stats = rolledStats(table, column);
 		if (!stats) return false;
 		if (!was) return ["alternate", "guard", "trample", "armourCondition", "effect", "loss"].includes(stats.kind) || Boolean(stats.name && ["weapon", "armour"].includes(stats.kind));
 		if (was.kind !== stats.kind) return true;
