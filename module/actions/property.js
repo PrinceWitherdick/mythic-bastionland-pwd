@@ -243,15 +243,18 @@ export async function dropOwnerFromCompanionNames() {
  * book has no lines to read, and its Knights were written by hand.
  * @param {object} [options]
  * @param {string[]} [options.only] Only these details, as a step for one read since fills in.
+ * @param {string[]} [options.types] Only possessions of these types, where the detail was read on the others before,
+ *   so one a Referee cleared there isn't put back.
  * @returns {Promise<void>}
  */
-export async function fillPossessionDetails({ only = null } = {}) {
+export async function fillPossessionDetails({ only = null, types = null } = {}) {
 	const index = await loadArtIndex().catch(() => null);
 	if (!index) return;
 	for (const actor of writableKnights()) {
 		const entry = knightEntryByType(index, actor.system.knightType);
 		if (!entry?.property?.length) continue;
-		const updates = possessionDetails(actor.items.contents, entry.property, { only });
+		const items = actor.items.contents.filter((item) => !types || types.includes(item.type));
+		const updates = possessionDetails(items, entry.property, { only });
 		if (updates.length) await actor.updateEmbeddedDocuments("Item", updates).catch((error) => {
 			console.error(`${SYSTEM_ID} | Couldn't fill in ${actor.uuid}'s possessions`, error);
 		});

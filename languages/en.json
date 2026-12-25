@@ -1887,7 +1887,9 @@
         "mendsByDay": "Mends in a day-long cocoon",
         "mendsByDayHint": "Its row has a cocoon: after a full day in it, VIG returns to its most, the Mortal Wound and Wound go, and afflictions that cost VIG or deal Damage are cured.",
         "rises": "Returns from death",
-        "risesHint": "While this Knight is Slain, its row and the card saying they fell bring them back: no longer Slain, every score just as it was."
+        "risesHint": "While this Knight is Slain, its row and the card saying they fell bring them back: no longer Slain, every score just as it was.",
+        "robsMemory": "Robs whoever they Wound of a memory",
+        "robsMemoryHint": "When this Knight’s Damage Wounds somebody, a card says what they may take: one memory, or after a Mortal Wound all memory of one place, thing, person or event."
       },
       "stance": {
         "label": "Stance",
@@ -4660,7 +4662,8 @@
       "onWoundNone": "Nothing more",
       "onWound": {
         "sleep": "If this Wounds, the target falls into a normal sleep.",
-        "memory": "If this Wounds, the target is shown one of the attacker’s memories."
+        "memory": "If this Wounds, the target is shown one of the attacker’s memories.",
+        "snared": "If this Wounds, the target is snared by the neck, if it has one."
       },
       "needs": {
         "melee": "{name} is used only in a melee Attack, and a ranged weapon is ticked.",
@@ -4960,7 +4963,12 @@
       "mirrorScarAsk": "{name} gets the same Scar {victim} just took, for their owner to roll its loss and write in.",
       "onWound": {
         "sleep": "{name} falls into a normal sleep.",
-        "memory": "{name} is shown one of the attacker’s memories."
+        "memory": "{name} is shown one of the attacker’s memories.",
+        "snared": "{name} is held fast by the neck, if they have one."
+      },
+      "robsMemory": {
+        "wound": "By {ability}, {name} may rob {target} of one memory.",
+        "mortal": "By {ability}, {name} may rob {target} of one memory, or of all memory of one place, thing, person or event."
       },
       "leaderShares": "{name} leads {warband} from the front, so suffers the same {damage} Damage. Apply it from their sheet.",
       "harm": {
@@ -5317,7 +5325,8 @@
         "restoresAll": "Restores every Virtue",
         "saveOnUse": "Calls for a Save when used",
         "harmsOther": "Costs somebody else",
-        "firstAttackImpaired": "Impairs a foe’s first Attack"
+        "firstAttackImpaired": "Impairs a foe’s first Attack",
+        "snaresWounded": "Snares whoever it Wounds"
       },
       "easesMortal": {
         "use": "Ease the Mortal Wound",

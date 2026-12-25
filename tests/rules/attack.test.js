@@ -11,6 +11,7 @@ import {
 	isAttacker,
 	jointHarmTarget,
 	isBlastAttack,
+	snaredBy,
 	isIndividual,
 	lastingMarkBy,
 	canFundGambit,
@@ -1168,6 +1169,30 @@ describe("combat audit of 2026-10-29", () => {
 		expect(checkWielding([{ noHand: true }], { hands: 0 }).refusal).toBeNull();
 		expect(defaultWielded([{ ...sword, damage: "d8" }, { ...shield, damage: "d4" }], { hands: 1 })).toEqual([0]);
 		expect(defaultWielded([{ ...poleaxe, damage: "d10" }, { ...sword, damage: "d8" }], { hands: 1 })).toEqual([1]);
+	});
+
+	it("snares by the weapon whose die counted, or the highest of theirs under a bonus die (p102)", () => {
+		const die = (result, item, actor = "Actor.moss") => ({ faces: 8, result, label: "d8", deniedBy: null, actor, ...(item ? { item } : {}) });
+		const attack = (dice, extra) => ({ attacker: "Actor.moss", snares: ["noose"], dice, ...extra });
+		const by = (given, index = 0) => snaredBy(given, { dealer: given.dice[index].actor, die: index });
+		expect(by(attack([die(7, "noose"), die(3, "sword")]))).toBe(true);
+		expect(by(attack([die(7, "sword"), die(3, "noose")]))).toBe(false);
+		expect(by(attack([die(8), die(6, "noose"), die(3, "sword")]))).toBe(true);
+		expect(by(attack([die(8), die(6, "sword"), die(3, "noose")]))).toBe(false);
+		// Impaired, the d4 is no weapon's own.
+		expect(by(attack([die(4)]))).toBe(true);
+		// A Dismount's d6 counted.
+		expect(snaredBy(attack([die(7, "noose")]), { dealer: "Actor.moss", die: null })).toBe(false);
+		expect(snaredBy({ attacker: "Actor.moss", dice: [die(7, "noose")] }, { dealer: "Actor.moss", die: 0 })).toBe(false);
+	});
+
+	it("keeps a joiner's snaring weapons with their own share", () => {
+		const moss = rolled([[8, 6]], { attacker: "Actor.moss", attackerName: "Moss" });
+		const joint = changeAttack(moss, { type: "join", actor: "Actor.tal", name: "Tal", melee: true, snares: ["noose", 4, ""], dice: [{ faces: 8, result: 7, label: "Noose pole", item: "noose" }] });
+		expect(joint.joined[0].snares).toEqual(["noose"]);
+		const counted = (actor) => ({ dealer: actor, die: joint.dice.findIndex((die) => die.actor === actor) });
+		expect(snaredBy(joint, counted("Actor.tal"))).toBe(true);
+		expect(snaredBy(joint, counted("Actor.moss"))).toBe(false);
 	});
 
 	it("carries a joiner's backlash and rally on their own dice", () => {

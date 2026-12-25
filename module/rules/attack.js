@@ -592,6 +592,7 @@ export function wieldedAsAsked(items, asked, { mounted = false, hands = false, t
  * @property {boolean} smiteMark Whether they Smote for a lasting mark.
  * @property {boolean} [twoHanded] Their share was made with a Long weapon, so they hold no shield (p12).
  * @property {import("./lasting-dice.js").Temper|null} [tempers] What a Wound from their share gives its weapon (p98).
+ * @property {string[]} [snares] Ids of the weapons in their share that snare whoever they Wound (p102).
  * @property {{name: string, reason: string}[]} setAside
  * @property {{uuid: string, name: string}|null} [leader] Whoever leads a joining Warband from the front.
  *
@@ -615,6 +616,7 @@ export function wieldedAsAsked(items, asked, { mounted = false, hands = false, t
  * @property {boolean} melee
  * @property {boolean} [twoHanded] Made with a Long weapon, which takes both hands, so the attacker holds no shield (p12).
  * @property {import("./lasting-dice.js").Temper|null} [tempers] What a Wound from the attacker's share gives its weapon (p98).
+ * @property {string[]} [snares] Ids of the attacker's weapons that snare whoever they Wound (p102).
  * @property {boolean} impaired
  * @property {string} attacker Actor UUID of whoever rolled it.
  * @property {{uuid: string, name: string}[]} targets The Tokens it was rolled against.
@@ -631,7 +633,7 @@ export function wieldedAsAsked(items, asked, { mounted = false, hands = false, t
  * @property {string[]} [onWound] What a Wound from it does besides, from ON_WOUND (p166).
  */
 
-/** What a Wound can do besides its Damage, said on the card and once it lands: normal sleep, or a memory shown (p166). */
+/** What a Wound can do besides its Damage, said on the card and once it lands: normal sleep or a memory shown (p166). */
 export const ON_WOUND = Object.freeze(["sleep", "memory"]);
 
 /**
@@ -911,6 +913,25 @@ export function damageAgainst(given, { warband = false, structure = false, stone
 }
 
 /**
+ * Whether a Wound from this blow snares its target (p102): the weapon whose
+ * die counted must be one that does. Where a bonus die such as Smite's
+ * counted, it's whichever of the dealer's weapons rolled highest, and where
+ * no die is a weapon's own, as an Impaired Attack's d4 isn't, any of theirs.
+ * @param {AttackState} attack
+ * @param {{dealer: string, die: number|null}} blow As damageAgainst weighs it.
+ * @returns {boolean}
+ */
+export function snaredBy(attack, { dealer, die }) {
+	const snares = (dealer === attack.attacker ? attack : attack.joined?.find((entry) => entry.actor === dealer))?.snares ?? [];
+	// A Dismount's d6 counted, so the fall did the harm.
+	const counted = die === null || die === undefined ? null : attack.dice[die];
+	if (!snares.length || !counted) return false;
+	if (counted.item) return snares.includes(counted.item);
+	const [highest] = attack.dice.filter((each) => each.item && dieMaker(attack, each) === dealer).sort((a, b) => (b.result ?? 0) - (a.result ?? 0));
+	return !highest || snares.includes(highest.item);
+}
+
+/**
  * An Attack weighed as though its Dismounts added no d6, for somebody who
  * can't be thrown (p44). The Gambits still spend their dice.
  * @param {AttackState} attack
@@ -1137,6 +1158,8 @@ export function poolShare(attack, change) {
 			twoHanded: Boolean(change.twoHanded),
 			// A Wound from their share tempers the weapon it was dealt with (p98).
 			tempers: temperEntry(change.tempers),
+			// Only a Wound from one of these weapons of theirs snares (p102).
+			snares: (Array.isArray(change.snares) ? change.snares : []).filter((id) => typeof id === "string" && id),
 			setAside,
 			// Whoever leads a joining Warband from the front (p11).
 			leader: typeof change.leader?.uuid === "string" && typeof change.leader.name === "string" ? { uuid: change.leader.uuid, name: change.leader.name } : null

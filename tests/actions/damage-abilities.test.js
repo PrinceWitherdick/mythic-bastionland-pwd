@@ -289,6 +289,44 @@ describe("an Attack card's Abilities as the Damage lands", () => {
 		expect(postCard.mock.calls.filter((call) => call[1] === "note")).toEqual([]);
 	});
 
+	it("says what memory a Wound may rob, more with a Mortal Wound, of anybody with a mind (p118)", async () => {
+		const robber = character({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [{ type: "ability", name: "Odd Gift", system: { robsMemory: true } }] });
+		actors["Actor.tal"] = robber;
+		const said = () => postCard.mock.calls.filter((call) => call[1] === "note").map((call) => [call[0].name, call[2].text]);
+		inputDialog.mockResolvedValue({ damage: "6", armour: "0" });
+		await takeAttack(character({ guard: 2, armour: 0 }), card());
+		expect(said()).toEqual([["Tal", "bastionland.damage.robsMemory.wound"]]);
+
+		postCard.mockClear();
+		inputDialog.mockResolvedValue({ damage: "12", armour: "0" });
+		await takeAttack(character({ vig: 12, guard: 2, armour: 0 }), card());
+		expect(said()).toEqual([["Tal", "bastionland.damage.robsMemory.mortal"]]);
+
+		postCard.mockClear();
+		inputDialog.mockResolvedValue({ damage: "2", armour: "0" });
+		await takeAttack(character({ guard: 9, armour: 0 }), card());
+		expect(said()).toEqual([]);
+	});
+
+	it("robs only one memory with a blow that leaves them down but not dying", async () => {
+		actors["Actor.tal"] = character({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [{ type: "ability", name: "Odd Gift", system: { robsMemory: true } }] });
+		inputDialog.mockResolvedValue({ damage: "12", armour: "0", nonLethal: true });
+		await takeAttack(character({ vig: 12, guard: 2, armour: 0 }), card({ nonLethal: true }));
+		expect(postCard.mock.calls.filter((call) => call[1] === "note").map((call) => call[2].text)).toEqual(["bastionland.damage.robsMemory.wound"]);
+	});
+
+	it("snares only whoever a snaring weapon's own die Wounds (p102)", async () => {
+		const die = (result, item, actor) => ({ faces: 8, result, label: item, deniedBy: null, item, actor });
+		const said = async (dice) => {
+			postCard.mockClear();
+			inputDialog.mockResolvedValue({ damage: "8", armour: "0" });
+			await takeAttack(character({ guard: 2, armour: 0 }), card({ snares: ["noose"], joined: [{ actor: "Actor.moss", snares: [] }], dice }));
+			return postCard.mock.calls.filter((call) => call[1] === "note").map((call) => call[2].text);
+		};
+		expect(await said([die(8, "noose", "Actor.tal"), die(2, "sword", "Actor.moss")])).toEqual(["bastionland.damage.onWound.snared"]);
+		expect(await said([die(8, "sword", "Actor.moss"), die(2, "noose", "Actor.tal")])).toEqual([]);
+	});
+
 	it("tempers the weapon a Wound was dealt with, and nothing for a blow GD stops (p98)", async () => {
 		const tal = character({ uuid: "Actor.tal", name: "Tal", type: "knight" });
 		actors["Actor.tal"] = tal;

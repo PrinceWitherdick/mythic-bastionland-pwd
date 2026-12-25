@@ -394,8 +394,8 @@ function readChunk(chunk) {
 	// Damage that burns on each round once it lands (p173).
 	const keepsOn = keepsOnFrom(attack.note);
 	if (keepsOn) system.lingers = keepsOn;
-	// SPI lost should a banner fall (p62).
-	Object.assign(system, lossOf(own));
+	// SPI lost should a banner fall (p62), or whoever it Wounds snared (p102).
+	Object.assign(system, lossOf(own), effectOf(group.inner));
 	return [{ item: { type: "weapon", name: counted.name, system } }, ...rest];
 }
 

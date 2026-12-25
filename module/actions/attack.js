@@ -1528,6 +1528,8 @@ function madeWith({ actor, chosen, melee, picked, check, impaired, riding, smite
 		alone: declared.alone,
 		// What a Wound from it does besides, picked before the blow (p166).
 		onWound: ON_WOUND.filter((key) => declared[key]),
+		// The weapons that snare whoever they Wound (p102), so only a Wound from one of them does.
+		snares: weaponsIn(chosen).filter((item) => item.system.effect === "snaresWounded").map((item) => item.id),
 		// What it shatters as it lands, as a charge its lance (p92).
 		shattered: declared.shatters ? weaponsIn(chosen).map((item) => item.name) : [],
 		// What burns on where its Damage lands, as a flask of acid (p173).

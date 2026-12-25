@@ -1375,6 +1375,15 @@ describe("dice kept for the rest of the fight", () => {
 	});
 });
 
+describe("a weapon that snares whoever it Wounds (p102)", () => {
+	it("is kept on the card by its id, and no other weapon is", async () => {
+		const actor = combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("noose", "Noose pole", "d8", { effect: "snaresWounded" }), weapon("knife", "Knife", "d4")] });
+		inputDialog.mockResolvedValue({ "source.noose": true, "source.knife": true });
+		await attack(actor);
+		expect(postCard.mock.calls[0][3].flags[SYSTEM_ID].attack).toMatchObject({ snares: ["noose"], onWound: [] });
+	});
+});
+
 describe("an Ability that needs a crowd (p38)", () => {
 	const war = { id: "war", name: "Awareness", type: "ability", system: { grants: { strongGambits: true }, quantity: { value: null, max: null }, situational: true, crowd: 3 } };
 

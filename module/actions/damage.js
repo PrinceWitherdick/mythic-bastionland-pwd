@@ -4,7 +4,7 @@ import { attackOf } from "../chat/attack-flag.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { moralePrompt, promptGroupMorale } from "../chat/morale-card.js";
 import { armourCounts, armourTotal, armourUnshielded, noteBearing, noteNamesShield, npcArmourUnshielded, shieldwallAround, shieldwallBearing, SITUATION_CONDITIONS, tokenBox, tokenDocBox } from "../rules/armour.js";
-import { DISMOUNT_FACES, damageAgainst, dismountLanded, harmTargetOf, lastingMarkBy } from "../rules/attack.js";
+import { DISMOUNT_FACES, damageAgainst, dismountLanded, harmTargetOf, lastingMarkBy, snaredBy } from "../rules/attack.js";
 import { temperedDie } from "../rules/lasting-dice.js";
 import { temperWeapon } from "./lasting-dice.js";
 import { hornBlownFor } from "./stances.js";
@@ -908,7 +908,9 @@ export async function takeAttack(actor, attack, { scars = true, except = [], spa
 	if (blow.drain && wounding) await drainTo(blow.dealer, actor, result.vigourLoss);
 	// Or one that lowers them into normal sleep, or shows them a memory, if it Wounds (p166).
 	if (wounding && result.outcome !== "slain") {
-		for (const key of attack.onWound ?? []) await postCard(actor, "note", { icon: ON_WOUND_ICONS[key], text: t(`damage.onWound.${key}`, { name: actor.name }) });
+		for (const key of [...(attack.onWound ?? []), ...(snaredBy(attack, blow) ? ["snared"] : [])]) await postCard(actor, "note", { icon: ON_WOUND_ICONS[key], text: t(`damage.onWound.${key}`, { name: actor.name }) });
+		// Brought down without dying, they aren't Mortally Wounded.
+		await tellOfRobbedMemory(blow.dealer, actor, result.outcome === "mortal" && !blow.nonLethal);
 	}
 	if (took.length) await postCard(actor, "note", { icon: "fa-solid fa-fire", text: took.join(" ") });
 	return result;
@@ -1041,8 +1043,23 @@ export function registerAbilityBlows() {
 	});
 }
 
-/** The note each of ON_WOUND posts once a Wound lands. */
-const ON_WOUND_ICONS = Object.freeze({ sleep: "fa-solid fa-bed", memory: "fa-solid fa-brain" });
+/** The note each of ON_WOUND, and a snare (snaredBy), posts once a Wound lands. */
+const ON_WOUND_ICONS = Object.freeze({ sleep: "fa-solid fa-bed", memory: "fa-solid fa-brain", snared: "fa-solid fa-link" });
+
+/**
+ * Say what a Knight whose Wounds rob memories may take with this one (p118):
+ * one memory, or with a Mortal Wound everything remembered of one subject.
+ * @param {string} dealerUuid
+ * @param {Actor} victim
+ * @param {boolean} mortal
+ */
+async function tellOfRobbedMemory(dealerUuid, victim, mortal) {
+	const dealer = fromUuidSync(dealerUuid ?? "");
+	// Only somebody with a mind has a memory to lose.
+	const [ability] = victim.system.virtues ? abilitiesWith(dealer?.items?.contents, "robsMemory") : [];
+	if (!ability) return;
+	await postCard(dealer, "note", { icon: "fa-solid fa-brain", text: t(mortal ? "damage.robsMemory.mortal" : "damage.robsMemory.wound", { name: dealer.name, target: victim.name, ability: ability.name }) });
+}
 
 /** Outcomes that leave what burns on where it landed: the blow got past their GD, and they live. */
 const LINGERING_OUTCOMES = Object.freeze(["scar", "spared", "wounded", "mortal", "warded"]);
