@@ -717,7 +717,8 @@
         "which": "Who Wounded them?",
         "ok": "Turn It on Them",
         "die": "Hate, for one blow",
-        "kept": "Their next Attack at {name} gets +d{faces}, ticked in the Attack window."
+        "kept": "Their next Attack at {name} gets +d{faces}, ticked in the Attack window.",
+        "byHand": "In no Combat, the +d{faces} isn’t kept for them: type it in the Attack window for that Attack."
       },
       "costs": {
         "loss": "Lose d6 {virtue} before use.",

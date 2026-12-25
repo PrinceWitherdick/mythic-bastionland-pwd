@@ -232,7 +232,7 @@ async function payStrangeCost(actor, feat, cost, more = []) {
  * Whoever a Knight's Hate is turned on: the one Token they target, or else
  * somebody chosen from the others in their fight.
  * @param {Actor} actor
- * @returns {Promise<Actor|null>} Null outside a Combat with nobody targeted, or with the window closed.
+ * @returns {Promise<Actor|null|undefined>} Null outside a Combat with nobody targeted, or undefined if the window was closed.
  */
 async function whoWoundedThem(actor) {
 	const targeted = [...(game.user?.targets ?? [])].map((token) => token.actor).filter((each) => each && each !== actor);
@@ -242,27 +242,32 @@ async function whoWoundedThem(actor) {
 		.map((combatant) => combatant.actor)
 		.filter((each) => each && each.uuid !== actor.uuid);
 	if (!others.length) return null;
-	return chooseOne(others, {
+	return (await chooseOne(others, {
 		title: t("strangeKnights.hate.title", { name: actor.name }),
 		message: t("strangeKnights.hate.which"),
 		icon: STRANGE_ICON,
 		ok: t("strangeKnights.hate.ok")
-	});
+	})) ?? undefined;
 }
 
 /**
  * Use one of a Strange Knight's Feats from their sheet: its cost is paid as
  * its realm pays, any Guard it gives back is given, and a card tells the table
  * what it does. Hate keeps its die for their next Attack at whoever Wounded
- * them, and Dominate goes on to that Attack at once. A Feat barred by how they
- * stand is refused with a word why.
+ * them, asked before anything is paid, and Dominate goes on to that Attack at
+ * once. A Feat barred by how they stand is refused with a word why.
  * @param {Actor} actor
  * @param {string} order One of STRANGE_ORDER_KEYS.
  * @param {import("../rules/strange-knights.js").StrangeFeat} feat
- * @returns {Promise<{used: boolean, cost?: string}|null>} Whether the Feat took effect, and how its d6 fell for a Tundra Feat.
+ * @returns {Promise<{used: boolean, cost?: string}|null>} Whether the Feat took effect, and how its d6 fell for a
+ *   Tundra Feat. Null where it wasn't used, and so cost nothing.
  */
 export async function useStrangeFeat(actor, order, feat) {
 	if (!mayUse(actor, feat)) return null;
+	const grudge = feat.when === "wounded" && Boolean(feat.die);
+	const foe = grudge ? await whoWoundedThem(actor) : null;
+	// The window asking who was closed, so they think better of it.
+	if (foe === undefined) return null;
 	const cost = await rollStrangeCost(actor, order, feat);
 	const more = [];
 	// The Guard a Feat gives back, never past what they have at most.
@@ -274,11 +279,11 @@ export async function useStrangeFeat(actor, order, feat) {
 		cost.update["system.guard.value"] = to;
 		more.push(t("strangeKnights.guard", { from: guard.value, to }));
 	}
-	// A die for their next Attack at whoever Wounded them, which only somebody in a Combat can keep.
-	if (cost.used && feat.when === "wounded" && feat.die) {
-		const foe = await whoWoundedThem(actor);
+	// A die for their next Attack at whoever Wounded them. Only somebody in a Combat can keep one, so anybody
+	// else is told to add it themselves.
+	if (cost.used && grudge) {
 		const kept = foe ? await keepLastingDice(actor, [{ faces: feat.die, label: t("strangeKnights.hate.die"), against: foe.uuid, againstName: foe.name, once: true }]) : false;
-		if (kept) more.push(t("strangeKnights.hate.kept", { faces: feat.die, name: foe.name }));
+		more.push(kept ? t("strangeKnights.hate.kept", { faces: feat.die, name: foe.name }) : t("strangeKnights.hate.byHand", { faces: feat.die }));
 	}
 	await payStrangeCost(actor, feat, cost, more);
 	if (cost.used && feat.when === "again") {

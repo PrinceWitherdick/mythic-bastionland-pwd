@@ -340,6 +340,22 @@ describe("Strange Knights", () => {
 		await useStrangeFeat(isolde, "fens", strangeFeat("fens", "hate"));
 		expect(keepLastingDice).toHaveBeenCalledTimes(2);
 		expect(lastText()).not.toContain("strangeKnights.hate.kept");
+		// So the card says to add it by hand, as it does for somebody targeted outside any Combat.
+		expect(lastText()).toContain('strangeKnights.hate.byHand {"faces":12}');
+		game.user.targets = new Set([{ actor: wolf }]);
+		vi.mocked(keepLastingDice).mockResolvedValueOnce(false);
+		await useStrangeFeat(isolde, "fens", strangeFeat("fens", "hate"));
+		expect(lastText()).toContain('strangeKnights.hate.byHand {"faces":12}');
+	});
+
+	it("costs nothing where the window asking who Hate is for is closed", async () => {
+		const isolde = knight({ flags: { strangeOrder: "fens" } });
+		isolde.uuid = "Actor.isolde";
+		fights = [{ combat: { combatants: [{ actor: isolde }, { actor: { name: "Wolf", uuid: "Actor.wolf" } }] } }];
+		await expect(useStrangeFeat(isolde, "fens", strangeFeat("fens", "hate"))).resolves.toBeNull();
+		expect(isolde.update).not.toHaveBeenCalled();
+		expect(postCard).not.toHaveBeenCalled();
+		expect(keepLastingDice).not.toHaveBeenCalled();
 	});
 
 	it("goes straight on to another Attack once Dominate is paid for", async () => {
