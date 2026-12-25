@@ -555,6 +555,15 @@ describe("an Impair naming a weapon", () => {
 		expect(savedState(card.message).gambits[0].weapon).toEqual({ id: "jaw", name: "Jaws", actor: "Actor.croc" });
 	});
 
+	it("keeps the one named where Focus pays for the Gambit in place of a die (p10)", async () => {
+		game.user.isGM = true;
+		tokens["Actor.foe"] = actor({ uuid: "Actor.foe", name: "Foe" });
+		inputDialog.mockResolvedValue({ gambit: "impair", saveIn: "vig", weapon: "0" });
+		const card = renderCard(attackState());
+		await card.click("focus");
+		expect(savedState(card.message).gambits[0]).toMatchObject({ key: "impair", die: null, weapon: { id: "jaw", name: "Jaws", actor: "Actor.croc" } });
+	});
+
 	it("offers a player only what the foe has been seen attacking with", async () => {
 		inputDialog.mockResolvedValue({ gambit: "impair", saveIn: "vig", weapon: "0" });
 		const card = renderCard(attackState());

@@ -1249,9 +1249,8 @@ export function changeAttack(attack, change) {
 		case "focus": {
 			// One Focus buys one Gambit, but for a weapon that has it buy a second (rules/sceptres.js): `again`, once.
 			const focused = attack.feats.filter((feat) => feat.key === "focus" && feat.actor === change.actor).length;
-			const second = change.again === true && focused === 1;
 			// Impaired Attacks can't benefit from Feats (p8), so in a joint Attack it's the one Focusing whose share counts.
-			if (attackerImpaired(attack, change.actor) || !GAMBITS.includes(change.key) || (hasUsedFeat(attack, "focus", change.actor) && !second)) return null;
+			if (attackerImpaired(attack, change.actor) || !GAMBITS.includes(change.key) || focused > (change.again === true ? 1 : 0)) return null;
 			return {
 				...attack,
 				declared: true,

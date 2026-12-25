@@ -515,45 +515,35 @@ async function onFocus(message) {
 	// A Sceptre they wield may make the Gambit a Strong one, or have the Focus buy two (actions/sceptres.js).
 	const sceptre = sceptreFeat(attacker, "focus");
 	const strongFocus = sceptre.includes("strong");
-	const choice = await chooseGambit({ attack, source: t("attack.focusSource", { name: attacker.name }), strong: strongFocus || focusCanBeStrong(attack, attacker.uuid) });
+	const ask = (standing, source) => chooseGambit({ attack: standing, source, strong: strongFocus || focusCanBeStrong(standing, attacker.uuid) });
+	const buy = async (choice, save, more = {}) => saveChange(message, {
+		type: "focus",
+		...choice,
+		actor: attacker.uuid,
+		bonus: await rollDismount(choice.key),
+		save: { by: attacker.name, total: save.roll.total, target: save.value, passed: save.passed },
+		strongFocus,
+		...more
+	});
+	const carryOut = async (choice) => {
+		showDismount(choice.key);
+		if (choice.key === "move") await takeStanceOnMove(attacker);
+	};
+
+	const choice = await ask(attack, t("attack.focusSource", { name: attacker.name }));
 	if (!choice) return;
 	// The CLA Save is rolled now, for the card to keep, but Fatigue follows only once the card takes the Focus.
 	const save = await rollFeat(attacker, "focus");
 	if (!save) return;
-	const saved = await saveChange(message, {
-		type: "focus",
-		key: choice.key,
-		strong: choice.strong,
-		saveIn: choice.saveIn,
-		actor: attacker.uuid,
-		bonus: await rollDismount(choice.key),
-		save: { by: attacker.name, total: save.roll.total, target: save.value, passed: save.passed },
-		strongFocus
-	});
-	if (!saved) return;
+	if (!(await buy(choice, save))) return;
 	await payFeat(attacker, save);
 	await postFeat(attacker, "focus", save);
-	showDismount(choice.key);
-	if (choice.key === "move") await takeStanceOnMove(attacker);
+	await carryOut(choice);
 	// The second Gambit of the same Focus: no Save of its own, and nothing more to pay.
 	if (!sceptre.includes("two")) return;
 	const now = attackOf(message);
-	const second = now ? await chooseGambit({ attack: now, source: t("sceptres.secondGambit", { name: attacker.name }), strong: strongFocus || focusCanBeStrong(now, attacker.uuid) }) : null;
-	if (!second) return;
-	const added = await saveChange(message, {
-		type: "focus",
-		key: second.key,
-		strong: second.strong,
-		saveIn: second.saveIn,
-		actor: attacker.uuid,
-		bonus: await rollDismount(second.key),
-		save: { by: attacker.name, total: save.roll.total, target: save.value, passed: save.passed },
-		strongFocus,
-		again: true
-	});
-	if (!added) return;
-	showDismount(second.key);
-	if (second.key === "move") await takeStanceOnMove(attacker);
+	const second = now ? await ask(now, t("sceptres.secondGambit", { name: attacker.name })) : null;
+	if (second && (await buy(second, save, { again: true }))) await carryOut(second);
 }
 
 /**
