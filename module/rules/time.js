@@ -63,20 +63,28 @@ export function pursuitMakings(pursuit, { holdsPost = true } = {}) {
  * Virtue Loss from hardship on the road (Travel, p18), and the Virtue each costs.
  * `anybody` marks the two the book deals to all who suffer them, steeds and
  * followers too: Winter's cold and lost sleep. Night travel and want of
- * supplies are put to the Company itself.
+ * supplies are put to the Company itself. `need` marks those that come of
+ * going without sleep or an essential need, which somebody who needs neither
+ * never does (p122). Not Winter's: p18 has anybody out at night lose that,
+ * however warm.
  */
 export const HARDSHIPS = Object.freeze([
-	Object.freeze({ key: "night", virtue: "spi", anybody: false }),
-	Object.freeze({ key: "sleep", virtue: "cla", anybody: true }),
-	Object.freeze({ key: "winter", virtue: "vig", anybody: true }),
-	Object.freeze({ key: "supplies", virtue: "vig", anybody: false })
+	Object.freeze({ key: "night", virtue: "spi", anybody: false, need: false }),
+	Object.freeze({ key: "sleep", virtue: "cla", anybody: true, need: true }),
+	Object.freeze({ key: "winter", virtue: "vig", anybody: true, need: false }),
+	Object.freeze({ key: "supplies", virtue: "vig", anybody: false, need: true })
 ]);
 
 /**
+ * Whether a hardship costs somebody anything.
  * @param {string} key One of HARDSHIPS.
- * @returns {boolean} Whether a Knight's steed and followers suffer it as well.
+ * @param {object} [who]
+ * @param {boolean} [who.companion] A Knight's steed or follower rather than one of the Company.
+ * @param {boolean} [who.needless] Somebody who needs no food, warmth or sleep (p122).
+ * @returns {boolean}
  */
-export const hardshipForAnybody = (key) => HARDSHIPS.some((hardship) => hardship.key === key && hardship.anybody);
+export const hardshipReaches = (key, { companion = false, needless = false } = {}) =>
+	HARDSHIPS.some((hardship) => hardship.key === key && (hardship.anybody || !companion) && !(hardship.need && needless));
 
 /** Each Virtue is rerolled on this when a character grows Mature or Old. */
 export const AGING_VIRTUE_ROLL = "1d12 + 1d6";

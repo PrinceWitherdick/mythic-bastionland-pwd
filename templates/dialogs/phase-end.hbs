@@ -56,11 +56,16 @@
 				<input type="checkbox" name="include-{{index}}" {{checked included}}>
 				<span class="bastionland-check__label">{{name}}</span>
 			</label>
+			{{#if needless}}
+			<span></span>
+			<span></span>
+			{{else}}
 			<input type="checkbox" name="nosleep-{{index}}" aria-label="{{localize 'bastionland.phaseEnd.morning.noSleep'}}: {{name}}">
 			{{#if companion}}
 			<span></span>
 			{{else}}
 			<input type="checkbox" name="deprived-{{index}}" aria-label="{{localize 'bastionland.phaseEnd.morning.deprived'}}: {{name}}" {{checked deprived}}>
+			{{/if}}
 			{{/if}}
 			{{/each}}
 		</div>

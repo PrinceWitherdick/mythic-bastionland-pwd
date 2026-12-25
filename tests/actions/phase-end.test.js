@@ -264,7 +264,7 @@ describe("as Morning comes", () => {
 		answer = (options) => ({ mode: options.context.modes.find((mode) => mode.checked).key, "include-0": true });
 		await advancePhase();
 		expect(asked[0].context.modes.find(({ checked }) => checked).key).toBe("camp");
-		expect(asked[0].context.morning.members).toEqual([{ index: 0, name: "Alys", included: true, companion: false, deprived: false }]);
+		expect(asked[0].context.morning.members).toEqual([{ index: 0, name: "Alys", included: true, companion: false, needless: false, deprived: false }]);
 		expect(cardsOf("report").filter(([, , context]) => context.title === "phaseEnd.morning.title")).toHaveLength(0);
 		expect(calendar.phase).toBe("morning");
 	});
@@ -322,6 +322,19 @@ describe("as Morning comes", () => {
 		expect(asked[0].context.morning.members.map(({ deprived }) => deprived)).toEqual([false, true]);
 	});
 
+	it("costs a Knight who needs no food, warmth or sleep only the Night's travel and Winter's VIG, and says so (p122, p18)", async () => {
+		standAt(hex(6, 6));
+		calendar.season = "winter";
+		const alys = knight("Alys");
+		alys.items = { contents: [{ type: "ability", system: { needsNothing: true } }] };
+		game.actors = [alys, knight("Bors")];
+		answer = { mode: "travel", "include-0": true, "deprived-0": true, "include-1": true };
+		await advancePhase();
+		expect(asked[0].context.morning.members.map(({ needless }) => needless)).toEqual([true, false]);
+		expect(asked[0].context.morning.rules.at(-1)).toContain('"names":"Alys"');
+		expect(alys.system.virtues).toEqual({ vig: { value: 5 }, cla: { value: 10 }, spi: { value: 5 } });
+		expect(game.actors[1].system.virtues).toEqual({ vig: { value: 5 }, cla: { value: 5 }, spi: { value: 5 } });
+	});
 	it("lists a Knight's steed and followers under them, who lose only Winter's VIG and lost sleep's CLA (p18)", async () => {
 		standAt(hex(6, 6));
 		calendar.season = "winter";
@@ -334,8 +347,8 @@ describe("as Morning comes", () => {
 		game.actors = [alys];
 		answer = (options) => {
 			expect(options.context.morning.members).toEqual([
-				{ index: 0, name: "Alys", included: true, companion: false, deprived: false },
-				{ index: 1, name: "Steed", included: true, companion: true, deprived: false }
+				{ index: 0, name: "Alys", included: true, companion: false, needless: false, deprived: false },
+				{ index: 1, name: "Steed", included: true, companion: true, needless: false, deprived: false }
 			]);
 			expect(options.context.morning.rules).toContain("phaseEnd.morning.rules.companions");
 			return { mode: "travel", "include-0": true, "include-1": true, "deprived-1": true };

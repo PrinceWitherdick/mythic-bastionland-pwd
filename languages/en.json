@@ -1889,7 +1889,9 @@
         "rises": "Returns from death",
         "risesHint": "While this Knight is Slain, its row and the card saying they fell bring them back: no longer Slain, every score just as it was.",
         "robsMemory": "Robs whoever they Wound of a memory",
-        "robsMemoryHint": "When this Knight’s Damage Wounds somebody, a card says what they may take: one memory, or after a Mortal Wound all memory of one place, thing, person or event."
+        "robsMemoryHint": "When this Knight’s Damage Wounds somebody, a card says what they may take: one memory, or after a Mortal Wound all memory of one place, thing, person or event.",
+        "needsNothing": "Needs no food, warmth or sleep",
+        "needsNothingHint": "As Morning comes, and when a hardship is rolled, this Knight loses nothing for lost sleep or being Deprived. A Winter’s night outdoors still costs them VIG, and travelling through the Night still costs them SPI."
       },
       "stance": {
         "label": "Stance",
@@ -2451,7 +2453,8 @@
           "winter": "Winter: d6 VIG from each who camped out or travelled by night.",
           "dire": "Dire weather held through the Night, so nobody outdoors got proper sleep.",
           "companions": "Steeds and followers, listed under their Knight, lose only what Winter's cold and lost sleep cost.",
-          "each": "Tick who else went without proper sleep, such as for a hostile Omen (d6 CLA), and who was deprived of essential needs (d6 VIG)."
+          "each": "Tick who else went without proper sleep, such as for a hostile Omen (d6 CLA), and who was deprived of essential needs (d6 VIG).",
+          "needless": "By their Ability, these lose nothing for lost sleep or being deprived of essential needs: {names}."
         }
       },
       "dying": {

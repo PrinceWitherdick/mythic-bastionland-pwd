@@ -14,6 +14,7 @@ import {
 	AGE_PURSUITS,
 	AGING_VIRTUE_ROLL,
 	HARDSHIPS,
+	hardshipReaches,
 	OLD_AGE_LOSS,
 	PHASE_ICONS,
 	SEASON_ICONS,
@@ -51,7 +52,7 @@ import { knightSquire } from "./squires.js";
 import { chooseSuccessor, heirOf } from "./succession.js";
 import { burnMorningAfflictions, sufferMorningAfflictions } from "./afflictions.js";
 import { companySituation, omenMetThisPhase, wildernessRoll } from "./wilderness.js";
-import { askPhaseEnd, dieUntended, forgetDeprived, markMorningSettled, takeMorningLosses } from "./phase-end.js";
+import { askPhaseEnd, dieUntended, forgetDeprived, markMorningSettled, needlessLine, takeMorningLosses } from "./phase-end.js";
 import { seenAtHolding, threadRoll } from "./holding-threads.js";
 import { followPursuits, makingsFor } from "./pursuits.js";
 import { markLongAbsences } from "./homecoming.js";
@@ -63,6 +64,7 @@ import { rollSkyAndWeather } from "./sky-weather.js";
 import { atMercyOfWeather } from "../rules/referee-rolls.js";
 import { showedOmen } from "../rules/wilderness.js";
 import { isKnight } from "../rules/knight-types.js";
+import { isNeedless } from "../rules/ability-uses.js";
 import { escapeHTML } from "../rules/text.js";
 import { oncePerKey } from "../rules/queue.js";
 import { companyKnights, inCompany, ofCompanyKind, playerCharacter } from "./knights.js";
@@ -94,21 +96,25 @@ import { captureAdvance } from "./time-capture.js";
  * @param {string[]} [options.pursuits]
  * @param {boolean} [options.aging] Ask who grows a stage older, as an Age turns.
  * @param {boolean} [options.onlyGiven] List only those given, not the selected Tokens or the world's Knights.
- * @param {boolean} [options.companions] List each Knight's steed and followers too, from companionsOf.
+ * @param {boolean} [options.companions] List each Knight's steed and followers too, from companionsOf, even those
+ *   of a Knight `include` leaves out, as one who needs no sleep rides a steed that does (p122).
  * @param {boolean} [options.wholeCompany] Show a player the Company's Knights, and those given, that they don't own too.
  * @returns {Promise<{actor: Actor, pursuit: string|null, making: string|null, older: boolean}[]|null>}
  *   Those ticked, or null if closed. `making` is one of the pursuit's PURSUIT_MAKINGS, or null where not said yet.
  */
 export async function chooseCompany({ title, icon, intro, ok, present = [], others = [], later = [], pursuits = [], include = () => true, aging = false, onlyGiven = false, companions = false, wholeCompany = false }) {
 	const candidates = [];
+	// Everybody weighed, those `include` leaves out among them, whose steeds and followers may still be listed.
+	const weighed = [];
 	const seen = new Set();
 	const add = (actor, included, given = false) => {
 		if (!actor?.system?.virtues || actor.system.slain || seen.has(actor.uuid)) return;
-		if (!include(actor) || (!given && !ofCompanyKind(actor))) return;
+		if (!given && !ofCompanyKind(actor)) return;
 		// Another player's Knight is offered only while they ride with the Company, not every Knight in the world.
 		if (!game.user.isGM && !actor.isOwner && !(wholeCompany && (given || inCompany(actor)))) return;
 		seen.add(actor.uuid);
-		candidates.push({ actor, included });
+		weighed.push({ actor, included });
+		if (include(actor)) candidates.push({ actor, included });
 	};
 	const selected = onlyGiven ? [] : selectedActors();
 	for (const actor of present) add(actor, true, true);
@@ -118,7 +124,7 @@ export async function chooseCompany({ title, icon, intro, ok, present = [], othe
 	for (const actor of later) add(actor, false, true);
 	if (companions) {
 		const world = worldCompanions({ players: false });
-		for (const { actor, included } of candidates.filter(({ actor }) => isKnight(actor))) {
+		for (const { actor, included } of weighed.filter(({ actor }) => isKnight(actor))) {
 			for (const companion of companionsOf(actor, { companions: world })) add(companion, included, true);
 		}
 	}
@@ -1012,12 +1018,19 @@ export async function sufferHardship(key) {
 	if (!hardship) return null;
 
 	const name = t(`time.hardship.kinds.${key}.label`);
+	// Somebody who needs no food, warmth or sleep isn't listed for the want of them, and is named as left out (p122).
+	const reaches = (actor) => hardshipReaches(key, { needless: isNeedless(actor) });
 	// Winter's cold and lost sleep reach a Knight's steed and followers too (p18), listed under the Knight.
 	const company = await chooseCompany({
 		title: name,
 		icon: "fa-solid fa-person-hiking",
-		intro: `${t(`time.hardship.kinds.${key}.hint`)} ${t("time.hardship.intro")}`,
+		intro: [
+			t(`time.hardship.kinds.${key}.hint`),
+			t("time.hardship.intro"),
+			...needlessLine(companyKnights().filter((actor) => inCompany(actor) && !reaches(actor)))
+		].join(" "),
 		ok: t("time.hardship.roll"),
+		include: reaches,
 		companions: hardship.anybody
 	});
 	if (!company) return null;

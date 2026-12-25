@@ -62,6 +62,20 @@ describe("chooseCompany", () => {
 		expect(company.map(({ older }) => older)).toEqual([true, false]);
 	});
 
+	it("lists the steed of a Knight left out, as one who needs no sleep has one that does (p18, p122)", async () => {
+		const steed = { uuid: "Actor.dun", name: "Dun", type: "npc", isOwner: true, system: { virtues: {} } };
+		riding = { tal: [steed] };
+		answer = { "include-0": true, "include-1": true };
+		try {
+			const company = await chooseCompany({ title: "", icon: "", intro: "", ok: "", include: (actor) => actor.name !== "Tal", companions: true });
+			expect(company.map(({ actor }) => actor.name)).toEqual(["Moss", "Dun"]);
+			await chooseCompany({ title: "", icon: "", intro: "", ok: "", include: (actor) => actor.name !== "Tal" });
+			expect(asked.context.members.map(({ name }) => name)).toEqual(["Moss"]);
+		} finally {
+			riding = {};
+		}
+	});
+
 	it("lists only those given when the world's Knights and the selected Tokens aren't wanted", async () => {
 		const boar = { uuid: "Actor.boar", name: "Boar", type: "npc", isOwner: true, system: { virtues: {} } };
 		canvas.tokens.controlled = [{ actor: game.actors[0] }];
