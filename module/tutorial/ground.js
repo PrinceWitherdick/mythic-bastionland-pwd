@@ -13,12 +13,13 @@ import { COMPANION_FLAG, linkedActor } from "../actions/belonging.js";
 import { setCompanyHex } from "../actions/company.js";
 import { deleteHexJournals } from "../actions/hex-journals.js";
 import { createRealmScene, getRealm } from "../actions/realm.js";
-import { askActiveGM } from "../ask-gm.js";
+import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
 import { gmAsker } from "../gm-asker.js";
 import { registerQuery } from "../queries.js";
 import { STANDARD_KIT, knightItems, knightUpdate, startFor } from "../rules/creation.js";
 import { propertyItems } from "../rules/property.js";
+import { serialWrites } from "../rules/queue.js";
 import { PRACTICE_FLAG, READY_KNIGHT, YARD_MASTER, isPractice, practiceFlags, practiceOf } from "../rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { VIRTUES, track } from "../rules/virtues.js";
@@ -113,7 +114,7 @@ export async function setOutGround() {
 		// The yard first: the Realm is the Scene left in view.
 		await makeYard(folders.Scene);
 		await makeRealm(folders.Scene);
-		for (const user of game.users) await makeKit(user);
+		await makeKits(Array.from(game.users));
 		await postCard(null, "note", {
 			icon: "fa-solid fa-graduation-cap",
 			text: t("tutorial.ground.setOut"),
@@ -178,34 +179,48 @@ async function makeYard(folder) {
 const ownedBy = (user) => (user.isGM ? {} : { [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
 
 /**
- * Make somebody their practice Knight, an empty page until they choose or are
- * given one ready, and their foe, and stand both in the yard. GMs only.
+ * @param {User} user
+ * @param {string|null} folder The practice actors' folder.
+ * @returns {object[]} The data of whichever of their practice Knight and foe they haven't got.
+ */
+function missingFrom(user, folder) {
+	const theirs = (role, disposition) => ({ folder, ownership: ownedBy(user), prototypeToken: { actorLink: true, disposition }, flags: practiceFlags(role, user.id) });
+	return [
+		practiceActor("knight", user.id) ? null : { name: t("tutorial.knight.name", { name: user.name }), type: "knight", ...theirs("knight", CONST.TOKEN_DISPOSITIONS.FRIENDLY) },
+		practiceActor("foe", user.id) ? null : { ...yardMasterData(), name: t("tutorial.foe.name", { name: user.name }), ...theirs("foe", CONST.TOKEN_DISPOSITIONS.HOSTILE) }
+	].filter(Boolean);
+}
+
+/** One change to anybody's kit at a time, so two calls at once can't each find it missing and make it twice. */
+const inTurn = serialWrites();
+
+/**
+ * Make each user their practice Knight, an empty page until they choose or are
+ * given one ready, and their foe, and stand every pair in the yard. GMs only,
+ * and only from inside the queue above.
+ * @param {User[]} users
+ * @returns {Promise<{knight: Actor, foe: Actor}[]|null>} In the users' order, or null where the ground isn't set out.
+ */
+async function standKits(users) {
+	const yard = practiceScene("yard");
+	if (!game.user.isGM || !yard) return null;
+	const folder = game.folders.find((kept) => kept.type === "Actor" && isPractice(kept))?.id ?? null;
+	const missing = users.flatMap((user) => missingFrom(user, folder));
+	if (missing.length) await Actor.implementation.createDocuments(missing);
+	const kits = users.map((user) => ({ knight: practiceActor("knight", user.id), foe: practiceActor("foe", user.id) }));
+	await standInYard(yard, kits);
+	return kits;
+}
+
+/** @type {typeof standKits} */
+const makeKits = (users) => inTurn(() => standKits(users));
+
+/**
+ * Make somebody their practice Knight and foe, or whichever they're without. GMs only.
  * @param {User} user
  * @returns {Promise<{knight: Actor, foe: Actor}|null>} Null where the ground isn't set out.
  */
-export async function makeKit(user) {
-	const yard = practiceScene("yard");
-	if (!game.user.isGM || !yard || !user) return null;
-	const folder = game.folders.find((kept) => kept.type === "Actor" && isPractice(kept))?.id ?? null;
-	const knight = practiceActor("knight", user.id) ?? await Actor.implementation.create({
-		name: t("tutorial.knight.name", { name: user.name }),
-		type: "knight",
-		folder,
-		ownership: ownedBy(user),
-		prototypeToken: { actorLink: true, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
-		flags: practiceFlags("knight", user.id)
-	});
-	const foe = practiceActor("foe", user.id) ?? await Actor.implementation.create({
-		...yardMasterData(),
-		name: t("tutorial.foe.name", { name: user.name }),
-		folder,
-		ownership: ownedBy(user),
-		prototypeToken: { actorLink: true, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE },
-		flags: practiceFlags("foe", user.id)
-	});
-	await standInYard(yard, [knight, foe]);
-	return { knight, foe };
-}
+export const makeKit = async (user) => (user ? (await makeKits([user]))?.[0] ?? null : null);
 
 /** @returns {object} The Yard-Master's actor data: an old soldier with a blunted sword, of the system's own invention. */
 function yardMasterData() {
@@ -223,18 +238,21 @@ function yardMasterData() {
 }
 
 /**
- * Stand a learner's Knight and foe in the yard, facing each other in the next
- * empty lane. One already standing there is left where it is.
+ * Stand each learner's Knight and foe in the yard, facing each other in the
+ * next empty lane. One already standing there is left where it is.
  * @param {Scene} yard
- * @param {Actor[]} pair Their Knight, then their foe.
+ * @param {{knight: Actor, foe: Actor}[]} kits
  */
-async function standInYard(yard, [knight, foe]) {
-	const standing = (actor) => yard.tokens.some((token) => token.actorId === actor.id);
-	const lane = new Set(yard.tokens.map((token) => token.y)).size;
-	const y = YARD.top + YARD.lane * lane;
+async function standInYard(yard, kits) {
+	const standing = new Set(yard.tokens.map((token) => token.actorId));
+	let lane = new Set(yard.tokens.map((token) => token.y)).size;
 	const tokens = [];
-	if (knight && !standing(knight)) tokens.push((await knight.getTokenDocument({ x: YARD.left, y })).toObject());
-	if (foe && !standing(foe)) tokens.push((await foe.getTokenDocument({ x: YARD.right, y })).toObject());
+	for (const { knight, foe } of kits) {
+		const y = YARD.top + YARD.lane * lane;
+		const absent = [[knight, YARD.left], [foe, YARD.right]].filter(([actor]) => actor && !standing.has(actor.id));
+		for (const [actor, x] of absent) tokens.push((await actor.getTokenDocument({ x, y })).toObject());
+		if (absent.length) lane += 1;
+	}
 	if (tokens.length) await yard.createEmbeddedDocuments("Token", tokens);
 }
 
@@ -293,23 +311,30 @@ function madeFor(knight) {
  * @param {User} user
  * @returns {Promise<Actor|null>}
  */
-export async function blankKnightAgain(user) {
+export const blankKnightAgain = (user) => inTurn(async () => {
 	const yard = practiceScene("yard");
 	if (!game.user.isGM || !yard || !user) return null;
 	const old = practiceActor("knight", user.id);
 	const spot = old ? yard.tokens.find((token) => token.actorId === old.id) : null;
 	const where = spot ? { x: spot.x, y: spot.y } : null;
 	const company = old ? madeFor(old) : [];
-	for (const token of yard.tokens.filter((kept) => company.some((actor) => actor.id === kept.actorId))) await token.delete();
-	if (spot) await spot.delete();
-	for (const actor of company) await actor.delete();
-	if (old) await old.delete();
-	const made = await makeKit(user);
+	const gone = [...company, old].filter(Boolean).map((actor) => actor.id);
+	const standing = yard.tokens.filter((token) => gone.includes(token.actorId)).map((token) => token.id);
+	if (standing.length) await yard.deleteEmbeddedDocuments("Token", standing);
+	if (gone.length) await foundry.utils.getDocumentClass("Actor").deleteDocuments(gone);
+	const [made] = (await standKits([user])) ?? [];
 	// Back in the lane their foe stands in, not the next one down.
 	const token = made && where ? yard.tokens.find((kept) => kept.actorId === made.knight.id) : null;
 	if (token) await token.update(where, { animate: false });
 	return made?.knight ?? null;
-}
+});
+
+/**
+ * @param {User} user
+ * @param {"kit"|"blank"} [what] Their practice Knight and foe, or a blank Knight again.
+ * @returns {Promise<boolean>} Whether it was done. GMs only.
+ */
+const giveKit = async (user, what) => Boolean(await (what === "blank" ? blankKnightAgain(user) : makeKit(user)));
 
 /**
  * Ask for this user's practice Knight and foe, or a blank Knight again: a
@@ -318,12 +343,11 @@ export async function blankKnightAgain(user) {
  * @returns {Promise<boolean>} Whether it was done.
  */
 export async function askForKit(what = "kit") {
-	if (game.user.isGM) return Boolean(await (what === "blank" ? blankKnightAgain(game.user) : makeKit(game.user)));
-	if (!game.users.activeGM) {
-		warn("tutorial.ground.needsReferee");
-		return false;
-	}
-	return Boolean(await askActiveGM(KIT_QUERY, { what }, "Couldn't ask the Referee for a practice Knight"));
+	if (game.user.isGM) return giveKit(game.user, what);
+	return Boolean(await askActiveGMOrWarn(KIT_QUERY, { what }, "Couldn't ask the Referee for a practice Knight", {
+		absent: "tutorial.ground.needsReferee",
+		refused: "tutorial.ground.notGiven"
+	}));
 }
 
 /**
@@ -335,7 +359,7 @@ export async function askForKit(what = "kit") {
 export async function onKitQuery(data = {}, context = {}) {
 	const asker = gmAsker(context);
 	if (!asker || !hasGround()) return false;
-	return Boolean(await (data.what === "blank" ? blankKnightAgain(asker) : makeKit(asker)));
+	return giveKit(asker, data.what);
 }
 
 /* -------------------------------------------- */

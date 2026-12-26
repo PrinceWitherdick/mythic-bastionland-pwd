@@ -73,7 +73,17 @@ beforeAll(async () => {
 				HandlebarsApplicationMixin: (Base) => class extends Base {}
 			}
 		},
-		utils: { escapeHTML: (text) => text.replaceAll("<", "&lt;").replaceAll(">", "&gt;") }
+		utils: {
+			// As Foundry's: the last call of a run, once the wait is over.
+			debounce: (work, wait) => {
+				let timer;
+				return (...args) => {
+					clearTimeout(timer);
+					timer = setTimeout(() => work(...args), wait);
+				};
+			},
+			escapeHTML: (text) => text.replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+		}
 	};
 	({ Tutorial, openTutorial } = await import("../../module/apps/Tutorial.js"));
 });
@@ -277,14 +287,21 @@ describe("the Tutorial's buttons", () => {
 });
 
 describe("the Tutorial open and shut", () => {
-	it("redraws as progress changes and as the book is brought in, and stops when shut", async () => {
+	it("redraws once for a run of news, of progress or the book brought in, and stops when shut", async () => {
+		vi.useFakeTimers();
 		const app = openTutorial();
 		await app._onFirstRender({}, {});
 		expect(Object.keys(hooks).sort()).toEqual(["artIndex", "tutorial"]);
 		app.render.mockClear();
 		hooks.tutorial();
 		hooks.artIndex();
+		expect(app.render).not.toHaveBeenCalled();
+		vi.runAllTimers();
+		expect(app.render).toHaveBeenCalledTimes(1);
+		hooks.tutorial();
+		vi.runAllTimers();
 		expect(app.render).toHaveBeenCalledTimes(2);
+		vi.useRealTimers();
 		expect(play.forgetBook).toHaveBeenCalledTimes(1);
 		app._onClose({});
 		expect(Hooks.off).toHaveBeenCalledTimes(2);

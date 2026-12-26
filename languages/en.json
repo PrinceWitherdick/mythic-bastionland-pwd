@@ -7681,6 +7681,7 @@
         "setOutButton": "Set Out the Practice Ground",
         "asks": "{name} would like to play the Tutorial, and asks for the practice ground to be set out.",
         "needsReferee": "The Referee isn’t connected, and only they can set that out.",
+        "notGiven": "The Referee’s Foundry couldn’t set that out. Ask them whether the practice ground is still there.",
         "failed": "The practice ground couldn’t be finished. See the console, then put it away and set it out again.",
         "putAwayButton": "Put Away the Practice Ground",
         "putAwayHint": "Delete the practice Realm, the yard, everybody’s practice Knight and foe, and the cards played there.",

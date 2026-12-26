@@ -22,9 +22,6 @@ import { PLACES_ID } from "../window-ids.js";
  */
 export const PRACTICE_FLAG = "practice";
 
-/** What a practice document is there for. */
-export const PRACTICE_ROLES = Object.freeze(["realm", "yard", "folder", "card", "knight", "foe", "companion"]);
-
 /**
  * @param {{flags?: object}|null|undefined} document A document, or its data.
  * @returns {{role?: string, of?: string}|null} What the practice ground made it as, or null for anything of the campaign's.
@@ -44,7 +41,7 @@ export function practiceOf(document) {
 export const isPractice = (document) => practiceOf(document) !== null;
 
 /**
- * @param {string} role One of PRACTICE_ROLES.
+ * @param {"realm"|"yard"|"folder"|"card"|"knight"|"foe"|"companion"} role What it's there for.
  * @param {string} [of] The user a Knight or foe is for.
  * @returns {object} The flags to make a practice document with.
  */

@@ -38,6 +38,9 @@ const REMEDY_ICONS = Object.freeze({
 	readyKnight: "fa-wand-magic-sparkles"
 });
 
+/** How long the window waits for more news before it draws again. */
+const REDRAW_MS = 50;
+
 export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 	static DEFAULT_OPTIONS = {
 		id: "bastionland-tutorial",
@@ -50,7 +53,7 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 			carryOn: Tutorial.#onCarryOn,
 			skip: Tutorial.#onCarryOn,
 			restart: Tutorial.#onRestart,
-			next: Tutorial.#onNext,
+			next: Tutorial.#onLesson,
 			remedy: Tutorial.#onRemedy,
 			blankKnight: Tutorial.#onBlankKnight,
 			putAway: Tutorial.#onPutAway
@@ -81,6 +84,12 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 	 */
 	get #lesson() {
 		return lessonToOpen(this.#lessons, progress(), this.#turnTo ?? lessonLastOpen());
+	}
+
+	/** @returns {import("../rules/tutorial.js").Step|null} The lesson's step still to do. */
+	get #step() {
+		const lesson = this.#lesson;
+		return lesson ? currentStep(lesson, progress()) : null;
 	}
 
 	/** @override */
@@ -159,7 +168,8 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @override */
 	async _onFirstRender(context, options) {
 		await super._onFirstRender(context, options);
-		const redraw = () => this.rendered && this.render();
+		// Setting the ground out or putting it away tells of each document in turn, so they're drawn as one.
+		const redraw = foundry.utils.debounce(() => this.rendered && this.render(), REDRAW_MS);
 		// The book brought in, its Knights are there to choose from.
 		const reread = () => {
 			forgetBook();
@@ -207,14 +217,8 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/** @this {Tutorial} */
-	static #onNext(event, target) {
-		Tutorial.#onLesson.call(this, event, target);
-	}
-
-	/** @this {Tutorial} */
 	static async #onShowMe() {
-		const lesson = this.#lesson;
-		const step = lesson ? currentStep(lesson, progress()) : null;
+		const step = this.#step;
 		if (step) await showStep(step);
 	}
 
@@ -223,10 +227,8 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @this {Tutorial}
 	 */
 	static async #onCarryOn() {
-		const lesson = this.#lesson;
-		const step = lesson ? currentStep(lesson, progress()) : null;
-		if (!step) return;
-		await markSteps(lesson.id, [step.id]);
+		const step = this.#step;
+		if (step) await markSteps(this.#lesson.id, [step.id]);
 	}
 
 	/** @this {Tutorial} */

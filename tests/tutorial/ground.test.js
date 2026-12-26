@@ -71,7 +71,8 @@ function scene(data) {
 	const tokens = collection();
 	return Object.assign(document(world.scenes, data), {
 		tokens,
-		createEmbeddedDocuments: vi.fn(async (_name, list) => list.map((token) => document(tokens, token)))
+		createEmbeddedDocuments: vi.fn(async (_name, list) => list.map((token) => document(tokens, token))),
+		deleteEmbeddedDocuments: vi.fn(async (_name, gone) => { for (const id of gone) tokens.splice(tokens.findIndex((each) => each.id === id), 1); })
 	});
 }
 
@@ -120,7 +121,7 @@ beforeEach(() => {
 	};
 	globalThis.game = { user: referee, users, ...world };
 	globalThis.CONFIG = { Scene: { documentClass: { create: async (data) => scene(data) } } };
-	globalThis.Actor = { implementation: { create: async (data) => actor(data) } };
+	globalThis.Actor = { implementation: { createDocuments: vi.fn(async (list) => list.map(actor)) } };
 	globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OBSERVER: 2, OWNER: 3 }, TOKEN_DISPOSITIONS: { FRIENDLY: 1, HOSTILE: -1 } };
 	globalThis.Hooks = { on: vi.fn((name, fn) => { hooks[name] = fn; return 1; }), off: vi.fn() };
 	globalThis.ui = { notifications: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } };
@@ -169,6 +170,9 @@ describe("setting out the practice ground", () => {
 			expect(knight.prototypeToken.actorLink).toBe(true);
 			expect(foe.items[0] ?? foe.items).toBeDefined();
 		}
+		// Everybody's made, and stood in the yard, at once.
+		expect(Actor.implementation.createDocuments).toHaveBeenCalledOnce();
+		expect(yard.createEmbeddedDocuments).toHaveBeenCalledOnce();
 		// Each pair in a lane of its own, the Knight on the left.
 		const lanes = new Set(yard.tokens.map((token) => token.y));
 		expect(lanes.size).toBe(3);
@@ -235,6 +239,18 @@ describe("somebody's practice Knight", () => {
 		expect(yard.tokens).toHaveLength(8);
 	});
 
+	it("is made once though two calls ask at once, and leaves one Knight had blank twice over", async () => {
+		const late = user("u3", "Cy");
+		game.users.push(late);
+		const theirs = (role) => world.actors.filter((each) => practiceOf(each)?.role === role && practiceOf(each)?.of === "u3");
+		const [one, other] = await Promise.all([ground.makeKit(late), ground.makeKit(late)]);
+		expect(other.knight).toBe(one.knight);
+		expect([theirs("knight").length, theirs("foe").length]).toEqual([1, 1]);
+		await Promise.all([ground.blankKnightAgain(late), ground.blankKnightAgain(late), ground.makeKit(late)]);
+		expect([theirs("knight").length, theirs("foe").length]).toEqual([1, 1]);
+		expect(ground.practiceScene("yard").tokens).toHaveLength(8);
+	});
+
 	it("knows whose a practice actor is from where the learner sits", () => {
 		game.user = game.users.get("u1");
 		expect(ground.practiceRole(ground.practiceActor("knight", "u1"))).toBe("knight");
@@ -291,7 +307,14 @@ describe("somebody's practice Knight", () => {
 		expect(askActiveGM).toHaveBeenCalledWith(expect.stringContaining("practiceKit"), { what: "blank" }, expect.any(String));
 		game.users.activeGM = null;
 		expect(await ground.askForKit()).toBe(false);
-		expect(warn).toHaveBeenCalledWith("tutorial.ground.needsReferee");
+		expect(warn).toHaveBeenCalledWith("tutorial.ground.needsReferee", undefined);
+	});
+
+	it("is said to have come to nothing where the Referee's client couldn't make it", async () => {
+		game.user = game.users.get("u1");
+		askActiveGM.mockResolvedValueOnce(false);
+		expect(await ground.askForKit()).toBe(false);
+		expect(warn).toHaveBeenCalledWith("tutorial.ground.notGiven", undefined);
 	});
 
 	it("is made by the Referee's client for the player who asked, whoever the data names", async () => {
