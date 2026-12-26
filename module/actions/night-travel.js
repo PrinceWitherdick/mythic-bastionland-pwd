@@ -2,6 +2,7 @@ import { chooseDialog } from "../apps/ui.js";
 import { t } from "../chat/cards.js";
 import { offCourseState } from "../rules/landmarks.js";
 import { blindLanding, fogMove, movedThisNight, nightMove } from "../rules/night-travel.js";
+import { isPractice } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
 import { findCompanyToken, setCompanyHex } from "./company.js";
@@ -183,13 +184,14 @@ async function travelCursed(move) {
  * Settle whether the Company coming to rest in a new Hex travelled blind, and
  * where the roll put it if so. Asked on the active GM's client alone, since
  * only one browser should ask. A drift it didn't choose isn't a try at a new
- * Hex, so it asks nothing.
+ * Hex, so it asks nothing. Nor does a move on the practice ground: the Night on
+ * the move, the fog and the Curse are the campaign Company's.
  * @param {Scene} scene
  * @param {{ended: boolean, entered?: object[], from?: object|null, chosen?: boolean}} moved
  * @returns {Promise<{col: number, row: number}|null>} Where a blind roll put the Company, or null where it stays.
  */
 export async function settleBlindTravel(scene, { ended, entered = [], from = null, chosen = true }) {
-	if (!ended || !chosen) return null;
+	if (!ended || !chosen || isPractice(scene)) return null;
 	const move = { scene, from, entered, landing: null };
 	// By night the dark hides the way, and by day fog may (p197).
 	const ask = getCalendar().phase === "night" ? travelAtNight : travelInFog;

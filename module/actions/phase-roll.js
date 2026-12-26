@@ -2,6 +2,7 @@ import { sameHex } from "../rules/realm-geometry.js";
 import { samePhase } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
+import { companyRecord, keepCompanyRecord } from "./practice-record.js";
 
 /**
  * The Wilderness Roll already made for a Phase that hasn't ended yet (p18), kept
@@ -33,10 +34,11 @@ export function registerOmenEntered() {
 
 /**
  * @param {import("../rules/time.js").Calendar} [when] This Phase, by default.
+ * @param {Scene|null} [scene] A Realm, where it may be the practice ground's, whose rolls are kept apart.
  * @returns {PhaseRoll|null} The roll already made in this Phase, wherever it was made, or null.
  */
-export function phaseRoll(when = getCalendar()) {
-	const said = game.settings.get(SYSTEM_ID, OMEN_ENTERED_SETTING);
+export function phaseRoll(when = getCalendar(), scene = null) {
+	const said = companyRecord(scene, OMEN_ENTERED_SETTING);
 	return said && samePhase(said.when, when) ? said : null;
 }
 
@@ -48,7 +50,7 @@ export function phaseRoll(when = getCalendar()) {
  */
 export function phaseRollAt(scene, hex, when = getCalendar()) {
 	if (!scene || !hex) return null;
-	const said = phaseRoll(when);
+	const said = phaseRoll(when, scene);
 	return said && said.scene === scene.id && sameHex(said.hex, hex) ? said : null;
 }
 
@@ -68,7 +70,7 @@ export function phaseRollAt(scene, hex, when = getCalendar()) {
  */
 export function markOmenOnEntering(scene, hex, { when = getCalendar(), omen = false, mode = null, ended = false } = {}) {
 	const before = phaseRollAt(scene, hex, when);
-	return game.settings.set(SYSTEM_ID, OMEN_ENTERED_SETTING, {
+	return keepCompanyRecord(scene, OMEN_ENTERED_SETTING, {
 		when: { ...when },
 		scene: scene.id,
 		hex: { col: hex.col, row: hex.row },

@@ -1,9 +1,10 @@
 import { getCalendar } from "../actions/calendar.js";
 import { movesAsCompany } from "../actions/journey.js";
+import { companyRecord } from "../actions/practice-record.js";
 import { isRealmScene } from "../actions/realm.js";
 import { t } from "../chat/cards.js";
 import { COMPANY_PACE_SETTING, companyPace, paceSoFar } from "../rules/journey.js";
-import { SYSTEM_PATH, SYSTEM_ID } from "../system-id.js";
+import { SYSTEM_PATH } from "../system-id.js";
 import { BLOOD, OCHRE, VERDIGRIS, WATER } from "./inks.js";
 
 /**
@@ -26,7 +27,7 @@ export const PACE_COLOURS = Object.freeze({ trek: VERDIGRIS, gallop: OCHRE, crui
  */
 function paceBefore(token) {
 	if (!isRealmScene(token?.parent) || !movesAsCompany(token)) return null;
-	return paceSoFar(game.settings.get(SYSTEM_ID, COMPANY_PACE_SETTING), getCalendar());
+	return paceSoFar(companyRecord(token.parent, COMPANY_PACE_SETTING), getCalendar());
 }
 
 /**

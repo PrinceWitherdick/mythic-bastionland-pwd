@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyRealm } from "../../module/rules/realm.js";
 import { realmGeometry } from "../../module/rules/realm-geometry.js";
 import { companyPace } from "../../module/rules/journey.js";
+import { practiceFlags } from "../../module/rules/tutorial.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 const g = realmGeometry();
@@ -229,6 +230,21 @@ describe("noticeArrival", () => {
 		await noticeArrival(scene, { entered: [hex(5, 8)], ended: true, from: hex(5, 7) });
 		expect(lastCard().lines).toEqual(["arrival.travelled"]);
 		expect(lastCard().actions.map(({ key }) => key)).toEqual(["endPhase"]);
+	});
+
+	it("counts the practice Company's pace on its own Scene, and leaves the campaign's as it was", async () => {
+		const practice = realmScene("practice", practiceFlags("realm")[SYSTEM_ID]);
+		practice.flags = { [SYSTEM_ID]: practice.flags };
+		await noticeArrival(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4) });
+		const campaign = structuredClone(settings.get("companyPace"));
+		await noticeArrival(practice, { entered: [hex(5, 5)], ended: true, from: hex(5, 4) }, { movements: ["m1"] });
+		// A first hex there is a Trek, whatever the campaign's Company has travelled.
+		expect(lastCard().lines).toEqual(["arrival.travelled"]);
+		expect(practice.getFlag(SYSTEM_ID, "companyPace")).toMatchObject({ count: 1 });
+		await vi.waitFor(() => expect(practice.getFlag(SYSTEM_ID, "companyMoves")).toHaveLength(1));
+		await takeBackMove(practice, hex(5, 4), "m1");
+		expect(practice.getFlag(SYSTEM_ID, "companyPace")).toMatchObject({ count: 0 });
+		expect(settings.get("companyPace")).toEqual(campaign);
 	});
 
 	it("gauges a Holding's mood on arriving (p18)", async () => {

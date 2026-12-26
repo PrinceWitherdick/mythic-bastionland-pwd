@@ -4,6 +4,7 @@ import { keyChoices, postCard, t } from "../chat/cards.js";
 import { isNeedless } from "../rules/ability-uses.js";
 import { likelyPhaseMode, morningHardships, PHASE_END_MODES, wildernessDue, wildernessTicked } from "../rules/phase-end.js";
 import { HARDSHIPS, nextPhase, sameDay } from "../rules/time.js";
+import { isPractice } from "../rules/tutorial.js";
 import { isDying, slainUpdate } from "../rules/virtues.js";
 import { phaseEndCalls } from "../rules/wilderness.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -104,13 +105,14 @@ function mayBeDying(token) {
  * Phase is longer than that. The world's own, and anybody placed on any Scene,
  * in view or not, without an actor of their own. A Warband's Mortal Wound
  * routs it from the battle rather than leaving it dying (p11), so none is listed.
+ * Nor is anybody of the practice ground's, whom no Phase of the campaign's kills.
  * @returns {Actor[]}
  */
 function mortallyWounded() {
-	const scenes = new Set([...(game.scenes ?? []), canvas?.scene].filter(Boolean));
+	const scenes = new Set([...(game.scenes ?? []), canvas?.scene].filter((scene) => scene && !isPractice(scene)));
 	const loose = [...scenes].flatMap((scene) => [...(scene.tokens ?? [])]).filter((token) => !token.actorLink && mayBeDying(token)).map((token) => token.actor);
 	// Exhausted at VIG 0 by Virtue Loss, somebody dying is still alive to die of it.
-	return [...game.actors, ...loose].filter((actor) => actor?.system?.virtues && isDying(actor.system));
+	return [...game.actors, ...loose].filter((actor) => actor?.system?.virtues && !isPractice(actor) && isDying(actor.system));
 }
 
 /**

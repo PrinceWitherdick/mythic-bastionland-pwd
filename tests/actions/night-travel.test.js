@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { practiceFlags } from "../../module/rules/tutorial.js";
 import { fogMove, movedThisNight, nightMove } from "../../module/rules/night-travel.js";
 import { DIRECTIONS, neighbour, realmGeometry } from "../../module/rules/realm-geometry.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -167,6 +168,19 @@ describe("a Curse's blind Phase", () => {
 		vi.mocked(rollRefereeTable).mockClear();
 		expect(await settleBlindTravel({}, { ended: true, entered: [{ col: 6, row: 7 }], from: { col: 6, row: 6 }, chosen: false })).toBeNull();
 		expect(rollRefereeTable).not.toHaveBeenCalled();
+	});
+});
+
+describe("a move on the practice ground", () => {
+	it("asks nothing and rolls for nothing, and is no Night on the move of the campaign's", async () => {
+		const move = { ended: true, entered: [{ col: 6, row: 7 }], from: { col: 6, row: 6 }, chosen: true };
+		const practice = { flags: practiceFlags("realm") };
+		expect(await settleBlindTravel(practice, move)).toBeNull();
+		cursed = { ...night, phase: "afternoon" };
+		expect(await settleBlindTravel(practice, move)).toBeNull();
+		expect(asked).toHaveLength(0);
+		expect(rollRefereeTable).not.toHaveBeenCalled();
+		expect(companyMovedThisNight(night)).toBe(false);
 	});
 });
 

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { practiceFlags } from "../../module/rules/tutorial.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 /** The calendar now, and the hexes the world keeps as come into this Phase. */
@@ -52,6 +53,12 @@ describe("rulerPace", () => {
 		expect(rulerPace(company, 1).key).toBe("gallop");
 		said = { when: { ...calendar, phase: "night", day: 0 }, count: 2 };
 		expect(rulerPace(company, 1).key).toBe("trek");
+	});
+
+	it("counts the practice Company's own hexes, not the campaign's", () => {
+		said = { when: { ...calendar }, count: 2 };
+		const practice = { ...realm, flags: practiceFlags("realm"), getFlag: () => ({ when: { ...calendar }, count: 1 }) };
+		expect(rulerPace({ parent: practice, company: true }, 1).key).toBe("gallop");
 	});
 
 	it("tells nothing of a Token that isn't the Company, off a Realm, or still in its hex", () => {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyRealm } from "../../module/rules/realm.js";
 import { hexCentre, realmGeometry } from "../../module/rules/realm-geometry.js";
 import { COMPANY_TRACK } from "../../module/rules/timeline.js";
+import { practiceFlags } from "../../module/rules/tutorial.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 const g = realmGeometry();
@@ -571,6 +572,19 @@ describe("dying untended", () => {
 		await advancePhase();
 		expect(asked[0].context.dying.map(({ name }) => name)).toEqual(["Far bandit"]);
 		expect(away.update).toHaveBeenCalled();
+	});
+
+	it("leaves out the practice ground's, on their own sheets or placed on its Scenes", async () => {
+		const learner = { ...wounded("Practice Knight"), flags: practiceFlags("knight", "u1") };
+		const placed = { ...wounded("Practice bandit"), type: "npc" };
+		game.actors = [learner, wounded("Tal")];
+		game.scenes = Object.assign([{ id: "yard", flags: practiceFlags("yard"), tokens: [{ actorLink: false, actor: placed }] }], { active: null });
+		canvas.scene = game.scenes[0];
+		answer = () => ({ "dying-0": true });
+		await advancePhase();
+		expect(asked[0].context.dying.map(({ name }) => name)).toEqual(["Tal"]);
+		expect(learner.update).not.toHaveBeenCalled();
+		expect(placed.update).not.toHaveBeenCalled();
 	});
 
 	it("never makes an actor for a placed Token that changes nothing of an actor who isn't dying", async () => {

@@ -14,6 +14,7 @@ import { hexLabel } from "./hex-names.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { settleBlindTravel } from "./night-travel.js";
 import { indulgeOffered, passionsDue } from "./passions.js";
+import { companyRecord, keepCompanyRecord } from "./practice-record.js";
 import { hexesReached, keptBackByWeather } from "./held-back.js";
 import { rollFirstArrival } from "./hex-lore.js";
 import { forgetSeenAtHolding, progressRoll, threadArrivalNotes } from "./holding-threads.js";
@@ -59,18 +60,19 @@ function mythsEntered(scene, entered, realm) {
 
 /**
  * Count the hexes come into this Phase, and say what pace that makes (p18).
+ * @param {Scene} scene
  * @param {number} entered
  * @param {import("../rules/time.js").Calendar} now
  * @returns {Promise<{before: string, after: string, count: number, counted: number}>} With the hexes come into this
  *   Phase, and those kept in the count.
  */
-async function countPace(entered, now) {
-	const before = paceSoFar(game.settings.get(SYSTEM_ID, COMPANY_PACE_SETTING), now);
+async function countPace(scene, entered, now) {
+	const before = paceSoFar(companyRecord(scene, COMPANY_PACE_SETTING), now);
 	const count = before + entered;
 	const pace = { before: companyPace(before), after: companyPace(count), count, counted: 0 };
 	// Past a Cruise, more hexes make no other pace, so there's nothing new to keep.
 	if (pace.before !== "beyond") {
-		await game.settings.set(SYSTEM_ID, COMPANY_PACE_SETTING, { when: { ...now }, count });
+		await keepCompanyRecord(scene, COMPANY_PACE_SETTING, { when: { ...now }, count });
 		pace.counted = entered;
 	}
 	return pace;
@@ -80,13 +82,14 @@ async function countPace(entered, now) {
  * Take a move's hexes back off the Phase's pace, as dire weather sends the
  * Company back where it set off (p18): it travelled no hexes at all. Only
  * while the count is still the Phase's it was counted in.
+ * @param {Scene} scene
  * @param {{when?: object, paced?: number}|undefined} arrived As the arrival card keeps it.
  * @returns {Promise<unknown>}
  */
-async function uncountPace({ when, paced } = {}) {
-	const said = game.settings.get(SYSTEM_ID, COMPANY_PACE_SETTING);
+async function uncountPace(scene, { when, paced } = {}) {
+	const said = companyRecord(scene, COMPANY_PACE_SETTING);
 	if (!paced || !said || !samePhase(said.when, when)) return null;
-	return game.settings.set(SYSTEM_ID, COMPANY_PACE_SETTING, { ...said, count: Math.max(0, (Number(said.count) || 0) - paced) });
+	return keepCompanyRecord(scene, COMPANY_PACE_SETTING, { ...said, count: Math.max(0, (Number(said.count) || 0) - paced) });
 }
 
 /**
@@ -163,7 +166,7 @@ async function arrivalNotes(scene, { entered, ended, from }, now) {
 	}
 
 	// Trek is a hex a Phase; a second is a Gallop, and a third only by boat or road (p18).
-	const pace = await countPace(entered.length, now);
+	const pace = await countPace(scene, entered.length, now);
 	if (pace.after !== pace.before && pace.after !== "trek") {
 		lines.push(t(`arrival.${pace.after}`));
 		if (pace.after === "gallop") actions.push({ key: "gallop", icon: "fa-solid fa-horse", label: t("arrival.gallopButton") });
@@ -335,7 +338,7 @@ export async function takeBackMove(scene, back, undone = null) {
 	// Each forgets a part of its own, so none waits on another.
 	await Promise.all([
 		made.orders ? forgetMoveVisits(scene, made.entered, made.orders) : null,
-		uncountPace({ when: made.when, paced: made.paced }),
+		uncountPace(scene, { when: made.when, paced: made.paced }),
 		made.thread ? forgetSeenAtHolding(scene, made.thread) : null,
 		made.held && heldBack(scene).move === made.held ? setHeldBack(scene, []) : null,
 		dropArrivalCards(scene, made)
@@ -509,7 +512,7 @@ const ARRIVAL_ACTIONS = {
 		if (!hex) return null;
 		if (!stillHeld(scene, arrived)) return movedOn();
 		const moved = await setCompanyHex(scene, hex, { forced: true });
-		await uncountPace(arrived);
+		await uncountPace(scene, arrived);
 		if (arrived.held?.length) await forgetMoveVisits(scene, arrived.held, arrived.orders ?? null);
 		await setHeldBack(scene, []);
 		// Taken back already, so Undo has nothing more to take.
