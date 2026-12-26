@@ -52,13 +52,13 @@ import { knightSquire } from "./squires.js";
 import { chooseSuccessor, heirOf } from "./succession.js";
 import { burnMorningAfflictions, sufferMorningAfflictions } from "./afflictions.js";
 import { companySituation, omenMetThisPhase, wildernessRoll } from "./wilderness.js";
-import { askPhaseEnd, dieUntended, forgetDeprived, markMorningSettled, needlessLine, sparedLines, takeMorningLosses } from "./phase-end.js";
+import { askPhaseEnd, dieUntended, forgetDeprived, hardshipsSpared, markMorningSettled, sparedLines, takeMorningLosses } from "./phase-end.js";
 import { seenAtHolding, threadRoll } from "./holding-threads.js";
 import { followPursuits, makingsFor } from "./pursuits.js";
 import { markLongAbsences } from "./homecoming.js";
 import { lostLine, rollVirtueLosses } from "./virtue-loss.js";
 import { direWeatherRisk, forgetWeatherRun, rollRefereeTable } from "./referee-rolls.js";
-import { betweenEventsOn, howTheyDied, sparedBySquire } from "./blog-tables.js";
+import { betweenEventsOn, howTheyDied } from "./blog-tables.js";
 import { AGED_FROM_FLAG } from "../rules/between-events.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refereeButtons } from "./referee-extras.js";
@@ -67,7 +67,6 @@ import { atMercyOfWeather } from "../rules/referee-rolls.js";
 import { isPractice } from "../rules/tutorial.js";
 import { showedOmen } from "../rules/wilderness.js";
 import { isKnight } from "../rules/knight-types.js";
-import { isNeedless } from "../rules/ability-uses.js";
 import { escapeHTML } from "../rules/text.js";
 import { oncePerKey } from "../rules/queue.js";
 import { companyKnights, inCompany, ofCompanyKind, playerCharacter } from "./knights.js";
@@ -1023,7 +1022,7 @@ export async function sufferHardship(key) {
 	const name = t(`time.hardship.kinds.${key}.label`);
 	// Somebody who needs no food, warmth or sleep isn't listed for the want of them, and is named as left out (p122).
 	// Nor is a Squire whose home hardened them to it, where the world has such Squires.
-	const reaches = (actor) => hardshipReaches(key, { needless: isNeedless(actor), spared: sparedBySquire(actor) });
+	const reaches = (actor) => hardshipReaches(key, { spared: hardshipsSpared(actor) });
 	const left = companyKnights().filter((actor) => inCompany(actor) && !reaches(actor));
 	// Winter's cold and lost sleep reach a Knight's steed and followers too (p18), listed under the Knight.
 	const company = await chooseCompany({
@@ -1032,8 +1031,7 @@ export async function sufferHardship(key) {
 		intro: [
 			t(`time.hardship.kinds.${key}.hint`),
 			t("time.hardship.intro"),
-			...needlessLine(left.filter(isNeedless)),
-			...sparedLines(left.filter((actor) => sparedBySquire(actor) === key))
+			...sparedLines(left, [key])
 		].join(" "),
 		ok: t("time.hardship.roll"),
 		include: reaches,

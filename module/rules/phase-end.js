@@ -77,16 +77,16 @@ export const wildernessTicked = ({ omenShown = false, ...due }) =>
  * @param {boolean} [member.noSleep] Kept from proper sleep otherwise, as by a hostile Omen.
  * @param {boolean} [member.deprived] Deprived of essential needs.
  * @param {boolean} [member.companion] A Knight's steed or follower rather than one of the Company.
- * @param {boolean} [member.needless] Somebody who needs no food, warmth or sleep, and so loses nothing for want of them (p122), but still Winter's VIG and the Night's SPI.
- * @param {string|null} [member.spared] The one hardship somebody's own nature spares them.
+ * @param {readonly string[]} [member.spared] The hardships somebody's own nature spares them. One who needs no food, warmth
+ *   or sleep loses nothing for want of them (p122), but still Winter's VIG and the Night's SPI.
  * @returns {string[]} HARDSHIPS keys, each a d6 to roll.
  */
-export function morningHardships({ mode, winter = false, dire = false }, { noSleep = false, deprived = false, companion = false, needless = false, spared = null } = {}) {
+export function morningHardships({ mode, winter = false, dire = false }, { noSleep = false, deprived = false, companion = false, spared = [] } = {}) {
 	const outdoors = mode !== "indoors";
 	const kinds = [];
 	if (mode === "travel") kinds.push("night");
 	if (winter && outdoors) kinds.push("winter");
 	if (noSleep || mode === "travel" || (dire && outdoors)) kinds.push("sleep");
 	if (deprived) kinds.push("supplies");
-	return kinds.filter((kind) => hardshipReaches(kind, { companion, needless, spared }));
+	return kinds.filter((kind) => hardshipReaches(kind, { companion, spared }));
 }

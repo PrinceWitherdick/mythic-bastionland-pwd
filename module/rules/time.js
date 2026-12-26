@@ -75,18 +75,19 @@ export const HARDSHIPS = Object.freeze([
 	Object.freeze({ key: "supplies", virtue: "vig", anybody: false, need: true })
 ]);
 
+/** The hardships somebody who needs no food, warmth or sleep never suffers (p122). */
+export const NEED_HARDSHIPS = Object.freeze(HARDSHIPS.filter(({ need }) => need).map(({ key }) => key));
+
 /**
  * Whether a hardship costs somebody anything.
  * @param {string} key One of HARDSHIPS.
  * @param {object} [who]
  * @param {boolean} [who.companion] A Knight's steed or follower rather than one of the Company.
- * @param {boolean} [who.needless] Somebody who needs no food, warmth or sleep (p122).
- * @param {string|null} [who.spared] The one hardship somebody's own nature spares them, as SQUIRE_SPARES_FLAG says.
+ * @param {readonly string[]} [who.spared] The hardships somebody's own nature spares them.
  * @returns {boolean}
  */
-export const hardshipReaches = (key, { companion = false, needless = false, spared = null } = {}) =>
-	key !== spared &&
-	HARDSHIPS.some((hardship) => hardship.key === key && (hardship.anybody || !companion) && !(hardship.need && needless));
+export const hardshipReaches = (key, { companion = false, spared = [] } = {}) =>
+	!spared.includes(key) && HARDSHIPS.some((hardship) => hardship.key === key && (hardship.anybody || !companion));
 
 /** Each Virtue is rerolled on this when a character grows Mature or Old. */
 export const AGING_VIRTUE_ROLL = "1d12 + 1d6";

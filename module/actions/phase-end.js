@@ -4,7 +4,7 @@ import { keyChoices, postCard, t } from "../chat/cards.js";
 import { sparedBySquire } from "./blog-tables.js";
 import { isNeedless } from "../rules/ability-uses.js";
 import { likelyPhaseMode, morningHardships, PHASE_END_MODES, wildernessDue, wildernessTicked } from "../rules/phase-end.js";
-import { HARDSHIPS, nextPhase, sameDay } from "../rules/time.js";
+import { HARDSHIPS, NEED_HARDSHIPS, nextPhase, sameDay } from "../rules/time.js";
 import { isPractice, practiceOf } from "../rules/tutorial.js";
 import { isDying, slainUpdate } from "../rules/virtues.js";
 import { phaseEndCalls } from "../rules/wilderness.js";
@@ -125,19 +125,28 @@ function mortallyWounded() {
 const wildernessLine = (calls, atBarrier) => t(`phaseEnd.wilderness.${atBarrier ? "barrier" : calls}`);
 
 /**
- * @param {Actor[]} needless Those who need no food, warmth or sleep (p122).
- * @returns {string[]} The line naming them as losing nothing for the want of it, or no line.
+ * @param {Actor} actor
+ * @returns {string[]} The HARDSHIPS that never touch them: those of want, for somebody who needs no food, warmth or
+ *   sleep (p122), and the one a Squire's home hardened them to, where the world has such Squires (actions/blog-tables.js).
  */
-export const needlessLine = (needless) => (needless.length ? [t("phaseEnd.morning.rules.needless", { names: needless.map(({ name }) => name).join(", ") })] : []);
+export const hardshipsSpared = (actor) => [...(isNeedless(actor) ? NEED_HARDSHIPS : []), ...[sparedBySquire(actor)].filter(Boolean)];
 
 /**
- * @param {Actor[]} spared Squires hardened to Winter or to the night (rules/blog-tables.js).
- * @returns {string[]} A line for each hardship some of them are spared, naming them.
+ * @param {Actor[]} actors
+ * @param {string[]} [keys] The hardships a Squire's sparing is told for: all of them, by default.
+ * @returns {string[]} The lines naming those of them a hardship never touches: who needs nothing, then the Squires spared each.
  */
-export const sparedLines = (spared) => HARDSHIPS.flatMap(({ key }) => {
-	const names = spared.filter((actor) => sparedBySquire(actor) === key).map(({ name }) => name);
-	return names.length ? [t(`blogTables.squire.spared.${key}`, { names: names.join(", ") })] : [];
-});
+export function sparedLines(actors, keys = HARDSHIPS.map(({ key }) => key)) {
+	const namesOf = (test) => actors.filter(test).map(({ name }) => name).join(", ");
+	const needless = namesOf(isNeedless);
+	return [
+		...(needless ? [t("phaseEnd.morning.rules.needless", { names: needless })] : []),
+		...keys.flatMap((key) => {
+			const names = namesOf((actor) => sparedBySquire(actor) === key);
+			return names ? [t(`blogTables.squire.spared.${key}`, { names })] : [];
+		})
+	];
+}
 
 /**
  * The rules the Night's end follows, as the window lists them.
@@ -145,19 +154,17 @@ export const sparedLines = (spared) => HARDSHIPS.flatMap(({ key }) => {
  * @param {boolean} options.winter
  * @param {boolean} options.dire
  * @param {boolean} [options.companions] Whether steeds or followers are listed.
- * @param {Actor[]} [options.needless] Those listed who need no food, warmth or sleep (p122).
- * @param {Actor[]} [options.spared] Those listed whom one hardship never touches.
+ * @param {Actor[]} [options.actors] Everybody listed.
  * @returns {string[]}
  */
-function morningRules({ winter, dire, companions = false, needless = [], spared = [] }) {
+function morningRules({ winter, dire, companions = false, actors = [] }) {
 	return [
 		t("phaseEnd.morning.rules.travel"),
 		...(winter ? [t("phaseEnd.morning.rules.winter")] : []),
 		...(dire ? [t("phaseEnd.morning.rules.dire")] : []),
 		...(companions ? [t("phaseEnd.morning.rules.companions")] : []),
 		t("phaseEnd.morning.rules.each"),
-		...needlessLine(needless),
-		...sparedLines(spared)
+		...sparedLines(actors)
 	];
 }
 
@@ -246,7 +253,7 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 		const included = inCompany(actor);
 		return [{ actor, included, companion: false }, ...companionsOf(actor, { companions: world }).map((companion) => ({ actor: companion, included, companion: true }))];
 	}).filter(({ actor }, index, all) => all.findIndex((row) => row.actor === actor) === index)
-		.map((row) => ({ ...row, needless: isNeedless(row.actor), spared: sparedBySquire(row.actor) }));
+		.map((row) => ({ ...row, spared: hardshipsSpared(row.actor) }));
 	const deprived = new Set(game.settings.get(SYSTEM_ID, DEPRIVED_SETTING) ?? []);
 	const phase = t(`time.phases.${ending.phase}`);
 	const next = t(`time.phases.${nextPhase(ending).phase}`);
@@ -283,8 +290,8 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 				: null,
 			morning: nightEnds
 				? {
-					rules: morningRules({ winter, dire, companions: rows.some(({ companion }) => companion), needless: rows.filter(({ needless }) => needless).map(({ actor }) => actor), spared: rows.filter(({ spared }) => spared).map(({ actor }) => actor) }),
-					members: rows.map(({ actor, included, companion, needless }, index) => ({ index, name: actor.name, included, companion, needless, deprived: !companion && deprived.has(actor.id) }))
+					rules: morningRules({ winter, dire, companions: rows.some(({ companion }) => companion), actors: rows.map(({ actor }) => actor) }),
+					members: rows.map(({ actor, included, companion }, index) => ({ index, name: actor.name, included, companion, needless: isNeedless(actor), deprived: !companion && deprived.has(actor.id) }))
 				}
 				: null,
 			thread: Boolean(thread),
@@ -312,8 +319,8 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 		thread: data.thread ? thread : null,
 		dire,
 		sky: data.sky ? sky : null,
-		members: rows.flatMap(({ actor, companion, needless, spared }, index) =>
-			data[`include-${index}`] ? [{ actor, companion, needless, ...(spared ? { spared } : {}), noSleep: Boolean(data[`nosleep-${index}`]), deprived: !companion && Boolean(data[`deprived-${index}`]) }] : []
+		members: rows.flatMap(({ actor, companion, spared }, index) =>
+			data[`include-${index}`] ? [{ actor, companion, spared, noSleep: Boolean(data[`nosleep-${index}`]), deprived: !companion && Boolean(data[`deprived-${index}`]) }] : []
 		),
 		dying: wounded.filter((_actor, index) => data[`dying-${index}`])
 	};
@@ -360,10 +367,10 @@ export async function takeMorningLosses({ mode, dire, members }, ending) {
 	const rolls = [];
 	const entries = [];
 	const updates = [];
-	for (const { actor, noSleep, deprived, companion = false, needless = false, spared = null } of members) {
+	for (const { actor, noSleep, deprived, companion = false, spared = [] } of members) {
 		// Who died untended through the Night isn't there by Morning to lose more.
 		if (actor.system.slain) continue;
-		const kinds = morningHardships({ mode, winter, dire }, { noSleep, deprived, companion, needless, spared });
+		const kinds = morningHardships({ mode, winter, dire }, { noSleep, deprived, companion, spared });
 		if (!kinds.length) continue;
 		const { update, taken } = await rollVirtueLosses(actor, kinds.map((kind) => ({ kind, virtue: HARDSHIPS.find(({ key }) => key === kind).virtue })));
 		rolls.push(...taken.map(({ roll }) => roll));
