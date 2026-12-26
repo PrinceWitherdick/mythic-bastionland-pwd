@@ -11,7 +11,7 @@
 /** How far, in pixels, a press must move before it's a drag rather than a click. */
 export const DRAG_THRESHOLD = 5;
 
-/** The events that end a drag, heard on the page too while one is under way. */
+/** The events that end a press, heard on the page too: before it is a drag, a press may be let go anywhere. */
 const STRAY_ENDS = Object.freeze(["pointerup", "pointercancel", "lostpointercapture"]);
 
 /**
@@ -76,17 +76,19 @@ function wirePointerDrag(from, { items, movable, fixed = null, onto, rows, carry
 		const item = event.target.closest?.(items);
 		if (!item || !from.contains(item) || !movable(item) || (fixed && event.target.closest(fixed))) return;
 		press = { pointerId: event.pointerId, item, x: event.clientX, y: event.clientY, dragging: false, target: null };
+		for (const type of STRAY_ENDS) from.ownerDocument.addEventListener(type, onStrayEnd);
 	});
 
 	from.addEventListener("pointermove", (event) => {
 		if (event.pointerId !== press?.pointerId) return;
+		// Let go where nothing here could hear it, such as outside the browser's window.
+		if (event.buttons === 0) return end();
 		const [dx, dy] = [event.clientX - press.x, event.clientY - press.y];
 		if (!press.dragging) {
 			if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
 			press.dragging = true;
 			from.setPointerCapture?.(event.pointerId);
 			from.classList.add("is-sorting");
-			for (const type of STRAY_ENDS) from.ownerDocument.addEventListener(type, onStrayEnd);
 			carry.start(press.item);
 		}
 		carry.move(press.item, dx, dy);

@@ -70,9 +70,9 @@ let under;
 const dropped = vi.fn();
 
 /** Send a pointer event to a target, bubbling up to the list as the browser would. */
-function send(type, target, { x = 0, y = 0, button = 0, pointerId = 1 } = {}) {
+function send(type, target, { x = 0, y = 0, button = 0, buttons = 1, pointerId = 1 } = {}) {
 	const event = new Event(type, { bubbles: true, cancelable: true });
-	Object.assign(event, { clientX: x, clientY: y, button, pointerId });
+	Object.assign(event, { clientX: x, clientY: y, button, buttons, pointerId });
 	Object.defineProperty(event, "target", { value: target });
 	list.dispatchEvent(event);
 	return event;
@@ -145,6 +145,19 @@ describe("dragging a row onto another", () => {
 		expect(rows[0].classList.contains("is-dragging")).toBe(false);
 		expect(dropped).not.toHaveBeenCalled();
 		expect(click().defaultPrevented).toBe(false);
+	});
+
+	it("forgets a press let go outside the list before it was a drag, or where nothing heard it", () => {
+		send("pointerdown", rows[0].pick, { y: 0 });
+		list.ownerDocument.dispatchEvent(Object.assign(new Event("pointerup"), { pointerId: 1 }));
+		send("pointermove", list, { y: 40 });
+		expect(rows[0].classList.contains("is-dragging")).toBe(false);
+		// Let go outside the browser's window, the pointer comes back with no button held.
+		send("pointerdown", rows[0].pick, { y: 0 });
+		send("pointermove", list, { y: 40, buttons: 0 });
+		expect(rows[0].classList.contains("is-dragging")).toBe(false);
+		send("pointermove", list, { y: 80 });
+		expect(rows[0].classList.contains("is-dragging")).toBe(false);
 	});
 
 	it("never drags from a row's own buttons, or with any button but the first", () => {
