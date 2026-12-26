@@ -112,6 +112,7 @@ import { registerAttackCards } from "./module/chat/attack-card.js";
 import { registerPackCards } from "./module/chat/pack-card.js";
 import { registerUsedUpNotices } from "./module/actions/attack.js";
 import { registerGambitMarks } from "./module/chat/gambit-marks.js";
+import { registerStoppedMoves } from "./module/actions/stopped-move.js";
 import { t } from "./module/chat/cards.js";
 import { registerMoraleCards } from "./module/chat/morale-card.js";
 import { FXMASTER_CARD_STEP, WELCOME_CARDS_STEP, postFxMasterCard, postWelcomeCards, registerWelcomeCards } from "./module/chat/welcome-cards.js";
@@ -446,6 +447,7 @@ Hooks.once("init", () => {
 	registerPackCards();
 	registerUsedUpNotices();
 	registerGambitMarks();
+	registerStoppedMoves();
 
 	// Attacks drawn on the map and heard at the table, for a world with Sequencer,
 	// JB2A and the SoundFx Library.

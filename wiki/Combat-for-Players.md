@@ -18,12 +18,12 @@ A Slain or Mortally Wounded Knight can't Attack; you're told why. Nobody can Att
 - **Improvised weapon**, under the list: for a barrel, a stool or anything else grabbed and swung or thrown. Type what it is and the die the Referee rules for it, such as `barrel d8`. It counts as a weapon, so the blow isn't unarmed, and its name shows on the card. Clear the box to fight with nothing.
 - A **specialist** weapon has a second tick under it: tick it when the situation it's made for comes up, to add its die.
 - **This turn**: **Moved this turn** (ticked for you when your Token has moved this turn in a Combat), **Began the turn engaged in melee**, and **Mounted**. Hover each for what it changes.
-- **Charging on (your steed) at enemies on foot** appears when you ride a steed: tick it to add its trample. It is greyed out when nobody targeted is on foot.
+- **Charging on (your steed) at enemies on foot** appears when you ride a steed: tick it to add its trample. It is greyed out when nobody targeted is on foot. An NPC with a mount among its own attacks, such as the Knights Warband's charger, has the same tick.
 - **Bonus dice**: type extra dice the Referee gives you, such as `d8`, or several as `d6, d12`. In a Combat you can tick **Keep the bonus dice for the rest of the fight**.
 - **Smite**: pick **Smite for +d12**, **Blast**, or **Smite for a lasting mark**. The VIG Save is made when you roll. The menu is greyed out while you're Fatigued or Impaired.
 - **Declared for this blow** lists what your Ability can lend this one blow. One with limited uses comes unticked and spends a use when you tick it. One that fits only some blows comes unticked too: tick it for the blows it fits. One made only for a ranged Attack, a melee Attack with a shield, or a melee Attack without moving is refused for any other blow.
 - **Wait for allies to join before rolling**: nothing is rolled yet. A card waits for the others attacking the same target to bring their dice, and then they all roll together. See [Gathering before the roll](#gathering-before-the-roll).
-- **More for this blow** (folded): **In a confined space**, **Charged a spearwall this turn**, and anything else to declare.
+- **More for this blow** (folded): **In a confined space**, **Charged a spearwall this turn**, and anything else to declare. When a target stands on the map in a line of three or more with spears, the dialog says so, and ticking your charge ticks the spearwall too. Untick it if they've formed no wall.
 - A foe's known weakness, a die you keep for the fight, and a Gambit that has Impaired you show as their own lines.
 
 The dialog remembers, per character, the weapons you ticked, your specialist ticks, the situation boxes and **Wait for allies**, and opens on them next time. Bonus dice and Smite are never remembered: each is for one blow.
@@ -50,7 +50,7 @@ Only the attacker (and anyone who joined) can spend dice and Focus. Your sheet l
 
 ### Gambit marks
 
-Impair, Stop and Trap outlast the Attack. While they hold, the foe's sheet shows a mark among their conditions, and their next Attack dialog says so (an Impair ticks Impaired for them). A Trap that holds a shield takes its Armour and its d4 Attack die until the trapper's next turn, and that starts with the blow that bought it: every Gambit lands before the Damage, so the shield's Armour is already left out of that Attack. In a Combat the marks lapse by the turn order by themselves; outside one, clear a mark with the × on its pill once it has run its course.
+Impair, Stop and Trap outlast the Attack. While they hold, the foe's sheet shows a mark among their conditions, and their next Attack dialog says so (an Impair ticks Impaired for them). A Trap that holds a shield takes its Armour and its d4 Attack die until the trapper's next turn, and that starts with the blow that bought it: every Gambit lands before the Damage, so the shield's Armour is already left out of that Attack. In a Combat the marks lapse by the turn order by themselves; outside one, clear a mark with the × on its pill once it has run its course. Nothing holds a Stopped Token still, but if it moves on its own turn, whoever moved it and the Referee are told that a Stop was on it.
 
 ### Feats in a fight
 

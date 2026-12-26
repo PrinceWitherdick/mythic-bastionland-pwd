@@ -14,7 +14,7 @@ import { abilitiesWith } from "../rules/ability-uses.js";
 import { lingeringAffliction } from "../rules/afflictions.js";
 import { downBy, slainUpdate, unwrittenFate } from "../rules/virtues.js";
 import { afflictionsUpdate } from "./afflictions.js";
-import { downOf, moraleTrigger } from "../rules/morale.js";
+import { moraleTrigger } from "../rules/morale.js";
 import { doomedBy } from "../rules/scars.js";
 import { SCANNED_MESSAGES, marksOn } from "../chat/gambit-marks.js";
 import { playDamageFx } from "./attack-fx.js";
@@ -35,6 +35,7 @@ import { passionDue } from "../rules/passions.js";
 import { companyKnights, ofCompanyKind, playerCharacter, worldKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
 import { played } from "../rules/tutorial.js";
+import { wallAllies } from "./wall-formation.js";
 
 /**
  * @typedef {object} WornArmour Somebody's armour, as the Damage dialog and a Greater effect weigh it.
@@ -179,20 +180,6 @@ function foughtTwoHanded(actor, except = []) {
 }
 
 /**
- * Whether someone on the map can stand in a wall: a character, not a ship or
- * wall, still on their feet, and not a steed, which is ridden rather than
- * lined up with.
- * @param {Actor} actor
- * @param {Set<string>} steeds UUIDs of the steeds Knights ride.
- * @param {string} [baseUuid] The world Actor a Token's actor was made from.
- * @returns {boolean}
- */
-function canStandInWall(actor, steeds, baseUuid) {
-	if (actor.system.virtues?.vig.value === undefined || actor.system.structure || downOf(actor)) return false;
-	return !steeds.has(actor.uuid) && !steeds.has(baseUuid);
-}
-
-/**
  * The shieldwall somebody struck stands in on the map (p10): whoever is beside
  * them on their side, and beside those, and so on. It ticks the Damage dialog's
  * shieldwall box when it gives a point of Armour, and says why when not. The
@@ -204,13 +191,10 @@ function canStandInWall(actor, steeds, baseUuid) {
 function shieldwallOnMap(actor, bearing) {
 	const token = canvas?.ready ? actor.getActiveTokens(false, false)[0] : null;
 	if (!token) return null;
-	const { disposition } = token.document;
-	if (disposition === CONST.TOKEN_DISPOSITIONS.SECRET) return null;
+	const beside = wallAllies(token);
+	if (!beside) return null;
 	const stander = (placed, bears) => ({ name: placed.document.name, bearing: bears, box: tokenBox(placed) });
-	const beside = canvas.tokens.placeables.filter((placed) => placed !== token && placed.actor && !placed.document.hidden && placed.document.disposition === disposition);
-	const steeds = beside.length ? new Set(worldKnights((each) => each.system.steed).map((each) => each.system.steed)) : null;
 	const allies = beside
-		.filter((placed) => canStandInWall(placed.actor, steeds, placed.document.actorId && `Actor.${placed.document.actorId}`))
 		.map((placed) => stander(placed, wornBearing(placed.actor)));
 	const wall = shieldwallAround(stander(token, bearing), allies, canvas.grid.size);
 	const hint = t("damage.shieldwallHint");

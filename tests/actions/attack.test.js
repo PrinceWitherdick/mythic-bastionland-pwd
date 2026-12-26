@@ -1603,3 +1603,160 @@ describe("moved this turn, on any Scene (combat audit of 2026-10-29)", () => {
 		}
 	});
 });
+
+describe("an NPC's own trample (p10, p11)", () => {
+	const riders = (extra = []) => combatant({ uuid: "Actor.knights", name: "Knights", scale: "warband", items: [weapon("mace", "Mace", "d8"), weapon("charger", "Charger", "d8", { trample: true }), ...extra] });
+	const faces = () => postCard.mock.calls[0][3].flags[SYSTEM_ID].attack.dice.map((die) => die.faces);
+	const militia = () => combatant({ uuid: "Actor.militia", name: "Militia", scale: "warband" });
+
+	it("is offered as a charge rather than among the weapons", async () => {
+		target(militia());
+		await attack(riders());
+		expect(opened().sources.map(({ name }) => name)).toEqual(["Mace"]);
+		expect(opened().charge).toBe("bastionland.attack.chargeOwn");
+		expect(opened().chargeChecked).toBe(false);
+	});
+
+	it("joins only a charge, and only at enemies on foot", async () => {
+		target(militia());
+		inputDialog.mockResolvedValue({ "source.mace": true });
+		await attack(riders());
+		expect(faces()).toEqual([8]);
+		postCard.mockClear();
+		inputDialog.mockResolvedValue({ "source.mace": true, charge: true });
+		await attack(riders());
+		expect(faces()).toEqual([8, 8]);
+		expect(postCard.mock.calls[0][3].flags[SYSTEM_ID].attack.dice.map((die) => die.item).sort()).toEqual(["charger", "mace"]);
+		postCard.mockClear();
+		const foe = combatant({ uuid: "Actor.kay", name: "Ser Kay" });
+		foe.system.conditions.mounted = true;
+		target(foe);
+		await attack(riders());
+		expect(faces()).toEqual([8]);
+	});
+
+	it("opens on the charge where it was asked for with the steed itself", async () => {
+		target(militia());
+		await attack(riders(), { weapon: "charger" });
+		expect(opened().chargeChecked).toBe(true);
+	});
+
+	it("is Impaired by a foe's Impair on the steed only as it charges", async () => {
+		target(militia());
+		marksOn.mockReturnValue([{ key: "impair", weapon: { id: "charger", name: "Charger" }, hint: "Charger Impaired" }]);
+		inputDialog.mockResolvedValue({ "source.mace": true });
+		await attack(riders());
+		expect(faces()).toEqual([8]);
+		postCard.mockClear();
+		inputDialog.mockResolvedValue({ "source.mace": true, charge: true });
+		await attack(riders());
+		expect(faces()).toEqual([4]);
+	});
+
+	it("leaves a beast's own trample among its Attacks", async () => {
+		await attack(combatant({ uuid: "Actor.bull", name: "Bull", items: [weapon("trample", "Trample", "d10", { trample: true })] }));
+		expect(opened().sources.map(({ name }) => name)).toEqual(["Trample"]);
+		expect(opened().charge).toBeNull();
+	});
+});
+
+describe("a spearwall on the map (p10)", () => {
+	const stand = (actor, col, hidden = false) => ({ actor, w: 100, h: 100, document: { uuid: `Scene.s.Token.${actor.name}`, name: actor.name, x: col * 100, y: 0, disposition: -1, hidden, actorId: null } });
+	const spearman = (name, held = "Spear") => {
+		const each = combatant({ uuid: `Actor.${name}`, name, items: [weapon("w", held, "d8")] });
+		each.system.virtues = { vig: { value: 10 } };
+		return each;
+	};
+	const tal = () => {
+		tokens["Actor.bayard"] = { documentName: "Actor", name: "Bayard", system: { virtues: { vig: { value: 10 } } }, items: [weapon("hooves", "Hooves", "d6", { trample: true })] };
+		const knight = combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("mace", "Mace", "d8")] });
+		knight.system.steed = "Actor.bayard";
+		return knight;
+	};
+
+	beforeEach(() => {
+		globalThis.CONST = { TOKEN_DISPOSITIONS: { SECRET: -2 } };
+		game.actors = [];
+		recallAttack.mockReturnValue({ source: {}, charge: true });
+	});
+
+	afterEach(() => {
+		delete globalThis.canvas;
+		delete globalThis.CONST;
+		recallAttack.mockReturnValue(null);
+	});
+
+	const place = (...each) => {
+		globalThis.canvas = { ready: true, grid: { size: 100 }, tokens: { placeables: each } };
+	};
+
+	it("is said, and a charge remembered from the last blow opens unticked at it", async () => {
+		const [ada, bryn, cal] = ["Ada", "Bryn", "Cal"].map((name) => spearman(name));
+		place(stand(ada, 0), stand(bryn, 1), stand(cal, 2));
+		target(ada);
+		await attack(tal());
+		expect(opened()).toMatchObject({ spearwallFound: true, moreOpen: true, chargeChecked: false });
+		expect(opened().marks).toContain("bastionland.attack.spearwallFound");
+	});
+
+	it("ticks and unticks its box as the targets change under an open window, but never one ticked by hand", async () => {
+		const [ada, bryn, cal] = ["Ada", "Bryn", "Cal"].map((name) => spearman(name));
+		const lone = spearman("Dag", "Mace");
+		place(stand(ada, 0), stand(bryn, 1), stand(cal, 2), stand(lone, 8));
+		const box = (name, dataset = {}) => ({ name, checked: false, dataset });
+		const wall = box("spearwall", { found: "" });
+		const charge = box("charge");
+		const roll = { disabled: false };
+		const more = { open: false };
+		const list = { hidden: true, childElementCount: 0, replaceChildren() {} };
+		const listeners = [];
+		const form = {
+			querySelector: (selector) => ({ "[data-wielding-problems]": list, "input[name='spearwall']": wall, "input[name='charge']": charge, ".bastionland-attack__more": more })[selector] ?? null,
+			addEventListener: (event, listener) => event === "change" && listeners.push(listener)
+		};
+		const change = (on) => listeners.forEach((listener) => listener({ target: on }));
+		foundry.applications = { ux: { FormDataExtended: class { constructor() { this.object = { "source.mace": true, charge: charge.checked, spearwall: wall.checked }; } } } };
+		globalThis.document = { createElement: () => ({}) };
+		inputDialog.mockImplementationOnce(async (options) => {
+			options.render(null, { element: { querySelector: (selector) => ({ form, "[data-action='ok']": roll })[selector] ?? null } });
+			return null;
+		});
+		try {
+			target(ada);
+			await attack(tal());
+			charge.checked = true;
+			change(charge);
+			expect([wall.checked, roll.disabled]).toEqual([true, true]);
+			// A lone foe instead: the charge stands, and it's no spearwall.
+			target(lone);
+			change(form);
+			expect([wall.checked, roll.disabled]).toEqual([false, false]);
+			target(bryn);
+			change(form);
+			expect([wall.checked, roll.disabled, more.open]).toEqual([true, true, true]);
+			// Said by hand of somebody the map shows no wall around, it stays said.
+			target(lone);
+			change(form);
+			wall.checked = true;
+			change(wall);
+			target(ada);
+			change(form);
+			target(lone);
+			change(form);
+			expect(wall.checked).toBe(true);
+		} finally {
+			delete globalThis.document;
+		}
+	});
+
+	it("isn't found with too few spears, or where one of three is hidden from view", async () => {
+		const [ada, bryn] = ["Ada", "Bryn"].map((name) => spearman(name));
+		target(ada);
+		for (const third of [stand(spearman("Cal", "Mace"), 2), stand(spearman("Cal"), 2, true), stand(spearman("Cal"), 6)]) {
+			inputDialog.mockClear();
+			place(stand(ada, 0), stand(bryn, 1), third);
+			await attack(tal());
+			expect(opened()).toMatchObject({ spearwallFound: false, chargeChecked: true });
+		}
+	});
+});

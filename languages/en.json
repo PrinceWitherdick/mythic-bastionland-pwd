@@ -1975,6 +1975,7 @@
         "someone": "a foe",
         "impair": "{name}'s Impair Gambit Impairs a weapon of yours for your next turn.",
         "stop": "{name}'s Stop Gambit stops you moving on your next turn.",
+        "stopMoved": "{who} moved, but {name}'s Stop Gambit stops them moving this turn. Only a Move Gambit of their own gets them past it.",
         "trap": "{name}'s Trap Gambit holds a shield of yours until their next turn, so leave it out of this Attack.",
         "impairWeapon": "{name}'s Impair Gambit Impairs your {weapon} for your next turn: an Attack with it rolls a single d4, but your other weapons still fight.",
         "clear": "Clear this once it has run its course."
@@ -4786,6 +4787,8 @@
       "spearwall": "Charged a spearwall this turn",
       "spearwallHint": "3 or more allies in a wall formation, all bearing spears or similar. Enemies can’t Attack on the turn they charge it.",
       "charge": "Charging on {steed} at enemies on foot (+{dice})",
+      "spearwallFound": "{name} stands in a wall of {count} with spears: whoever charges it can’t Attack this turn.",
+      "chargeOwn": "Charging on their {steed} at enemies on foot (+{dice})",
       "chargeHint": "A steed’s trample joins the Attack when it charges foes who are on foot, but never against a spearwall.",
       "chargeBarred": "A steed tramples only enemies on foot, and nobody targeted is on foot: {names}.",
       "confinedImpaired": "A Long weapon in a confined space is Impaired: it rolls a single d4 and gains no bonus dice or Feats.",

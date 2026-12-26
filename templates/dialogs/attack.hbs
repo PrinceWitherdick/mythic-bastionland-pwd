@@ -176,7 +176,7 @@
 			<span class="bastionland-check__label">{{localize "bastionland.attack.confined"}}</span>
 		</label>
 		<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.spearwallHint'}}">
-			<input type="checkbox" name="spearwall" {{checked spearwall}}>
+			<input type="checkbox" name="spearwall" {{#if spearwallFound}}data-found{{/if}} {{checked spearwall}}>
 			<span class="bastionland-check__label">{{localize "bastionland.attack.spearwall"}}</span>
 		</label>
 		{{#each declarations}}
