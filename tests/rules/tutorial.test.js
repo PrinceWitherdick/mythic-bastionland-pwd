@@ -224,10 +224,11 @@ describe("where the steps point", () => {
 		for (const each of LESSONS) {
 			for (const { show, id } of each.steps) {
 				if (!show) continue;
-				if (show.open) expect(["knight", "foe", "toolkit", "realm", "yard"], `${each.id}.${id}`).toContain(show.open);
+				if (show.open) expect(["knight", "foe", "toolkit"], `${each.id}.${id}`).toContain(show.open);
+				if (show.scene) expect(["realm", "yard"], `${each.id}.${id}`).toContain(show.scene);
 				if (show.token) expect(["knight", "foe", "company"], `${each.id}.${id}`).toContain(show.token);
 				// A Token is shown on a practice Scene, which the step goes to first.
-				if (show.token) expect(["realm", "yard"], `${each.id}.${id}`).toContain(show.open);
+				if (show.token) expect(["realm", "yard"], `${each.id}.${id}`).toContain(show.scene);
 			}
 		}
 	});

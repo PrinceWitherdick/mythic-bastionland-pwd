@@ -160,6 +160,19 @@ describe("the Referee Toolkit's Realm", () => {
 		expect(sheet.sceneId).toBe("B");
 	});
 
+	it("turns to a Realm asked for over one chosen by hand, and follows the canvas again from there", async () => {
+		const sheet = await openSheet();
+		await drawMyths(sheet);
+		await sheet._onChangeForm({}, { target: { dataset: { toolkitField: "realm" }, value: "B" } });
+		sheet.turnToRealm(A);
+		await drawMyths(sheet);
+		expect(sheet.sceneId).toBe("A");
+		canvas.scene = B;
+		hooks.get("canvasReady")(canvas);
+		await drawMyths(sheet);
+		expect(sheet.sceneId).toBe("B");
+	});
+
 	it("still follows the canvas after showing a Myth asked for from another window", async () => {
 		const sheet = await openSheet();
 		sheet.element.querySelector = () => null;

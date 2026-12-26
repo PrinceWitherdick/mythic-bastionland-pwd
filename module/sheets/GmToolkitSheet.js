@@ -328,6 +328,17 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	}
 
 	/**
+	 * Show a Realm at the next draw, letting go of one chosen by hand, so the
+	 * pages follow the canvas again from there.
+	 * @param {Scene} scene
+	 */
+	turnToRealm(scene) {
+		this.sceneId = scene.id;
+		this.#chosen = false;
+		this.#follow = null;
+	}
+
+	/**
 	 * Show a Realm chosen by hand, which the canvas then leaves alone.
 	 * @param {string} id
 	 */

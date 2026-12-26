@@ -398,14 +398,14 @@ describe("Show Me", () => {
 	it("opens the Toolkit at its page", async () => {
 		openGmToolkit.mockResolvedValue({ element: { querySelectorAll: () => [] } });
 		expect(await tutorial.showStep(step({ open: "toolkit", tab: "time" }))).toBe(true);
-		expect(openGmToolkit).toHaveBeenCalledWith("time");
+		expect(openGmToolkit).toHaveBeenCalledWith("time", { scene: null });
 	});
 
 	it("goes to the practice Scene and shows where a Token stands", async () => {
 		const scene = { id: "realm", view: vi.fn(async () => {}), tokens: [] };
 		ground.practiceScene.mockReturnValue(scene);
 		findCompanyToken.mockReturnValue({ object: { center: { x: 10, y: 20 } } });
-		expect(await tutorial.showStep(step({ open: "realm", token: "company" }))).toBe(true);
+		expect(await tutorial.showStep(step({ scene: "realm", token: "company" }))).toBe(true);
 		expect(scene.view).toHaveBeenCalled();
 		expect(canvas.animatePan).toHaveBeenCalledWith(expect.objectContaining({ x: 10, y: 20 }));
 		expect(canvas.ping).toHaveBeenCalledWith({ x: 10, y: 20 });
@@ -416,16 +416,38 @@ describe("Show Me", () => {
 		tutorial.setLessonOpen("travel");
 		expect(done("travel")).toEqual(["realm"]);
 		await tutorial.restartLesson("travel");
-		await tutorial.showStep(step({ open: "realm", token: "company" }));
+		await tutorial.showStep(step({ scene: "realm", token: "company" }));
 		expect(scene.view).toHaveBeenCalledTimes(1);
 		expect(done("travel")).toEqual(["realm"]);
+	});
+
+	it("stands on the practice Realm before opening what reads the Scene in view", async () => {
+		const order = [];
+		const scene = { id: "realm", view: vi.fn(async () => { order.push("scene"); }) };
+		ground.practiceScene.mockReturnValue(scene);
+		const card = {};
+		openGmToolkit.mockImplementation(async () => {
+			order.push("toolkit");
+			return { element: { querySelectorAll: () => [card] } };
+		});
+		expect(await tutorial.showStep(step({ scene: "realm", open: "toolkit", tab: "myths", selector: ".myth" }))).toBe(true);
+		expect(ground.practiceScene).toHaveBeenCalledWith("realm");
+		expect(order).toEqual(["scene", "toolkit"]);
+		// Turned to it, whichever Realm the Referee had chosen there by hand.
+		expect(openGmToolkit).toHaveBeenCalledWith("myths", { scene });
+		expect(ringAround).toHaveBeenCalledWith(card);
+		// With no ground set out, nothing of the campaign's is opened in its place.
+		openGmToolkit.mockClear();
+		ground.practiceScene.mockReturnValue(null);
+		expect(await tutorial.showStep(step({ scene: "realm", open: "toolkit", tab: "myths" }))).toBe(false);
+		expect(openGmToolkit).not.toHaveBeenCalled();
 	});
 
 	it("says so when the button isn't on screen yet, or there's no ground to go to", async () => {
 		document.querySelectorAll = vi.fn(() => []);
 		expect(await tutorial.showStep(step({ selector: ".nowhere" }))).toBe(false);
 		ground.practiceScene.mockReturnValue(null);
-		expect(await tutorial.showStep(step({ open: "yard", token: "foe" }))).toBe(false);
+		expect(await tutorial.showStep(step({ scene: "yard", token: "foe" }))).toBe(false);
 		ground.practiceActor.mockReturnValue(null);
 		expect(await tutorial.showStep(step({ open: "knight" }))).toBe(false);
 		expect(warn).toHaveBeenCalledTimes(3);

@@ -168,12 +168,14 @@ export function withLessonRestarted(progress, lessonId) {
 
 /**
  * @typedef {object} Show Where a step's Show Me looks.
- * @property {"knight"|"foe"|"toolkit"|"realm"|"yard"} [open] What to open first: a practice sheet, the Toolkit or a practice Scene.
+ * @property {"realm"|"yard"} [scene] The practice Scene to go to, before anything is opened: what is opened may
+ *   read the Scene in view, as the Toolkit's Myths do.
+ * @property {"knight"|"foe"|"toolkit"} [open] What to open: a practice sheet or the Toolkit.
  * @property {string} [tab]      The sheet's or Toolkit's page to turn to.
  * @property {string} [sidebar]  The sidebar tab to bring forward.
  * @property {string} [selector] What to ring: inside the sheet opened, or anywhere on the screen.
  * @property {boolean} [last]    Ring the last thing the selector finds, as the newest chat card is.
- * @property {"knight"|"foe"|"company"} [token] The Token to show on the map.
+ * @property {"knight"|"foe"|"company"} [token] The Token to show on that Scene.
  */
 
 /**
@@ -247,8 +249,8 @@ export const LESSONS = Object.freeze([
 		pages: [8, 10],
 		needs: ["ground", "knight"],
 		steps: [
-			{ id: "yard", show: { open: "yard", token: "knight" }, done: { on: "scene", scene: "yard" } },
-			{ id: "target", show: { open: "yard", token: "foe" }, done: { on: "target", who: "foe" } },
+			{ id: "yard", show: { scene: "yard", token: "knight" }, done: { on: "scene", scene: "yard" } },
+			{ id: "target", show: { scene: "yard", token: "foe" }, done: { on: "target", who: "foe" } },
 			{ id: "attack", show: { open: "knight", selector: "[data-action='attack']" }, done: { on: "attack", who: "knight" } },
 			{ id: "card", show: { sidebar: "chat", selector: ATTACK_CARD, last: true }, done: null },
 			{ id: "apply", show: { sidebar: "chat", selector: `${ATTACK_CARD} [data-attack-action='apply']`, last: true }, done: { on: "damage", who: "foe" } },
@@ -264,13 +266,13 @@ export const LESSONS = Object.freeze([
 		pages: [18, 19],
 		needs: ["ground", "referee"],
 		steps: [
-			{ id: "realm", show: { open: "realm", token: "company" }, done: { on: "scene", scene: "realm" } },
-			{ id: "move", show: { open: "realm", token: "company" }, done: { on: "moved" } },
-			{ id: "marks", show: { open: "realm", selector: `${REALM_BUTTONS} [data-action='visitedMarks']` }, done: { on: "click", selector: `${REALM_BUTTONS} [data-action='visitedMarks']` } },
-			{ id: "places", show: { open: "realm", selector: `${REALM_BUTTONS} [data-action='places']` }, done: { on: "window", window: "places" } },
+			{ id: "realm", show: { scene: "realm", token: "company" }, done: { on: "scene", scene: "realm" } },
+			{ id: "move", show: { scene: "realm", token: "company" }, done: { on: "moved" } },
+			{ id: "marks", show: { scene: "realm", selector: `${REALM_BUTTONS} [data-action='visitedMarks']` }, done: { on: "click", selector: `${REALM_BUTTONS} [data-action='visitedMarks']` } },
+			{ id: "places", show: { scene: "realm", selector: `${REALM_BUTTONS} [data-action='places']` }, done: { on: "window", window: "places" } },
 			{ id: "hex", show: { selector: `${PLACES} [data-action='pickTravelsHex']` }, done: { on: "click", selector: `${PLACES} [data-action='pickTravelsHex']` } },
 			{ id: "note", show: { selector: `${PLACES} textarea[name='party']` }, done: { on: "change", selector: `${PLACES} textarea[name='party']` } },
-			{ id: "rules", show: { open: "realm", selector: TRAVEL_RULES }, done: null }
+			{ id: "rules", show: { scene: "realm", selector: TRAVEL_RULES }, done: null }
 		]
 	},
 	{
@@ -296,11 +298,11 @@ export const LESSONS = Object.freeze([
 		needs: ["ground"],
 		movesTime: true,
 		steps: [
-			{ id: "realm", show: { open: "realm", token: "company" }, done: { on: "scene", scene: "realm" } },
-			{ id: "move", show: { open: "realm", token: "company" }, done: { on: "moved" } },
+			{ id: "realm", show: { scene: "realm", token: "company" }, done: { on: "scene", scene: "realm" } },
+			{ id: "move", show: { scene: "realm", token: "company" }, done: { on: "moved" } },
 			{ id: "banner", show: { selector: BANNER }, done: { on: "click", selector: BANNER } },
 			{ id: "phase", show: { selector: `${MOVES} [data-move='phase']` }, done: { on: "phase" } },
-			{ id: "wilderness", show: { open: "realm", selector: `${TRAVEL_RULES} [data-roll='wilderness']` }, done: { on: "wilderness" } },
+			{ id: "wilderness", show: { scene: "realm", selector: `${TRAVEL_RULES} [data-roll='wilderness']` }, done: { on: "wilderness" } },
 			{ id: "undo", show: { selector: `${MOVES} [data-move='undo']` }, done: { on: "undone" } },
 			{ id: "seasons", show: { open: "toolkit", tab: "time" }, done: { on: "tab", sheet: "toolkit", tab: "time" } }
 		]
@@ -312,9 +314,9 @@ export const LESSONS = Object.freeze([
 		pages: [10, 11],
 		needs: ["ground", "knight"],
 		steps: [
-			{ id: "yard", show: { open: "yard", token: "foe" }, done: { on: "scene", scene: "yard" } },
+			{ id: "yard", show: { scene: "yard", token: "foe" }, done: { on: "scene", scene: "yard" } },
 			{ id: "begin", show: { sidebar: "combat" }, done: { on: "combat", state: "begun" } },
-			{ id: "ring", show: { open: "yard", token: "foe" }, done: { on: "click", selector: `${RING} [data-action='ringPress']` } },
+			{ id: "ring", show: { scene: "yard", token: "foe" }, done: { on: "click", selector: `${RING} [data-action='ringPress']` } },
 			{ id: "attack", show: { open: "foe", selector: "[data-action='attack']" }, done: { on: "attack", who: "foe" } },
 			{ id: "harm", show: { sidebar: "chat", selector: `${ATTACK_CARD} [data-attack-action='apply']`, last: true }, done: { on: "damage", who: "knight" } },
 			{ id: "morale", show: { open: "foe", selector: "[data-action='rollMorale']" }, done: { on: "save", who: "foe" } },

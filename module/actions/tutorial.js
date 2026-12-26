@@ -337,6 +337,20 @@ function practiceToken(which, scene) {
 }
 
 /**
+ * Go to a practice Scene, or say that it's the one in view already.
+ * @param {"realm"|"yard"} role
+ * @returns {Promise<Scene|null>} Null where the ground isn't set out.
+ */
+async function goToScene(role) {
+	const scene = practiceScene(role);
+	if (!scene) return null;
+	if (canvas.scene?.id !== scene.id) await scene.view();
+	// Already there, no Scene came into view to say so.
+	else hearScene();
+	return scene;
+}
+
+/**
  * Open what holds a step's button and ring it; for a Token, go to its Scene
  * and show where it stands.
  * @param {import("../rules/tutorial.js").Step} step
@@ -347,9 +361,11 @@ export async function showStep(step) {
 	if (!show) return false;
 	clearRing();
 	if (show.sidebar) await showSidebarTab(show.sidebar);
+	// What is opened next reads the Scene in view, so the practice one is stood on first.
+	const scene = show.scene ? await goToScene(show.scene) : null;
+	if (show.scene && !scene) return notShown();
 
 	let root = document;
-	let scene = null;
 	if (show.open === "knight" || show.open === "foe") {
 		const actor = practiceActor(show.open);
 		if (!actor) return notShown();
@@ -357,17 +373,11 @@ export async function showStep(step) {
 		actor.sheet.bringToFront?.();
 		root = actor.sheet.element;
 	} else if (show.open === "toolkit") {
-		const sheet = await openGmToolkit(show.tab);
+		const sheet = await openGmToolkit(show.tab, { scene });
 		root = sheet?.element ?? theGmToolkit()?.sheet?.element ?? document;
-	} else if (show.open === "realm" || show.open === "yard") {
-		scene = practiceScene(show.open);
-		if (!scene) return notShown();
-		if (canvas.scene?.id !== scene.id) await scene.view();
-		// Already there, no Scene came into view to say so.
-		else hearScene();
 	}
 
-	let shown = Boolean(show.open || show.sidebar);
+	let shown = Boolean(show.open || show.sidebar || show.scene);
 	if (show.token && scene) {
 		const centre = practiceToken(show.token, scene)?.object?.center;
 		if (centre) {
