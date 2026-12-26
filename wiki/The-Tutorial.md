@@ -1,6 +1,6 @@
 # The Tutorial
 
-Eight short lessons, played with the real sheet, map and Toolkit. A step says what to press; when you have pressed it, the step ticks itself and the next one opens. Nothing is watched or read: you learn the Knight's sheet by rolling on it, and a fight by having one.
+Nine short lessons, played with the real sheet, map and Toolkit. A step says what to press; when you have pressed it, the step ticks itself and the next one opens. Nothing is watched or read: you learn the Knight's sheet by rolling on it, and a fight by having one.
 
 The **Tutorial** macro is on everybody's hotbar, in the first free slot. A Referee also finds **Open the Tutorial** at the foot of the Welcome window and on one of a new world's chat cards. The Tutorial never opens by itself.
 
@@ -63,12 +63,33 @@ To make a Knight a second time, open **Making a Knight** and press **Start With 
 | **Time, Phases and Seasons** | Move the Company, end a Phase, make the Wilderness Roll, and take it all back with **Undo**. |
 | **Running a Fight** | Start a Combat, attack with an NPC, roll Morale, and end it. |
 | **The Referee Toolkit** | Turn through its pages. |
+| **Running a Session** | Play one stretch of a session in the order it runs, from last session's recap to **End the Session**. See below. |
 
-## What the Time lesson does to your calendar
+## Running a Session
+
+The Referee's other lessons each teach one tool. This one, the last on the list, uses them in the order a session is run, on the Practice Realm:
+
+1. **Pick up the thread.** The Toolkit's Time page keeps last session's recap and the players' plans in your notes on the Season, and **Left Open** lists what is still owed.
+2. **Open the hex the Company stands in.** A double-click on the Company's Token opens it in Places, with The Lay of the Land under what the players know.
+3. **Write what they find**, in **To Tell the Players**. The **Secrets** box is never sent.
+4. **Tell the players.** The note goes to chat and into their own record of the hex.
+5. **Let them travel.** You are whispered a card saying where they have come and what that calls for.
+6. **End the Phase, and stay in it.** **Next Phase**, then **Roll and Stay**: the Wilderness Roll is made, and the calendar waits while you play out what it found.
+7. **Mark an Omen** on the Toolkit's Myths page. The roll marks one it shows by itself; this is for an Omen met some other way.
+8. **Fill in a blank** with the Spark Tables (the **6** key). The roll is kept in the hex. This step needs the rulebook brought in; skip it otherwise.
+9. **End the session.** Open **End the Session** and read it through, then close it without pressing its button, which would end a real session.
+
+Telling the players, the Wilderness Roll, marking an Omen and rolling a Spark Table tick their steps only when done on the Practice Realm, so nothing you do in your own Realm counts by mistake. **Show Me** on the Omen and Spark Table steps goes to the Practice Realm first, and turns the Toolkit or Places to it. If you had chosen a Realm by hand in the Toolkit, choose it again afterwards.
+
+The lesson makes no Cast for a Myth and ends no session: both would be kept by your game. For the fight an Omen can turn into, play **Running a Fight**.
+
+## What the lessons do to your calendar
 
 The calendar belongs to the world, not to a map, so the Time lesson moves the real one. It is built round that: every step that moves time on is followed by the step that undoes it. If you finish the lesson, or put the practice ground away, with time the lesson moved still standing, the usual **Undo** window opens and asks whether to take it back. See [Undoing a time advance](Time-Phases-and-Seasons#undoing-a-time-advance).
 
-Play this lesson before your campaign begins, or between sessions, not in the middle of one.
+**Running a Session** is built to leave the calendar alone: **Roll and Stay** makes the Wilderness Roll without ending the Phase. If you press **Move On** there instead, time does move, and the same **Undo** window opens as that lesson is finished or the ground put away.
+
+Play both lessons before your campaign begins, or between sessions, not in the middle of one.
 
 ## If something isn't on screen
 

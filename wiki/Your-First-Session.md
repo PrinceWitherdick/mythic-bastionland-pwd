@@ -104,3 +104,4 @@ The **6** key opens the Spark Tables for a Referee. In a solo world the Referee 
 - [The Referee Toolkit](The-Referee-Toolkit): your own sheet, with the Myths, Places and Time pages.
 - [Exploring the Wilderness](Exploring-the-Wilderness): what happens as the Company moves.
 - [Ending a Session](Ending-a-Session): the window in slot 0.
+- [The Tutorial](The-Tutorial#running-a-session): its **Running a Session** lesson plays a stretch of a session through on a practice Realm, in the order you will run one.
