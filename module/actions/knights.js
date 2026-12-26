@@ -59,12 +59,13 @@ export const inCompany = (actor) => ofCompanyKind(actor) && !isPractice(actor)
  * Whether a character is on the Company's side: anything a player owns, or a
  * Knight riding with the Company, as in solo play.
  * On the practice ground each learner owns both their Knight and the foe, so
- * there the Knight is the players' side and the foe is not.
+ * there the Knight, with any steed or Squire made for them, is the players'
+ * side and the foe is not.
  * @param {Actor|null|undefined} actor
  * @returns {boolean}
  */
 export const sidesWithCompany = (actor) => (isPractice(actor)
-	? practiceOf(actor).role === "knight"
+	? ["knight", "companion"].includes(practiceOf(actor).role)
 	: Boolean(actor?.hasPlayerOwner) || inCompany(actor));
 
 /**

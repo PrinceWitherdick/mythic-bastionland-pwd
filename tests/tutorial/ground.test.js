@@ -351,6 +351,68 @@ describe("putting the practice ground away", () => {
 	});
 });
 
+describe("whoever is made for a practice Knight", () => {
+	/** Made as a steed or Squire is: in their Knight's folder, past the hook every client keeps. */
+	const make = (data, userId = "gm") => {
+		const made = actor({ type: "npc", ...data });
+		made.uuid = `Actor.${made.id}`;
+		made.documentName = "Actor";
+		made._source = { folder: data.folder ?? null };
+		made.updateSource = vi.fn((changes) => Object.assign((made.flags[SYSTEM_ID] ??= {}), changes.flags[SYSTEM_ID]));
+		hooks.preCreateActor(made, data, {}, userId);
+		return made;
+	};
+	let folder;
+	let knight;
+	let party;
+	let campaign;
+
+	beforeEach(async () => {
+		await ground.setOutGround();
+		ground.registerPracticeGround(vi.fn());
+		globalThis.fromUuidSync = (uuid) => world.actors.find((each) => each.uuid === uuid) ?? null;
+		folder = world.folders.find((each) => each.type === "Actor").id;
+		knight = ground.practiceActor("knight", "u1");
+		const pony = make({ name: "Pony", folder });
+		const squire = make({ name: "Ned", folder, system: { isSquire: true, steed: pony.uuid } });
+		const hound = make({ name: "Hound", folder, flags: { [SYSTEM_ID]: { companionOf: squire.id } } });
+		const steed = make({ name: "Bayard", folder });
+		const follower = make({ name: "Guide", folder, flags: { [SYSTEM_ID]: { companionOf: knight.id } } });
+		party = [pony, squire, hound, steed, follower];
+		knight.system = { squire: squire.uuid, steed: steed.uuid };
+		// The campaign's own, taken on as a follower for the lesson.
+		campaign = make({ name: "Old Tam", flags: { [SYSTEM_ID]: { companionOf: knight.id } } });
+	});
+
+	afterEach(() => {
+		delete globalThis.fromUuidSync;
+	});
+
+	it("is marked as the practice ground's by whoever's browser makes them, and nobody made elsewhere is", () => {
+		expect(party.map((each) => practiceOf(each)?.role)).toEqual(Array(5).fill("companion"));
+		// What they were made with is kept beside the mark.
+		expect(party[2].flags[SYSTEM_ID].companionOf).toBe(party[1].id);
+		expect(isPractice(campaign)).toBe(false);
+		expect(isPractice(make({ name: "Another", folder }, "u1"))).toBe(false);
+	});
+
+	it("goes when the ground is put away, and one of the campaign's who followed them stays", async () => {
+		expect(await ground.putAwayGround()).toBe(true);
+		expect([...world.actors]).toEqual([campaign]);
+	});
+
+	it("goes with a Knight had blank again, with their Tokens, and nobody else's does", async () => {
+		const theirs = make({ name: "Bo's steed", folder });
+		const yard = ground.practiceScene("yard");
+		document(yard.tokens, { actorId: party[3].id, x: 0, y: 0 });
+		await ground.blankKnightAgain(game.users.get("u1"));
+		for (const each of party) expect(world.actors).not.toContain(each);
+		expect(world.actors).toContain(theirs);
+		expect(world.actors).toContain(campaign);
+		expect(yard.tokens).toHaveLength(6);
+	});
+});
+
 describe("a card of the practice ground", () => {
 	beforeEach(() => ground.setOutGround());
 

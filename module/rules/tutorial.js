@@ -17,12 +17,13 @@ import { PLACES_ID } from "../window-ids.js";
 
 /**
  * Marks every document the practice ground makes, as `{role, of?}`: a Realm,
- * the yard, a folder, a chat card, or somebody's Knight or foe.
+ * the yard, a folder, a chat card, somebody's Knight or foe, or a steed,
+ * Squire or follower made for a practice Knight.
  */
 export const PRACTICE_FLAG = "practice";
 
 /** What a practice document is there for. */
-export const PRACTICE_ROLES = Object.freeze(["realm", "yard", "folder", "card", "knight", "foe"]);
+export const PRACTICE_ROLES = Object.freeze(["realm", "yard", "folder", "card", "knight", "foe", "companion"]);
 
 /**
  * @param {{flags?: object}|null|undefined} document A document, or its data.

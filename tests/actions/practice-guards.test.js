@@ -50,6 +50,7 @@ describe("a practice Knight", () => {
 		expect(sidesWithCompany(practiceKnight)).toBe(true);
 		// The learner owns the foe too, which mustn't put it on the players' side.
 		expect(sidesWithCompany(practiceFoe)).toBe(false);
+		expect(sidesWithCompany({ id: "h", type: "npc", hasPlayerOwner: true, system: {}, flags: practiceFlags("companion") })).toBe(true);
 		expect(sidesWithCompany(real)).toBe(true);
 	});
 });

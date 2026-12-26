@@ -9,6 +9,7 @@
  * Each learner owns both their Knight and their foe, so a player can play the
  * whole of a fight, both blows, without the Referee applying anything for them.
  */
+import { COMPANION_FLAG, linkedActor } from "../actions/belonging.js";
 import { setCompanyHex } from "../actions/company.js";
 import { deleteHexJournals } from "../actions/hex-journals.js";
 import { createRealmScene, getRealm } from "../actions/realm.js";
@@ -273,8 +274,23 @@ export async function readyKnight(actor) {
 }
 
 /**
+ * The steed, Squire and followers made for a practice Knight, and the Squire's
+ * own. One of the campaign's they took on is only theirs for the lesson, so it isn't among them.
+ * @param {Actor} knight
+ * @returns {Actor[]}
+ */
+function madeFor(knight) {
+	const squire = linkedActor(knight.system?.squire);
+	const linked = [squire, linkedActor(knight.system?.steed), linkedActor(squire?.system?.steed)];
+	const leaders = [knight.id, squire?.id].filter(Boolean);
+	return game.actors.filter((actor) => practiceOf(actor)?.role === "companion"
+		&& (linked.includes(actor) || leaders.includes(actor.getFlag(SYSTEM_ID, COMPANION_FLAG))));
+}
+
+/**
  * Give somebody a blank practice Knight again, to make from the first: the
- * old one goes, with its Token, and a new empty page stands in its lane. GMs only.
+ * old one goes, with its Token and whoever was made for them, and a new empty
+ * page stands in its lane. GMs only.
  * @param {User} user
  * @returns {Promise<Actor|null>}
  */
@@ -284,7 +300,10 @@ export async function blankKnightAgain(user) {
 	const old = practiceActor("knight", user.id);
 	const spot = old ? yard.tokens.find((token) => token.actorId === old.id) : null;
 	const where = spot ? { x: spot.x, y: spot.y } : null;
+	const company = old ? madeFor(old) : [];
+	for (const token of yard.tokens.filter((kept) => company.some((actor) => actor.id === kept.actorId))) await token.delete();
 	if (spot) await spot.delete();
+	for (const actor of company) await actor.delete();
 	if (old) await old.delete();
 	const made = await makeKit(user);
 	// Back in the lane their foe stands in, not the next one down.
@@ -400,7 +419,8 @@ export function askForGround() {
 
 /**
  * Called during init, on every client: cards of the practice ground are
- * marked as they're posted, the Referee answers a player asking for their
+ * marked as they're posted, and so is anybody made in its folder, as a practice
+ * Knight's steed and Squire are, to go when it's put away. The Referee answers a player asking for their
  * kit, and a player who signs in to a ground already set out is given theirs.
  * @param {() => unknown} openTutorial What the card's Open the Tutorial button does.
  */
@@ -408,6 +428,10 @@ export function registerPracticeGround(openTutorial) {
 	Hooks.on("preCreateChatMessage", (message, _data, _options, userId) => {
 		if (userId !== game.user?.id || message.flags?.[SYSTEM_ID]?.[PRACTICE_FLAG] || !hasGround()) return;
 		if (isPracticeCard(message)) message.updateSource({ flags: practiceFlags("card") });
+	});
+	Hooks.on("preCreateActor", (actor, _data, _options, userId) => {
+		if (userId !== game.user?.id || isPractice(actor)) return;
+		if (isPractice(game.folders?.get(actor._source?.folder))) actor.updateSource({ flags: practiceFlags("companion") });
 	});
 	registerQuery(KIT_QUERY, onKitQuery);
 	registerCardButtons({ selector: SET_OUT_SELECTOR, gmOnly: true, fromPlayers: true, handler: () => setOutGround() });
