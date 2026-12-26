@@ -21,7 +21,7 @@ import { editMythNote, getMythNotes } from "../actions/myth-notes.js";
 import { awardMythGlory, replaceMyth, resolveMyth, unresolveMyth } from "../actions/myth-resolve.js";
 import { markMythOmen } from "../actions/omens.js";
 import { activateOmenScene, linkOmenScene, linkableScene, omenSceneChips, omenSceneIds, unlinkOmenScene, viewOmenScene } from "../actions/omen-scenes.js";
-import { getRealm, isRealmScene, sceneGeometry } from "../actions/realm.js";
+import { getRealm, isRealmScene, realmShown, sceneGeometry } from "../actions/realm.js";
 import { rollMythTable } from "../actions/referee-rolls.js";
 import { writeSeasonNotes } from "../actions/season-log.js";
 import { isOwnMythEntry, openOwnMyth } from "../actions/own-myths.js";
@@ -299,8 +299,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	 */
 	get scene() {
 		const chosen = game.scenes.get(this.sceneId);
-		if (isRealmScene(chosen)) return chosen;
-		return isRealmScene(canvas?.scene) ? canvas.scene : game.scenes.find(isRealmScene) ?? null;
+		return isRealmScene(chosen) ? chosen : realmShown();
 	}
 
 	/** @override */

@@ -75,6 +75,8 @@ describe("a Monument", () => {
 	it("takes one Phase, the one it was found in or not yet ended by hand", async () => {
 		await restoreAtMonument(scene, at);
 		expect(advancePhase).toHaveBeenCalledTimes(1);
+		// On the Realm the Monument is on, whichever is on the canvas.
+		expect(advancePhase).toHaveBeenCalledWith({ scene });
 		vi.mocked(advancePhase).mockClear();
 		phaseRoll = { when: { ...calendar }, scene: "s", hex: at, omen: false, mode: "travel" };
 		await restoreAtMonument(scene, at);

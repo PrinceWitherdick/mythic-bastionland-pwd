@@ -131,7 +131,8 @@ export async function restoreAtMonument(scene = null, hex = null) {
 		entries,
 		hint: t("realm.landmarks.monumentHint")
 	});
-	await advancePhase();
+	// Ended on the Realm the Monument is on, whichever is on the canvas.
+	await advancePhase(hex && isRealmScene(scene) ? { scene } : {});
 	return entries;
 }
 

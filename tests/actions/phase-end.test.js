@@ -192,6 +192,30 @@ describe("the Phase's end", () => {
 		expect(calendar.phase).toBe("afternoon");
 	});
 
+	it("is the practice Company's on the Tutorial's practice Realm, and the campaign's from anywhere else", async () => {
+		const campaign = standAt(hex(2, 2));
+		const practice = Object.assign(realmScene("practice", hex(6, 6)), {
+			flags: practiceFlags("realm"),
+			getFlag: () => undefined,
+			setFlag: vi.fn(async () => {})
+		});
+		const both = [practice, campaign];
+		game.scenes = Object.assign(both, { active: campaign, get: (id) => both.find((scene) => scene.id === id) });
+		canvas.scene = practice;
+		// In the wilds there, so its window offers the roll the lesson asks for, and stays in the Phase for it.
+		answer = { mode: "travel", wilderness: true, rollFirst: true };
+		await advancePhase();
+		expect(asked[0].context.wilderness).toMatchObject({ offered: true });
+		expect(asked[0].buttons).toHaveLength(1);
+		expect(cardsOf("wilderness")).toHaveLength(1);
+		expect(calendar.phase).toBe("morning");
+		// The yard is no Realm, so a Phase ended there is the campaign's, whose Company is in its Holding.
+		canvas.scene = { id: "yard", flags: practiceFlags("yard"), tokens: [] };
+		answer = { mode: "indoors" };
+		await advancePhase();
+		expect(asked[1].context.wilderness).toMatchObject({ offered: false });
+	});
+
 	it("makes no roll for a Phase spent indoors, or with the roll unticked", async () => {
 		standAt(hex(6, 6));
 		answer = { mode: "indoors", wilderness: true };

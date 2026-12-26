@@ -21,6 +21,8 @@ const { companyKnights, inCompany, playerCharacter, sidesWithCompany, worldKnigh
 const { recordOnTrack, recordOnTracks } = await import("../../module/actions/timeline-record.js");
 const { mutateTrack } = await import("../../module/actions/timeline-store.js");
 const { worldHasRealm } = await import("../../module/apps/realm-tour.js");
+const { campaignRealm, realmShown } = await import("../../module/actions/realm.js");
+const { companyRealm } = await import("../../module/actions/wilderness.js");
 
 const knight = (id, more = {}) => ({ id, type: "knight", hasPlayerOwner: true, system: {}, flags: {}, getFlag: () => undefined, ...more });
 const practiceKnight = knight("p", { flags: practiceFlags("knight", "u1") });
@@ -33,7 +35,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	for (const key of ["game", "CONST"]) delete globalThis[key];
+	for (const key of ["game", "CONST", "canvas"]) delete globalThis[key];
 	vi.clearAllMocks();
 });
 
@@ -82,5 +84,34 @@ describe("the world's first Realm", () => {
 		expect(worldHasRealm()).toBe(false);
 		game.scenes = [practice, realm()];
 		expect(worldHasRealm()).toBe(true);
+	});
+
+	it("is what the Toolkit shows from anywhere but the practice Realm itself, and what a Session's end reads always", () => {
+		const practice = realm(practiceFlags("realm"));
+		const campaign = realm();
+		game.scenes = [practice, campaign];
+		globalThis.canvas = { scene: { flags: {} } };
+		expect(realmShown()).toBe(campaign);
+		canvas.scene = practice;
+		expect(realmShown()).toBe(practice);
+		expect(campaignRealm()).toBe(campaign);
+		game.scenes = [practice];
+		canvas.scene = null;
+		expect(realmShown()).toBe(practice);
+		expect(campaignRealm()).toBeNull();
+		game.scenes = [];
+		expect(realmShown()).toBeNull();
+	});
+
+	it("is where the Company is looked for, though the practice Company has a Token on the canvas", () => {
+		const token = (on) => ({ flags: { [SYSTEM_ID]: { company: true } }, getFlag: (_scope, key) => (key === "company" ? true : undefined), parent: on });
+		const standing = (scene) => Object.assign(scene, { tokens: [token(scene)] });
+		const practice = standing(realm(practiceFlags("realm")));
+		const campaign = standing(realm());
+		game.scenes = Object.assign([practice, campaign], { active: practice });
+		globalThis.canvas = { scene: practice };
+		expect(companyRealm()).toBe(campaign);
+		game.scenes = Object.assign([practice], { active: practice });
+		expect(companyRealm()).toBeNull();
 	});
 });

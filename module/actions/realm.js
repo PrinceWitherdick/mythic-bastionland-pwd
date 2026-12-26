@@ -12,6 +12,7 @@ import { COMPANY_IMAGE } from "../rules/company-icons.js";
 import { companyPictureContext, companyStartContext, resolveCompanyPicture, wireCompanyPicture, wireCompanyStart } from "../apps/company-picture.js";
 import { freshRandom, randomSeed } from "../rules/random.js";
 import { escapeHTML } from "../rules/text.js";
+import { isPractice } from "../rules/tutorial.js";
 import { blogLandmarksOn } from "./blog-landmarks.js";
 import { BOOK_LANDMARK_TYPES, LANDMARKS_PER_TYPE, REALM_FLAG, holdingName, realmSeats, seersSanctums, validateRealm } from "../rules/realm.js";
 import { parseHoldingRef } from "../rules/dominion.js";
@@ -187,6 +188,21 @@ const hiddenTiles = new WeakMap();
 export function isRealmScene(scene) {
 	return Boolean(realmFlag(scene));
 }
+
+/** @returns {Scene[]} Every Realm, the one on the canvas first. */
+const realmsFromCanvas = () => [globalThis.canvas?.scene, ...(game.scenes ?? [])].filter((scene) => isRealmScene(scene));
+
+/** @returns {Scene|null} The campaign's Realm on the canvas, or else its first: never the Tutorial's practice Realm. */
+export const campaignRealm = () => realmsFromCanvas().find((scene) => !isPractice(scene)) ?? null;
+
+/**
+ * @returns {Scene|null} The Realm on the canvas, the Tutorial's practice Realm too, or else the campaign's first.
+ *   The practice Realm is shown from elsewhere only where there is no other.
+ */
+export const realmShown = () => {
+	const [first = null] = realmsFromCanvas();
+	return first && first === globalThis.canvas?.scene ? first : campaignRealm() ?? first;
+};
 
 /**
  * @param {Scene} scene A Realm Scene.

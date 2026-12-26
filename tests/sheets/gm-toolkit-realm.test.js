@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 vi.mock("../../module/actions/realm.js", async (original) => ({
 	...(await original()),
 	isRealmScene: (scene) => Boolean(scene?.realm),
+	realmShown: () => [canvas.scene, ...game.scenes].find((scene) => scene?.realm) ?? null,
 	getRealm: (scene) => (scene?.realm ? { realm: scene.realm } : null),
 	sceneGeometry: () => ({ cols: 12, rows: 12 })
 }));

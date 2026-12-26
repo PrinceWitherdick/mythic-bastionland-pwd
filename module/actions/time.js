@@ -64,6 +64,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { refereeButtons } from "./referee-extras.js";
 import { rollSkyAndWeather } from "./sky-weather.js";
 import { atMercyOfWeather } from "../rules/referee-rolls.js";
+import { isPractice } from "../rules/tutorial.js";
 import { showedOmen } from "../rules/wilderness.js";
 import { isKnight } from "../rules/knight-types.js";
 import { isNeedless } from "../rules/ability-uses.js";
@@ -786,14 +787,14 @@ async function growOlder(actors, company) {
 }
 
 /**
- * Every Realm's resolved Myths, each owed a new Myth in its place now the
+ * Every Realm's resolved Myths but the Tutorial's practice Realm's, each owed a new Myth in its place now the
  * Season has turned (p27). Played alone, one the Company never met has no
  * name to give, as on the Toolkit: read off the whole Realm, since a Myth not
  * yet met keeps no roll to match its note by.
  * @returns {Promise<{scene: string, id: string|null, number: number, name: string}[]>}
  */
 async function mythsToReplace() {
-	const waiting = game.scenes.filter((scene) => isRealmScene(scene))
+	const waiting = game.scenes.filter((scene) => isRealmScene(scene) && !isPractice(scene))
 		.flatMap((scene) => resolvedMyths(getRealm(scene).realm, getMythNotes(scene)).map((myth) => ({ scene, myth })));
 	if (!waiting.length) return [];
 	const index = await loadArtIndex();

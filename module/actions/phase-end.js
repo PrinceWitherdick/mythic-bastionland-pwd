@@ -5,7 +5,7 @@ import { sparedBySquire } from "./blog-tables.js";
 import { isNeedless } from "../rules/ability-uses.js";
 import { likelyPhaseMode, morningHardships, PHASE_END_MODES, wildernessDue, wildernessTicked } from "../rules/phase-end.js";
 import { HARDSHIPS, nextPhase, sameDay } from "../rules/time.js";
-import { isPractice } from "../rules/tutorial.js";
+import { isPractice, practiceOf } from "../rules/tutorial.js";
 import { isDying, slainUpdate } from "../rules/virtues.js";
 import { phaseEndCalls } from "../rules/wilderness.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -205,6 +205,15 @@ function wireRollFirst(_event, dialog) {
 }
 
 /**
+ * @returns {Scene|null} The Tutorial's practice Realm while it's the one on the canvas, so a Phase ended there is
+ *   its Company's, whose lessons play it. From anywhere else it's the campaign's (companyRealm).
+ */
+function practiceRealmShown() {
+	const scene = globalThis.canvas?.scene;
+	return practiceOf(scene)?.role === "realm" ? scene : null;
+}
+
+/**
  * Ask how the Phase ended. Nothing is asked where no Realm shows the Company
  * and no Night is ending, since there is nothing to say.
  * @param {import("../rules/time.js").Calendar} ending The Phase ending.
@@ -216,7 +225,7 @@ function wireRollFirst(_event, dialog) {
  * @returns {Promise<PhaseEnd|null>} Null when the window was closed.
  */
 export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier = false, note = null } = {}) {
-	const standing = companySituation(scene);
+	const standing = companySituation(scene ?? practiceRealmShown());
 	const nightEnds = ending.phase === "night";
 	const wounded = mortallyWounded();
 	if (!standing && !nightEnds && !note && !wounded.length) return { mode: null, scene: null, wilderness: false, thread: null, dire: false, sky: null, members: [], dying: [] };
