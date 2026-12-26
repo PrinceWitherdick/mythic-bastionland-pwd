@@ -217,7 +217,7 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 		vi.mocked(rollFeat).mockResolvedValue(null);
 	});
 
-	it("opens with Strong Gambits ticked for a Knight who paid to Exert, and spends that with the blow", async () => {
+	it("offers a Knight who paid to Exert one Strong Gambit, and spends that with the blow", async () => {
 		target(foe("Moss"));
 		const knight = tal();
 		let exerted = true;
@@ -225,17 +225,22 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 		const { SYSTEM_ID } = await import("../../module/system-id.js");
 		const spent = `flags.${SYSTEM_ID}.-=exerted`;
 		knight.update = vi.fn(async (changes) => { if (spent in changes) exerted = false; });
-		const ticked = () => Object.fromEntries(inputDialog.mock.calls.at(-1)[0].context.declarations.map(({ key, checked }) => [key, checked]));
+		const offered = () => inputDialog.mock.calls.at(-1)[0].context.exerted;
+		const rolledState = () => postCard.mock.calls.at(-1)[3].flags[SYSTEM_ID].attack;
 		// Unticked again by hand, the Exert is kept for a later blow.
 		inputDialog.mockResolvedValue({ "source.sword": true });
 		await attack(knight);
-		expect(ticked()).toMatchObject({ strongGambits: true, blast: false });
+		expect(offered()).toBe(true);
+		expect(rolledState().exerted).toBe(false);
 		expect(exerted).toBe(true);
-		inputDialog.mockResolvedValue({ "source.sword": true, "declare.strongGambits": true });
+		inputDialog.mockResolvedValue({ "source.sword": true, exert: true });
 		await attack(knight);
+		// One of its Gambits, rather than every one as an Ability's grant is.
+		expect(rolledState()).toMatchObject({ exerted: true, strongGambits: false });
 		expect(knight.update).toHaveBeenCalledWith(expect.objectContaining({ [spent]: null }));
 		await attack(knight);
-		expect(ticked().strongGambits).toBe(false);
+		expect(offered()).toBe(false);
+		expect(rolledState().exerted).toBe(false);
 	});
 
 	it("drops a die kept for one blow once that blow has had it, and keeps one left unticked", async () => {

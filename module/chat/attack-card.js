@@ -37,6 +37,7 @@ import {
 	hasUsedFeat,
 	isAttacker,
 	isDieSpent,
+	isSettled,
 	parseDice,
 	unappliedTargets,
 	withdrawLocked
@@ -48,7 +49,7 @@ import { isAtHand } from "../rules/restock.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { ATTACK_FLAG, attackOf, ownsAnAttacker, targeted } from "./attack-flag.js";
 import { cardTarget, dieLabel, renderAttackCard } from "./attack-view.js";
-import { guardedChanges, keepsRolls, onCardClick, ownedBy, plural, rollDicePool, statefulCard, t, warn } from "./cards.js";
+import { guardedChanges, keepsRolls, onCardClick, ownedBy, plural, rollDicePool, statefulCard, t, warn, writesCard } from "./cards.js";
 import { causedBy } from "../actions/ledger.js";
 import { limitGambits } from "../actions/big-companies.js";
 import { sceptreFeat, tellSceptreDeny } from "../actions/sceptres.js";
@@ -199,6 +200,25 @@ function attackCards(attack) {
  */
 function featUsedOnAttack(cards, key, actor) {
 	return cards.some((other) => hasUsedFeat(other, key, actor));
+}
+
+/**
+ * Tell a Blast's other cards whether the Strong Gambit its attacker Exerted for
+ * has been had on one of them, since it was paid for once. Taken back, it's to
+ * be had on any of them again. Done by whoever writes the cards, as one changes.
+ * @param {ChatMessage} message The card that changed.
+ * @returns {Promise<void>}
+ */
+async function shareExert(message) {
+	const { attackId, attacker } = attackOf(message) ?? {};
+	if (!attackId || !writesCard(message)) return;
+	const cards = game.messages.filter((other) => attackOf(other)?.attackId === attackId);
+	const hadOn = (card) => attackOf(card).gambits.some((gambit) => gambit.exerted === attacker);
+	for (const card of cards) {
+		const attack = attackOf(card);
+		const had = cards.some((other) => other !== card && hadOn(other));
+		if (attack.exerted && !isSettled(attack) && Boolean(attack.exertHad) !== had) await saveChange(card, { type: "exertHad", had });
+	}
 }
 
 /**
@@ -1111,4 +1131,5 @@ function activateAttackCard(message, html) {
 export function registerAttackCards() {
 	registerQuery(CHANGE_QUERY, onChangeQuery);
 	Hooks.on("renderChatMessageHTML", activateAttackCard);
+	Hooks.on("updateChatMessage", (message, changes) => (changes.flags?.[SYSTEM_ID]?.[ATTACK_FLAG] ? shareExert(message) : null));
 }

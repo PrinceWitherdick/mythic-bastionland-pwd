@@ -45,7 +45,7 @@ const { joinAttack, showRolls } = await import("../../module/actions/attack.js")
 const { hasSigilHolder, poolRerollers, sigilHolders } = await import("../../module/actions/attack-holders.js");
 const { rollSave } = await import("../../module/actions/saves.js");
 const { takeAttack } = await import("../../module/actions/damage.js");
-const { registerAttackCards } = await import("../../module/chat/attack-card.js");
+const { registerAttackCards, saveChange } = await import("../../module/chat/attack-card.js");
 
 /** A Knight or a foe, owned by this user unless said otherwise. */
 const actor = ({ uuid, name, fatigued = false, isOwner = true, knows = true }) => ({
@@ -142,6 +142,31 @@ function renderCard(state, dataset = {}) {
 		click: (action) => listeners.click?.({ target: find(action), preventDefault() {} })
 	};
 }
+
+describe("a Blast's cards, where its attacker Exerted", () => {
+	it("let one Strong Gambit be had among them all, and again once it's taken back", async () => {
+		const make = (id, attackId = "blast-1") => {
+			const message = { id, isOwner: true, flags: { [SYSTEM_ID]: { attack: attackState({ attackId, exerted: true, melee: false }) } } };
+			message.update = vi.fn(async (changes) => {
+				message.flags[SYSTEM_ID].attack = changes[`flags.${SYSTEM_ID}.attack`];
+				await hooks.updateChatMessage(message, { flags: { [SYSTEM_ID]: { attack: {} } } });
+			});
+			return message;
+		};
+		const [one, two, other] = [make("m1"), make("m2"), make("m3", "another")];
+		const stateOf = (message) => message.flags[SYSTEM_ID].attack;
+		game.messages = Object.assign([one, two, other], { get: (id) => [one, two, other].find((message) => message.id === id) });
+		registerAttackCards();
+		expect(await saveChange(one, { type: "gambit", die: 0, key: "repel", strong: "noSave" })).toBe(true);
+		expect(stateOf(one).gambits[0]).toMatchObject({ strong: "noSave", exerted: "Actor.foe" });
+		expect([one, two, other].map((message) => Boolean(stateOf(message).exertHad))).toEqual([false, true, false]);
+		await saveChange(two, { type: "gambit", die: 0, key: "repel", strong: "noSave" });
+		expect(stateOf(two).gambits[0].strong).toBeNull();
+		await saveChange(one, { type: "withdraw", die: 0 });
+		expect(stateOf(two).exertHad).toBe(false);
+		expect(warnings).toEqual([]);
+	});
+});
 
 describe("the Deny button", () => {
 	it("is live for a target this user owns, and says nothing about it", () => {

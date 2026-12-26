@@ -118,10 +118,13 @@
         "rallyNeedsReferee": "No Referee is here to lift Fatigue from {name}, so their player unticks it.",
         "rallied": "It takes their action, and {name} is no longer Fatigued.",
         "rallyTold": "It takes their action. {name} is no longer Fatigued: their player unticks it.",
-        "communeSeer": "They sleep a Phase away, and {seer} sends a cryptic dream.",
+        "communeWho": "Which Seer do they reach for?",
+        "dreamFrom": "{name} wakes. {seer} has sent a cryptic dream, for the Referee to tell.",
+        "dream": "{name} wakes. A Seer they know has sent a cryptic dream, for the Referee to tell.",
+        "communeSeer": "They sleep a Phase away, and {seer} sends a cryptic dream. It comes as the Phase ends.",
         "kinds": {
-          "exert": { "name": "Exert", "detail": "Lose d6 {virtue}. One Gambit they perform counts as a Strong Gambit.", "done": "One Gambit of their next Attack counts as a Strong Gambit: its window opens with Strong Gambits ticked." },
-          "commune": { "name": "Commune", "detail": "Spend a Phase asleep and lose d6 {virtue}. A Seer they know sends a cryptic dream.", "done": "They sleep a Phase away, and a Seer they know sends a cryptic dream." },
+          "exert": { "name": "Exert", "detail": "Lose d6 {virtue}. One Gambit they perform counts as a Strong Gambit.", "done": "One Gambit of their next Attack counts as a Strong Gambit, whatever its die shows." },
+          "commune": { "name": "Commune", "detail": "Spend a Phase asleep and lose d6 {virtue}. A Seer they know sends a cryptic dream.", "done": "They sleep a Phase away, and a Seer they know sends a cryptic dream. It comes as the Phase ends." },
           "rally": { "name": "Rally", "detail": "It takes an action and costs d6 {virtue}. One ally is no longer Fatigued.", "done": "It takes their action, and one ally is no longer Fatigued." }
         }
       }
@@ -4642,6 +4645,8 @@
         "ignoresArmour": "Ignores Armour",
         "ignoresArmourHint": "Its Damage comes with Ignore Armour ticked.",
         "strongGambits": "Gambits are Strong",
+        "exerted": "One Gambit is Strong",
+        "exertedHint": "Paid for by Exerting: one Gambit counts as a Strong Gambit, whatever its die shows. Taking it back leaves it to be had again.",
         "strongGambitsHint": "Any die of 4 or more spent on a Gambit buys a Strong one, not only a melee 8+.",
         "spirit": "Damage to SPI",
         "spiritHint": "Past GD, its Damage comes off SPI rather than VIG. Losing at least half their SPI leaves them broken, out of the fight but not dying.",
@@ -4787,6 +4792,8 @@
       "spearwall": "Charged a spearwall this turn",
       "spearwallHint": "3 or more allies in a wall formation, all bearing spears or similar. Enemies can’t Attack on the turn they charge it.",
       "charge": "Charging on {steed} at enemies on foot (+{dice})",
+      "exert": "Exerted: one Gambit counts as Strong",
+      "exertHint": "Already paid for. Untick it to save it for another Attack.",
       "spearwallFound": "{name} stands in a wall of {count} with spears: whoever charges it can’t Attack this turn.",
       "chargeOwn": "Charging on their {steed} at enemies on foot (+{dice})",
       "chargeHint": "A steed’s trample joins the Attack when it charges foes who are on foot, but never against a spearwall.",

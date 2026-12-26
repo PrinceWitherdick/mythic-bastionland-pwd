@@ -15,6 +15,9 @@ let fights;
 let confirms;
 let world;
 let gmAnswers;
+let sanctums;
+let now;
+let writers;
 
 vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (items) => { const pick = picks.shift(); return pick === undefined ? null : items.find((item) => item.key === pick || item.feat?.key === pick) ?? items.at(-1); }) }));
 vi.mock("../../module/apps/ui.js", () => ({ renderOpenWindows: vi.fn(), confirmDialog: vi.fn(async () => confirms) }));
@@ -22,12 +25,14 @@ vi.mock("../../module/actions/new-knight.js", async (importOriginal) => ({ ...(a
 vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await importOriginal()), postCard: vi.fn(async () => ({})), statLabels: () => ({ vig: "VIG", cla: "CLA", spi: "SPI", guard: "GD" }), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (_key, fallback) => (on ? true : fallback) }));
 vi.mock("../../module/actions/ledger.js", () => ({ causedBy: (key) => ({ cause: key }) }));
-vi.mock("../../module/actions/knights.js", () => ({ inCompany: () => true, worldKnights: () => world }));
+vi.mock("../../module/actions/knights.js", () => ({ inCompany: () => true, worldKnights: (keep = () => true) => world.filter(keep) }));
 vi.mock("../../module/ask-gm-warn.js", () => ({ askActiveGMOrWarn: vi.fn(async () => gmAnswers) }));
 vi.mock("../../module/gm-asker.js", () => ({ gmAsker: (context) => context?.asker ?? null }));
 vi.mock("../../module/queries.js", () => ({ registerQuery: vi.fn() }));
 vi.mock("../../module/actions/lasting-dice.js", () => ({ keepLastingDice: vi.fn(async () => true), placesInCombat: () => fights }));
 vi.mock("../../module/actions/attack.js", () => ({ attack: vi.fn(async () => {}) }));
+vi.mock("../../module/actions/seers.js", () => ({ knownSeers: vi.fn(async (actor) => [actor.system.seer, ...sanctums].filter(Boolean)) }));
+vi.mock("../../module/actions/calendar.js", async (importOriginal) => ({ ...(await importOriginal()), getCalendar: () => now, onCalendarWrites: (fn) => writers.push(fn) }));
 vi.mock("../../module/actions/time.js", () => ({ chooseCompany: vi.fn(async () => company), virtueLoss: vi.fn(async () => [{ name: "x", lines: [] }]) }));
 
 const { chooseOne } = await import("../../module/apps/actor-pick.js");
@@ -36,7 +41,7 @@ const { postCard } = await import("../../module/chat/cards.js");
 const { chooseCompany, virtueLoss } = await import("../../module/actions/time.js");
 const { askActiveGMOrWarn } = await import("../../module/ask-gm-warn.js");
 const { registerQuery } = await import("../../module/queries.js");
-const { callTheGrind, costlyAction, onRallyQuery, registerKnightlyGrind, takeLandmarkToll } = await import("../../module/actions/knightly-grind.js");
+const { callTheGrind, costlyAction, onRallyQuery, registerKnightlyGrind, sendDreams, takeLandmarkToll } = await import("../../module/actions/knightly-grind.js");
 const { keepLastingDice } = await import("../../module/actions/lasting-dice.js");
 const { attack } = await import("../../module/actions/attack.js");
 const { STRANGE_ORDER_FLAG, chooseStrangeOrder, planStrangeFeat, registerStrangeKnights, strangeAttackOffer, strangeBlast, strangeFeatRows, strangeKnight, strangeOath, strangeOrderOf, useStrangeFeat } = await import("../../module/actions/strange-knights.js");
@@ -80,6 +85,10 @@ beforeEach(() => {
 	confirms = true;
 	world = [];
 	gmAnswers = true;
+	sanctums = [];
+	writers = [];
+	now = { age: 1, year: 1, season: "spring", day: 1, phase: "morning" };
+	globalThis.CONFIG = { queries: {} };
 	globalThis.game = { user: { isGM: true, can: () => true, targets: new Set() }, actors: [], settings: { register: vi.fn() } };
 	globalThis.ui = { notifications: { warn: vi.fn(), info: vi.fn() } };
 	globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
@@ -98,7 +107,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	for (const key of ["game", "ui", "Hooks", "foundry", "Roll", "Actor"]) delete globalThis[key];
+	for (const key of ["game", "ui", "CONFIG", "fromUuidSync", "Hooks", "foundry", "Roll", "Actor"]) delete globalThis[key];
 });
 
 describe("the Knightly Grind", () => {
@@ -167,6 +176,45 @@ describe("the Knightly Grind", () => {
 		picks = ["commune"];
 		await costlyAction(isolde);
 		expect(lastText()).toContain("knightlyGrind.costly.kinds.commune.done");
+	});
+
+	it("asks which Seer where they know more than one, and sends the dream once the Phase is over", async () => {
+		const isolde = knight();
+		isolde.system.seer = "The Salt Seer";
+		sanctums = ["The Hollow Seer"];
+		game.users = { activeGM: { isSelf: true } };
+		picks = ["commune"];
+		// A window closed over the Seers costs nothing.
+		await expect(costlyAction(isolde)).resolves.toBeNull();
+		expect(isolde.update).not.toHaveBeenCalled();
+		picks = ["commune", "last of them"];
+		await costlyAction(isolde);
+		expect(isolde.getFlag(SYSTEM_ID, "communes")).toEqual({ seer: "The Hollow Seer", when: now });
+		world = [isolde];
+		await expect(sendDreams(now)).resolves.toEqual([]);
+		await expect(sendDreams({ ...now, phase: "afternoon" })).resolves.toEqual(["Isolde"]);
+		expect(lastText()).toBe('knightlyGrind.costly.dreamFrom {"name":"Isolde","seer":"The Hollow Seer"}');
+		await expect(sendDreams({ ...now, phase: "night" })).resolves.toEqual([]);
+		game.users.activeGM.isSelf = false;
+		await expect(sendDreams({ ...now, phase: "night" })).resolves.toEqual([]);
+	});
+
+	it("sends the dream as one of the calendar's writes, waited on, so taking the time back undoes it", async () => {
+		registerKnightlyGrind();
+		game.users = { activeGM: { isSelf: true } };
+		const isolde = knight({ flags: { communes: { seer: "", when: now } } });
+		world = [isolde];
+		expect(writers).toHaveLength(1);
+		await expect(writers[0]({ ...now, phase: "afternoon" }, now, [])).resolves.toEqual(["Isolde"]);
+		expect(isolde.unsetFlag).toHaveBeenCalledWith(SYSTEM_ID, "communes");
+	});
+
+	it("sends no dream to one whose CLA it emptied", async () => {
+		const isolde = knight({ cla: 2 });
+		picks = ["commune"];
+		dice = [6];
+		await costlyAction(isolde);
+		expect(isolde.getFlag(SYSTEM_ID, "communes")).toBeUndefined();
 	});
 
 	it("lifts Fatigue from the ally a Rally names: their own at once, another's through the Referee", async () => {

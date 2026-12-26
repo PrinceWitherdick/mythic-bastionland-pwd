@@ -820,6 +820,14 @@ function wieldingProblems(actor, chosen, check, marks = [], smite = false, unarm
 }
 
 /**
+ * Whether they paid to Exert, so one Gambit of their next Attack counts as
+ * Strong, where the world has the Knightly Grind (actions/knightly-grind.js).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const exertedNow = (actor) => Boolean(actor.getFlag?.(SYSTEM_ID, EXERT_FLAG));
+
+/**
  * Fill a dialog's list of problems, hiding it while there are none.
  * @param {HTMLElement|null} list
  * @param {string[]} lines
@@ -1126,13 +1134,13 @@ function attackDialogContext({ actor, joining, sources, armed, wielded, remember
 			// What a Wound from it does, picked before the blow where it could do more than one thing (p166).
 			effects: offer.effects.map((key, index) => ({ key, label: t(`attack.grant.${key}`), selected: index === 0 }))
 		})),
-		// Strong Gambits come ticked for a Knight who paid to Exert, where the world has the Knightly Grind (actions/knightly-grind.js).
 		declarations: declarableBy(actor).filter((key) => !WOUND_EFFECTS.includes(key)).map((key) => ({
 			key,
 			label: t(`attack.grant.${key}`),
 			hint: t(`attack.grant.${key}Hint`),
-			checked: key === "strongGambits" && Boolean(actor.getFlag?.(SYSTEM_ID, EXERT_FLAG))
+			checked: false
 		})),
+		exerted: exertedNow(actor),
 		// What a Wound does besides is one thing or none (p166), so it's picked rather than ticked.
 		woundEffects: declarableBy(actor).filter((key) => WOUND_EFFECTS.includes(key)).map((key) => ({ key, label: t(`attack.grant.${key}`) })),
 		lasting: lasting.map((die, index) => ({ index, label: lastingDieLabel(die) })),
@@ -1221,8 +1229,8 @@ function attackCosts({ actor, joining, choice, remembered, riding, warband, lead
 		// and forgets a leader who no longer does.
 		const leaderUuid = leader?.uuid ?? "";
 		if (warband && actor.system.leader !== leaderUuid) update["system.leader"] = leaderUuid;
-		// What they paid to Exert for is had with this blow's Gambits.
-		if (choice.declare?.strongGambits && actor.getFlag?.(SYSTEM_ID, EXERT_FLAG)) Object.assign(update, deletionUpdate(`flags.${SYSTEM_ID}.${EXERT_FLAG}`));
+		// What they paid to Exert for is had with one of this blow's Gambits.
+		if (choice.exert && exertedNow(actor)) Object.assign(update, deletionUpdate(`flags.${SYSTEM_ID}.${EXERT_FLAG}`));
 		if (actor.isOwner && Object.keys(update).length) await actor.update(update);
 		// The Smite's Save is already rolled, so it's paid for as it's made, called off or not.
 		if (smite) await payFeat(actor, smite.save, "smite");
@@ -1564,7 +1572,7 @@ function crowdHint(offer, sides) {
  * @param {AttackPlan} plan
  * @returns {object} Part of an AttackState.
  */
-function madeWith({ actor, chosen, melee, picked, check, impaired, riding, smite, leader, warband, blast, declared, impairedWeapon }) {
+function madeWith({ actor, choice, chosen, melee, picked, check, impaired, riding, smite, leader, warband, blast, declared, impairedWeapon }) {
 	const harm = structureHarm({
 		fromSiege: actor.type === "structure",
 		large: actor.type === "npc" && Boolean(actor.system.structure),
@@ -1586,6 +1594,8 @@ function madeWith({ actor, chosen, melee, picked, check, impaired, riding, smite
 		ignoresArmour: declared.ignoresArmour || chosen.some((item) => item.system.ignoresArmour),
 		// Gambits from this Attack's dice are Strong without an 8+, as an Ability may make them.
 		strongGambits: declared.strongGambits,
+		// One of them is, whatever its die shows, for a Knight who Exerted.
+		exerted: Boolean(choice.exert) && exertedNow(actor),
 		// Nothing keeps its target from harm (p54).
 		ignoresImmunity: declared.ignoresImmunity,
 		// Its maker takes d6 should the target stay up (p54), or their allies' SPI comes back should it fall (p74).

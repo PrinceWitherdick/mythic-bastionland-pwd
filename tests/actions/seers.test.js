@@ -6,12 +6,19 @@ let index;
 
 vi.mock("../../module/book-art/art-index.js", () => ({
 	loadArtIndex: async () => index,
-	findByRoll: (list, roll) => list?.find((entry) => entry.roll === roll) ?? null
+	findByRoll: (list, roll) => list?.find((entry) => entry.roll === roll) ?? null,
+	seerEntry: (_index, seer) => ({ name: `Seer ${seer.d6}-${seer.d12}` })
 }));
+vi.mock("../../module/actions/knight-index.js", () => ({ knightIndex: async () => index }));
+vi.mock("../../module/actions/realm.js", () => ({ getRealm: (scene) => ({ realm: scene }) }));
+vi.mock("../../module/actions/wilderness.js", () => ({ companyRealm: () => realm }));
+
+/** The Realm the Company rides, or none. */
+let realm = null;
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key, warn: vi.fn() }));
 vi.mock("../../module/actions/npc-knights.js", () => ({ npcFolder: async () => ({ id: "npcs" }) }));
 
-const { makeSeer, seerFor } = await import("../../module/actions/seers.js");
+const { knownSeers, makeSeer, seerFor } = await import("../../module/actions/seers.js");
 const { SEER_FLAG, seerActor } = await import("../../module/rules/seer-npcs.js");
 const { warn } = await import("../../module/chat/cards.js");
 
@@ -37,6 +44,20 @@ beforeEach(() => {
 			})
 		}
 	};
+});
+
+describe("knownSeers", () => {
+	it("names whoever knighted them, and those whose Sanctums have been found, each once", async () => {
+		realm = null;
+		await expect(knownSeers({ system: { seer: "The Weaver" } })).resolves.toEqual(["The Weaver"]);
+		realm = { landmarks: [
+			{ type: "sanctum", seer: { d6: 1, d12: 2 }, revealed: true },
+			{ type: "sanctum", seer: { d6: 3, d12: 4 }, revealed: false },
+			{ type: "ruin", revealed: true }
+		] };
+		await expect(knownSeers({ system: { seer: "" } })).resolves.toEqual(["Seer 1-2"]);
+		await expect(knownSeers({ system: { seer: "Seer 1-2" } })).resolves.toEqual(["Seer 1-2"]);
+	});
 });
 
 describe("seerFor", () => {

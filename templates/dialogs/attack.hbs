@@ -126,6 +126,14 @@
 	</div>
 	{{/if}}
 
+	{{!-- What a Knight paid to Exert for: one Gambit of this Attack counts as Strong (actions/knightly-grind.js). --}}
+	{{#if exerted}}
+	<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.exertHint'}}">
+		<input type="checkbox" name="exert" checked>
+		<span class="bastionland-check__label">{{localize "bastionland.attack.exert"}}</span>
+	</label>
+	{{/if}}
+
 	{{!-- A Strange Knight's own Feat for an Attack, in Smite's place (actions/strange-knights.js). --}}
 	{{#if strangeFeat}}
 	<label class="bastionland-check" data-tooltip="{{strangeFeat.hint}}">

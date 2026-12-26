@@ -273,7 +273,7 @@ const cardWrites = keyedSerialWrites();
  * @param {ChatMessage} message
  * @returns {boolean}
  */
-function writesCard(message) {
+export function writesCard(message) {
 	const gm = game.users?.activeGM;
 	return gm ? Boolean(gm.isSelf) : Boolean(message.isOwner);
 }

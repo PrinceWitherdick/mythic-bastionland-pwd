@@ -1214,3 +1214,46 @@ describe("checkWielding, a pair", () => {
 		expect(checkWielding([{ of: "blades" }, shield], { hands: true }).refusal).toBeNull();
 	});
 });
+
+describe("a Gambit paid for by Exerting (the blog's Knightly Grind)", () => {
+	const exerted = () => rolled([[8, 6], [6, 5]], { attacker: "Actor.k", exerted: true });
+
+	it("counts as Strong whatever its die shows, once", () => {
+		const attack = exerted();
+		expect(canFundStrongGambit(attack, 0)).toBe(true);
+		const first = changeAttack(attack, { type: "gambit", die: 0, key: "repel", strong: "noSave" });
+		expect(first.gambits[0]).toMatchObject({ strong: "noSave", exerted: "Actor.k" });
+		expect(canFundStrongGambit(first, 1)).toBe(false);
+		expect(changeAttack(first, { type: "gambit", die: 1, key: "stop", strong: "noSave" }).gambits[1].strong).toBeNull();
+		// Taken back, it's there to be had again.
+		expect(canFundStrongGambit(changeAttack(first, { type: "withdraw", die: 0 }), 1)).toBe(true);
+	});
+
+	it("is one among all a Blast's cards, had again if it's taken back on the other", () => {
+		const had = changeAttack(exerted(), { type: "exertHad", had: true });
+		expect(canFundStrongGambit(had, 0)).toBe(false);
+		expect(focusCanBeStrong(had, "Actor.k")).toBe(false);
+		expect(changeAttack(had, { type: "gambit", die: 0, key: "repel", strong: "noSave" }).gambits[0].strong).toBeNull();
+		expect(changeAttack(had, { type: "exertHad", had: true })).toBeNull();
+		expect(canFundStrongGambit(changeAttack(had, { type: "exertHad", had: false }), 0)).toBe(true);
+		// A melee 8 is Strong whatever was had elsewhere.
+		expect(canFundStrongGambit({ ...rolled([[8, 8]], { attacker: "Actor.k", exerted: true }), exertHad: true }, 0)).toBe(true);
+	});
+
+	it("isn't used up by a Gambit left ordinary, nor by a melee 8 that is Strong of itself", () => {
+		const plain = changeAttack(exerted(), { type: "gambit", die: 0, key: "repel", strong: null });
+		expect(canFundStrongGambit(plain, 1)).toBe(true);
+		const strong = rolled([[8, 8], [6, 5]], { attacker: "Actor.k", exerted: true });
+		const first = changeAttack(strong, { type: "gambit", die: 0, key: "repel", strong: "noSave" });
+		expect(first.gambits[0]).not.toHaveProperty("exerted");
+		expect(canFundStrongGambit(first, 1)).toBe(true);
+	});
+
+	it("may be the one Focus buys, and is only for whoever Exerted in a joint Attack", () => {
+		const focused = changeAttack(exerted(), { type: "focus", key: "stop", strong: "noSave", actor: "Actor.k" });
+		expect(focused.gambits[0]).toMatchObject({ strong: "noSave", exerted: "Actor.k" });
+		expect(canFundStrongGambit(focused, 0)).toBe(false);
+		const joint = changeAttack(exerted(), { type: "join", actor: "Actor.tal", name: "Tal", melee: true, dice: [{ faces: 6, result: 4, label: "Knife" }] });
+		expect(joint.dice.map((_die, index) => canFundStrongGambit(joint, index))).toEqual(joint.dice.map((die) => die.actor === "Actor.k"));
+	});
+});

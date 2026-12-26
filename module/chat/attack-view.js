@@ -3,6 +3,8 @@ import { GAMBITS } from "../config.js";
 import {
 	canFundGambit,
 	canFundStrongGambit,
+	dieMaker,
+	exertOpen,
 	canJoin,
 	canReroll,
 	damageAgainst,
@@ -349,6 +351,8 @@ export function attackCardContext(attack) {
 		grantHints: grantHints({
 			// Somebody's dice buy Strong Gambits without an 8+, as an Ability declared for them says.
 			strongGambits: attack.dice.some((die) => shareOf(attack, die).strongGambits),
+			// One Gambit counts as Strong for whoever Exerted, until it's had.
+			exerted: !settled && attack.dice.some((die) => exertOpen(attack, dieMaker(attack, die))),
 			// What Abilities declared for the blow do as it lands: Damage to SPI (p68), VIG taken back (p166).
 			spirit: blow.spirit && !unharmed,
 			drain: blow.drain && !unharmed,

@@ -750,8 +750,33 @@ export function canFundStrongGambit(attack, index) {
 	if (!canFundGambit(attack, index)) return false;
 	// In a joint Attack each die is melee or not as its own attacker's was. An Ability may make
 	// every Gambit from its maker's dice Strong, whatever they show.
+	return strongByDie(attack, index) || exertOpen(attack, dieMaker(attack, attack.dice[index]));
+}
+
+/**
+ * Whether a die buys a Strong Gambit of itself: an 8 or more in melee (p10), or
+ * any die of somebody whose Ability makes all their Gambits Strong.
+ * @param {AttackState} attack
+ * @param {number} index
+ * @returns {boolean}
+ */
+function strongByDie(attack, index) {
 	const share = shareOf(attack, attack.dice[index]);
 	return share.strongGambits || (share.melee && attack.dice[index].result >= STRONG_GAMBIT_MINIMUM);
+}
+
+/**
+ * Whether somebody who paid to Exert still has their one Gambit that counts as
+ * Strong whatever paid for it (the blog's Knightly Grind). One taken back leaves it to be had again.
+ * A Blast rolls a card for each target, and theirs is one Gambit among them all.
+ * @param {AttackState} attack
+ * @param {string|null|undefined} actor Their actor UUID.
+ * @returns {boolean}
+ */
+export function exertOpen(attack, actor) {
+	if (!attack.dice.some((die) => dieMaker(attack, die) === actor && shareOf(attack, die).exerted)) return false;
+	if (attack.exertHad && actor === attack.attacker) return false;
+	return !attack.gambits.some((gambit) => gambit.exerted === actor);
 }
 
 /**
@@ -762,6 +787,15 @@ export function canFundStrongGambit(attack, index) {
  * @returns {boolean}
  */
 export function focusCanBeStrong(attack, actor) {
+	return focusStrong(attack, actor) || exertOpen(attack, actor);
+}
+
+/**
+ * @param {AttackState} attack
+ * @param {string} actor
+ * @returns {boolean} Whether an Ability declared for their share makes every Gambit of theirs Strong.
+ */
+function focusStrong(attack, actor) {
 	return attack.dice.some((die) => dieMaker(attack, die) === actor && shareOf(attack, die).strongGambits);
 }
 
@@ -804,7 +838,7 @@ export function attackDamage(attack, counts = null) {
  * ignoresImmunity: nothing keeps its target from harm, as a patient strike gets past (p54);
  * backlash and rally: what its maker risks or rouses as it lands (p54, p74), which a joiner brings too.
  */
-const SHARE_TRAITS = Object.freeze(["melee", "ignoresArmour", "nonLethal", "strongGambits", "blast", "largeScale", "drain", "spirit", "ignoresImmunity", "backlash", "rally"]);
+const SHARE_TRAITS = Object.freeze(["melee", "ignoresArmour", "nonLethal", "strongGambits", "exerted", "blast", "largeScale", "drain", "spirit", "ignoresImmunity", "backlash", "rally"]);
 
 /**
  * What a die's share of the Attack was made with: the joiner's own, once
@@ -1277,13 +1311,19 @@ export function changeAttack(attack, change) {
 	// The first Damage settles the card; the targets still waiting take theirs after.
 	if (change?.type === "applied") return applyDamage(attack, change);
 	if (isSettled(attack)) return null;
+	// The one Strong Gambit its attacker Exerted for was had on another of a Blast's cards, or taken back there.
+	if (change?.type === "exertHad") {
+		return Boolean(attack.exertHad) === Boolean(change.had) ? null : { ...attack, exertHad: Boolean(change.had) };
+	}
 
 	switch (change?.type) {
 		case "gambit": {
 			if (!GAMBITS.includes(change.key) || !canFundGambit(attack, change.die)) return null;
 			const strong = STRONG_GAMBITS.includes(change.strong) && gambitCanBeStrong(change.key) && canFundStrongGambit(attack, change.die) ? change.strong : null;
+			// Strong by nothing but having Exerted, it's the one that was paid for.
+			const exerted = strong && !strongByDie(attack, change.die) ? { exerted: dieMaker(attack, attack.dice[change.die]) } : {};
 			// Declaring one closes the roll to anybody else joining (p8), even if it's taken back.
-			return { ...attack, declared: true, gambits: [...attack.gambits, { key: change.key, die: change.die, strong, bonus: dismountBonus(change), save: null, dismissed: false, ...saveInOf(change), ...impairedWeaponOf(change) }] };
+			return { ...attack, declared: true, gambits: [...attack.gambits, { key: change.key, die: change.die, strong, bonus: dismountBonus(change), save: null, dismissed: false, ...exerted, ...saveInOf(change), ...impairedWeaponOf(change) }] };
 		}
 		case "withdraw": {
 			const index = attack.gambits.findIndex((gambit) => gambit.die !== null && gambit.die === change.die);
@@ -1296,11 +1336,13 @@ export function changeAttack(attack, change) {
 			const focused = attack.feats.filter((feat) => feat.key === "focus" && feat.actor === change.actor).length;
 			// Impaired Attacks can't benefit from Feats (p8), so in a joint Attack it's the one Focusing whose share counts.
 			if (attackerImpaired(attack, change.actor) || !GAMBITS.includes(change.key) || focused > (change.again === true ? 1 : 0)) return null;
+			const strong = STRONG_GAMBITS.includes(change.strong) && gambitCanBeStrong(change.key) && (focusCanBeStrong(attack, change.actor) || change.strongFocus === true) ? change.strong : null;
+			const exerted = strong && change.strongFocus !== true && !focusStrong(attack, change.actor) ? { exerted: change.actor } : {};
 			return {
 				...attack,
 				declared: true,
 				// `payer` is whoever Focused, whose mark it is (p10).
-				gambits: [...attack.gambits, { key: change.key, die: null, strong: STRONG_GAMBITS.includes(change.strong) && gambitCanBeStrong(change.key) && (focusCanBeStrong(attack, change.actor) || change.strongFocus === true) ? change.strong : null, bonus: dismountBonus(change), save: null, dismissed: false, focus: focusSave(change.save), payer: change.actor ?? null, ...saveInOf(change), ...impairedWeaponOf(change) }],
+				gambits: [...attack.gambits, { key: change.key, die: null, strong, bonus: dismountBonus(change), save: null, dismissed: false, ...exerted, focus: focusSave(change.save), payer: change.actor ?? null, ...saveInOf(change), ...impairedWeaponOf(change) }],
 				feats: [...attack.feats, { key: "focus", actor: change.actor }]
 			};
 		}
