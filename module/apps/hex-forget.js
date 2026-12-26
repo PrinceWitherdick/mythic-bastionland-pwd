@@ -15,7 +15,7 @@ import { inputDialog } from "./ui.js";
  */
 
 /** Each kind of thing a hex keeps, in the order the dialog lists them: the Referee's own first, then what the players see. */
-export const HEX_FORGET_PARTS = Object.freeze(["visits", "sparks", "note", "secret", "told", "met", "party"]);
+export const HEX_FORGET_PARTS = Object.freeze(["visits", "sparks", "mood", "note", "secret", "told", "met", "party"]);
 
 /**
  * How much of each kind a hex keeps.
@@ -31,6 +31,7 @@ export function hexForgetCounts(scene, hex, { lore = getHexRecord(scene, hex), v
 	return {
 		visits: visits?.arrivals.length ?? 0,
 		sparks: lore?.sparks.length ?? 0,
+		mood: lore?.mood ? 1 : 0,
 		note: lore?.note ? 1 : 0,
 		secret: lore?.secret ? 1 : 0,
 		told: shared?.told.length ?? 0,
@@ -80,7 +81,7 @@ export const HEX_FORGET_ACTIONS = Object.freeze({
 		const on = (key) => Boolean(data[key]);
 		await Promise.all([
 			on("visits") && forgetHexVisits(scene, hex),
-			forgetHexRecord(scene, hex, { sparks: on("sparks"), note: on("note"), secret: on("secret") }),
+			forgetHexRecord(scene, hex, { sparks: on("sparks"), mood: on("mood"), note: on("note"), secret: on("secret") }),
 			forgetHexShared(scene, hex, { told: on("told"), met: on("met"), party: on("party") })
 		]);
 	}

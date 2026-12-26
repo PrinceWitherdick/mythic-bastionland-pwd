@@ -4065,6 +4065,10 @@
             "label": "Spark Table rolls ({count})",
             "detail": "Everything rolled on the Spark Tables here, the people met among them."
           },
+          "mood": {
+            "label": "The Holding’s Local Mood",
+            "detail": "How things stood there when it was last rolled."
+          },
           "note": {
             "label": "Your note",
             "detail": "What you wrote to tell the players about the hex. What the players were already told of it stays theirs."

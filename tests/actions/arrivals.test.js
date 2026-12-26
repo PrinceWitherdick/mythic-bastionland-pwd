@@ -263,7 +263,7 @@ describe("noticeArrival", () => {
 		calendar.day = 9;
 		await noticeArrival(court, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) });
 		expect(lastCard().lines).toEqual(["arrival.travelled", "arrival.holding", "holdingThreads.arrival.away"]);
-		expect(lastCard().actions.map(({ key, hex: at }) => [key, at])).toEqual([["mood", undefined], ["progress", "2,2"], ["endPhase", undefined]]);
+		expect(lastCard().actions.map(({ key, hex: at }) => [key, at])).toEqual([["mood", "2,2"], ["progress", "2,2"], ["endPhase", undefined]]);
 		// Each arrival notes the Company as there, so its days away are counted from when it last was.
 		expect(court.update).toHaveBeenCalledTimes(2);
 	});

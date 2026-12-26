@@ -405,6 +405,7 @@ Lessons played with the real buttons, on a practice ground. Nothing here has bee
 - [ ] **T-330** **Running a Fight** and **The Referee Toolkit**: beginning and ending an encounter tick their steps, the Yard-Master comes after the practice Knight in the turn order, and each Toolkit page ticks as it's turned to.
 - [ ] **T-331** **The Tutorial's look**: the window under Lamplit, Midnight, Ashen and High Contrast and in Foundry's dark theme; resized narrow and short; the macro's picture on the hotbar beside the others; the new line under **Where Things Are** and **Open the Tutorial** at the Welcome's foot.
 - [ ] **T-332** **Running a Session**, the Referee's last lesson, start to finish on the Practice Realm: the Toolkit's Time page ticks the first step; a double-click on the Company's Token opens Places and ticks the next; a line written in **To Tell the Players** and **Tell the players** tick theirs, and **Show Me** rings the one **Tell the players** on show. **Next Phase** then **Roll and Stay** ticks the roll's step and leaves the calendar where it was. **Show Me** on **Mark an Omen** goes to the Practice Realm before it opens the Toolkit, and the Myths listed are the Practice Realm's; an Omen marked there ticks, one marked with a Realm of the game's own on screen doesn't. **Show Me** on **Fill in a blank** opens the Spark Tables and rings a table's dice. **End the Session** opened ticks the last step. Play it again pressing **Move On** in place of **Roll and Stay**: finishing the lesson opens the **Undo** window for that advance. Put the ground away: the note told, the Omen marked and the Spark roll go with it, and nothing of them is on the Timeline.
+- [ ] **T-333** *(was C-39)* **A Holding's Local Mood is kept.** Walk the Company into a Holding and roll **Local Mood** on the arrival card: the Holding tab in Places shows what came up and when, above its buttons, to Referees only. Roll it again from the tab, then from the travel rules beside the map with the Company there: each replaces the last. **Forget Visits** can clear it. Rolled with the Company on a hex with no Holding, nothing is kept. (p18)
 
 ### Scars
 - [ ] **T-30** *(was R-8)* A Knight takes a Humiliation Scar from an Attack card. The Scar card says "Revenge on … settles it", and the sheet's row reads "(revenge on …)". Bringing that foe down (Mortal Wound, Slain, or a Warband routed) posts a **Revenge?** card, and **Revenge Is Had** settles the Scar with its d6. A second press only says it's settled, and another player's press is refused. A Scar rolled from the sheet takes the foe's name in its item window, which is matched by name. Renaming the foe there drops the old one. (p9)
@@ -425,7 +426,7 @@ These rules are stated outright in the book, but the system still leaves them to
 
 ## 3. Candidates 💡
 
-C-1 to C-38 are all built and waiting in **Test live**. C-15 to C-27 came from reading the examples of play (Oddpocrypha, pp175–206) against the system on 2026-09-28, and were built the same day as T-48 to T-60; most of those examples were already covered. C-28 to C-38, the one-off Abilities from the Knight pages, were built on 2026-10-03 as T-70 to T-80.
+C-1 to C-39 are all built and waiting in **Test live**. C-15 to C-27 came from reading the examples of play (Oddpocrypha, pp175–206) against the system on 2026-09-28, and were built the same day as T-48 to T-60; most of those examples were already covered. C-28 to C-38, the one-off Abilities from the Knight pages, were built on 2026-10-03 as T-70 to T-80.
 
 From the audit of 2026-10-18, not built (the user didn't choose them): a spearwall spotted from the map, as shieldwalls are (p10); a warning when a Stopped foe's Token moves on its next turn (p10); and an NPC's own trample, such as the Knights Warband's charger, treated like a steed's charge (p11). Poison stays a tag, since the book gives it no numbers (p12). Dismount was offered at foes on foot until 2026-10-27, when it became refused unless a target is mounted. Closing the Dilemma window already leaves a note saying which Crises to add from the sheet.
 
@@ -435,9 +436,7 @@ Left to the Referee from those Abilities: falling Damage, which p106 waives and 
 
 Not taken up from the examples, because they're the Referee's call or are already covered: the Action Procedure (see **Decided against**), reckless fighting (Bonus dice covers it), improvised weapons such as p194's shortspears, the Realm's changes over an Age (p203 has Ref roll them in private; the book gives no table), and a named Seer's-guidance or hospitality button (the Recovery block's Restore does it).
 
-From play on 2026-12-23:
-
-- 💡 **C-39 Keep a Holding's Local Mood.** The roll is only a chat card, so a Referee who stops mid-visit has to hunt for it. Keep the last result and when it was rolled on the hex, and show it beside **Local Mood** on the Holding tab in Places, to Referees only. Record it from the arrival card, the Holding tab and the travel rules panel; a new roll replaces it, with no history. What the woe is stays in Referee's Notes. (p18)
+From play on 2026-12-23, C-39 (keep a Holding's Local Mood on its hex) was built on 2026-12-25 as T-333.
 
 ## 4. Parked ⏸
 

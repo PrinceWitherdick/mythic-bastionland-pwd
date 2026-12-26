@@ -14,6 +14,7 @@ import {
 	recordSpark,
 	renameSpark,
 	rollsOnArrival,
+	setMood,
 	setNote,
 	setSecret,
 	sparkFromRoll,
@@ -168,6 +169,9 @@ export const writeHexNote = (scene, hex, note) => editHexLore(scene, (lore) => s
 /** Write what the GM keeps to themselves about a hex, which Tell the players never sends. @returns {Promise<boolean>} */
 export const writeHexSecret = (scene, hex, secret) => editHexLore(scene, (lore) => setSecret(lore, hex, secret));
 
+/** Keep a Holding's Local Mood as it was just rolled, dated now, in place of the last. @returns {Promise<boolean>} */
+export const keepHexMood = (scene, hex, { result, d6 }) => editHexLore(scene, (lore) => setMood(lore, hex, { result, d6, when: { ...getCalendar() } }));
+
 /**
  * Write the GM's notes for several hexes in one write.
  * @param {Scene} scene
@@ -188,7 +192,7 @@ export const editHexSparks = (scene, hex, changes) => editHexLore(scene, (lore) 
 /** Change a person kept in a hex: their name, traits and what they've heard (editedPerson). @returns {Promise<boolean>} */
 export const editHexPerson = (scene, hex, id, changes) => editHexLore(scene, (lore) => changeSpark(lore, hex, id, (spark) => editedPerson(spark, changes)));
 
-/** Forget the note, the secrets and every roll kept for a hex, or whichever of them `parts` names. @returns {Promise<boolean>} */
+/** Forget the note, the secrets, the Local Mood and every roll kept for a hex, or whichever of them `parts` names. @returns {Promise<boolean>} */
 export const forgetHexRecord = (scene, hex, parts) => editHexLore(scene, (lore) => forgetRecord(lore, hex, parts));
 
 /**

@@ -27,7 +27,7 @@ import { calendarLabel, getCalendar, momentLabel } from "../actions/calendar.js"
 import { castActors, castKey } from "../actions/myth-cast.js";
 import { getRealm, sceneGeometry } from "../actions/realm.js";
 import { hexFoggedForPlayers, realmFogOn, toggleRealmFogAt } from "../actions/realm-fog.js";
-import { rollRefereeTable } from "../actions/referee-rolls.js";
+import { rollLocalMood } from "../actions/local-mood.js";
 import { realmKnown, secretsKeptOn } from "../actions/solo.js";
 import { findCompany, wildernessRoll } from "../actions/wilderness.js";
 import { mythLookup, seerEntry, withPage } from "../book-art/art-index.js";
@@ -225,8 +225,9 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 		})),
 		people,
 		land,
-		// A Holding's Local Mood is rolled as the Company arrives (p18).
+		// A Holding's Local Mood is rolled as the Company arrives (p18), and what it last was is kept to read again.
 		holding: held,
+		mood: holding ? moodContext(record?.mood) : null,
 		// Who rules the Holding (p20), and the offer to grant it to a Knight.
 		ruler: holding ? rulerContext(scene, holdingHere) : null,
 		// What unfolds at the Holding while the Company is at court, where Holding Threads are in use.
@@ -239,6 +240,15 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 		forget: hexForgetContext(scene, hex, { lore: record, visits })
 	};
 }
+
+/**
+ * How things stood at the Holding when its Local Mood was last rolled.
+ * @param {import("../rules/hex-lore.js").HexMood|undefined} mood
+ * @returns {{text: string, when: string|null}|null} Null where it was never rolled here.
+ */
+const moodContext = (mood) => (mood
+	? { text: t(`refereeRolls.tables.mood.results.${mood.result}`), when: mood.when ? momentLabel(mood.when) : null }
+	: null);
 
 /**
  * Under the GM's note, whether the players' last telling still reads as the
@@ -604,7 +614,7 @@ export const HEX_GM_ACTIONS = Object.freeze({
 	wilderness: ({ scene, hex }) => wildernessRoll({ scene, hex }),
 	// Gathering Folklore, searching, or what a vantage point shows, whichever the button names (p19).
 	act: ({ scene, hex }, target) => takeExplorationAct(target.dataset.act, { scene, hex }),
-	mood: () => rollRefereeTable("mood"),
+	mood: ({ scene, hex, state }) => rollOnce(state, () => rollLocalMood(scene, hex)),
 	editGo: ({ scene, hex }, target) => editGo(scene, hex, (target.dataset.sparks ?? "").split(",").filter(Boolean)),
 	editPerson({ scene, hex }, target) {
 		const { spark } = target.dataset;

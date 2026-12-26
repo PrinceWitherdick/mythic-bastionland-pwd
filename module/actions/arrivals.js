@@ -23,7 +23,7 @@ import { COMPANY_MOVED_HOOK, COMPANY_MOVES_FLAG, COMPANY_MOVE_UNDONE_HOOK, forge
 import { liveRealm } from "./myth-notes.js";
 import { getRealm, isRealmScene } from "./realm.js";
 import { realmKnown, revealMythsReached, secretsKeptOn } from "./solo.js";
-import { rollRefereeTable } from "./referee-rolls.js";
+import { rollLocalMood } from "./local-mood.js";
 import { revealSighted } from "./sighted.js";
 import { timelineArrivals } from "./timeline-events.js";
 import { gallop } from "./steeds.js";
@@ -137,7 +137,7 @@ function holdingNotes(scene, here) {
 	if (!holding) return { lines: [], actions: [] };
 	return {
 		lines: [t("arrival.holding", { hex: hexLabel(here, scene) })],
-		actions: [{ key: "mood", icon: "fa-solid fa-masks-theater", label: t("arrival.mood") }]
+		actions: [{ key: "mood", icon: "fa-solid fa-masks-theater", label: t("arrival.mood"), hex: hexKey(here) }]
 	};
 }
 
@@ -563,7 +563,7 @@ const ARRIVAL_ACTIONS = {
 	// The SPI a Knight's Passion restores for coming into a Myth's hex (p92). Pressed rather than done as they
 	// come, since a Token dragged by mistake restores nothing, and the card it posts tells of the Myth.
 	passion: (_scene, _hex, _arrived, actor) => indulgeOffered(actor, "mythHex"),
-	mood: () => rollRefereeTable("mood"),
+	mood: (scene, hex) => rollLocalMood(scene, hex),
 	// How far the Holding's Thread ran on while the Company was away, where Holding Threads are in use.
 	progress: (scene, hex) => (hex ? progressRoll(scene, hex) : null),
 	// The Phase the Company travelled in ends (p18), in the window that asks how it was spent, ticked as travelling.

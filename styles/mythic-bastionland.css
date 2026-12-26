@@ -7099,9 +7099,21 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 
 /* Who rules a Holding: the Knight in bold, then their Domain, each opening its
    sheet, read as words rather than drawn as buttons. */
-.bastionland-hex-lore__rulers {
+.bastionland-hex-lore__rulers,
+.bastionland-hex-lore__mood {
 	flex-wrap: wrap;
 	gap: 0.2rem 1rem;
+}
+
+/* How things stood, with when beside it on the same line where there's room. */
+.bastionland-hex-lore__mood {
+	align-items: baseline;
+	/* Foundry sets a form's fields against the right edge; these are words, and read from the left as the ruler's do. */
+	justify-content: flex-start;
+}
+
+.bastionland-hex-lore__mood > span {
+	flex: 0 1 auto;
 }
 
 .bastionland-hex-lore__ruler {

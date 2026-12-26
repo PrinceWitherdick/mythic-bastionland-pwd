@@ -282,6 +282,16 @@
 		</div>
 	</div>
 	{{/with}}
+	{{!-- How things stood when its Local Mood was last rolled (p18), for a visit picked up again later. --}}
+	{{#with mood}}
+	<div class="form-group bastionland-hex-lore__landmark">
+		<label>{{localize "bastionland.refereeRolls.tables.mood.name"}}</label>
+		<div class="form-fields bastionland-hex-lore__mood">
+			<span>{{text}}</span>
+			{{#if when}}<span class="bastionland-hex-lore__hint">{{when}}</span>{{/if}}
+		</div>
+	</div>
+	{{/with}}
 	{{!-- Its Thread, where Holding Threads are in use (actions/holding-threads.js): laid out as a Myth's Omens are. --}}
 	{{#with thread}}
 	<div class="form-group bastionland-hex-lore__landmark">
