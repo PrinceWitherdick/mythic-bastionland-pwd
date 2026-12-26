@@ -461,6 +461,11 @@
       }
     },
     "bigCompanies": {
+      "secondAttack": {
+        "button": "Give a Second Attack",
+        "name": "Slam",
+        "given": "{name} has a second, weaker attack: Slam ({damage})."
+      },
       "notOffered": "Not offered now, by this world’s limits on Gambits: {gambits}.",
       "naturalNote": "Their weapons are natural ones, which the Impair Gambit can’t take. A Strong Gambit’s Greater effect may try it, and they Save as usual.",
       "noGambitStacking": {
@@ -469,7 +474,7 @@
       },
       "naturalWeaponsResist": {
         "name": "Natural Weapons Resist Impair (Blog)",
-        "hint": "The Impair Gambit isn’t offered against a foe whose every weapon is a natural one: a trample, a weapon named for a part of the body such as Bite, Claws or Horns, or anything wielded by an NPC whose sheet has Wields set to All at once. A Strong Gambit’s Greater effect may still try it, with a Save. The same post advises giving a lone great foe with a single attack a second, weaker one, such as a d8 slam: add it on their sheet. Not from the book: a lever from Impairing Impairing, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "The Impair Gambit isn’t offered against a foe whose every weapon is a natural one: a trample, a weapon named for a part of the body such as Bite, Claws or Horns, or anything wielded by an NPC whose sheet has Wields set to All at once. A Strong Gambit’s Greater effect may still try it, with a Save. The same post advises giving a lone great foe with a single attack a second, weaker one, such as a d8 slam: their sheet’s menu gains Give a Second Attack for that. Not from the book: a lever from Impairing Impairing, a post on the blog of Chris McDowall, who made Mythic Bastionland."
       },
       "uncertainInitiative": {
         "name": "Uncertain Initiative (Blog)",
@@ -643,6 +648,7 @@
       },
       "credit": "One of the d6 Sceptres, from the author’s blog.",
       "barred": "Whoever wields it cannot {feat}.",
+      "destroy": "Destroy {weapon}",
       "secondGambit": "{name}’s Focus buys a second Gambit",
       "give": {
         "name": "A Sceptre",

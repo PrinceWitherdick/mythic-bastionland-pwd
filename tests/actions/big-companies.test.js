@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ROOKIE_VIRTUES, UNLIMITED_GAMBITS, gambitBar, gambitsElsewhere, isNaturalWeapon, onlyNaturalWeapons } from "../../module/rules/gambit-limits.js";
+import { ROOKIE_VIRTUES, UNLIMITED_GAMBITS, gambitBar, gambitsElsewhere, isNaturalWeapon, onlyNaturalWeapons, secondAttackDie } from "../../module/rules/gambit-limits.js";
 
 /**
  * The limits for big Companies, from the author's blog: which Gambits each
@@ -14,7 +14,7 @@ let on;
 vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await importOriginal()), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (key, fallback) => (on.includes(key) ? true : fallback) }));
 
-const { limitGambits, registerBigCompanies, rookieStart } = await import("../../module/actions/big-companies.js");
+const { giveSecondAttack, limitGambits, registerBigCompanies, rookieStart } = await import("../../module/actions/big-companies.js");
 const { rollStartScores } = await import("../../module/actions/new-knight.js");
 const { startFor } = await import("../../module/rules/creation.js");
 
@@ -136,9 +136,30 @@ describe("Rookie Knights", () => {
 
 describe("the settings", () => {
 	it("are four, each off until the Referee turns it on, each with its words", () => {
+		globalThis.Hooks = { on: vi.fn() };
 		registerBigCompanies();
+		delete globalThis.Hooks;
 		const registered = vi.mocked(game.settings.register).mock.calls.map(([, key, data]) => [key, data.default, data.scope]);
 		expect(registered).toEqual([["noGambitStacking", false, "world"], ["naturalWeaponsResist", false, "world"], ["uncertainInitiative", false, "world"], ["rookieKnights", false, "world"]]);
 		for (const [key] of registered) expect([words[key].name, words[key].hint]).toEqual([expect.stringContaining("(Blog)"), expect.any(String)]);
+	});
+});
+
+describe("a lone great foe's second attack", () => {
+	it("is a d8 slam, or weaker than a main attack that isn't much itself", () => {
+		expect([[12], [10], [8, 8], [8], [6], [4]].map((faces) => secondAttackDie(faces))).toEqual(["d8", "d8", "d8", "d6", "d4", "d4"]);
+	});
+
+	it("is given only to an individual with a single attack, by the Referee", async () => {
+		globalThis.game = { user: { isGM: true } };
+		globalThis.ui = { notifications: { info: vi.fn() } };
+		const beast = (weapons, system = {}) => ({ type: "npc", name: "Wyrm", system, items: weapons.map((damage) => ({ type: "weapon", system: { damage } })), createEmbeddedDocuments: vi.fn(async (_type, data) => data) });
+		const wyrm = beast(["d12"]);
+		await expect(giveSecondAttack(wyrm)).resolves.toMatchObject({ type: "weapon", system: { damage: "d8", equipped: true } });
+		for (const other of [beast(["d12", "d6"]), beast([]), beast(["d12"], { scale: "warband" })]) await expect(giveSecondAttack(other)).resolves.toBeNull();
+		game.user.isGM = false;
+		await expect(giveSecondAttack(wyrm)).resolves.toBeNull();
+		delete globalThis.game;
+		delete globalThis.ui;
 	});
 });

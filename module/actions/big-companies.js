@@ -9,7 +9,8 @@ import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { t } from "../chat/cards.js";
 import { parseDice } from "../rules/attack.js";
 import { DEFAULT_START } from "../rules/creation.js";
-import { ROOKIE_VIRTUES, gambitBar, gambitsElsewhere, onlyNaturalWeapons } from "../rules/gambit-limits.js";
+import { ROOKIE_VIRTUES, gambitBar, gambitsElsewhere, onlyNaturalWeapons, secondAttackDie } from "../rules/gambit-limits.js";
+import { addActorMenuEntry } from "../sheets/header-menu.js";
 
 /** The world settings, each a lever of its own. */
 export const NO_GAMBIT_STACKING_SETTING = "noGambitStacking";
@@ -31,9 +32,37 @@ export const uncertainInitiativeOn = () => blogRuleOn(UNCERTAIN_INITIATIVE_SETTI
 /** @returns {boolean} Whether new Knights are Rookie Knights. */
 export const rookieKnightsOn = () => blogRuleOn(ROOKIE_KNIGHTS_SETTING);
 
-/** Register the settings. Called during init. */
+/** Register the settings, and what one adds to an NPC's sheet menu. Called during init. */
 export function registerBigCompanies() {
 	for (const key of BIG_COMPANY_SETTINGS) registerBlogRule(key, `bigCompanies.${key}`);
+	addActorMenuEntry((actor) => (game.user.isGM && naturalWeaponsResistOn() && onlyAttack(actor)
+		? { action: "bastionlandSecondAttack", icon: "fa-solid fa-burst", label: "bastionland.bigCompanies.secondAttack.button", onClick: () => giveSecondAttack(actor) }
+		: null));
+}
+
+/**
+ * @param {Actor} actor
+ * @returns {Item|null} The one attack an individual foe has, or null where they have none, or more than one, or are a Warband.
+ */
+function onlyAttack(actor) {
+	if (actor?.type !== "npc" || actor.system?.scale === "warband") return null;
+	const attacks = [...(actor.items ?? [])].filter((item) => item.type === "weapon" && parseDice(item.system.damage).length);
+	return attacks.length === 1 ? attacks[0] : null;
+}
+
+/**
+ * Give a lone great foe the second, weaker attack the author's post advises,
+ * so one Impair or Deny doesn't leave them with nothing. GMs only.
+ * @param {Actor} actor
+ * @returns {Promise<Item|null>} Null where they have none to be weaker than, or another already.
+ */
+export async function giveSecondAttack(actor) {
+	const first = game.user.isGM ? onlyAttack(actor) : null;
+	if (!first) return null;
+	const damage = secondAttackDie(parseDice(first.system.damage));
+	const [made] = await actor.createEmbeddedDocuments("Item", [{ type: "weapon", name: t("bigCompanies.secondAttack.name"), system: { damage, equipped: true } }]);
+	ui.notifications.info(t("bigCompanies.secondAttack.given", { name: actor.name, damage }));
+	return made ?? null;
 }
 
 /**

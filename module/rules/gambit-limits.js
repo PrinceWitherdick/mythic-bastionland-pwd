@@ -7,6 +7,7 @@
  *
  *   No Gambit Stacking   a foe is the target of each kind of Gambit once a turn
  *   Natural weapons      claws, bites and tramples can't be Impaired by the Gambit
+ *   A second attack      a lone great foe with a single attack is given another, weaker one
  *   Uncertain initiative in a plain fight each Knight Saves CLA or misses the first turn
  *   Rookie Knights       Virtues on 2d6 (a Raider's too), and one Gambit at each foe from any one Attack
  *
@@ -62,6 +63,19 @@ const NATURAL_NAME = /\b(?:bite|bites|jaws?|maw|teeth|fangs?|claws?|talons?|horn
  * @returns {boolean} Whether it's a natural weapon: a steed's trample, or one named for a part of the body.
  */
 export const isNaturalWeapon = (weapon) => Boolean(weapon?.trample) || NATURAL_NAME.test(String(weapon?.name ?? ""));
+
+/** The second attack a lone great foe is given: a slam on a d8, or whatever is weaker than what they have. */
+export const SLAM_DIE = 8;
+
+/**
+ * @param {number[]} faces The dice of the one attack they have.
+ * @returns {string} The die of a second, weaker than the first wherever a die is.
+ */
+export function secondAttackDie(faces) {
+	const best = Math.max(0, ...faces);
+	if (faces.length > 1 || best > SLAM_DIE) return `d${SLAM_DIE}`;
+	return `d${[6, 4].find((die) => die < best) ?? 4}`;
+}
 
 /**
  * @param {{free: boolean, weapons: {name?: string, trample?: boolean}[]}[]} foes Each foe an Attack is at:

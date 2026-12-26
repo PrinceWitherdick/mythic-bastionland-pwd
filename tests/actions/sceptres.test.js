@@ -19,10 +19,11 @@ vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (item
 vi.mock("../../module/apps/ui.js", () => ({ renderOpenWindows: vi.fn() }));
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (_key, fallback) => (on ? true : fallback) }));
+vi.mock("../../module/actions/ledger.js", () => ({ causedBy: (key) => ({ cause: key }) }));
 vi.mock("../../module/actions/knights.js", () => ({ inCompany: () => true, worldKnights: () => world }));
 
 const { postCard } = await import("../../module/chat/cards.js");
-const { giveSceptre, registerSceptres, sceptreFeat, sceptreItem, tellSceptreDeny } = await import("../../module/actions/sceptres.js");
+const { giveSceptre, registerSceptres, sceptreFeat, sceptreItem, destroyWeapon, tellSceptreDeny } = await import("../../module/actions/sceptres.js");
 const { refereeExtras } = await import("../../module/actions/referee-extras.js");
 
 const words = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "languages", "en.json"), "utf8")).bastionland.sceptres;
@@ -130,6 +131,21 @@ describe("what a Sceptre makes of a Feat", () => {
 		on = false;
 		expect(sceptreFeat(knight("Una", [held("bludgeon")]), "smite")).toEqual([]);
 		await expect(tellSceptreDeny(smith, { melee: true })).resolves.toEqual([]);
+	});
+
+	it("gives whoever owns the weapon Denied a button that destroys it, once", async () => {
+		const smith = knight("Isolde", [held("smithiesMaul")]);
+		const sword = { type: "weapon", uuid: "Actor.foe.Item.sword", name: "Sword", actor: { uuid: "Actor.foe" }, system: { broken: false }, update: vi.fn() };
+		await tellSceptreDeny(smith, { melee: true, attackerName: "Brand", weapon: sword });
+		expect(vi.mocked(postCard).mock.calls.at(-1)[2].acts).toEqual([expect.objectContaining({ data: "sceptre-break", act: sword.uuid, actor: "Actor.foe" })]);
+		globalThis.fromUuidSync = (uuid) => (uuid === sword.uuid ? sword : null);
+		await expect(destroyWeapon(sword.uuid)).resolves.toBe(sword);
+		expect(sword.update).toHaveBeenCalledWith({ "system.broken": true }, { cause: "feat" });
+		await expect(destroyWeapon("gone")).resolves.toBeNull();
+		delete globalThis.fromUuidSync;
+		// A Gust Wand's Move, or claws with no weapon behind them, leave nothing to press.
+		await tellSceptreDeny(knight("Corvin", [held("gustWand")]), { melee: true, weapon: sword });
+		expect(vi.mocked(postCard).mock.calls.at(-1)[2].acts).toBeUndefined();
 	});
 
 	it("lets one Focus buy a second Gambit, and no third, and a Strong one only where it's said", () => {

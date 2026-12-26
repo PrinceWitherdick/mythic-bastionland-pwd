@@ -1,0 +1,9 @@
+{{!-- Buttons for what somebody named still has to do of what a card tells: each `data` is the hook its module wires,
+`act` what it does, `actor` whom it's for, and `group` ties those that are one choice. --}}
+{{#if acts.length}}
+<div class="bastionland-card__actions">
+	{{#each acts}}
+	<button type="button" data-{{data}}="{{act}}"{{#if actor}} data-act-actor="{{actor}}"{{/if}}{{#if group}} data-once-group="{{group}}"{{/if}}><i class="{{icon}}" inert></i> {{label}}</button>
+	{{/each}}
+</div>
+{{/if}}

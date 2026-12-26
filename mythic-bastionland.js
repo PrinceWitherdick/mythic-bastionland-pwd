@@ -382,6 +382,7 @@ Hooks.once("init", () => {
 		"bastionland.realm-picture": templatePath("dialogs/parts/realm-picture.hbs"),
 		"bastionland.save-result": templatePath("chat/parts/save-result.hbs"),
 		"bastionland.die-face": templatePath("chat/parts/die-face.hbs"),
+		"bastionland.card-acts": templatePath("chat/parts/acts.hbs"),
 		"bastionland.spark-entries": templatePath("chat/parts/spark-entries.hbs"),
 		"bastionland.settings-tab": templatePath("actor/parts/settings-tab.hbs"),
 		"bastionland.hex-gm": templatePath("apps/parts/hex-gm.hbs"),

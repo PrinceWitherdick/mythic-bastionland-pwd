@@ -39,12 +39,15 @@ vi.mock("../../module/actions/feats.js", async (importOriginal) => ({
 	postFeat: vi.fn(async () => {})
 }));
 
+vi.mock("../../module/actions/sceptres.js", async (importOriginal) => ({ ...(await importOriginal()), sceptreFeat: vi.fn(() => []), tellSceptreDeny: vi.fn(async () => []) }));
+
 const { confirmDialog, inputDialog } = await import("../../module/apps/ui.js");
 const { payFeat, postFeat, rollFeat } = await import("../../module/actions/feats.js");
 const { joinAttack, showRolls } = await import("../../module/actions/attack.js");
 const { hasSigilHolder, poolRerollers, sigilHolders } = await import("../../module/actions/attack-holders.js");
 const { rollSave } = await import("../../module/actions/saves.js");
 const { takeAttack } = await import("../../module/actions/damage.js");
+const { tellSceptreDeny } = await import("../../module/actions/sceptres.js");
 const { registerAttackCards, saveChange } = await import("../../module/chat/attack-card.js");
 
 /** A Knight or a foe, owned by this user unless said otherwise. */
@@ -165,6 +168,32 @@ describe("a Blast's cards, where its attacker Exerted", () => {
 		await saveChange(one, { type: "withdraw", die: 0 });
 		expect(stateOf(two).exertHad).toBe(false);
 		expect(warnings).toEqual([]);
+	});
+});
+
+describe("a Sceptre's Deny", () => {
+	it("weighs the blow of whoever rolled the die, not whoever opened the Attack or shares its ids", async () => {
+		tokens["Scene.s.Token.k"] = { actor: actor({ uuid: "Actor.k", name: "Ser Kay" }) };
+		// Two Tokens of one Actor, each with a sword of the same id.
+		const bandit = (uuid, name) => ({ ...actor({ uuid, name, isOwner: false }), items: new Map([["sword", { type: "weapon", id: "sword", uuid: `${uuid}.sword` }]]) });
+		tokens["Actor.foe"] = bandit("Actor.foe", "Bandit");
+		tokens["Actor.foe2"] = bandit("Actor.foe2", "Bandit 2");
+		const joint = (melee) => attackState({
+			attackerName: "Bandit",
+			melee: !melee,
+			dice: [
+				{ faces: 8, result: 6, label: "d8", item: "sword", deniedBy: null },
+				{ faces: 6, result: 3, label: "d6", item: "sword", actor: "Actor.foe2", melee, deniedBy: null }
+			],
+			joined: [{ actor: "Actor.foe2", name: "Bandit 2" }]
+		});
+		for (const melee of [true, false]) {
+			inputDialog.mockResolvedValueOnce({ denier: "Actor.k", die: "1" });
+			await renderCard(joint(melee)).click("deny");
+			await vi.waitFor(() => expect(tellSceptreDeny).toHaveBeenCalled());
+			expect(tellSceptreDeny).toHaveBeenCalledWith(expect.objectContaining({ uuid: "Actor.k" }), { melee, attackerName: "Bandit 2", weapon: expect.objectContaining({ uuid: "Actor.foe2.sword" }) });
+			tellSceptreDeny.mockClear();
+		}
 	});
 });
 

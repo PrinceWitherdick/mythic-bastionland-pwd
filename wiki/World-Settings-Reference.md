@@ -54,7 +54,7 @@ The settings marked **(Blog)** aren't from the book. Each follows a post on the 
 | **The Knightly Grind (Blog)** | Off | Burdens the Referee calls on from the Time page, a toll offered where a Curse or a Ruin is found, and three costly actions in a Knight's sheet menu, each costing a d6 from a Virtue. The author calls it mostly untested. |
 | **Rookie Knights (Blog)** | Off | A new Young Knight, or a new Raider, rolls each Virtue on 2d6, and any one Attack aims a single Gambit at its foe. For Companies of five or more. |
 | **No Gambit Stacking (Blog)** | Off | A foe is the target of each kind of Gambit once a round. Bolster and Move are never limited. For Companies of four or more. |
-| **Natural Weapons Resist Impair (Blog)** | Off | The Impair Gambit isn't offered against a foe whose every weapon is a natural one: a trample, one named for a part of the body, or an NPC set to wield All at once. |
+| **Natural Weapons Resist Impair (Blog)** | Off | The Impair Gambit isn't offered against a foe whose every weapon is a natural one: a trample, one named for a part of the body, or an NPC set to wield All at once. Adds **Give a Second Attack** to the menu of an NPC with one attack. |
 | **Uncertain Initiative (Blog)** | Off | As a Combat begins, Roll Surprise opens with the players' own ticked: each Saves CLA or misses the first turn of a plain fight. |
 
 ### Where the blog's rules come from

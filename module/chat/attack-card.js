@@ -39,6 +39,7 @@ import {
 	isDieSpent,
 	isSettled,
 	parseDice,
+	shareOf,
 	unappliedTargets,
 	withdrawLocked
 } from "../rules/attack.js";
@@ -690,6 +691,25 @@ function refreshDeny(button, attack, foes) {
 	else button.dataset.tooltip = t(refusal);
 }
 
+/**
+ * The blow a die was, as a Sceptre's Deny weighs it: in a joint Attack, that of
+ * whoever rolled it, who may not be the one who opened it. Their weapon is
+ * looked for on them alone, since Tokens made from one Actor carry the same ids.
+ * @param {import("../rules/attack.js").AttackState} attack
+ * @param {number} index
+ * @returns {{melee: boolean, attackerName: string|undefined, weapon: Item|null}}
+ */
+function blowOfDie(attack, index) {
+	const die = attack.dice[index];
+	const maker = dieMaker(attack, die);
+	const item = die.item ? fromUuidSync(maker)?.items?.get(die.item) : null;
+	return {
+		melee: shareOf(attack, die).melee,
+		attackerName: maker === attack.attacker ? attack.attackerName : attack.joined?.find((entry) => entry.actor === maker)?.name,
+		weapon: item?.type === "weapon" ? item : null
+	};
+}
+
 /** The target, or an ally close enough to touch, discards one die, paying with a SPI Save. */
 async function onDeny(message) {
 	const attack = attackOf(message);
@@ -731,7 +751,7 @@ async function onDeny(message) {
 	await payFeat(denier, save, "deny");
 	await postFeat(denier, "deny", save);
 	// A Sceptre they wield may make more of it (actions/sceptres.js).
-	await tellSceptreDeny(denier, attack);
+	await tellSceptreDeny(denier, blowOfDie(attack, die));
 }
 
 /**
