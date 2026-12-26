@@ -344,6 +344,12 @@ describe("pulling a straw", () => {
 		expect(pullStraw).toHaveBeenCalledTimes(1);
 	});
 
+	it("keeps Space from Foundry, which would pause the game, on the straws and the card's buttons", () => {
+		const root = installWorld({ isGM: true });
+		expect(strawAt(root, 1).dataset.keyboardFocus).toBe("true");
+		expect(root.one("bastionland-straws__actions").children[0].dataset.keyboardFocus).toBe("true");
+	});
+
 	it("ignores any button but the first", () => {
 		const root = installWorld();
 		const straw = strawAt(root, 1);

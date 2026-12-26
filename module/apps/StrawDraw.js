@@ -219,6 +219,8 @@ function strawNode(slot, place, live) {
 	node.setAttribute("aria-label", t("straws.straw", { n: slot + 1 }));
 	node.setAttribute("aria-disabled", String(!live));
 	node.tabIndex = live ? 0 : -1;
+	// Foundry leaves the keyboard to what's so marked: otherwise Space here would pause the game too.
+	node.dataset.keyboardFocus = "true";
 	const x = CUP.mouth[0] + place.across * (CUP.mouth[1] - CUP.mouth[0]);
 	node.style.setProperty("--x", x.toFixed(4));
 	node.style.setProperty("--y", lipAt(x).toFixed(4));
@@ -254,6 +256,8 @@ function actionButtons(draw) {
 	const button = (label, icon, press) => {
 		const node = el("button", "bastionland-button");
 		node.type = "button";
+		// The card is no form, so without this Space would pause the game instead of pressing it.
+		node.dataset.keyboardFocus = "true";
 		node.innerHTML = `<i class="${icon}" inert></i> <span>${foundry.utils.escapeHTML(label)}</span>`;
 		node.addEventListener("click", press);
 		return node;
