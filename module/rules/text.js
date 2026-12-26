@@ -15,6 +15,13 @@ export const escapeHTML = (text) => String(text)
 	.replaceAll("\"", "&quot;");
 
 /**
+ * @param {string[]} words
+ * @param {string} lang The language they're listed in, such as game.i18n.lang.
+ * @returns {string} Such as "Aldous, Bertrade and Cerys".
+ */
+export const listed = (words, lang) => new Intl.ListFormat(lang, { type: "conjunction" }).format(words);
+
+/**
  * @param {string} html
  * @returns {string} Its text alone, on one line.
  */
@@ -220,6 +227,13 @@ export function logicalLines(lines, { bulleted = false } = {}) {
  * @returns {string} The text with its edges trimmed, or "" where there is none.
  */
 export const trimmedText = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * @param {unknown} value
+ * @param {number} most
+ * @returns {string} A name or a note on one line, trimmed, and cut to length.
+ */
+export const oneLine = (value, most) => trimmedText(value).replace(/\s+/g, " ").slice(0, most).trim();
 
 /**
  * Text as a search compares it: lower case, and with its accents taken off, so

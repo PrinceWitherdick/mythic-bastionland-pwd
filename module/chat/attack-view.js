@@ -17,7 +17,7 @@ import {
 	isSettled,
 	jointHarmTarget,
 	shareOf,
-	snaredBy,
+	woundEffects,
 	unappliedTargets,
 	withdrawLocked
 } from "../rules/attack.js";
@@ -361,7 +361,7 @@ export function attackCardContext(attack) {
 		shattered: attack.shattered?.length ? t("attack.shattered", { names: attack.shattered.join(", ") }) : null,
 		notes: [
 			...(attack.lingers ?? []).map(({ name, when }) => t("attack.lingers", { name, when: t(`afflictions.when.${when}`) })),
-			...(unharmed ? [] : [...(attack.onWound ?? []), ...(snaredBy(attack, blow) ? ["snared"] : [])].map((key) => t(`attack.onWound.${key}`))),
+			...(unharmed ? [] : woundEffects(attack, blow).map((key) => t(`attack.onWound.${key}`))),
 			// Cards rolled before weapon notes were kept have none.
 			...(attack.notes ?? []).map(({ name, note }) => `${name}: ${note}`)
 		],

@@ -6,7 +6,7 @@
  */
 import { chooseOne } from "../apps/actor-pick.js";
 import { renderOpenWindows } from "../apps/ui.js";
-import { postCard, registerCardButtons, t } from "../chat/cards.js";
+import { playsActor, postCard, registerCardButtons, t } from "../chat/cards.js";
 import { causedBy } from "./ledger.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { SCEPTRES, SCEPTRES_SETTING, SCEPTRE_FLAG, sceptreFor, sceptreGives, sceptresWielded } from "../rules/sceptres.js";
@@ -44,7 +44,7 @@ export function registerSceptres() {
 	registerCardButtons({
 		selector: BREAK_SELECTOR,
 		once: true,
-		mayPress: (_message, user, button) => Boolean(fromUuidSync(button?.dataset.actActor)?.testUserPermission(user, "OWNER")),
+		mayPress: playsActor,
 		handler: (button) => destroyWeapon(button.dataset.sceptreBreak)
 	});
 }

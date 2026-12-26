@@ -21,7 +21,7 @@ import { STANDARD_KIT, knightItems, knightUpdate, startFor } from "../rules/crea
 import { propertyItems } from "../rules/property.js";
 import { PRACTICE_FLAG, READY_KNIGHT, YARD_MASTER, isPractice, practiceFlags, practiceOf } from "../rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
-import { VIRTUES } from "../rules/virtues.js";
+import { VIRTUES, track } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /** The seed the practice Realm is rolled from, so every table walks the same map. */
@@ -209,7 +209,6 @@ export async function makeKit(user) {
 
 /** @returns {object} The Yard-Master's actor data: an old soldier with a blunted sword, of the system's own invention. */
 function yardMasterData() {
-	const track = (value) => ({ value, max: value });
 	return {
 		type: "npc",
 		system: {

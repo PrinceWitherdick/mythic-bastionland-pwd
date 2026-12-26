@@ -11,7 +11,7 @@ import { looksWooden } from "./armour.js";
 import { ALTERNATE_QUALITIES, SPECIALIST_DICE } from "./attack.js";
 import { countsAsHeftyMounted, parseAttacks, parseStatLine, RANGED_NAME } from "./stat-blocks.js";
 import { capitalise, paragraphs, parentheticals, splitOutside } from "./text.js";
-import { VIRTUES } from "./virtues.js";
+import { VIRTUES, track } from "./virtues.js";
 import { isKnight } from "./knight-types.js";
 
 const COMMA = /^,/;
@@ -599,7 +599,6 @@ export const isSteed = (name) => /steed|horse|charger|stallion|\bmare\b|destrier
  * @returns {{type: "npc", name: string, system: object, items: object[]}}
  */
 export function companionActorData({ name, stats, armour, trample, attacks = [], notes }, { trampleName = "Trample" } = {}) {
-	const track = (value) => ({ value, max: value });
 	const virtues = Object.fromEntries(VIRTUES.filter((key) => Number.isInteger(stats[key])).map((key) => [key, track(stats[key])]));
 	const weapon = (weaponName, damage, system = {}) => ({ type: "weapon", name: weaponName, system: { damage, ...system, equipped: true } });
 	return {

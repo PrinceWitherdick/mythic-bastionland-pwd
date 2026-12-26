@@ -83,7 +83,7 @@ import { hexKey, sameHex } from "../rules/realm-geometry.js";
 import { sightable } from "../rules/sighted.js";
 import { emptySite, numberedPoints, revealEntrance, revealPoint, rollSite, SITE_EDGES } from "../rules/sites.js";
 import { HARDSHIPS, PHASES, nextAge, nextSeason, seasonKey } from "../rules/time.js";
-import { VIRTUES } from "../rules/virtues.js";
+import { VIRTUES, track } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { deletionEntry, replacementEntry } from "../compat.js";
 import { barriersBeside, companionActorData, heraldrySvg, isSteed, isWilderness, pickPlaces, propertyItems, seasonRoad } from "./plan.js";
@@ -611,7 +611,6 @@ async function buildTestWorld() {
  * @returns {object}
  */
 function warbandData(name, { vig, cla, spi, guard, armour, armourNote, epithet }) {
-	const track = (value) => ({ value, max: value });
 	return { type: "npc", name, system: { epithet, virtues: { vig: track(vig), cla: track(cla), spi: track(spi) }, guard: track(guard), armour, armourNote } };
 }
 

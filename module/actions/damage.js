@@ -5,7 +5,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { moralePrompt, promptGroupMorale } from "../chat/morale-card.js";
 import { armourCounts, armourTotal, armourUnshielded, noteBearing, noteNamesShield, npcArmourUnshielded, shieldwallAround, shieldwallBearing, SITUATION_CONDITIONS, tokenBox, tokenDocBox } from "../rules/armour.js";
 import { cursedExposed, roarArmour } from "../rules/feat-marks.js";
-import { DISMOUNT_FACES, damageAgainst, dismountLanded, harmTargetOf, lastingMarkBy, snaredBy } from "../rules/attack.js";
+import { DISMOUNT_FACES, damageAgainst, dismountLanded, harmTargetOf, lastingMarkBy, woundEffects } from "../rules/attack.js";
 import { temperedDie } from "../rules/lasting-dice.js";
 import { temperWeapon } from "./lasting-dice.js";
 import { hornBlownFor } from "./stances.js";
@@ -911,7 +911,7 @@ export async function takeAttack(actor, attack, { scars = true, except = [], spa
 	if (blow.drain && wounding) await drainTo(blow.dealer, actor, result.vigourLoss);
 	// Or one that lowers them into normal sleep, or shows them a memory, if it Wounds (p166).
 	if (wounding && result.outcome !== "slain") {
-		for (const key of [...(attack.onWound ?? []), ...(snaredBy(attack, blow) ? ["snared"] : [])]) await postCard(actor, "note", { icon: ON_WOUND_ICONS[key], text: t(`damage.onWound.${key}`, { name: actor.name }) });
+		for (const key of woundEffects(attack, blow)) await postCard(actor, "note", { icon: ON_WOUND_ICONS[key], text: t(`damage.onWound.${key}`, { name: actor.name }) });
 		// Brought down without dying, they aren't Mortally Wounded.
 		await tellOfRobbedMemory(blow.dealer, actor, result.outcome === "mortal" && !blow.nonLethal);
 	}

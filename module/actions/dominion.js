@@ -27,6 +27,7 @@ import { escapeHTML } from "../rules/text.js";
 import { seasonKey } from "../rules/time.js";
 import { getCalendar } from "./calendar.js";
 import { knightsBesidesRuler, seatCircle } from "./court.js";
+import { drawOne } from "./draw-one.js";
 import { rollSpark } from "./referee-rolls.js";
 import { namedHeirOf } from "./succession.js";
 import { seenOrChosen, worldKnights } from "./knights.js";
@@ -303,9 +304,9 @@ export async function dramaInCourt(domain) {
 	const entries = [];
 	let member = null;
 	if (candidates.length) {
-		const who = await new Roll(`1d${candidates.length}`).evaluate();
+		const { roll: who, picked } = await drawOne(candidates);
 		rolls.push(who);
-		member = candidates[who.total - 1];
+		member = picked;
 		// A report card sets its second slot beside the name, which here carries their role.
 		// Their leverage is the Referee's to know, so it's whispered to them apart (tellLeverage).
 		entries.push({

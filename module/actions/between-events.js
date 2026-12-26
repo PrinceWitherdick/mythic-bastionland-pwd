@@ -7,7 +7,7 @@
 import { chooseOne } from "../apps/actor-pick.js";
 import { findByRoll, loadArtIndex, seerEntry, sparkTablesOf } from "../book-art/art-index.js";
 import { pickHex } from "../canvas/hex-pick.js";
-import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
+import { playsActor, postCard, registerCardButtons, t, warn } from "../chat/cards.js";
 import { ARMOUR_KINDS } from "../config.js";
 import { rollLabel } from "../rules/book-art.js";
 import {
@@ -29,6 +29,7 @@ import { SPARK_PAGES, sparkPrompt } from "../rules/spark-tables.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
+import { drawOne } from "./draw-one.js";
 import { adjustGlory, gloryLines } from "./glory.js";
 import { hexLabel } from "./hex-names.js";
 import { causedBy } from "./ledger.js";
@@ -110,12 +111,6 @@ function realmNow() {
 		return null;
 	}
 	return { scene, realm: getRealm(scene).realm };
-}
-
-/** Pick one of several at random, on a die the table can see. */
-async function drawOne(list) {
-	const roll = await new Roll(`1d${list.length}`).evaluate();
-	return { roll, picked: list[roll.total - 1] };
 }
 
 /** Each kind of act, given the Knight and what the entry says. Each returns something truthy once it's done. */
@@ -351,7 +346,7 @@ export function registerBetweenEvents() {
 	registerCardButtons({
 		selector: ACT_SELECTOR,
 		once: true,
-		mayPress: (_message, user, button) => Boolean(fromUuidSync(button?.dataset.actActor)?.testUserPermission(user, "OWNER")),
+		mayPress: playsActor,
 		handler: runBetweenAct
 	});
 	registerCardButtons({ selector: REFEREE_SELECTOR, once: true, gmOnly: true, handler: runBetweenAct });

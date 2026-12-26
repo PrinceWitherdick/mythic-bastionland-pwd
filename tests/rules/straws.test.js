@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CUP, STRAW, lipAt } from "../../module/rules/straw-art.js";
-import { STRAW_SIZES, asDraw, clearLift, drawerNow, isTaken, mayPull, newDraw, pull, pulledStraws, shortDrawer, shuffled, strawLayout, strawsLeft } from "../../module/rules/straws.js";
+import { STRAW_SIZES, asDraw, clearLift, drawerNow, isTaken, mayPull, newDraw, pull, pulledStraws, shortDrawer, strawLayout, strawsLeft } from "../../module/rules/straws.js";
 
 const knights = (count) => Array.from({ length: count }, (_, index) => ({ actorId: `k${index}`, name: `Knight ${index}`, img: `k${index}.webp` }));
 
@@ -26,14 +26,6 @@ describe("newDraw", () => {
 	it("keeps nothing of a Knight but who they are and their picture", () => {
 		const draw = newDraw([{ actorId: "a", name: "A", img: "a.webp", squire: true }, { actorId: "b", name: "B", img: "b.webp" }], { id: "x" });
 		for (const drawer of draw.order) expect(Object.keys(drawer).sort()).toEqual(["actorId", "img", "name"]);
-	});
-});
-
-describe("shuffled", () => {
-	it("keeps everything, and leaves the list it was given alone", () => {
-		const list = [1, 2, 3, 4];
-		expect(shuffled(list, fixed(0.2, 0.7, 0.4)).sort()).toEqual([1, 2, 3, 4]);
-		expect(list).toEqual([1, 2, 3, 4]);
 	});
 });
 

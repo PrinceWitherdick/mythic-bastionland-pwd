@@ -47,6 +47,7 @@ import { travelsListContext } from "../actions/travels.js";
 import { openTravelsRow, showTravelsRow, travelsState, wireTravelsList } from "../apps/TravelsPlaces.js";
 import { renderWhenIdle } from "../apps/ui.js";
 import { BREED_FLAG, steedBreedShown } from "../rules/steeds.js";
+import { listed } from "../rules/text.js";
 import { compareCalendars } from "../rules/time.js";
 import { SCORES } from "../rules/virtues.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -329,7 +330,6 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	 */
 	#todoContext(abilities, passions) {
 		const steps = knightToDo(this.actor.system, { abilities, passions, knighting: isChoosingKnight(this.actor), raider: isRaider(this.actor) });
-		const list = (words) => new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(words);
 		return steps.map(({ key, action, type = "", name, columns }) => {
 			// A table half rolled says which of its columns are left.
 			const whole = key !== "table" || columns.length === this.actor.system.bookTable.columns.length;
@@ -339,7 +339,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 				type,
 				icon: KnightSheet.#TODO_ICONS[key],
 				label: t(`todo.${key}.label`, { name }),
-				hint: whole ? t(`todo.${key}.hint`) : t("todo.table.hintSome", { columns: list(columns) })
+				hint: whole ? t(`todo.${key}.hint`) : t("todo.table.hintSome", { columns: listed(columns, game.i18n.lang) })
 			};
 		});
 	}

@@ -1,4 +1,5 @@
 import { kitWeaponNames } from "../actions/abilities.js";
+import { drawOne } from "../actions/draw-one.js";
 import { createKnightWithCompanions, knightJoined, rollStartScores } from "../actions/new-knight.js";
 import { isOwnKnightEntry, newOwnKnight, openOwnKnight, ownKnightIndexEntries } from "../actions/own-knights.js";
 import { clearCompanions, knightOwner, makeCompanions } from "../actions/property.js";
@@ -428,8 +429,7 @@ export class KnightChooser extends BastionlandChooser {
 	static async #onRollKnight() {
 		const free = this.#entries().filter((entry) => !this.#takenNow.has(entry.roll));
 		if (!free.length) return ui.notifications.warn(t("chooser.allTaken"));
-		const roll = await new Roll(`1d${free.length}`).evaluate();
-		const entry = free[roll.total - 1];
+		const { picked: entry } = await drawOne(free);
 		// The Knight rolled shows among their d6 result, whatever was searched for.
 		this.search = "";
 		this.group = entry.d6;

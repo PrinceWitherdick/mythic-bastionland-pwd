@@ -14,13 +14,13 @@
 import { chooseOne } from "../apps/actor-pick.js";
 import { confirmDialog, renderOpenWindows } from "../apps/ui.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
-import { postCard, registerCardButtons, statLabels, t, warn } from "../chat/cards.js";
+import { playsActor, postCard, registerCardButtons, statLabels, t, warn } from "../chat/cards.js";
 import { DEFAULT_START, startFor } from "../rules/creation.js";
 import { KNIGHT_TYPE } from "../rules/knight-types.js";
 import { GOLD_RANKS, RAIDER_CREW, RAIDER_FLAG, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_MODE_SETTING, RAIDER_SHIP, SEA_WOLF, choseAlike, goldStanding, grandCompanyDraw, nextGoldStanding, raiderChanged, raiderMade } from "../rules/raiders.js";
-import { actorFromStatBlock } from "../rules/stat-blocks.js";
+import { actorFromStatBlock, formatStatLine } from "../rules/stat-blocks.js";
 import { escapeHTML, paragraphs } from "../rules/text.js";
-import { SCORES, VIRTUES, hasUnrolledVirtues } from "../rules/virtues.js";
+import { VIRTUES, hasUnrolledVirtues, track } from "../rules/virtues.js";
 import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { fillKnightByHand, isUnchosen, rollStartScores } from "./new-knight.js";
@@ -78,7 +78,7 @@ export function registerRaiders() {
 		once: true,
 		// One of them loses, so one of them changes.
 		oneChoice: true,
-		mayPress: (_message, user, button) => Boolean(fromUuidSync(button?.dataset.actActor)?.testUserPermission(user, "OWNER")),
+		mayPress: playsActor,
 		handler: (button) => changeRaiderChoice(fromUuidSync(button.dataset.actActor))
 	});
 	addActorMenuEntry((actor) => {
@@ -111,6 +111,9 @@ export function raiderStanding(actor) {
 	};
 }
 
+/** @returns {{key: string, name: string, detail: string}} One of a Raider's choices in words, for a list to pick from. */
+const choiceWords = (key) => ({ key, name: t(`raiders.choices.${key}.name`), detail: t(`raiders.choices.${key}.detail`) });
+
 /**
  * Ask a Raider's three choices, one list after another.
  * @returns {Promise<Record<string, string>|null>} One key from each list, or null if a window was closed.
@@ -118,7 +121,7 @@ export function raiderStanding(actor) {
 async function askRaiderChoices() {
 	const chosen = {};
 	for (const [at, list] of RAIDER_LIST_KEYS.entries()) {
-		const picked = await chooseOne(RAIDER_LISTS[list].map(({ key }) => ({ key, name: t(`raiders.choices.${key}.name`), detail: t(`raiders.choices.${key}.detail`) })), {
+		const picked = await chooseOne(RAIDER_LISTS[list].map(({ key }) => choiceWords(key)), {
 			title: t("raiders.new.title"),
 			message: t(`raiders.lists.${list}`),
 			intro: t("raiders.new.intro", { step: at + 1, steps: RAIDER_LIST_KEYS.length }),
@@ -154,7 +157,10 @@ function knackItems(knacks) {
 const knack = (name, text, key) => ({ type: "ability", name, system: { description: paragraphs(text) }, flags: { [SYSTEM_ID]: { [RAIDER_ITEM_FLAG]: "knack", [RAIDER_KEY_FLAG]: key } } });
 
 /** @returns {object} One of their choices as such an Ability. */
-const knackItem = (key) => knack(t(`raiders.choices.${key}.name`), t(`raiders.choices.${key}.detail`), key);
+const knackItem = (key) => {
+	const { name, detail } = choiceWords(key);
+	return knack(name, detail, key);
+};
 
 /**
  * @param {Actor} actor A Raider.
@@ -191,29 +197,34 @@ function fightAlike(actor) {
 export async function changeRaiderChoice(actor) {
 	const raider = actor?.isOwner && raiderModeOn() ? actor.getFlag(SYSTEM_ID, RAIDER_FLAG) : null;
 	if (!raider) return null;
-	const words = (key) => ({ name: t(`raiders.choices.${key}.name`), detail: t(`raiders.choices.${key}.detail`) });
 	const about = { title: t("raiders.alike.title", { name: actor.name }), icon: RAIDER_ICON, full: true, unchosen: true };
-	const list = await chooseOne(RAIDER_LIST_KEYS.map((each) => ({ key: each, ...words(raider[each]) })), { ...about, message: t("raiders.alike.which"), ok: t("raiders.new.next") });
+	const list = await chooseOne(RAIDER_LIST_KEYS.map((each) => ({ ...choiceWords(raider[each]), key: each })), { ...about, message: t("raiders.alike.which"), ok: t("raiders.new.next") });
 	if (!list) return null;
-	const pick = await chooseOne(RAIDER_LISTS[list.key].filter(({ key }) => key !== raider[list.key]).map(({ key }) => ({ key, ...words(key) })), { ...about, message: t(`raiders.lists.${list.key}`), ok: t("raiders.alike.change") });
+	const pick = await chooseOne(RAIDER_LISTS[list.key].filter(({ key }) => key !== raider[list.key]).map(({ key }) => choiceWords(key)), { ...about, message: t(`raiders.lists.${list.key}`), ok: t("raiders.alike.change") });
 	const change = pick ? raiderChanged(raider, list.key, pick.key) : null;
 	if (!change) return null;
 	const gone = Array.from(actor.items ?? []).filter((item) => item.getFlag?.(SYSTEM_ID, RAIDER_ITEM_FLAG) && change.drop.includes(item.getFlag(SYSTEM_ID, RAIDER_KEY_FLAG))).map((item) => item.id);
 	if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone);
 	await actor.update({ [`flags.${SYSTEM_ID}.${RAIDER_FLAG}`]: { ...change.chosen, feats: change.feats } });
-	await actor.createEmbeddedDocuments("Item", [...change.items.map(itemData), knackItem(change.knack)]);
+	await actor.createEmbeddedDocuments("Item", [...change.items.map(itemData), knackItem(pick.key)]);
 	const alike = alikeTo(actor, change.chosen);
-	const said = t("raiders.alike.changed", { name: actor.name, from: words(raider[list.key]).name, to: words(change.knack).name });
-	await postCard(actor, "note", {
-		icon: RAIDER_ICON,
-		text: `${said}${sameWords(alike)}`,
-		...(alike.length ? { acts: alikeActs([actor, ...alike]) } : {})
-	});
+	const said = t("raiders.alike.changed", { name: actor.name, from: choiceWords(raider[list.key]).name, to: pick.name });
+	await postCard(actor, "note", raiderNote(actor, said, alike));
 	return actor;
 }
 
-/** @returns {string} That they chose just as somebody else did, or nothing. */
-const sameWords = (alike) => (alike.length ? ` ${t("raiders.new.same", { names: alike.map((other) => other.name).join(", ") })}` : "");
+/**
+ * @param {Actor} actor A Raider whose choices were just made or changed.
+ * @param {string} said What the card tells of it.
+ * @param {Actor[]} alike Those who chose just as they did, told of too, with the buttons for their fight.
+ * @returns {object} For postCard.
+ */
+const raiderNote = (actor, said, alike) => ({
+	icon: RAIDER_ICON,
+	...(alike.length
+		? { text: `${said} ${t("raiders.new.same", { names: alike.map((other) => other.name).join(", ") })}`, acts: alikeActs([actor, ...alike]) }
+		: { text: said })
+});
 
 /**
  * A Raider of a Grand Company serves on no ship, and has a pony instead: one
@@ -230,18 +241,6 @@ async function grandPony(actor) {
 	await shareMade([pony], actor);
 	return pony;
 }
-
-/** A score rolled, or set, and unspent. */
-const fixed = (value) => ({ value, max: value });
-
-/**
- * @param {Record<string, number>} scores From rollStartScores.
- * @returns {string} Such as "VIG 12, CLA 9, SPI 14, GD 4", for a card.
- */
-const scoreLine = (scores) => {
-	const labels = statLabels();
-	return SCORES.map((key) => `${labels[key]} ${scores[key]}`).join(", ");
-};
 
 /**
  * Make a Knight a Raider: ask their three choices, roll their Virtues and
@@ -269,15 +268,11 @@ export async function makeRaider(actor) {
 	await actor.createEmbeddedDocuments("Item", [...made.items.map(itemData), ...knackItems(made.knacks)]);
 	// A Knight made blank shows their whole sheet now, as one filled in by hand does.
 	if (isUnchosen(actor)) await fillKnightByHand(actor);
-	const knacks = made.knacks.map((key) => t(`raiders.choices.${key}.name`)).join(", ");
+	const knacks = made.knacks.map((key) => choiceWords(key).name).join(", ");
 	const pony = await grandPony(actor);
 	const rides = pony ? ` ${t("raiders.grand.pony", { name: actor.name })}` : "";
-	const said = rolled ? t("raiders.new.made", { name: actor.name, knacks, scores: scoreLine(rolled.scores) }) : t("raiders.new.madeUnrolled", { name: actor.name, knacks });
-	await postCard(actor, "note", {
-		icon: RAIDER_ICON,
-		text: `${said}${rides}${sameWords(alike)}`,
-		...(alike.length ? { acts: alikeActs([actor, ...alike]) } : {})
-	}, { rolls: rolled?.rolls ?? [] });
+	const said = rolled ? t("raiders.new.made", { name: actor.name, knacks, scores: formatStatLine(rolled.scores, statLabels()) }) : t("raiders.new.madeUnrolled", { name: actor.name, knacks });
+	await postCard(actor, "note", raiderNote(actor, `${said}${rides}`, alike), { rolls: rolled?.rolls ?? [] });
 	return actor;
 }
 
@@ -317,7 +312,7 @@ export async function launchLongship() {
 		return sailing;
 	}
 	const { scores, rolls } = await rollStartScores(SEA_WOLF);
-	const virtuesOf = (from) => Object.fromEntries(VIRTUES.map((virtue) => [virtue, fixed(from[virtue])]));
+	const virtuesOf = (from) => Object.fromEntries(VIRTUES.map((virtue) => [virtue, track(from[virtue])]));
 	// Armed as the book's own stat blocks are read, from a line set out as it prints them.
 	const names = Object.fromEntries(["shield", "axe", "javelins", "blade"].map((key) => [key, t(`raiders.items.${key}`)]));
 	const arms = `A1 (${names.shield}), ${names.axe} (d8 hefty), ${names.shield} (d4), 3 ${names.javelins} (d6), ${names.blade} (d6)`;
@@ -332,18 +327,18 @@ export async function launchLongship() {
 			name: t("raiders.ship.name"),
 			// The Raiders serve aboard, so their players can open it.
 			ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
-			system: { kind: "ship", guard: fixed(RAIDER_SHIP.guard), armour: RAIDER_SHIP.armour, carries: t("raiders.ship.carries") }
+			system: { kind: "ship", guard: track(RAIDER_SHIP.guard), armour: RAIDER_SHIP.armour, carries: t("raiders.ship.carries") }
 		},
-		{ ...mark, type: "npc", name: wolf.name, items: wolf.items, system: { ...wolf.system, virtues: virtuesOf(scores), guard: fixed(scores.guard), notes: paragraphs(t("raiders.ship.wolfNote", { gold: SEA_WOLF.gold })) } },
+		{ ...mark, type: "npc", name: wolf.name, items: wolf.items, system: { ...wolf.system, virtues: virtuesOf(scores), guard: track(scores.guard), notes: paragraphs(t("raiders.ship.wolfNote", { gold: SEA_WOLF.gold })) } },
 		{
 			...mark,
 			type: "npc",
 			name: crew.name,
 			items: crew.items,
-			system: { ...crew.system, scale: "warband", virtues: virtuesOf(RAIDER_CREW), guard: fixed(RAIDER_CREW.guard) }
+			system: { ...crew.system, scale: "warband", virtues: virtuesOf(RAIDER_CREW), guard: track(RAIDER_CREW.guard) }
 		}
 	]);
-	await postCard(null, "note", { icon: RAIDER_ICON, text: t("raiders.ship.made", { scores: scoreLine(scores) }) }, { rolls });
+	await postCard(null, "note", { icon: RAIDER_ICON, text: t("raiders.ship.made", { scores: formatStatLine(scores, statLabels()) }) }, { rolls });
 	return made;
 }
 

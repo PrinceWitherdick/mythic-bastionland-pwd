@@ -25,7 +25,7 @@ import {
 	squireSystem
 } from "../rules/squires.js";
 import { rollKnightName } from "../rules/knight-names.js";
-import { escapeHTML } from "../rules/text.js";
+import { escapeHTML, listed } from "../rules/text.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { COMPANY_KNIGHT_FLAG, companyKnights, inCompany, servesNpcKnight, worldKnights } from "./knights.js";
@@ -78,7 +78,7 @@ async function recountCompany() {
 	// An NPC Knight's Squire is the Referee's, not the Company's.
 	const squires = worldKnights((actor) => actor.system.isSquire && !servesNpcKnight(actor));
 	if (!squires.length) return null;
-	const names = new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(squires.map((squire) => squire.name));
+	const names = listed(squires.map((squire) => squire.name), game.i18n.lang);
 	return postCard(null, "note", {
 		icon: "fa-solid fa-people-group",
 		text: t("squire.companyGrew", { count: lastCompanyCount, squires: names })

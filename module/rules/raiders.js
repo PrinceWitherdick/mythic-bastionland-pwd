@@ -83,7 +83,7 @@ export function raiderMade(chosen) {
  * @param {Record<string, string>} chosen Their three as they stand.
  * @param {string} list One of RAIDER_LIST_KEYS.
  * @param {string} key Another choice of that list.
- * @returns {{chosen: Record<string, string>, feats: string[], drop: string[], items: object[], knack: string}|null} The
+ * @returns {{chosen: Record<string, string>, feats: string[], drop: string[], items: object[]}|null} The
  *   keys of the knack and things the old choice gave, and what the new one gives. Null unless it's a change they can make.
  */
 export function raiderChanged(chosen, list, key) {
@@ -96,8 +96,7 @@ export function raiderChanged(chosen, list, key) {
 		chosen: next,
 		feats: made.feats,
 		drop: [before[list].key, ...(before[list].items ?? []).map((item) => item.key)],
-		items: [...(raiderChoices(next)[list].items ?? [])],
-		knack: key
+		items: raiderChoices(next)[list].items ?? []
 	};
 }
 

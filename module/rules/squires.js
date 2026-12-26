@@ -7,7 +7,7 @@ import { DERIVED_CONDITIONS, MARKED_CONDITIONS } from "../config.js";
 import { SYSTEM_PATH } from "../system-id.js";
 import { knightChoice, portraitUpdate } from "./creation.js";
 import { isNpcKnight } from "./knight-types.js";
-import { SCORES, VIRTUES, clampVirtue } from "./virtues.js";
+import { SCORES, VIRTUES, clampVirtue, track } from "./virtues.js";
 
 /** A new Squire's portrait: somebody on one knee, waiting to be made a Knight. */
 export const SQUIRE_IMAGE = `${SYSTEM_PATH}/assets/icons/squire.svg`;
@@ -54,12 +54,6 @@ export const SQUIRE_EQUIPMENT = Object.freeze([
  * @returns {{id: string}[]}
  */
 export const squireTabs = (tabs, squirePage) => [squirePage, ...tabs].filter((tab) => tab.squire !== false);
-
-/**
- * @param {number} value
- * @returns {{value: number, max: number}} A score at its maximum.
- */
-const track = (value) => ({ value, max: value });
 
 /** On being Knighted, each Virtue rises by this. */
 export const KNIGHTING_GAIN_ROLL = "1d6";

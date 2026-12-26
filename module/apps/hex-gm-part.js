@@ -42,6 +42,7 @@ import { gatherCast } from "../rules/myth-cast.js";
 import { CIVILISATION_PAGE, PEOPLE_PAGE, personView } from "../rules/people.js";
 import { nearestHoldings, rulingHolding } from "../rules/dominion.js";
 import { GUARDED_LANDMARK, OMEN_COUNT, PAIRED_LANDMARK, SEASONAL_LANDMARK, TERRAIN, featureAt, holdingName, seerReference, terrainAt } from "../rules/realm.js";
+import { listed } from "../rules/text.js";
 import { makeSeer } from "../actions/seers.js";
 import { hexKey, parseHexKey, sameHex } from "../rules/realm-geometry.js";
 import { HEX_FEATURE_ACTIONS } from "./hex-edit.js";
@@ -357,7 +358,7 @@ function ruledFrom(scene, realm, g, hex) {
 	const rivals = nearestHoldings(realm, g, hex);
 	if (rivals.length > 1) {
 		const others = rivals.filter((each) => each !== holding).map((each) => holdingName(each, t));
-		return t("hexGm.ruledFrom.disputed", { holding: name, others: new Intl.ListFormat(game.i18n.lang, { type: "conjunction" }).format(others) });
+		return t("hexGm.ruledFrom.disputed", { holding: name, others: listed(others, game.i18n.lang) });
 	}
 	return domains.length ? t("hexGm.ruledFrom.domain", { holding: name, domain: domains.join(", ") }) : t("hexGm.ruledFrom.holding", { holding: name });
 }

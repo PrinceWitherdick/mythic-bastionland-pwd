@@ -7,7 +7,7 @@
  * Mythic Bastionland.
  */
 import { inputDialog } from "../apps/ui.js";
-import { postCard, registerCardButtons, t } from "../chat/cards.js";
+import { playsActor, postCard, registerCardButtons, t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { RIVER_KEEPS, ROUGH_CROSSING_AGAIN, ROUGH_CROSSING_LOSS, readBoat, readRiver, roughCrossing, sweptAway } from "../rules/mythic-rivers.js";
@@ -59,7 +59,7 @@ export function registerMythicRivers() {
 	registerCardButtons({
 		selector: KEPT_SELECTOR,
 		once: true,
-		mayPress: (_message, user, button) => Boolean(fromUuidSync(button?.dataset.actActor)?.testUserPermission(user, "OWNER")),
+		mayPress: playsActor,
 		handler: (button) => riverKeeps(fromUuidSync(button.dataset.actActor))
 	});
 	for (const [key, run] of [["riverTravel", rollRiverTravel], ["riverCrossing", rollRiverCrossing], ["roughCrossing", makeRoughCrossing]]) {

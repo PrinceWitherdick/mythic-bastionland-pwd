@@ -467,7 +467,7 @@ describe("Raider Mode", () => {
 		await expect(makeRaider(isolde)).resolves.toBe(isolde);
 		// Rolled as normal, so on 2d6 in this world, whose Young Knights are Rookies.
 		expect(vi.mocked(postCard).mock.calls.at(-1)[3].rolls.map(({ formula }) => formula)).toEqual(["2d6", "2d6", "2d6", "1d6"]);
-		expect(lastText()).toContain('"scores":"VIG 12, CLA 9, SPI 8, GD 4"');
+		expect(lastText()).toContain('"scores":"VIG 12, CLA 9, SPI 8, 4GD"');
 		expect(isolde.update).toHaveBeenCalledWith({
 			"system.knightType": "",
 			[`flags.${SYSTEM_ID}.raider`]: { birth: "stone", childhood: "thorns", now: "sail", feats: ["focus"] },

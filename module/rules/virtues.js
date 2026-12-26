@@ -11,6 +11,12 @@ export const VIRTUES = Object.freeze(["vig", "cla", "spi"]);
 /** Every score a character can be rolled or harmed in: their Virtues, then GD. */
 export const SCORES = Object.freeze([...VIRTUES, "guard"]);
 
+/**
+ * @param {number} value
+ * @returns {{value: number, max: number}} A score at its maximum.
+ */
+export const track = (value) => ({ value, max: value });
+
 /** Hirelings and other folk of the Realm have d12+d6 in each Virtue (Service, p13). */
 export const FOLK_VIRTUE_ROLL = "1d12+1d6";
 

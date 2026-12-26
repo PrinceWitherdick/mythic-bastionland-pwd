@@ -14,7 +14,7 @@ let dice;
 let holed;
 let answers;
 
-vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
+vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), playsActor: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (key, fallback) => (key === "riverBoatHoled" ? holed : on ? true : fallback) }));
 vi.mock("../../module/apps/ui.js", () => ({ inputDialog: vi.fn(async () => answers) }));
 vi.mock("../../module/actions/actor-updates.js", () => ({ updateActors: vi.fn(async () => {}) }));

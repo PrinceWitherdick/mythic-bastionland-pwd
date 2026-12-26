@@ -6,7 +6,7 @@
  * theirs to find. Pure, so it can be tested without Foundry.
  */
 import { hexKey, hexRecords } from "./realm-geometry.js";
-import { trimmedText } from "./text.js";
+import { oneLine } from "./text.js";
 import { hexNumberWords } from "./hex-numbers.js";
 
 export const HEX_NAMES_VERSION = 1;
@@ -30,7 +30,7 @@ export const emptyHexNames = () => ({ version: HEX_NAMES_VERSION, hexes: {} });
  * @param {unknown} value
  * @returns {string} A name on one line, trimmed, and cut to length.
  */
-export const cleanHexName = (value) => trimmedText(value).replace(/\s+/g, " ").slice(0, MAX_HEX_NAME).trim();
+export const cleanHexName = (value) => oneLine(value, MAX_HEX_NAME);
 
 /**
  * A store from whatever the Scene flag holds, however old or bad.

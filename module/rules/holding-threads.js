@@ -23,6 +23,7 @@
 import { hexKey } from "./realm-geometry.js";
 import { OMEN_COUNT } from "./realm.js";
 import { d6Band } from "./referee-rolls.js";
+import { oneLine } from "./text.js";
 import { compareCalendars, isCalendar, normalizeCalendar } from "./time.js";
 
 export const HOLDING_THREADS_VERSION = 1;
@@ -65,8 +66,6 @@ export const threadHexKey = (hex) => (Number.isInteger(hex?.col) && Number.isInt
 /** @returns {HoldingThreads} */
 export const emptyHoldingThreads = () => ({ version: HOLDING_THREADS_VERSION, holdings: {} });
 
-const trimmed = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
-
 /**
  * A Thread as it's kept: its Omens without the blanks, and no more of them met
  * than it has. One with neither a name nor an Omen is no Thread.
@@ -75,8 +74,8 @@ const trimmed = (value, most) => String(value ?? "").replace(/\s+/g, " ").trim()
  */
 export function normaliseThread(raw) {
 	if (!raw || typeof raw !== "object") return null;
-	const name = trimmed(raw.name, MAX_THREAD_NAME);
-	const omens = (Array.isArray(raw.omens) ? raw.omens : []).map((omen) => trimmed(omen, MAX_THREAD_OMEN)).filter(Boolean).slice(0, THREAD_OMENS);
+	const name = oneLine(raw.name, MAX_THREAD_NAME);
+	const omens = (Array.isArray(raw.omens) ? raw.omens : []).map((omen) => oneLine(omen, MAX_THREAD_OMEN)).filter(Boolean).slice(0, THREAD_OMENS);
 	if (!name && !omens.length) return null;
 	const met = Math.min(omens.length, Math.max(0, Math.trunc(Number(raw.met)) || 0));
 	return { name, omens, met, seen: isCalendar(raw.seen) ? normalizeCalendar(raw.seen) : null, ...(typeof raw.hex === "string" && HEX_KEY.test(raw.hex) ? { hex: raw.hex } : {}) };

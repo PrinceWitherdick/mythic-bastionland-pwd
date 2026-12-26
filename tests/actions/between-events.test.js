@@ -13,7 +13,7 @@ let realm;
 let hex;
 let steed;
 
-vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({ id: "card" })), registerCardButtons: vi.fn(), warn: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
+vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ playsActor: (await importOriginal()).playsActor, postCard: vi.fn(async () => ({ id: "card" })), registerCardButtons: vi.fn(), warn: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (list) => list[picks.shift() ?? 0]) }));
 vi.mock("../../module/book-art/art-index.js", () => ({
 	loadArtIndex: async () => index,

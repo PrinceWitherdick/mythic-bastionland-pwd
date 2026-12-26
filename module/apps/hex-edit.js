@@ -1,3 +1,4 @@
+import { drawOne } from "../actions/draw-one.js";
 import { hexLabel } from "../actions/hex-names.js";
 import { editRealmByHand, getRealm, realmUndoState } from "../actions/realm.js";
 import { loadArtIndex, mythEntry, mythLookup, seerEntry, withPage } from "../book-art/art-index.js";
@@ -443,8 +444,8 @@ export async function rollHexVariant(scene, hex) {
 	const realm = getRealm(scene)?.realm;
 	const variants = realm ? LANDMARK_VARIANTS[featureAt(realm, hex).landmark?.type] : null;
 	if (!variants) return;
-	const roll = await new Roll(`1d${variants.length}`).evaluate();
-	await editRealmByHand(scene, (current, g) => editFeature(current, g, hex, { variant: variants[roll.total - 1] }));
+	const { picked: variant } = await drawOne(variants);
+	await editRealmByHand(scene, (current, g) => editFeature(current, g, hex, { variant }));
 }
 
 /**

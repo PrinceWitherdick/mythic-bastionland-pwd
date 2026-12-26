@@ -8,6 +8,7 @@
  * short straw among them beforehand would, and leaves nothing in the world's
  * data for a player to look up. Pure, so it can be tested without Foundry.
  */
+import { shuffled } from "./random.js";
 
 /**
  * The sizes the screen draws to, each as a share of the cup's height, so the
@@ -42,21 +43,6 @@ export const STRAW_SIZES = Object.freeze({
  *   else who pulled it, as a place in `order`, and whether it was the short one.
  * @property {boolean} ended             Whether the short straw has been pulled.
  */
-
-/**
- * @template T
- * @param {T[]} list
- * @param {() => number} random
- * @returns {T[]} The list in a random order.
- */
-export function shuffled(list, random = Math.random) {
-	const out = [...list];
-	for (let index = out.length - 1; index > 0; index--) {
-		const other = Math.floor(random() * (index + 1));
-		[out[index], out[other]] = [out[other], out[index]];
-	}
-	return out;
-}
 
 /**
  * @param {Drawer[]} knights Who takes part: two or more.

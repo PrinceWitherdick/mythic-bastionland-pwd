@@ -966,6 +966,14 @@ export function snaredBy(attack, { dealer, die }) {
 }
 
 /**
+ * What a Wound from this blow does besides its harm: what was declared for it (p166), and a snare (p102).
+ * @param {AttackState} attack
+ * @param {{dealer: string, die: number|null}} blow As damageAgainst weighs it.
+ * @returns {string[]} Keys of ON_WOUND, and `snared`.
+ */
+export const woundEffects = (attack, blow) => [...(attack.onWound ?? []), ...(snaredBy(attack, blow) ? ["snared"] : [])];
+
+/**
  * An Attack weighed as though its Dismounts added no d6, for somebody who
  * can't be thrown (p44). The Gambits still spend their dice.
  * @param {AttackState} attack

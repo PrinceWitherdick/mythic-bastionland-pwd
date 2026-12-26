@@ -419,6 +419,15 @@ export function ownedBy(uuid, user) {
 }
 
 /**
+ * A card button's `mayPress` where it's for whoever plays the actor it names (templates/chat/parts/acts.hbs).
+ * @param {ChatMessage} _message
+ * @param {User} user
+ * @param {HTMLElement} button
+ * @returns {boolean}
+ */
+export const playsActor = (_message, user, button) => Boolean(ownedBy(button?.dataset.actActor, user));
+
+/**
  * A stateful card's `queryable` and the judge its `answer` takes, both read
  * from one table of guards by change type, so what a user may ask for and
  * what the GM records never disagree. A type the table lacks, or one only an

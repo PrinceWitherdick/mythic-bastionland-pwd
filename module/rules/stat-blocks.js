@@ -13,7 +13,7 @@
 import { FEATS, NPC_SCALES } from "../config.js";
 import { structureKind } from "./structures.js";
 import { capitalise, paragraphs, parentheticals, splitOutside } from "./text.js";
-import { VIRTUES, clampVirtue } from "./virtues.js";
+import { VIRTUES, clampVirtue, track } from "./virtues.js";
 import { afflictionsFromText, immunityFromText, keepsOnFrom } from "./afflictions.js";
 
 const STAT_LINE = /VIG\s*(\d+)\s*,\s*CLA\s*(\d+)\s*,\s*SPI\s*(\d+)\s*,\s*(\d+)\s*GD\b[\s,.;]*/i;
@@ -346,7 +346,6 @@ export function leaderLines({ name = null, lines = [] }) {
  */
 export function npcFromStatBlock({ name, stats = null, lines = [] }, { attackName = "Attack" } = {}) {
 	const { name: shortName, epithet } = splitCastName(name);
-	const track = (value) => ({ value, max: value });
 	const system = {
 		epithet,
 		armour: 0,
