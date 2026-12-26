@@ -1,6 +1,6 @@
 /*
- * Draw Straws (module/apps/StrawDraw.js): a dark wash over the whole screen
- * with a parchment card in its middle, holding the cup the straws stand in.
+ * Draw Straws (module/apps/StrawDraw.js): the cup the straws stand in, on a
+ * card laid over the whole screen (mythic-bastionland.css, .bastionland-table-card).
  *
  * Everything in the scene is sized as a share of the cup's height, --h, so it
  * grows and shrinks as one. The script sets the shares that come from the
@@ -9,48 +9,12 @@
  */
 
 .bastionland-straws {
-	position: fixed;
-	inset: 0;
-	/* Over every window, under Foundry's tooltips and notifications. */
-	z-index: 5000;
-	display: grid;
-	place-items: center;
-	padding: 1rem;
-	/* The wash lies over the map and Foundry's own furniture, not on the page, so it is dark under
-	   every Colour Scheme: the scheme's own shade turns pale on dark paper, and would veil the map in white. */
-	background-color: rgb(0 0 0 / 0.6);
-	animation: bastionland-straws-in 200ms ease-out;
-}
-
-@keyframes bastionland-straws-in {
-	from {
-		opacity: 0;
-	}
-}
-
-.bastionland-straws__card {
+	/* Read by the script too, to tell whether this stylesheet is loaded. */
 	--h: clamp(9rem, 33vh, 20rem);
-	flex: none;
-	gap: 0.5rem;
-	width: min(100%, 46rem);
-	max-height: 100%;
-	border: 1px solid var(--bastionland-ink);
-	border-radius: 6px;
-	box-shadow: var(--bastionland-lift);
 }
 
 .bastionland-straws__title {
 	margin: 0;
-}
-
-.bastionland-straws__turn {
-	margin: 0;
-	font-size: 1.3rem;
-	text-align: center;
-}
-
-.bastionland-straws.is-ended .bastionland-straws__turn {
-	color: var(--bastionland-blood);
 }
 
 /* Kept a line tall while it is empty, so the cup doesn't jump when the draw ends. */
@@ -77,14 +41,8 @@
 }
 
 .bastionland-straws__face {
-	display: block;
 	width: calc(var(--h) * 0.56);
 	height: calc(var(--h) * 0.56);
-	border: 1px solid var(--bastionland-ink);
-	border-radius: 3px;
-	background: var(--bastionland-paper-deep);
-	object-fit: cover;
-	object-position: top;
 }
 
 /* Room either side for the straws to fan out past the cup. */
@@ -240,36 +198,12 @@
 	min-height: 1.5rem;
 }
 
-.bastionland-straws__name {
-	display: inline-block;
-	padding: var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem);
-	border: var(--pill-border, 1px) solid var(--bastionland-rule);
-	border-radius: 999px;
-	color: var(--bastionland-ink);
-	font-size: 1rem;
-}
-
-/* Whoever drew the short straw. */
-.bastionland-straws__name.is-active {
-	border-color: var(--bastionland-blood);
-	background: var(--bastionland-blood);
-	color: var(--bastionland-paper);
-}
-
+/* Kept a button tall while there is none, so the card doesn't jump when the draw ends. */
 .bastionland-straws__actions {
-	display: flex;
-	justify-content: center;
 	min-height: var(--bastionland-button-height);
 }
 
-/* The shared button would stretch the row's width. */
-.bastionland-straws__actions .bastionland-button {
-	flex: none;
-	min-width: 9rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
-	.bastionland-straws,
 	.bastionland-straws__pulled {
 		animation: none;
 	}

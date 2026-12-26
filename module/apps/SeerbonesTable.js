@@ -14,6 +14,7 @@ import { SEERBONES_HOOK, callOff, getGame, leaveGame, makeMove, ownSeats } from 
 import { t } from "../chat/cards.js";
 import { HANDS, PIECES, hideable, inPlay, killerAlone, otherHand, piecesOf, spare, unclaimed, waitingOn } from "../rules/seerbones.js";
 import { SYSTEM_PATH } from "../system-id.js";
+import { button, el, label as pill, picture, wash } from "./table-card.js";
 import { confirmDialog } from "./ui.js";
 
 /** Where the pictures are served from. */
@@ -36,34 +37,6 @@ let waiting = false;
 
 /** @type {{key: string, hands: import("../rules/seerbones.js").Hands, extras: number[]}|null} What this user has set out but not yet done. */
 let draft = null;
-
-/**
- * @param {string} tag A button is one Foundry leaves the keyboard to: the card
- *   is no form, so Space on it would pause the game instead of pressing it.
- * @param {string} className
- * @param {string|(Node|null)[]} [inside] Its words, or what stands in it.
- * @returns {HTMLElement}
- */
-function el(tag, className, inside) {
-	const node = document.createElement(tag);
-	node.className = className;
-	if (tag === "button") {
-		node.type = "button";
-		node.dataset.keyboardFocus = "true";
-	}
-	if (typeof inside === "string") node.textContent = inside;
-	else if (inside) node.append(...inside.filter(Boolean));
-	return node;
-}
-
-/** @returns {HTMLElement} */
-function picture(src, className, alt = "") {
-	const img = el("img", className);
-	img.src = src;
-	img.alt = alt;
-	img.draggable = false;
-	return img;
-}
 
 const pieceName = (piece) => t(`seerbones.pieces.${piece}`);
 const pieceImage = (piece, className) => picture(`${PICTURES}/${piece}.webp`, className);
@@ -96,24 +69,6 @@ async function move(name, data) {
 		waiting = false;
 		root?.classList.remove("is-waiting");
 	}
-}
-
-/**
- * @param {string} label
- * @param {string} icon
- * @param {() => unknown} press
- * @param {boolean} [disabled]
- * @returns {HTMLElement}
- */
-function button(label, icon, press, disabled = false) {
-	const node = el("button", "bastionland-button");
-	const glyph = el("i", icon);
-	glyph.inert = true;
-	node.append(glyph, el("span", "", label));
-	node.disabled = disabled;
-	node.dataset.key = `button:${icon}`;
-	node.addEventListener("click", press);
-	return node;
 }
 
 /**
@@ -216,7 +171,7 @@ function fists(game) {
 		return el("div", `bastionland-seerbones__hand${opened === hand ? " is-picked" : ""}`, [
 			el("div", "bastionland-seerbones__held", held),
 			fist,
-			el("span", `bastionland-pill bastionland-seerbones__label${opened === hand ? " is-active" : ""}`, name)
+			pill(name, "bastionland-seerbones__label", opened === hand)
 		]);
 	}));
 }
@@ -233,7 +188,7 @@ function pouch(game) {
 		if (mine && game.phase === "killer") press = () => move("killer", { piece });
 		else if (mine && game.phase === "hide" && !inHand.includes(piece)) press = () => putIn(game, piece, eitherHand());
 		const slot = el("div", `bastionland-seerbones__slot${inHand.includes(piece) ? " is-taken" : ""}`, [pieceNode(piece, { press, label })]);
-		if (killer) slot.append(el("span", "bastionland-pill bastionland-seerbones__label is-killer", t("seerbones.killer")));
+		if (killer) slot.append(pill(t("seerbones.killer"), "bastionland-seerbones__label", true));
 		return slot;
 	});
 	return el("div", "bastionland-seerbones__pouch", pieces);
@@ -247,7 +202,7 @@ function seats(game) {
 		const extras = dealing ? draftFor(game).extras : [];
 		const out = !inPlay(game, index) && game.phase !== "over";
 		const state = `${index === waits || index === game.winner ? " is-turn" : ""}${out || seat.gone ? " is-out" : ""}`;
-		const face = picture(seat.img, "bastionland-seerbones__face");
+		const face = picture(seat.img, "bastionland-table-card__face bastionland-seerbones__face");
 		const name = el("span", "bastionland-seerbones__name", seat.name);
 		const own = piecesOf(game, index).map((piece) => pieceNode(piece));
 		const node = el("div", `bastionland-seerbones__seat${state}`, [
@@ -317,17 +272,13 @@ function actions(now) {
 	if (leaving !== null) all.push(button(t("seerbones.giveUp"), "fa-solid fa-flag", () => askToGiveUp(now, leaving)));
 	all.push(button(t(now.phase === "over" ? "seerbones.putAway" : "seerbones.lookAway"), "fa-solid fa-xmark", () => lookAway(now)));
 	if (game.user.isGM && now.phase !== "over") all.push(button(t("seerbones.callOff"), "fa-solid fa-ban", () => callOff(now)));
-	return el("div", "bastionland-seerbones__actions", all);
+	return el("div", "bastionland-table-card__actions bastionland-seerbones__actions", all);
 }
 
 /** Build the wash and the card, empty. */
 function build() {
-	root = el("div", "bastionland bastionland-seerbones");
-	root.id = "bastionland-seerbones";
-	root.setAttribute("role", "dialog");
-	root.setAttribute("aria-modal", "true");
-	root.setAttribute("aria-label", t("seerbones.title"));
-	card = el("div", "bastionland-page bastionland-seerbones__card");
+	root = wash("bastionland-seerbones", t("seerbones.title"));
+	card = el("div", "bastionland-page bastionland-table-card__card bastionland-seerbones__card");
 	root.append(card);
 	document.body.append(root);
 }
@@ -342,7 +293,7 @@ function paint(game) {
 	// Whatever the keyboard was on keeps it, if it's still there once drawn again.
 	const focused = root.contains(document.activeElement) ? document.activeElement?.dataset?.key : null;
 	root.classList.toggle("is-over", game.phase === "over");
-	const turn = el("p", "bastionland-seerbones__turn", turnLine(game));
+	const turn = el("p", "bastionland-table-card__turn bastionland-seerbones__turn", turnLine(game));
 	turn.setAttribute("aria-live", "polite");
 	card.replaceChildren(...[
 		el("h2", "bastionland-title bastionland-seerbones__title", t("seerbones.title")),

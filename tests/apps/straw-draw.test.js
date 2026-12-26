@@ -64,16 +64,16 @@ let head = null;
 
 /**
  * @param {object} [options]
- * @param {string|null} [options.washPosition] How the page's stylesheets place the wash: "fixed" with the
- *   card's own stylesheet loaded, "static" without it, or null where styles can't be read at all.
+ * @param {string|null} [options.cupHeight] The cup's height as the page's stylesheets have it: "" without the
+ *   card's own stylesheet loaded, or null where styles can't be read at all.
  */
-function installWorld({ isGM = false, now = draw(), washPosition = "fixed" } = {}) {
+function installWorld({ isGM = false, now = draw(), cupHeight = "9rem" } = {}) {
 	body = fakeElement("body");
 	head = fakeElement("head");
 	kept = now;
 	hooks = {};
 	globalThis.document = { createElement: (tag) => fakeElement(tag), body, head };
-	if (washPosition) globalThis.getComputedStyle = () => ({ position: washPosition });
+	if (cupHeight !== null) globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => (name === "--h" ? cupHeight : "") });
 	globalThis.foundry = { utils: { escapeHTML: (text) => text } };
 	globalThis.Hooks = { on: (name, handler) => { hooks[name] = handler; } };
 	globalThis.game = { user: { isGM } };
@@ -165,7 +165,7 @@ describe("the card's stylesheet", () => {
 	const SHEET = /^systems\/.+\/styles\/straws\.css$/;
 
 	it("is loaded by the card itself when the page hasn't got it", () => {
-		installWorld({ washPosition: "static" });
+		installWorld({ cupHeight: "" });
 		expect(head.children).toHaveLength(1);
 		const [link] = head.children;
 		expect(link.tag).toBe("link");
@@ -174,7 +174,7 @@ describe("the card's stylesheet", () => {
 	});
 
 	it("is the one system.json lists", () => {
-		installWorld({ washPosition: "static" });
+		installWorld({ cupHeight: "" });
 		const manifest = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "system.json"), "utf8"));
 		expect(manifest.styles.map((path) => `systems/${manifest.id}/${path}`)).toContain(head.children[0].attributes.href);
 	});
@@ -185,7 +185,7 @@ describe("the card's stylesheet", () => {
 	});
 
 	it("is loaded once, however often the card is put up", () => {
-		installWorld({ washPosition: "static" });
+		installWorld({ cupHeight: "" });
 		hooks.strawDraw(null);
 		hooks.strawDraw(draw({ id: "draw2" }));
 		hooks.strawDraw(null);
@@ -194,7 +194,7 @@ describe("the card's stylesheet", () => {
 	});
 
 	it("is left alone where the page's styles can't be read", () => {
-		installWorld({ washPosition: null });
+		installWorld({ cupHeight: null });
 		expect(head.children).toHaveLength(0);
 		expect(body.children).toHaveLength(1);
 	});
@@ -451,7 +451,7 @@ describe("a straw pulled", () => {
 		expect(pullStraw).not.toHaveBeenCalled();
 		vi.advanceTimersByTime(1000);
 		expect(root.all("bastionland-straws__pulled")).toHaveLength(1);
-		expect(root.classList.contains("is-ended")).toBe(true);
+		expect(root.classList.contains("is-over")).toBe(true);
 	});
 
 	it("is shown at once to a browser that wasn't watching it leave", () => {
@@ -466,7 +466,7 @@ describe("the short straw", () => {
 
 	it("names who drew it, marks them, and stands shorter than the rest", () => {
 		const root = installWorld({ now: ended() });
-		expect(root.classList.contains("is-ended")).toBe(true);
+		expect(root.classList.contains("is-over")).toBe(true);
 		expect(root.one("bastionland-straws__turn").textContent).toBe('straws.turn.short {"name":"Sir b"}');
 		expect(root.one("bastionland-straws__face").src).toBe("b.webp");
 		expect(root.all("bastionland-straws__pulled").map((node) => Number(node.style.getPropertyValue("--length")))).toEqual([STRAW_SIZES.long, STRAW_SIZES.short]);
@@ -493,7 +493,7 @@ describe("putting the cup away", () => {
 
 	it("lets the Referee call a draw off for everyone", () => {
 		const root = installWorld({ isGM: true });
-		expect(button(root).innerHTML).toContain("straws.callOff");
+		expect(button(root).children[1].textContent).toBe("straws.callOff");
 		expect(button(root).classList.contains("bastionland-button")).toBe(true);
 		button(root).listeners.click();
 		expect(clearDraw).toHaveBeenCalledTimes(1);
@@ -501,7 +501,7 @@ describe("putting the cup away", () => {
 
 	it("lets the Referee put an ended draw away for everyone", () => {
 		const root = installWorld({ isGM: true, now: ended() });
-		expect(button(root).innerHTML).toContain("straws.close");
+		expect(button(root).children[1].textContent).toBe("straws.close");
 		button(root).listeners.click();
 		expect(clearDraw).toHaveBeenCalledTimes(1);
 	});
@@ -520,6 +520,6 @@ describe("putting the cup away", () => {
 
 	it("draws every glyph so a screen reader passes over it", () => {
 		const root = installWorld({ isGM: true });
-		expect(button(root).innerHTML).toMatch(/<i class="fa-solid [a-z-]+" inert><\/i>/);
+		expect(button(root).children[0]).toMatchObject({ tag: "i", className: expect.stringMatching(/^fa-solid [a-z-]+$/), inert: true });
 	});
 });

@@ -17,6 +17,7 @@ import { reducesMotion } from "../client-settings.js";
 import { CUP, STRAW, lipAt } from "../rules/straw-art.js";
 import { STRAW_SIZES, clearLift, drawerNow, isTaken, pulledStraws, shortDrawer, strawLayout } from "../rules/straws.js";
 import { SYSTEM_PATH } from "../system-id.js";
+import { button, el, label, picture, wash } from "./table-card.js";
 
 /** The card's own stylesheet, as system.json lists it. */
 const STYLESHEET = `${SYSTEM_PATH}/styles/straws.css`;
@@ -59,19 +60,6 @@ let untold = null;
 
 /** @type {ReturnType<typeof setTimeout>|null} */
 let telling = null;
-
-/**
- * @param {string} tag
- * @param {string} className
- * @param {string} [text]
- * @returns {HTMLElement}
- */
-function el(tag, className, text) {
-	const node = document.createElement(tag);
-	node.className = className;
-	if (text !== undefined) node.textContent = text;
-	return node;
-}
 
 /**
  * Give a node the straw's picture. Set on the node itself: a path handed to the stylesheet
@@ -253,15 +241,6 @@ function pulledNode({ short, drawer }) {
 
 /** The Referee's button, or a player's once the draw has ended. */
 function actionButtons(draw) {
-	const button = (label, icon, press) => {
-		const node = el("button", "bastionland-button");
-		node.type = "button";
-		// The card is no form, so without this Space would pause the game instead of pressing it.
-		node.dataset.keyboardFocus = "true";
-		node.innerHTML = `<i class="${icon}" inert></i> <span>${foundry.utils.escapeHTML(label)}</span>`;
-		node.addEventListener("click", press);
-		return node;
-	};
 	if (game.user.isGM) return [button(t(draw.ended ? "straws.close" : "straws.callOff"), "fa-solid fa-xmark", () => clearDraw())];
 	if (!draw.ended) return [];
 	return [button(t("straws.close"), "fa-solid fa-xmark", () => {
@@ -273,12 +252,12 @@ function actionButtons(draw) {
 /**
  * Load the card's stylesheet if the page hasn't got it. Foundry reads a system's list of
  * stylesheets when the world is launched, so a world still running from before this one was
- * listed draws the card with none: unseen, at the foot of the page, while the draw it shows
- * goes on. The wash is fixed over the screen only by that stylesheet, which is how its lack is told.
+ * listed draws the card with none: a cup and straws with no size, while the draw it shows
+ * goes on. The cup's height is set only by that stylesheet, which is how its lack is told.
  */
 function ensureStylesheet() {
-	const position = globalThis.getComputedStyle?.(root)?.position;
-	if (!position || position === "fixed") return;
+	const style = globalThis.getComputedStyle?.(root);
+	if (!style || style.getPropertyValue("--h").trim()) return;
 	if ([...document.head.querySelectorAll("link")].some((link) => link.getAttribute("href") === STYLESHEET)) return;
 	const link = document.createElement("link");
 	link.rel = "stylesheet";
@@ -288,11 +267,7 @@ function ensureStylesheet() {
 
 /** Build the wash and the card, empty. */
 function build() {
-	root = el("div", "bastionland bastionland-straws");
-	root.id = "bastionland-straws";
-	root.setAttribute("role", "dialog");
-	root.setAttribute("aria-modal", "true");
-	root.setAttribute("aria-label", t("straws.title"));
+	root = wash("bastionland-straws", t("straws.title"));
 	// The sizes the stylesheet draws to, from the one place that knows the pictures.
 	const strawHeight = STRAW_SIZES.ear / STRAW.ear;
 	const sizes = {
@@ -304,27 +279,20 @@ function build() {
 	};
 	for (const [name, value] of Object.entries(sizes)) root.style.setProperty(name, String(Number(value.toFixed(4))));
 
-	const card = el("div", "bastionland-page bastionland-straws__card");
-	const cupPicture = (src, className) => {
-		const img = el("img", className);
-		img.src = src;
-		img.alt = "";
-		img.draggable = false;
-		return img;
-	};
+	const card = el("div", "bastionland-page bastionland-table-card__card bastionland-straws__card");
 	parts = {
-		turn: el("p", "bastionland-straws__turn"),
+		turn: el("p", "bastionland-table-card__turn bastionland-straws__turn"),
 		hint: el("p", "bastionland-hint bastionland-straws__hint"),
-		face: el("img", "bastionland-straws__face"),
+		face: el("img", "bastionland-table-card__face bastionland-straws__face"),
 		cup: el("div", "bastionland-straws__cup"),
 		standing: el("div", "bastionland-straws__standing"),
 		rack: el("div", "bastionland-straws__rack"),
 		drawn: el("div", "bastionland-straws__drawn"),
-		actions: el("div", "bastionland-straws__actions")
+		actions: el("div", "bastionland-table-card__actions bastionland-straws__actions")
 	};
 	parts.face.alt = "";
 	parts.turn.setAttribute("aria-live", "polite");
-	parts.cup.append(cupPicture(CUP.back, "bastionland-straws__cup-back"), parts.standing, cupPicture(CUP.front, "bastionland-straws__cup-front"));
+	parts.cup.append(picture(CUP.back, "bastionland-straws__cup-back"), parts.standing, picture(CUP.front, "bastionland-straws__cup-front"));
 	const who = el("div", "bastionland-straws__who");
 	who.append(parts.face);
 	const stage = el("div", "bastionland-straws__stage");
@@ -346,7 +314,7 @@ function paint(draw) {
 	const mine = !draw.ended && mayPullHere(draw);
 	const who = drawerNow(draw) ?? shortDrawer(draw);
 	const name = who?.name ?? "";
-	root.classList.toggle("is-ended", draw.ended);
+	root.classList.toggle("is-over", draw.ended);
 
 	if (draw.ended) parts.turn.textContent = t("straws.turn.short", { name });
 	else parts.turn.textContent = t(mine && !game.user.isGM ? "straws.turn.yours" : "straws.turn.theirs", { name });
@@ -364,7 +332,7 @@ function paint(draw) {
 
 	const pulled = pulledStraws(draw);
 	parts.rack.replaceChildren(...pulled.map(pulledNode));
-	parts.drawn.replaceChildren(...pulled.map(({ short, drawer }) => el("span", `bastionland-pill bastionland-straws__name${short ? " is-active" : ""}`, drawer.name)));
+	parts.drawn.replaceChildren(...pulled.map(({ short, drawer }) => label(drawer.name, "bastionland-straws__name", short)));
 	parts.actions.replaceChildren(...actionButtons(draw));
 }
 

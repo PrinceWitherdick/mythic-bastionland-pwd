@@ -863,51 +863,39 @@ describe("centring the letters", () => {
 	});
 
 	/*
-	 * Seerbones builds its card in script (module/apps/SeerbonesTable.js), so no template shows what it draws: a
-	 * hand's name and the killer's mark are pills, and everything to press in words is the shared button. A headless
-	 * render measured 0 off the middle for every one at 1x, 1.25x and 1.5x (2026-12-24), once the fists over the
-	 * names were a whole number of pixels tall: at a fraction, the names read a pixel low at 1x.
+	 * Draw Straws and Seerbones build their cards in script, from the same parts (module/apps/table-card.js), so
+	 * no template shows what they draw: each name is a pill, a hand's, the killer's mark or a Knight's, and
+	 * everything to press in words is the shared button. A headless render measured 0 off the middle for every
+	 * one of them at 1x, 1.25x and 1.5x, and flagged them once their padding was put out (2026-12-26). Neither
+	 * game may move its words off what was measured.
 	 */
-	it("draws Seerbones' names as pills on whole pixels, and its buttons as the shared button", () => {
-		const screen = readFileSync(join(root, "module/apps/SeerbonesTable.js"), "utf8");
-		expect(screen.match(/bastionland-seerbones__label/g)).toHaveLength(2);
-		expect(screen.match(/bastionland-pill bastionland-seerbones__label/g)).toHaveLength(2);
-		expect(screen).toContain('el("button", "bastionland-button")');
-		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__label")).toMatchObject({
-			display: "inline-block",
-			padding: "var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem)",
-			border: "var(--pill-border, 1px) solid var(--bastionland-rule)",
-			"border-radius": "999px"
-		});
-		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__card")["--h"]).toMatch(/^round\(.+, 1px\)$/);
-		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__actions .bastionland-button")).toEqual({ flex: "none", "min-width": "9rem" });
-	});
-
-	/*
-	 * Draw Straws builds its card in script (module/apps/StrawDraw.js), so no template shows what it
-	 * draws: each Knight who has drawn is a pill, and the Referee's Call It Off and Put the Cup Away
-	 * are the shared button. A headless render measured 0 off the middle for every one of them at
-	 * 1x, 1.25x and 1.5x, and flagged every one once its padding was put out (2026-12-21). None may
-	 * move its words off what was measured.
-	 */
-	it("draws Draw Straws' names as pills and its buttons as the shared button", () => {
-		const screen = readFileSync(join(root, "module/apps/StrawDraw.js"), "utf8");
-		expect(screen).toContain('el("span", `bastionland-pill bastionland-straws__name${short ? " is-active" : ""}`, drawer.name)');
-		expect(screen).toContain('el("button", "bastionland-button")');
-		expect(screen).toContain('el("div", "bastionland-page bastionland-straws__card")');
+	it("draws the names on a game over the whole screen as pills, and its buttons as the shared button", () => {
+		const read = (file) => readFileSync(join(root, "module/apps", file), "utf8");
+		const parts = read("table-card.js");
+		expect(parts).toContain('el("button", "bastionland-button")');
+		expect(parts).toContain('el("span", `bastionland-pill bastionland-table-card__label ${className}${active ? " is-active" : ""}`, words)');
+		const screens = read("StrawDraw.js") + read("SeerbonesTable.js");
+		expect(screens).toContain('label(drawer.name, "bastionland-straws__name", short)');
+		expect(screens.match(/bastionland-seerbones__label/g)).toHaveLength(2);
+		expect(screens.match(/pill\(.+, "bastionland-seerbones__label"/g)).toHaveLength(2);
+		for (const game of ["straws", "seerbones"]) expect(screens).toContain(`"bastionland-page bastionland-table-card__card bastionland-${game}__card"`);
 		// A pill made in script is found by no class attribute, so its own rule is held here: a block, padded through the pill's sums.
-		expect(rule("straws.css", ".bastionland-straws__name")).toMatchObject({
+		expect(rule("mythic-bastionland.css", ".bastionland-table-card__label")).toEqual({
 			display: "inline-block",
 			padding: "var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem)",
 			border: "var(--pill-border, 1px) solid var(--bastionland-rule)",
-			"border-radius": "999px"
+			"border-radius": "999px",
+			color: "var(--bastionland-ink)",
+			"font-size": "1rem"
 		});
 		// The button keeps the shared rule's box: only how it sits in its row is its own.
-		expect(rule("straws.css", ".bastionland-straws__actions .bastionland-button")).toEqual({ flex: "none", "min-width": "9rem" });
-		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-straws__(name|actions)/.test(selector)));
-		expect(own.length).toBeGreaterThan(2);
-		const pill = own.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-straws__name")));
-		expect(pill.filter(({ body }) => /(^|;|\s)display:\s*(inline-)?(flex|grid)/.test(body)).map(({ selectors }) => selectors.join(", "))).toEqual([]);
+		expect(rule("mythic-bastionland.css", ".bastionland-table-card__actions .bastionland-button")).toEqual({ flex: "none", "min-width": "9rem" });
+		// At a fraction of a pixel, the fists over the names left the names a pixel low at 1x (2026-12-24).
+		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__card")["--h"]).toMatch(/^round\(.+, 1px\)$/);
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-(table-card__(label|actions)|straws__(name|actions)|seerbones__(label|actions))/.test(selector)));
+		expect(own.length).toBeGreaterThan(4);
+		const pills = own.filter(({ selectors }) => selectors.some((selector) => /__(label|name)/.test(selector)));
+		expect(pills.filter(({ body }) => /(^|;|\s)display:\s*(inline-)?(flex|grid)/.test(body)).map(({ selectors }) => selectors.join(", "))).toEqual([]);
 		const moved = own.filter(({ body }) => /(^|;|\s)(line-height|padding-(top|bottom|block)|vertical-align|top|transform|font-family):/.test(body));
 		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
 	});

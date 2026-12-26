@@ -10698,14 +10698,16 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 }
 
 /* ---------------------------------------------------------------- */
-/* Seerbones                                                        */
+/* A game laid over the whole screen                                */
 /* ---------------------------------------------------------------- */
 
-/* A dark wash over the whole screen with a parchment card in its middle
-   (module/apps/SeerbonesTable.js). Over every window, under Foundry's tooltips
-   and notifications. The wash lies on the map and Foundry's own furniture, not
-   on paper, so it's dark under every Colour Scheme. */
-.bastionland-seerbones {
+/* What Draw Straws (straws.css) and Seerbones (below) share: a dark wash over
+   the whole screen with a parchment card in its middle (module/apps/table-card.js).
+   Over every window, under Foundry's tooltips and notifications. The wash lies
+   on the map and Foundry's own furniture, not on paper, so it's dark under every
+   Colour Scheme: the scheme's own shade turns pale on dark paper, and would veil
+   the map in white. */
+.bastionland-table-card {
 	position: fixed;
 	inset: 0;
 	z-index: 5000;
@@ -10713,23 +10715,22 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	place-items: center;
 	padding: 1rem;
 	background-color: rgb(0 0 0 / 0.6);
-	animation: bastionland-seerbones-in 200ms ease-out;
+	animation: bastionland-table-card-in 200ms ease-out;
 }
 
-/* Laid aside while a question about it is asked, which would open under it. */
-.bastionland-seerbones.is-aside {
-	display: none;
-}
-
-@keyframes bastionland-seerbones-in {
+@keyframes bastionland-table-card-in {
 	from {
 		opacity: 0;
 	}
 }
 
-.bastionland-seerbones__card {
-	/* The fists' height, in whole pixels so the names under them fall on one. */
-	--h: round(clamp(5.5rem, 19vh, 11rem), 1px);
+@media (prefers-reduced-motion: reduce) {
+	.bastionland-table-card {
+		animation: none;
+	}
+}
+
+.bastionland-table-card__card {
 	flex: none;
 	gap: 0.5rem;
 	width: min(100%, 46rem);
@@ -10739,20 +10740,76 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	box-shadow: var(--bastionland-lift);
 }
 
-.bastionland-seerbones__title,
-.bastionland-seerbones__kind,
-.bastionland-seerbones__turn,
-.bastionland-seerbones__last {
+/* Whose turn it is, or how it ended. */
+.bastionland-table-card__turn {
 	margin: 0;
+	font-size: 1.3rem;
 	text-align: center;
 }
 
-.bastionland-seerbones__turn {
-	font-size: 1.3rem;
+.bastionland-table-card.is-over .bastionland-table-card__turn {
+	color: var(--bastionland-blood);
 }
 
-.bastionland-seerbones.is-over .bastionland-seerbones__turn {
-	color: var(--bastionland-blood);
+/* Each game says how big. */
+.bastionland-table-card__face {
+	display: block;
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 3px;
+	background: var(--bastionland-paper-deep);
+	object-fit: cover;
+	object-position: top;
+}
+
+/* A name, such as a hand's or a Knight's. */
+.bastionland-table-card__label {
+	display: inline-block;
+	padding: var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem);
+	border: var(--pill-border, 1px) solid var(--bastionland-rule);
+	border-radius: 999px;
+	color: var(--bastionland-ink);
+	font-size: 1rem;
+}
+
+/* The one that matters: the hand opened, the killer, whoever drew the short straw. */
+.bastionland-table-card__label.is-active {
+	border-color: var(--bastionland-blood);
+	background: var(--bastionland-blood);
+	color: var(--bastionland-paper);
+}
+
+.bastionland-table-card__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+/* The shared button would stretch the row's width. */
+.bastionland-table-card__actions .bastionland-button {
+	flex: none;
+	min-width: 9rem;
+}
+
+/* ---------------------------------------------------------------- */
+/* Seerbones                                                        */
+/* ---------------------------------------------------------------- */
+
+/* Laid aside while a question about it is asked, which would open under it. */
+.bastionland-seerbones.is-aside {
+	display: none;
+}
+
+.bastionland-seerbones__card {
+	/* The fists' height, in whole pixels so the names under them fall on one. */
+	--h: round(clamp(5.5rem, 19vh, 11rem), 1px);
+}
+
+.bastionland-seerbones__title,
+.bastionland-seerbones__kind,
+.bastionland-seerbones__last {
+	margin: 0;
+	text-align: center;
 }
 
 /* Kept a line tall while it's empty, so the hands don't jump as the first are opened. */
@@ -10858,21 +10915,9 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	opacity: 0.3;
 }
 
-/* A hand's name, and the killer's mark. */
+/* A hand's name, and the killer's mark, never broken over two lines. */
 .bastionland-seerbones__label {
-	display: inline-block;
-	padding: var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem);
-	border: var(--pill-border, 1px) solid var(--bastionland-rule);
-	border-radius: 999px;
-	color: var(--bastionland-ink);
-	font-size: 1rem;
 	white-space: nowrap;
-}
-
-.bastionland-seerbones__label:is(.is-active, .is-killer) {
-	border-color: var(--bastionland-blood);
-	background: var(--bastionland-blood);
-	color: var(--bastionland-paper);
 }
 
 .bastionland-seerbones__seats {
@@ -10893,14 +10938,8 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 }
 
 .bastionland-seerbones__face {
-	display: block;
 	width: 3.5rem;
 	height: 3.5rem;
-	border: 1px solid var(--bastionland-ink);
-	border-radius: 3px;
-	background: var(--bastionland-paper-deep);
-	object-fit: cover;
-	object-position: top;
 }
 
 /* Whoever the game waits on, and in the end whoever won. */
@@ -10929,19 +10968,6 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 .bastionland-seerbones__own .bastionland-seerbones__piece {
 	width: 1.75rem;
 	height: 1.75rem;
-}
-
-.bastionland-seerbones__actions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 0.5rem;
-}
-
-/* The shared button would stretch the row's width. */
-.bastionland-seerbones__actions .bastionland-button {
-	flex: none;
-	min-width: 9rem;
 }
 
 /* While a move is being answered, nothing else can be done. */
