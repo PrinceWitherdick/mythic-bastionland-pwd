@@ -135,7 +135,7 @@
       "settings": {
         "betweenEvents": {
           "name": "Between the Seasons and Ages (Blog)",
-          "hint": "Gives the card of a Season’s or an Age’s turn a button for the Referee, and Referee Rolls two tables: each Knight rolls a d66 for something that befell them meanwhile, to talk over as the new Season or Age begins. What an entry calls for is the table’s to roll. Not from the book: the tables are Between the Seasons and Between the Ages, posts on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
+          "hint": "Gives the card of a Season’s or an Age’s turn a button for the Referee, and Referee Rolls two tables: each Knight rolls a d66 for something that befell them meanwhile, to talk over as the new Season or Age begins. An entry that calls for something, such as a Save or a thing taken, has a button for it. Not from the book: the tables are Between the Seasons and Between the Ages, posts on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
         },
         "howTheyDied": {
           "name": "How Did They Die? (Blog)",
@@ -147,13 +147,106 @@
         }
       },
       "between": {
-        "intro": "Tick who rolls. Each rolls a d66, and one card tells what befell them. Nothing is taken off a sheet: what an entry calls for is yours to roll and write.",
+        "intro": "Tick who rolls. Each rolls a d66, and one card tells what befell them. The roll changes nothing: an entry that calls for something has a button for it, to press once you’ve talked it over.",
         "roll": "Roll for Each",
         "hint": "Talk each over as a table as the new {span} begins. They aren’t meant to be played out in full.",
         "spans": {
           "betweenSeasons": "Season",
           "betweenAges": "Age"
-        }
+        },
+        "acts": {
+          "longsword": "Take the Longsword",
+          "sustenance": "Take the Sustenance",
+          "stimulant": "Take the Stimulant",
+          "sacrament": "Take the Sacrament",
+          "stolen": "Choose What Was Stolen",
+          "steedDies": "Their Steed Dies",
+          "ailment": "Roll the Ailment",
+          "bard": "Roll SPI",
+          "vig": "VIG Save",
+          "cla": "CLA Save",
+          "spi": "SPI Save",
+          "beastScar": "Roll the Scar",
+          "newLandmark": "Roll and Place It",
+          "place": "Place It on the Map",
+          "randomSeer": "Roll Which Seer",
+          "randomHolding": "Roll Which Holding",
+          "radiantArmour": "Choose the Armour",
+          "visitorsSteed": "Take the Steed",
+          "knightType": "Roll the Knight Type",
+          "cruelTime": "Time Is Cruel",
+          "goodTime": "Time Is Good",
+          "tourneys": "Gain d6 Max GD",
+          "harrowed": "Lose d6 Max GD"
+        },
+        "items": {
+          "longsword": "Old Knight’s Longsword",
+          "sustenance": "Sustenance",
+          "stimulant": "Stimulant",
+          "sacrament": "Sacrament",
+          "radiant": "{piece} of a Knight-Radiant"
+        },
+        "ask": {
+          "stolen": "Which of {name}’s things was stolen? It goes from their sheet.",
+          "place": "Which Landmark goes there?",
+          "where": "Click the hex for the {landmark}.",
+          "armour": "Which piece of armour did the Knight-Radiant leave?",
+          "virtue": "Which Virtue rises by d6, to a maximum of 18?"
+        },
+        "saves": {
+          "bard": {
+            "label": "The Bard’s Song",
+            "passed": "The song is a kind one.",
+            "failed": "The song mocks them, until they prove the bard wrong. Give the Glory back when they do."
+          },
+          "romance": {
+            "label": "A Romantic Partner",
+            "passed": "The affection is mutual.",
+            "failed": "The affection isn’t returned."
+          },
+          "diplomacy": {
+            "label": "Diplomatic Duty",
+            "passed": "They are well-esteemed in the nearby Realm.",
+            "failed": "They brought war with the nearby Realm."
+          },
+          "battle": {
+            "label": "A Great Battle",
+            "passed": "The battle was won. A Monument stands where it was fought.",
+            "failed": "The battle was lost. A Curse lies where it was fought."
+          },
+          "deposed": {
+            "label": "An Unjust Ruler",
+            "passed": "The unjust ruler was deposed, and seeks petty revenge.",
+            "failed": "They helped to make the unjust one a ruler, without meaning to."
+          }
+        },
+        "done": {
+          "given": "They take it: {item}.",
+          "stolen": "Stolen: {item}.",
+          "steedDied": "{steed} is dead.",
+          "ailment": "Ailment: {ailment}.",
+          "landmark": "A new {landmark} stands in {hex}.",
+          "seer": "The Seer is {seer}, in {hex}.",
+          "holding": "The Holding is {holding}, in {hex}.",
+          "steed": "The {knight} rides through, and leaves them {steed} to ride.",
+          "steedLed": "The {knight} rides through, and leaves them {steed}, led beside the steed they ride.",
+          "knightType": "Rolled {roll}: the {knight}.",
+          "tooYoung": "{name} is Young, so time takes nothing yet.",
+          "stayedMature": "{name} is still Mature, with the Virtues they had before the Age turned.",
+          "score": "{score} {from} → {to}.",
+          "maxScore": "Max {score} {from} → {to}."
+        },
+        "noRealm": "No Realm shows where the Company is, so nothing was rolled.",
+        "noFreeHex": "Every hex of the Realm holds something already.",
+        "hexTaken": "Something stands in that hex already. Choose another.",
+        "viewRealm": "Open {realm} to place it on the map.",
+        "noSeer": "No Seer has a Sanctum in this Realm.",
+        "noHolding": "This Realm has no Holdings.",
+        "nothingToSteal": "{name} carries no weapon, shield or armour to steal.",
+        "noSteed": "{name} has no living steed.",
+        "noAilments": "The Ailment table comes from the rulebook. Run Import PDF to read it.",
+        "noVisitors": "The Knights’ steeds come from the rulebook. Run Import PDF to read them.",
+        "notJustOld": "{name} was Old before this Age turned, so they don’t stay Mature."
       },
       "betweenSeasons": {
         "name": "Between the Seasons",
@@ -1579,7 +1672,8 @@
         "aging": "growing older",
         "book": "the rulebook",
         "ability": "an Ability",
-        "undo": "time turned back"
+        "undo": "time turned back",
+        "betweenEvents": "time gone by"
       },
       "gone": "someone since deleted",
       "unknownDay": "Unknown date",

@@ -16,6 +16,7 @@ import { VIRTUES } from "../rules/virtues.js";
 import { isKnight } from "../rules/knight-types.js";
 import { creditedParagraphs } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { betweenButtons, registerBetweenEvents } from "./between-events.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { addRefereeRoll } from "./referee-extras.js";
 import { chooseCompany } from "./time.js";
@@ -49,6 +50,7 @@ export function registerBlogTables() {
 	for (const table of ["betweenSeasons", "betweenAges"]) {
 		addRefereeRoll({ key: table, name: `blogTables.${table}.name`, detail: `blogTables.${table}.detail`, icon: BETWEEN_ICON, shown: betweenEventsOn, run: () => betweenEvents(table) });
 	}
+	registerBetweenEvents();
 	addRefereeRoll({ key: "howTheyDied", name: "blogTables.howTheyDied.name", detail: "blogTables.howTheyDied.detail", icon: DEATH_ICON, shown: howTheyDiedOn, run: rollHowTheyDied });
 }
 
@@ -65,8 +67,9 @@ async function rollD66(table) {
 
 /**
  * Ask who rolls for what befell them as the Season or the Age turned, roll a
- * d66 for each, and tell the table on one card. Nothing is taken off a sheet:
- * what an entry calls for is the table's to roll. GMs only.
+ * d66 for each, and tell the table on one card. The roll takes nothing off a
+ * sheet: what an entry leaves behind that a sheet or the Realm can hold is a
+ * button under it (actions/between-events.js), and the rest is the table's. GMs only.
  * @param {"betweenSeasons"|"betweenAges"} table
  * @returns {Promise<{name: string, lines: string[]}[]|null>} The card's entries; null with nobody ticked, or while the tables aren't in use.
  */
@@ -80,7 +83,7 @@ export async function betweenEvents(table) {
 	for (const { actor } of company) {
 		const rolled = await rollD66(table);
 		rolls.push(...rolled.rolls);
-		entries.push({ name: actor.name, lines: [t("blogTables.d66", { d66: rolled.d66, text: rolled.text })] });
+		entries.push({ name: actor.name, lines: [t("blogTables.d66", { d66: rolled.d66, text: rolled.text })], acts: betweenButtons(actor, table, rolled.d66) });
 	}
 	await postCard(null, "report", {
 		title,

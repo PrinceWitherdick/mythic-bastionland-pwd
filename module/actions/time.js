@@ -58,7 +58,9 @@ import { followPursuits, makingsFor } from "./pursuits.js";
 import { markLongAbsences } from "./homecoming.js";
 import { lostLine, rollVirtueLosses } from "./virtue-loss.js";
 import { direWeatherRisk, forgetWeatherRun, rollRefereeTable } from "./referee-rolls.js";
-import { howTheyDied, sparedBySquire } from "./blog-tables.js";
+import { betweenEventsOn, howTheyDied, sparedBySquire } from "./blog-tables.js";
+import { AGED_FROM_FLAG } from "../rules/between-events.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { refereeButtons } from "./referee-extras.js";
 import { rollSkyAndWeather } from "./sky-weather.js";
 import { atMercyOfWeather } from "../rules/referee-rolls.js";
@@ -1106,6 +1108,17 @@ export async function changeAge(actor, age) {
 }
 
 /**
+ * Who somebody was before they grew older, kept only where the world rolls on
+ * Between the Ages, one of whose entries has them stay as they were.
+ * @param {Actor} actor As they still are.
+ * @param {string} to The Age they grow into.
+ * @returns {object} To spread into the update that makes them older.
+ */
+const agedFrom = (actor, to) => (betweenEventsOn()
+	? { [`flags.${SYSTEM_ID}.${AGED_FROM_FLAG}`]: { from: actor.system.age, to, age: getCalendar().age, virtues: Object.fromEntries(VIRTUES.map((key) => [key, { value: actor.system.virtues[key].value, max: actor.system.virtues[key].max }])) } }
+	: {});
+
+/**
  * Grow a character older with their Virtues as they are. Their thread still
  * says they aged, with no rolls under it.
  * @param {Actor} actor
@@ -1113,7 +1126,7 @@ export async function changeAge(actor, age) {
  * @returns {Promise<Actor>}
  */
 async function skipAging(actor, age) {
-	await actor.update({ "system.age": age }, causedBy("aging"));
+	await actor.update({ "system.age": age, ...agedFrom(actor, age) }, causedBy("aging"));
 	await timelineAged(actor, age);
 	return actor;
 }
@@ -1143,7 +1156,7 @@ export async function rollAging(actor, age) {
 		}
 	}
 
-	const update = { "system.age": age };
+	const update = { "system.age": age, ...agedFrom(actor, age) };
 	for (const key of VIRTUES) {
 		update[`system.virtues.${key}.max`] = scores[key].max;
 		update[`system.virtues.${key}.value`] = scores[key].value;

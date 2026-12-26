@@ -16,6 +16,9 @@ vi.mock("../../module/client-settings.js", () => ({ read: (key, fallback) => (on
 vi.mock("../../module/actions/calendar.js", () => ({ calendarLabel: () => "now", getCalendar: () => ({}) }));
 vi.mock("../../module/actions/time.js", () => ({ chooseCompany: vi.fn(async () => company) }));
 
+// The buttons themselves have their own test; here only which entry was asked for them.
+vi.mock("../../module/actions/between-events.js", () => ({ betweenButtons: (actor, table, d66) => [`${actor.name} ${table} ${d66}`], registerBetweenEvents: vi.fn() }));
+
 const { postCard, registerCardButtons } = await import("../../module/chat/cards.js");
 const { chooseCompany } = await import("../../module/actions/time.js");
 const { betweenEvents, howTheyDied, registerBlogTables, rollHowTheyDied, rollSquireDetail, sparedBySquire } = await import("../../module/actions/blog-tables.js");
@@ -50,8 +53,8 @@ describe("what befell each Knight between the Seasons or the Ages", () => {
 		dice = [4, 2, 6, 6];
 		const entries = await betweenEvents("betweenSeasons");
 		expect(entries).toEqual([
-			{ name: "Isolde", lines: ['blogTables.d66 {"d66":42,"text":"blogTables.betweenSeasons.entries.42"}'] },
-			{ name: "Corvin", lines: ['blogTables.d66 {"d66":66,"text":"blogTables.betweenSeasons.entries.66"}'] }
+			{ name: "Isolde", lines: ['blogTables.d66 {"d66":42,"text":"blogTables.betweenSeasons.entries.42"}'], acts: ["Isolde betweenSeasons 42"] },
+			{ name: "Corvin", lines: ['blogTables.d66 {"d66":66,"text":"blogTables.betweenSeasons.entries.66"}'], acts: ["Corvin betweenSeasons 66"] }
 		]);
 		const [, template, context, options] = vi.mocked(postCard).mock.calls[0];
 		expect([template, context.title, options.rolls.length]).toEqual(["report", "blogTables.betweenSeasons.name", 4]);
@@ -59,7 +62,7 @@ describe("what befell each Knight between the Seasons or the Ages", () => {
 		// An Age's turn reads its own table.
 		dice = [1, 1];
 		company = [{ actor: { name: "Isolde" } }];
-		await expect(betweenEvents("betweenAges")).resolves.toEqual([{ name: "Isolde", lines: ['blogTables.d66 {"d66":11,"text":"blogTables.betweenAges.entries.11"}'] }]);
+		await expect(betweenEvents("betweenAges")).resolves.toEqual([{ name: "Isolde", lines: ['blogTables.d66 {"d66":11,"text":"blogTables.betweenAges.entries.11"}'], acts: ["Isolde betweenAges 11"] }]);
 	});
 
 	it("rolls nothing with nobody ticked, for a player, or while the tables aren't in use", async () => {
