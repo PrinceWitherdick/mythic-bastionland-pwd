@@ -20,7 +20,7 @@ vi.mock("../../module/actions/calendar.js", () => ({ CALENDAR_HOOK: "calendar" }
 vi.mock("../../module/actions/company.js", () => ({ COMPANY_FLAG: "company", findCompanyToken: vi.fn() }));
 vi.mock("../../module/actions/gm-toolkit.js", () => ({ openGmToolkit: vi.fn(), theGmToolkit: vi.fn(() => null) }));
 vi.mock("../../module/actions/journey.js", () => ({ movesAsCompany: vi.fn(() => true) }));
-vi.mock("../../module/actions/time-capture.js", () => ({ advanceRecords: vi.fn(() => []) }));
+vi.mock("../../module/actions/time-capture.js", () => ({ advanceOver: vi.fn(async () => {}), advanceRecords: vi.fn(() => []), ownAdvanceId: vi.fn(() => null) }));
 vi.mock("../../module/actions/time-undo.js", () => ({ undoAdvance: vi.fn(async () => true) }));
 
 const { clearRing, ringAround } = await import("../../module/apps/tutorial-ring.js");
@@ -29,7 +29,7 @@ const { warn } = await import("../../module/chat/cards.js");
 const ground = await import("../../module/tutorial/ground.js");
 const { findCompanyToken } = await import("../../module/actions/company.js");
 const { openGmToolkit } = await import("../../module/actions/gm-toolkit.js");
-const { advanceRecords } = await import("../../module/actions/time-capture.js");
+const { advanceOver, advanceRecords, ownAdvanceId } = await import("../../module/actions/time-capture.js");
 const { undoAdvance } = await import("../../module/actions/time-undo.js");
 
 let tutorial;
@@ -267,28 +267,36 @@ describe("hearing what is played", () => {
 	});
 });
 
-describe("time moved in the Time lesson", () => {
-	const all = lessonById("time").steps.map((step) => step.id);
+describe("time moved in a lesson", () => {
+	/** Move time on as an advance does: the calendar turns first, and the record is written once all it does is done. */
+	function advance(id, kept = []) {
+		ownAdvanceId.mockReturnValue(id);
+		fire("calendar", { phase: "afternoon", day: 1 }, { phase: "morning", day: 1 });
+		ownAdvanceId.mockReturnValue(null);
+		advanceRecords.mockReturnValue([...kept, { id }]);
+	}
 
 	beforeEach(() => {
+		ownAdvanceId.mockReturnValue(null);
+		advanceRecords.mockReturnValue([{ id: "campaign" }]);
 		tutorial.listenForPlay();
 		tutorial.setLessonOpen("time");
 	});
 
 	it("is offered back when the lesson is finished with an advance of its own still standing", async () => {
-		advanceRecords.mockReturnValue([{ id: "a1" }]);
-		fire("calendar", { phase: "afternoon", day: 1 }, { phase: "morning", day: 1 });
-		expect(done("time")).toEqual(["phase"]);
-		tutorial.markSteps("time", all.filter((id) => id !== "undo"));
+		const lessonId = "time";
+		const all = lessonById(lessonId).steps.map((step) => step.id);
+		tutorial.setLessonOpen(lessonId);
+		advance("a1", [{ id: "campaign" }]);
+		tutorial.markSteps(lessonId, all.slice(0, -1));
 		expect(undoAdvance).not.toHaveBeenCalled();
-		tutorial.markSteps("time", ["undo"]);
+		tutorial.markSteps(lessonId, all.slice(-1));
 		await vi.waitFor(() => expect(undoAdvance).toHaveBeenCalledWith("a1"));
 	});
 
 	it("isn't offered once the lesson's own Undo took it back", async () => {
-		advanceRecords.mockReturnValue([{ id: "a1" }]);
-		fire("calendar", { phase: "afternoon", day: 1 }, { phase: "morning", day: 1 });
-		fire(PLAYED_HOOK, "undone", {});
+		advance("a1");
+		fire(PLAYED_HOOK, "undone", { record: "a1" });
 		expect(done("time")).toEqual(["phase", "undo"]);
 		expect(await tutorial.offerLessonUndo()).toBe(false);
 		expect(undoAdvance).not.toHaveBeenCalled();
@@ -298,11 +306,58 @@ describe("time moved in the Time lesson", () => {
 		advanceRecords.mockReturnValue([{ id: "campaign" }]);
 		expect(await tutorial.offerLessonUndo()).toBe(false);
 		// Nor when a later advance, made outside the lesson, is the newest.
-		tutorial.setLessonOpen("time");
-		fire("calendar", { phase: "night", day: 1 }, { phase: "afternoon", day: 1 });
-		advanceRecords.mockReturnValue([{ id: "campaign" }, { id: "later" }]);
+		advance("a1", [{ id: "campaign" }]);
+		advanceRecords.mockReturnValue([{ id: "campaign" }, { id: "a1" }, { id: "later" }]);
 		expect(await tutorial.offerLessonUndo()).toBe(false);
 		expect(undoAdvance).not.toHaveBeenCalled();
+	});
+
+	it("is never offered for time another Referee moved while the lesson was open", async () => {
+		fire("calendar", { phase: "afternoon", day: 1 }, { phase: "morning", day: 1 });
+		advanceRecords.mockReturnValue([{ id: "campaign" }, { id: "theirs" }]);
+		expect(await tutorial.offerLessonUndo()).toBe(false);
+		expect(undoAdvance).not.toHaveBeenCalled();
+	});
+
+	it("is offered once the advance that finished the lesson is over and has its record", async () => {
+		let over;
+		advanceOver.mockReturnValueOnce(new Promise((resolve) => (over = resolve)));
+		ownAdvanceId.mockReturnValue("a1");
+		fire("calendar", { phase: "afternoon", day: 1 }, { phase: "morning", day: 1 });
+		const offered = tutorial.offerLessonUndo();
+		await Promise.resolve();
+		expect(undoAdvance).not.toHaveBeenCalled();
+		advanceRecords.mockReturnValue([{ id: "campaign" }, { id: "a1" }]);
+		over();
+		expect(await offered).toBe(true);
+		expect(undoAdvance).toHaveBeenCalledWith("a1");
+	});
+
+	it("is offered for each advance the lesson made, newest first, until one is kept", async () => {
+		let records = [];
+		const make = (id) => {
+			advance(id);
+			records.push({ id });
+		};
+		const start = () => {
+			records = [{ id: "campaign" }];
+			for (const id of ["a1", "a2", "a3"]) make(id);
+			advanceRecords.mockImplementation(() => records);
+		};
+		undoAdvance.mockImplementation(async () => Boolean(records.pop()));
+		start();
+		// One undone in the lesson leaves the others the lesson's.
+		records.pop();
+		fire(PLAYED_HOOK, "undone", { record: "a3" });
+		expect(await tutorial.offerLessonUndo()).toBe(true);
+		expect(undoAdvance.mock.calls.map(([id]) => id)).toEqual(["a2", "a1"]);
+		undoAdvance.mockReset();
+		undoAdvance.mockResolvedValue(false);
+		start();
+		expect(await tutorial.offerLessonUndo()).toBe(false);
+		expect(undoAdvance).toHaveBeenCalledTimes(1);
+		undoAdvance.mockReset();
+		undoAdvance.mockResolvedValue(true);
 	});
 });
 

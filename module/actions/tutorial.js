@@ -24,14 +24,11 @@ import { CALENDAR_HOOK } from "./calendar.js";
 import { COMPANY_FLAG, findCompanyToken } from "./company.js";
 import { openGmToolkit, theGmToolkit } from "./gm-toolkit.js";
 import { movesAsCompany } from "./journey.js";
-import { advanceRecords } from "./time-capture.js";
+import { advanceOver, advanceRecords, ownAdvanceId } from "./time-capture.js";
 import { undoAdvance } from "./time-undo.js";
 
 /** Fired on this client when its user's progress through the lessons changes, or the lesson they have open does. */
 export const TUTORIAL_HOOK = `${SYSTEM_ID}.tutorial`;
-
-/** The lesson whose steps what is played now ticks. */
-export const TIME_LESSON = "time";
 
 /* -------------------------------------------- */
 /*  Progress                                    */
@@ -126,8 +123,8 @@ export function markSteps(lessonId, stepIds) {
 	// The button a finished step ringed needs no ring.
 	if (before && stepIds.includes(before.id)) clearRing();
 	const keeping = keepProgress(next);
-	// The Time lesson moves the campaign's own calendar: as it's finished, it offers to put back what it left moved.
-	if (lessonId === TIME_LESSON && before && isLessonDone(lesson, next)) offerLessonUndo();
+	// A lesson that moves the campaign's own calendar offers, as it's finished, to put back what it left moved.
+	if (lesson.movesTime && before && isLessonDone(lesson, next)) offerLessonUndo();
 	return keeping;
 }
 
@@ -181,8 +178,8 @@ export function forgetBook() {
 export function hear(signal) {
 	const lesson = lessonById(openLesson);
 	if (!lesson) return;
-	// Every advance the Time lesson is open for, not only the one its step waited on.
-	if (lesson.id === TIME_LESSON) noteAdvance(signal);
+	// Every advance a lesson that moves time is open for, not only the one a step of it waited on.
+	if (lesson.movesTime) noteAdvance(signal);
 	const done = stepsFinishedBy(lesson, progress(), signal);
 	if (done.length) markSteps(lesson.id, done);
 }
@@ -238,7 +235,7 @@ function hearPage(event) {
 
 /** Hear what is played. Called once the game is ready, on every client. */
 export function listenForPlay() {
-	Hooks.on(PLAYED_HOOK, (kind, detail = {}) => hear({ kind, who: practiceRole(detail.actor), ...(detail.scene ? { scene: practiceOf(detail.scene)?.role ?? null } : {}) }));
+	Hooks.on(PLAYED_HOOK, (kind, detail = {}) => hear({ kind, who: practiceRole(detail.actor), ...(detail.record ? { record: detail.record } : {}), ...(detail.scene ? { scene: practiceOf(detail.scene)?.role ?? null } : {}) }));
 	Hooks.on("createChatMessage", (message) => {
 		const attack = attackOf(message);
 		if (!attack) return;
@@ -283,32 +280,44 @@ export function listenForPlay() {
 /*  Time moved in a lesson                      */
 /* -------------------------------------------- */
 
-/** The time advances made in the Time lesson and not yet taken back, by their Undo record. @type {Set<string>} */
+/** The time advances made in a lesson that moves time and not yet taken back, by their Undo record. @type {Set<string>} */
 const advances = new Set();
 
 /**
- * Keep which advance a step of the Time lesson made, or forget the one its
- * Undo took back: the calendar is the campaign's own, so a lesson that moved
- * it offers to put it back.
- * @param {{kind: string}} signal
+ * Keep which advance was made in a lesson that moves time, or forget the one
+ * its Undo took back: the calendar is the campaign's own, so a lesson that
+ * moved it offers to put it back.
+ * @param {{kind: string, record?: string}} signal
  */
-function noteAdvance({ kind }) {
-	const id = advanceRecords().at(-1)?.id;
-	if (kind === "phase" && id) advances.add(id);
-	if (kind === "undone") advances.clear();
+function noteAdvance({ kind, record }) {
+	if (kind === "undone") advances.delete(record);
+	if (kind !== "phase") return;
+	// Heard as the calendar turns, before the advance has a record: that is written once all it does is done.
+	const id = ownAdvanceId();
+	if (id) advances.add(id);
 }
 
 /**
- * Offer to take back time the Time lesson moved on and left so: the newest
- * advance, if the lesson made it. The Undo's own window asks. GMs only.
- * @returns {Promise<boolean>} Whether time was taken back.
+ * Offer to take back time a lesson moved on and left so: the newest advance,
+ * if a lesson made it, then the one before, until one is kept. The Undo's own
+ * window asks each time. GMs only.
+ * @returns {Promise<boolean>} Whether any time was taken back.
  */
 export async function offerLessonUndo() {
-	const id = advanceRecords().at(-1)?.id;
-	if (!game.user.isGM || !id || !advances.has(id)) return false;
-	ui.notifications.info(t("tutorial.timeMoved"));
-	const undone = await undoAdvance(id);
-	if (undone) advances.delete(id);
+	if (!game.user.isGM || !advances.size) return false;
+	// The step that finished the lesson may be part of an advance still running, which has no record yet.
+	await advanceOver();
+	const newest = () => {
+		const id = advanceRecords().at(-1)?.id;
+		return advances.has(id) ? id : null;
+	};
+	let undone = false;
+	for (let id = newest(); id; id = newest()) {
+		if (!undone) ui.notifications.info(t("tutorial.timeMoved"));
+		if (!(await undoAdvance(id))) break;
+		advances.delete(id);
+		undone = true;
+	}
 	return undone;
 }
 

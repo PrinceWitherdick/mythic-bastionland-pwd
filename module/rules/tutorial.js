@@ -191,6 +191,8 @@ export function withLessonRestarted(progress, lessonId) {
  * @property {number[]} pages The rulebook pages it teaches.
  * @property {string[]} needs What it can't be played without: "ground", "kit" (a practice Knight, even an empty page),
  *   "knight" (one chosen or made ready), "book" (the rulebook's Knights), "referee" (one connected).
+ * @property {boolean} [movesTime] Whether playing it may move the calendar on, which is the campaign's own: time it
+ *   left moved is offered back as the lesson is finished or the ground put away.
  * @property {Step[]} steps
  */
 
@@ -292,6 +294,7 @@ export const LESSONS = Object.freeze([
 		icon: "fa-hourglass-half",
 		pages: [17, 18],
 		needs: ["ground"],
+		movesTime: true,
 		steps: [
 			{ id: "realm", show: { open: "realm", token: "company" }, done: { on: "scene", scene: "realm" } },
 			{ id: "move", show: { open: "realm", token: "company" }, done: { on: "moved" } },

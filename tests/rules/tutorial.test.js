@@ -170,6 +170,10 @@ describe("the lessons", () => {
 		expect(Object.keys(words("lessons")).sort()).toEqual(LESSONS.map((each) => each.id).sort());
 	});
 
+	it("knows which lessons may move the campaign's calendar", () => {
+		expect(LESSONS.filter((each) => each.movesTime).map((each) => each.id)).toEqual(["time"]);
+	});
+
 	it("says Referee, never GM, and cites no page in a notification", () => {
 		const said = JSON.stringify(lang.bastionland.tutorial);
 		expect(said).not.toMatch(/\bGMs?\b|Game Master/);

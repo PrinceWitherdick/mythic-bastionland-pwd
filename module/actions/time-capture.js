@@ -231,6 +231,15 @@ export async function answeringWrite(userId, work) {
 /** @returns {string|null} The id of the advance being noted on this client, which marks what it makes. */
 export const currentAdvanceId = () => capture?.id ?? null;
 
+/** @returns {string|null} The id of the advance this client is itself making, not one it notes its part of for another Referee. */
+export const ownAdvanceId = () => (capture?.kind === "remote" ? null : currentAdvanceId());
+
+/** @type {Promise<void>|null} The advance this client is making, until its record is written. */
+let underWay = null;
+
+/** @returns {Promise<void>} Once the advance this client is making, if any, is over and its record written. */
+export const advanceOver = () => underWay ?? Promise.resolve();
+
 /** @returns {boolean} Whether an advance is being noted on this client. */
 export const capturing = () => Boolean(capture);
 
@@ -477,21 +486,28 @@ export async function captureAdvance(kind, run) {
 		}
 	}
 	const noted = (capture = newCapture(foundry.utils.randomID(), kind));
+	let over;
+	const mine = (underWay = new Promise((resolve) => (over = resolve)));
 	const gm = game.users?.activeGM;
-	noted.remote = gm && !gm.isSelf ? (await askActiveGM(CAPTURE_QUERY, { step: "start", id: noted.id }, "Couldn't ask the active GM to note the advance")) === true : false;
 	try {
-		return await run();
-	} finally {
-		await settle(noted);
-		if (capture === noted) capture = null;
-		const part = noted.remote ? await askActiveGM(CAPTURE_QUERY, { step: "finish", id: noted.id }, "Couldn't collect the active GM's part of the advance") : null;
-		const after = getCalendar();
-		// Time that never moved leaves nothing an Undo could take back.
-		if (!sameMoment(noted.before, after)) {
-			const scenes = sceneChange(noted.scene, activeScene());
-			const record = joinParts({ id: noted.id, kind: noted.kind, at: Date.now(), before: noted.before, after, ...finishCapture(noted), ...(scenes ? { scenes } : {}) }, part || null);
-			await writeAdvanceRecords(keepRecord(advanceRecords(), record));
+		noted.remote = gm && !gm.isSelf ? (await askActiveGM(CAPTURE_QUERY, { step: "start", id: noted.id }, "Couldn't ask the active GM to note the advance")) === true : false;
+		try {
+			return await run();
+		} finally {
+			await settle(noted);
+			if (capture === noted) capture = null;
+			const part = noted.remote ? await askActiveGM(CAPTURE_QUERY, { step: "finish", id: noted.id }, "Couldn't collect the active GM's part of the advance") : null;
+			const after = getCalendar();
+			// Time that never moved leaves nothing an Undo could take back.
+			if (!sameMoment(noted.before, after)) {
+				const scenes = sceneChange(noted.scene, activeScene());
+				const record = joinParts({ id: noted.id, kind: noted.kind, at: Date.now(), before: noted.before, after, ...finishCapture(noted), ...(scenes ? { scenes } : {}) }, part || null);
+				await writeAdvanceRecords(keepRecord(advanceRecords(), record));
+			}
 		}
+	} finally {
+		if (underWay === mine) underWay = null;
+		over();
 	}
 }
 
