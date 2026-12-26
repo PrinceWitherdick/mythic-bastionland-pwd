@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PLAYED_HOOK } from "../../module/rules/tutorial.js";
 
 /** Just enough of ApplicationV2: a render reads the context, and the window is open until closed. */
 class FakeApplication {
@@ -59,12 +60,15 @@ vi.mock("../../module/actions/people.js", () => ({
 vi.mock("../../module/actions/referee-rolls.js", () => ({
 	rollSpark: vi.fn(async () => ({ roll: {}, results: [{ roll: 1 }, { roll: 2 }], prompt: "a prompt" }))
 }));
-vi.mock("../../module/apps/places-hex.js", () => ({ placesChosenHex: () => null }));
+/** The hex chosen in Places, where a roll is kept, or null. */
+let chosenHex = null;
+vi.mock("../../module/apps/places-hex.js", () => ({ placesChosenHex: () => chosenHex }));
 vi.mock("../../module/apps/roll-spin.js", () => ({ spinTable: vi.fn(async () => {}) }));
 vi.mock("../../module/apps/ui.js", () => ({ toggleShown: () => false }));
 
 const { SparkTables } = await import("../../module/apps/SparkTables.js");
 const { postCard } = await import("../../module/chat/cards.js");
+const { keepTableRoll } = await import("../../module/actions/hex-lore.js");
 const { postPerson } = await import("../../module/actions/people.js");
 const { roll, rollPerson } = SparkTables.DEFAULT_OPTIONS.actions;
 
@@ -120,6 +124,21 @@ describe("rolls made in the window", () => {
 		await roll.call(app, null, { dataset: { table: "0" } });
 		expect(postCard).toHaveBeenCalledOnce();
 		expect(vi.mocked(postCard).mock.calls[0][3]).toMatchObject({ mode: "gm" });
+	});
+
+	it("are told of where one was kept, for a lesson waiting on it, and not where none was", async () => {
+		const heard = [];
+		Hooks.on(PLAYED_HOOK, (kind, detail) => heard.push([kind, detail.scene]));
+		const app = await new SparkTables().render();
+		const rollOne = () => roll.call(app, null, { dataset: { table: "0" } });
+		await rollOne();
+		chosenHex = { scene: { id: "realm" }, hex: { col: 1, row: 1 } };
+		vi.mocked(keepTableRoll).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+		await rollOne();
+		expect(heard).toEqual([]);
+		await rollOne();
+		expect(heard).toEqual([["spark", chosenHex.scene]]);
+		chosenHex = null;
 	});
 
 	it("whisper a person rolled on the People page to the Referee", async () => {

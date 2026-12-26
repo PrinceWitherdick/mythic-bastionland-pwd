@@ -25,6 +25,7 @@ import { OMEN_COUNT, barriersAround, featureAt, hexSummary, holdingName } from "
 import { hexKey } from "../rules/realm-geometry.js";
 import { liftRealmFog } from "./realm-fog.js";
 import { SPARK_PAGES } from "../rules/spark-tables.js";
+import { played } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { hexFlagEditor } from "./hex-flags.js";
@@ -415,6 +416,7 @@ export async function tellPlayersAboutHex({ scene, hex, note, quiet = false, lif
 		if (!quiet) ui.notifications.info(t("hexLore.told", { hex: where }));
 		// The Referee may lift the Fog of War from it as they tell of it, so the players see what they've heard of.
 		if (liftFog) await liftRealmFog(scene, [hex], "told");
+		played("told", { scene });
 	}
 	return message;
 }

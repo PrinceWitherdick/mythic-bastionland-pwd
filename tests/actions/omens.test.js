@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REALM_FLAG } from "../../module/rules/realm.js";
+import { PLAYED_HOOK } from "../../module/rules/tutorial.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 /**
@@ -154,6 +155,19 @@ describe("an Omen marked by the Referee", () => {
 		expect(await markMythOmen({ id: "x" }, 3, 2)).toBe(false);
 		expect(calls(record.recordOnTracks)).toEqual([]);
 		expect(calls(record.forgetEverywhere)).toEqual([]);
+	});
+
+	it("is told to a lesson of the Tutorial, whichever button marked it, and only when something was written", async () => {
+		globalThis.Hooks = { callAll: vi.fn() };
+		try {
+			await markMythOmen(scene, 3, 1);
+			expect(Hooks.callAll).not.toHaveBeenCalled();
+			await markMythOmen(scene, 3, 2);
+			await markMythOmen(scene, 3, 3, { byHand: true });
+			expect(Hooks.callAll.mock.calls).toEqual([[PLAYED_HOOK, "omen", { scene }], [PLAYED_HOOK, "omen", { scene }]]);
+		} finally {
+			delete globalThis.Hooks;
+		}
 	});
 
 	it("is kept for the map's Undo when stepped in Edit this hex, still written where the Company stands", async () => {

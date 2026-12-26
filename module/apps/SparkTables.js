@@ -11,6 +11,7 @@ import { noPicks, pickRow, pickTablesView } from "../rules/gm-toolkit.js";
 import { sparkKeepTarget } from "../rules/hex-lore.js";
 import { PEOPLE_PAGE } from "../rules/people.js";
 import { SPARK_PAGES } from "../rules/spark-tables.js";
+import { played } from "../rules/tutorial.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { placesChosenHex } from "./places-hex.js";
 import { spinTable } from "./roll-spin.js";
@@ -358,7 +359,8 @@ export class SparkTables extends HandlebarsApplicationMixin(ApplicationV2) {
 			});
 			const target = this.#keeping();
 			const kept = target ? keepTableRoll({ ...target, page: shown, table, results }) : null;
-			await Promise.all([card, spin, kept]);
+			const [, , written] = await Promise.all([card, spin, kept]);
+			if (written) played("spark", { scene: target.scene });
 		} finally {
 			this.#spinning = false;
 			refreshSparkKeep();

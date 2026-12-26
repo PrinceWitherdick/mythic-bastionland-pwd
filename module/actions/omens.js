@@ -1,6 +1,7 @@
 import { REALM_FLAG } from "../rules/realm.js";
 import { setOmen } from "../rules/realm-edits.js";
 import { completedMythId } from "../rules/season-log.js";
+import { played } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { editRealm, editRealmByHand, isRealmScene, sceneGeometry } from "./realm.js";
 import { OMENS_OPTION, omensMet, timelineOmens } from "./timeline-events.js";
@@ -20,13 +21,15 @@ import { findCompany } from "./wilderness.js";
 export async function markMythOmen(scene, number, omen, { byHand = false } = {}) {
 	if (!isRealmScene(scene)) return false;
 	const { hex } = findCompany(scene, sceneGeometry(scene), { selected: false });
-	return (byHand ? editRealmByHand : editRealm)(scene, (realm) => {
+	const marked = await (byHand ? editRealmByHand : editRealm)(scene, (realm) => {
 		const myth = realm.myths.find((candidate) => candidate.number === number);
 		if (!myth) return realm;
 		const next = setOmen(realm, number, typeof omen === "function" ? omen(myth) : omen);
 		const to = next.myths.find((candidate) => candidate.number === number)?.omen ?? myth.omen;
 		return to === myth.omen ? realm : next;
 	}, omensMet({ hex }));
+	if (marked) played("omen", { scene });
+	return marked;
 }
 
 /**
