@@ -243,6 +243,16 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 		expect(rolledState().exerted).toBe(false);
 	});
 
+	it("adds a d6 for each ally's Roar over them, ticked", async () => {
+		target(foe("Moss"));
+		marksOn.mockReturnValue([{ key: "roar", by: "Isolde", hint: "Roar" }, { key: "roar", by: "Kay", hint: "Roar" }]);
+		inputDialog.mockResolvedValue({ "source.sword": true, "lasting.0": true, "lasting.1": true });
+		await attack(tal());
+		expect(inputDialog.mock.calls.at(-1)[0].context.lasting).toHaveLength(2);
+		expect(formulas).toEqual(["1d8 + 1d6 + 1d6"]);
+		marksOn.mockReturnValue([]);
+	});
+
 	it("drops a die kept for one blow once that blow has had it, and keeps one left unticked", async () => {
 		const moss = foe("Moss");
 		target(moss);

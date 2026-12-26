@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../module/chat/cards.js", () => ({ t: (key, data) => (data?.name ? `${key}:${data.name}` : key) }));
 
-const { marksOn, registerGambitMarks } = await import("../../module/chat/gambit-marks.js");
+const { clearFeatMark, marksOn, registerGambitMarks } = await import("../../module/chat/gambit-marks.js");
 const { SYSTEM_ID } = await import("../../module/system-id.js");
 
 const hooks = new Map();
@@ -106,5 +106,46 @@ describe("marksOn", () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+});
+
+describe("a Strange Knight's Roar and Curse, read off their cards", () => {
+	const place = { combat: "c", round: 1, turn: 0, combatant: "t" };
+	const feat = (key, more = {}) => ({ id: `f-${key}`, isAuthor: false, setFlag: vi.fn(), flags: { [SYSTEM_ID]: { featMark: { key, by: "Actor.tal", byName: "Tal", place, target: null, ...more } } } });
+	const fight = (round, turn) => {
+		const each = (id, uuid, disposition) => ({ id, actor: { uuid }, token: { disposition } });
+		return { id: "c", started: true, round, turn, turns: [each("t", "Actor.tal", 1), each("i", "Actor.isolde", 1), each("m", "Actor.moss", -1)] };
+	};
+	const keys = (uuid) => marksOn({ uuid }).map(({ key }) => key);
+
+	it("gives every ally of the Knight a Roar, but not the Knight nor a foe, until their next turn", () => {
+		log = [feat("roar"), feat("roar")];
+		game.combat = fight(1, 1);
+		expect(keys("Actor.isolde")).toEqual(["roar", "roar"]);
+		expect(keys("Actor.tal")).toEqual([]);
+		expect(keys("Actor.moss")).toEqual([]);
+		game.combat = fight(2, 0);
+		expect(keys("Actor.isolde")).toEqual([]);
+	});
+
+	it("Curses only its target, once the Knight's next turn has come", () => {
+		log = [feat("curse", { target: "Actor.moss" })];
+		game.combat = fight(1, 1);
+		expect(keys("Actor.moss")).toEqual([]);
+		game.combat = fight(2, 0);
+		expect(keys("Actor.moss")).toEqual(["curse"]);
+		expect(keys("Actor.isolde")).toEqual([]);
+	});
+
+	it("is cleared from one sheet only by whoever may write its card", async () => {
+		const card = feat("roar");
+		game.user = { isGM: false };
+		game.combat = fight(1, 1);
+		log = [card];
+		expect(marksOn({ uuid: "Actor.isolde" })[0].fixed).toBe(true);
+		await expect(clearFeatMark({ uuid: "Actor.isolde" }, card)).resolves.toBe(false);
+		game.user.isGM = true;
+		await expect(clearFeatMark({ uuid: "Actor.isolde" }, card)).resolves.toBe(true);
+		expect(card.setFlag).toHaveBeenCalledWith(SYSTEM_ID, "featMark", expect.objectContaining({ cleared: ["Actor.isolde"] }));
 	});
 });

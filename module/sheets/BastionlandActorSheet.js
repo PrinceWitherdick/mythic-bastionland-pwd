@@ -217,7 +217,9 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 				hint: t(`conditions.${condition.key}.hint`)
 			})).concat(marksOn(actor).map((mark) => ({
 				key: mark.key,
-				dismiss: true,
+				// A Curse or a Roar is cleared only by whoever may write its card; anybody else just sees it.
+				dismiss: !mark.fixed,
+				active: true,
 				label: mark.label,
 				hint: mark.hint,
 				messageId: mark.messageId,

@@ -47,6 +47,7 @@ import { damageReach } from "../rules/property-tab.js";
 import { PICK_BLANK, pickedFrom } from "../rules/pick-list.js";
 import { isAtHand } from "../rules/restock.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { FEAT_MARK_FLAG, clearFeatMark } from "./gambit-marks.js";
 import { ATTACK_FLAG, attackOf, ownsAnAttacker, targeted } from "./attack-flag.js";
 import { cardTarget, dieLabel, renderAttackCard } from "./attack-view.js";
 import { guardedChanges, keepsRolls, onCardClick, ownedBy, plural, rollDicePool, statefulCard, t, warn, writesCard } from "./cards.js";
@@ -854,6 +855,7 @@ function stillWaiting(attack, token) {
  */
 export async function dismissGambitMark(actor, messageId, index) {
 	const message = game.messages.get(messageId);
+	if (message?.flags?.[SYSTEM_ID]?.[FEAT_MARK_FLAG]) return clearFeatMark(actor, message);
 	if (!attackOf(message)) return false;
 	return saveChange(message, { type: "dismissMark", index, actor: actor.uuid });
 }

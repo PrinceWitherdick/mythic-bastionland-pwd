@@ -14,8 +14,9 @@
  * offers it where a Knight of the book has Smite: Rampage's d12 and Blast,
  * Strike's dice rolled twice over, Illuminate's question. The rest are used
  * from the sheet: two give Guard back, Hate keeps a d12 for the next blow at
- * whoever hurt them, and Dominate goes straight on to another Attack. What
- * else a Feat does is told for the table to play. Their Oaths are the post's
+ * whoever hurt them, and Dominate goes straight on to another Attack. Curse and
+ * Roar hold over the turns that follow (rules/feat-marks.js), and Gust moves a
+ * Token. Illuminate's question is the table's to ask. Their Oaths are the post's
  * own words, so they're read there and not kept here. Pure, so it can be
  * tested without Foundry.
  */

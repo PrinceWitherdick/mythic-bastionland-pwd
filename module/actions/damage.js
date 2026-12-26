@@ -4,6 +4,7 @@ import { attackOf } from "../chat/attack-flag.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { moralePrompt, promptGroupMorale } from "../chat/morale-card.js";
 import { armourCounts, armourTotal, armourUnshielded, noteBearing, noteNamesShield, npcArmourUnshielded, shieldwallAround, shieldwallBearing, SITUATION_CONDITIONS, tokenBox, tokenDocBox } from "../rules/armour.js";
+import { cursedExposed, roarArmour } from "../rules/feat-marks.js";
 import { DISMOUNT_FACES, damageAgainst, dismountLanded, harmTargetOf, lastingMarkBy, snaredBy } from "../rules/attack.js";
 import { temperedDie } from "../rules/lasting-dice.js";
 import { temperWeapon } from "./lasting-dice.js";
@@ -134,10 +135,11 @@ function armourWithTicks(pieces, ticked, wearer, trapped = false) {
  * unticked, to ignore their Armour.
  * @param {Actor} actor
  * @param {WornArmour} worn
+ * @param {object[]} [marks] What holds over them, read already.
  * @returns {{label: string, shielded: boolean}|null} Null when no Trap holds them. Ticked where shielded.
  */
-function trapOn(actor, worn) {
-	const mark = marksOn(actor).findLast((each) => each.key === "trap");
+function trapOn(actor, worn, marks = marksOn(actor)) {
+	const mark = marks.findLast((each) => each.key === "trap");
 	if (!mark) return null;
 	const name = mark.by || t("gambits.marks.someone");
 	return { label: t(worn.shielded ? "damage.trapped" : "damage.trapOpen", { name }), shielded: worn.shielded };
@@ -409,11 +411,14 @@ export async function takeDamage(actor, preset = {}) {
 	const structure = Boolean(actor.system.structure);
 	const worn = wornArmour(actor);
 	const { bearing } = worn;
+	// What an ally's Roar or a foe's Curse has over them now, where the world has Strange Knights.
+	const marks = marksOn(actor);
 	// A horn blown in their battle doubles the VIG Damage costs them (p72); SPI lost to a blow isn't VIG.
 	const vigourTimes = !spirit && virtues && hornBlownFor(actor) ? 2 : 1;
-	const trap = trapOn(actor, worn) ?? twoHandedOn(actor, worn, preset.except);
+	const trap = trapOn(actor, worn, marks) ?? twoHandedOn(actor, worn, preset.except);
+	const roared = roarArmour(marks);
 	/** Their Armour with the pieces worn only sometimes ticked or not, and their shield trapped or not. */
-	const armourFor = (ticked, trapped) => (trapped && trap && !trap.shielded ? 0 : worn.total(ticked, trapped));
+	const armourFor = (ticked, trapped) => (trapped && trap && !trap.shielded ? 0 : worn.total(ticked, trapped) + roared);
 	const target = {
 		armour: armourFor({}, Boolean(trap?.shielded)),
 		situational: worn.situational,
@@ -422,7 +427,7 @@ export async function takeDamage(actor, preset = {}) {
 		buckler: bearing === "buckler",
 		// Whether they stand in a shieldwall on the map, which a buckler never makes. Damage taken unasked never weighs one.
 		shieldwall: virtues && bearing !== "buckler" && !preset.auto ? shieldwallOnMap(actor, bearing) : null,
-		exposed: conditions.exposed,
+		exposed: Boolean(conditions.exposed || cursedExposed(marks)),
 		character,
 		warband,
 		structure,

@@ -11,7 +11,10 @@ import { chooseOne } from "../apps/actor-pick.js";
 import { renderOpenWindows } from "../apps/ui.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { postCard, t } from "../chat/cards.js";
+import { FEAT_MARK_FLAG, combatPlace } from "../chat/gambit-marks.js";
+import { pickPoint } from "../canvas/point-pick.js";
 import { deletionUpdate, setOrDeleteEntry } from "../compat.js";
+import { FEAT_MARKS } from "../rules/feat-marks.js";
 import { isKnight } from "../rules/knight-types.js";
 import {
 	STRANGE_GUARD, STRANGE_KNIGHTS_SETTING, STRANGE_LOSS, STRANGE_OATH_FLAG, STRANGE_ORDERS, STRANGE_ORDER_FLAG, STRANGE_ORDER_KEYS,
@@ -221,20 +224,60 @@ async function rollStrangeCost(actor, order, feat) {
  * @param {import("../rules/strange-knights.js").StrangeFeat} feat
  * @param {StrangeCost} cost
  * @param {string[]} [more] What else is said of it, after its cost.
+ * @param {import("../rules/feat-marks.js").FeatMark|null} [mark] What it holds over the turns to come, kept on the card.
  */
-async function payStrangeCost(actor, feat, cost, more = []) {
+async function payStrangeCost(actor, feat, cost, more = [], mark = null) {
 	if (Object.keys(cost.update).length) await actor.update(cost.update, causedBy("feat"));
 	const does = cost.used ? t(`strangeKnights.feats.${feat.key}.detail`) : "";
-	await postCard(actor, "note", { icon: STRANGE_ICON, text: [t("strangeKnights.used", { name: actor.name, feat: featName(feat) }), ...cost.said, ...more, does].filter(Boolean).join(" ") }, { rolls: cost.rolls });
+	await postCard(actor, "note", { icon: STRANGE_ICON, text: [t("strangeKnights.used", { name: actor.name, feat: featName(feat) }), ...cost.said, ...more, does].filter(Boolean).join(" ") }, { rolls: cost.rolls, ...(mark ? { flags: { [SYSTEM_ID]: { [FEAT_MARK_FLAG]: mark } } } : {}) });
 }
 
 /**
- * Whoever a Knight's Hate is turned on: the one Token they target, or else
- * somebody chosen from the others in their fight.
+ * What a Curse or a Roar holds over the turns to come, for the card it's told
+ * on: only while their fight is running, since nobody has a next turn outside it.
  * @param {Actor} actor
+ * @param {import("../rules/strange-knights.js").StrangeFeat} feat
+ * @param {Actor|null} target Who is Cursed.
+ * @returns {import("../rules/feat-marks.js").FeatMark|null}
+ */
+function lastingMark(actor, feat, target) {
+	const place = FEAT_MARKS.includes(feat.key) ? combatPlace() : null;
+	if (!place || (feat.key === "curse" && !target)) return null;
+	if (!(game.combat.turns ?? []).some((combatant) => combatant.actor?.uuid === actor.uuid)) return null;
+	return { key: feat.key, by: actor.uuid, byName: actor.name, place, target: target?.uuid ?? null };
+}
+
+/**
+ * Move a Knight's Token at once to a spot their player clicks, as Gust does:
+ * anywhere they can see, whatever stands between. A spot out of sight is
+ * refused and another may be clicked; giving up leaves them to move it by hand.
+ * @param {Actor} actor
+ * @returns {Promise<boolean>} Whether it moved.
+ */
+async function gustTo(actor) {
+	const token = canvas?.ready ? actor.getActiveTokens?.(false, false)[0] : null;
+	if (!token) return false;
+	const seen = (point) => {
+		const visible = !canvas.scene?.tokenVision || canvas.visibility.testVisibility(point, { tolerance: 1 });
+		if (!visible) ui.notifications.warn(t("strangeKnights.gust.unseen"));
+		return visible;
+	};
+	const point = await pickPoint(t("strangeKnights.gust.where", { name: actor.name }), seen);
+	if (!point) return false;
+	const { document } = token;
+	const spot = document.getSnappedPosition({ x: point.x - token.w / 2, y: point.y - token.h / 2, elevation: document.elevation });
+	await document.move({ x: spot.x, y: spot.y, action: "blink" }, { constrainOptions: { ignoreWalls: true, ignoreCost: true } });
+	return true;
+}
+
+/**
+ * Whoever a Feat is turned on: the one Token they target, or else somebody
+ * chosen from the others in their fight, as Hate at whoever Wounded them, or a Curse.
+ * @param {Actor} actor
+ * @param {"hate"|"curse"} feat
  * @returns {Promise<Actor|null|undefined>} Null outside a Combat with nobody targeted, or undefined if the window was closed.
  */
-async function whoWoundedThem(actor) {
+async function whoItsFor(actor, feat) {
 	const targeted = [...(game.user?.targets ?? [])].map((token) => token.actor).filter((each) => each && each !== actor);
 	if (targeted.length === 1) return targeted[0];
 	const others = placesInCombat(actor).slice(0, 1)
@@ -243,17 +286,18 @@ async function whoWoundedThem(actor) {
 		.filter((each) => each && each.uuid !== actor.uuid);
 	if (!others.length) return null;
 	return (await chooseOne(others, {
-		title: t("strangeKnights.hate.title", { name: actor.name }),
-		message: t("strangeKnights.hate.which"),
+		title: t(`strangeKnights.${feat}.title`, { name: actor.name }),
+		message: t(`strangeKnights.${feat}.which`),
 		icon: STRANGE_ICON,
-		ok: t("strangeKnights.hate.ok")
+		ok: t(`strangeKnights.${feat}.ok`)
 	})) ?? undefined;
 }
 
 /**
  * Use one of a Strange Knight's Feats from their sheet: its cost is paid as
  * its realm pays, any Guard it gives back is given, and a card tells the table
- * what it does. Hate keeps its die for their next Attack at whoever Wounded
+ * what it does. A Curse or a Roar holds over the turns to come, read back off
+ * that card (chat/gambit-marks.js), and Gust moves their Token to a spot they click. Hate keeps its die for their next Attack at whoever Wounded
  * them, asked before anything is paid, and Dominate goes on to that Attack at
  * once. A Feat barred by how they stand is refused with a word why.
  * @param {Actor} actor
@@ -265,7 +309,7 @@ async function whoWoundedThem(actor) {
 export async function useStrangeFeat(actor, order, feat) {
 	if (!mayUse(actor, feat)) return null;
 	const grudge = feat.when === "wounded" && Boolean(feat.die);
-	const foe = grudge ? await whoWoundedThem(actor) : null;
+	const foe = grudge || feat.key === "curse" ? await whoItsFor(actor, grudge ? "hate" : "curse") : null;
 	// The window asking who was closed, so they think better of it.
 	if (foe === undefined) return null;
 	const cost = await rollStrangeCost(actor, order, feat);
@@ -285,7 +329,12 @@ export async function useStrangeFeat(actor, order, feat) {
 		const kept = foe ? await keepLastingDice(actor, [{ faces: feat.die, label: t("strangeKnights.hate.die"), against: foe.uuid, againstName: foe.name, once: true }]) : false;
 		more.push(kept ? t("strangeKnights.hate.kept", { faces: feat.die, name: foe.name }) : t("strangeKnights.hate.byHand", { faces: feat.die }));
 	}
-	await payStrangeCost(actor, feat, cost, more);
+	const mark = cost.used ? lastingMark(actor, feat, foe) : null;
+	if (cost.used && feat.key === "curse" && foe) more.push(t("strangeKnights.curse.laid", { name: foe.name }));
+	// Outside a running fight there are no turns to count it by, so the table does.
+	if (cost.used && FEAT_MARKS.includes(feat.key) && !mark) more.push(t("strangeKnights.marks.byHand"));
+	await payStrangeCost(actor, feat, cost, more, mark);
+	if (cost.used && feat.key === "gust") await gustTo(actor);
 	if (cost.used && feat.when === "again") {
 		// Brought in as it's wanted: the Attack window reads this module for the Feat it offers.
 		const { attack } = await import("./attack.js");

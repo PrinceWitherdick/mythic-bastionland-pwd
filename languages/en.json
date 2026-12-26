@@ -691,7 +691,7 @@
     "strangeKnights": {
       "setting": {
         "name": "Strange Knights (Blog)",
-        "hint": "Lets a Knight be of one of three far realms, the Fens, the Isles or the Tundra, chosen from the Knight’s sheet menu. Their sheet then lists that realm’s three Feats in place of Smite, Focus and Deny: one is ticked in the Attack window, and the others are used from the sheet. What a Feat costs is taken off the sheet, and what the system can’t do for it is told for the table to play. Each realm’s Oath is in the post, and is written onto the sheet by hand. None of it is from the book: it comes from Strange Knights, a post on the blog of Chris McDowall, who made Mythic Bastionland, who calls them neither polished nor tested."
+        "hint": "Lets a Knight be of one of three far realms, the Fens, the Isles or the Tundra, chosen from the Knight’s sheet menu. Their sheet then lists that realm’s three Feats in place of Smite, Focus and Deny: one is ticked in the Attack window, and the others are used from the sheet. What a Feat costs is taken off the sheet. In a running fight a Curse or a Roar counts by itself and ends on its turn, and Gust moves the Knight’s token to a spot they click. Each realm’s Oath is in the post, and is written onto the sheet by hand. None of it is from the book: it comes from Strange Knights, a post on the blog of Chris McDowall, who made Mythic Bastionland, who calls them neither polished nor tested."
       },
       "menu": "Strange Knights",
       "orders": {
@@ -729,6 +729,22 @@
         "strike": "on a charge, every die of theirs is rolled twice over",
         "illuminate": "one true yes or no about the target",
         "needsCharge": "{feat} is only for a charging Attack, so this blow is made without it and it costs nothing."
+      },
+      "marks": {
+        "curse": "Cursed by {name}: Exposed until their own next turn begins.",
+        "roar": "{name}’s Roar: +1 Armour and +d6 on their Attacks, until {name}’s next turn begins.",
+        "roarDie": "{name}’s Roar",
+        "byHand": "No fight is running to count its turns by, so the table keeps track of it."
+      },
+      "curse": {
+        "title": "{name}: Curse",
+        "which": "Who do they Curse?",
+        "ok": "Curse Them",
+        "laid": "The Curse is on {name}."
+      },
+      "gust": {
+        "where": "Click where {name} goes, anywhere they can see.",
+        "unseen": "They can’t see that spot."
       },
       "hate": {
         "title": "{name}: Hate",

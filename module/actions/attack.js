@@ -31,6 +31,7 @@ import {
 	wieldsInHands
 } from "../rules/attack.js";
 import { PACK_FLAG, joinablePool, newPack, packAsJoining, packAttackState, packDice, packJoinsDice, packPreview } from "../rules/pack.js";
+import { ROAR_DIE } from "../rules/feat-marks.js";
 import { impairedItem, impairsWhole } from "../rules/gambit-marks.js";
 import { countAfter, isAtHand, isCounted, isUsedUp } from "../rules/restock.js";
 import { WOUND_EFFECTS, abilityOffers, abilityUpdatesAfterAttack, declarableBy, declaredGrants, linkedAbilities, sideCounts, unmetNeed, warbandFighting } from "../rules/ability-uses.js";
@@ -444,7 +445,7 @@ function sameTargets(a, b) {
  * @param {object} by
  * @returns {{chargeBarred: string|null, weaknesses: object[], individuals: object|null, lasting: object[], said: string[], spearwall: boolean, signature: string}}
  */
-function weighTargets(actor, aimedAt, { joining, duel, mount, warband, ticks, combatant }) {
+function weighTargets(actor, aimedAt, { joining, duel, mount, warband, ticks, combatant, marks = [] }) {
 	// Nobody on foot among the targets leaves the steed nobody to trample.
 	const chargeBarred = mount ? trampleBarred(aimedAt, duel) : null;
 	// A joint Attack is one Attack, so a weakness whose die is already on the card adds no second (p188).
@@ -453,7 +454,11 @@ function weighTargets(actor, aimedAt, { joining, duel, mount, warband, ticks, co
 	const individuals = warband ? individualsTick(aimedAt, ticks.againstIndividuals) : null;
 	// One kept against a single foe is offered only at them (p42).
 	const aimedActors = aimedAt.map(({ uuid }) => fromUuidSync(uuid)?.actor?.uuid).filter(Boolean);
-	const lasting = diceAimedAt(lastingDiceOf(actor, combatant), aimedActors).map((die) => ({ ...die, label: die.label || t("attack.bonus") }));
+	const lasting = [
+		...diceAimedAt(lastingDiceOf(actor, combatant), aimedActors).map((die) => ({ ...die, label: die.label || t("attack.bonus") })),
+		// An ally's Roar gives a die to each blow while it holds, one for each (rules/feat-marks.js).
+		...marks.filter((mark) => mark.key === "roar").map(({ by }) => ({ faces: ROAR_DIE, label: t("strangeKnights.marks.roarDie", { name: by }) }))
+	];
 	// A spearwall they stand in on the map, which nobody can Attack on the turn they charge it (p10).
 	const spearwall = spearwallsAt(aimedAt).map(({ name, count }) => t("attack.spearwallFound", { name, count }));
 	const said = [
@@ -1325,7 +1330,7 @@ async function planAttack(actor, joining = null, { weapon = null } = {}) {
 			warn("attack.selfTarget", { name: actor.name });
 			return null;
 		}
-		const weighed = weighTargets(actor, aimedAt, { joining, duel: weighedIn, mount, warband, ticks, combatant });
+		const weighed = weighTargets(actor, aimedAt, { joining, duel: weighedIn, mount, warband, ticks, combatant, marks });
 		// Targeted anew, though they draw the dialog no differently: the blow is rolled at them as answered.
 		const retargeted = aimWeighed !== null;
 		const unchanged = retargeted && weighed.signature === aimWeighed.signature;

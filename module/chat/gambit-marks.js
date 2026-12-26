@@ -1,4 +1,6 @@
+import { featMarkHolds, featMarkSpan, readFeatMark } from "../rules/feat-marks.js";
 import { attackMarks, markLapsed } from "../rules/gambit-marks.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { attackOf, targeted } from "./attack-flag.js";
 import { t } from "./cards.js";
 
@@ -7,6 +9,9 @@ import { t } from "./cards.js";
  * cards that bought them (Gambits, p10). Nothing is written to the marked
  * actor, so a Gambit taken back or Saved against takes its mark with it.
  */
+
+/** The message flag a Strange Knight's Curse or Roar is kept in, on the card that told of it. */
+export const FEAT_MARK_FLAG = "featMark";
 
 /** How far back in the chat log a mark could still be holding. */
 export const SCANNED_MESSAGES = 200;
@@ -91,6 +96,13 @@ function readMarks(actor, now) {
 	const log = game.messages.contents;
 	for (let i = Math.max(0, log.length - SCANNED_MESSAGES); i < log.length; i++) {
 		const message = log[i];
+		const feat = now ? readFeatMark(message.flags?.[SYSTEM_ID]?.[FEAT_MARK_FLAG]) : null;
+		if (feat) {
+			if (feltBy(feat, actor, combat) && featMarkHolds(feat, featMarkSpan(feat, { byTurn: places.get(feat.by) ?? null, targetTurn: ownTurn, turnOfCombatant }), now)) {
+				marks.push({ key: feat.key, index: -1, by: feat.byName, messageId: message.id, label: t(`strangeKnights.feats.${feat.key}.name`), hint: t(`strangeKnights.marks.${feat.key}`, { name: feat.byName }), fixed: !mayClear(message) });
+			}
+			continue;
+		}
 		const attack = attackOf(message);
 		if (!attack?.gambits?.length || !targeted(attack, actor)) continue;
 		// A Trap lapses as its payer's next turn begins, who in a joint Attack may not be the attacker.
@@ -113,12 +125,49 @@ function readMarks(actor, now) {
 	return marks;
 }
 
+/** @param {ChatMessage} message @returns {boolean} Whether this user may write the card a Feat's mark is kept on. */
+const mayClear = (message) => Boolean(game.user?.isGM || message.isAuthor);
+
+/**
+ * Take a Curse or a Roar off somebody before its time, from their own sheet,
+ * where this user may write the card it's kept on.
+ * @param {Actor} actor
+ * @param {ChatMessage} message
+ * @returns {Promise<boolean>}
+ */
+export async function clearFeatMark(actor, message) {
+	const mark = readFeatMark(message.flags?.[SYSTEM_ID]?.[FEAT_MARK_FLAG]);
+	if (!mark || !mayClear(message)) return false;
+	await message.setFlag(SYSTEM_ID, FEAT_MARK_FLAG, { ...mark, cleared: [...new Set([...(mark.cleared ?? []), actor.uuid])] });
+	return true;
+}
+
+/**
+ * Whether a Feat that lasts reaches somebody: the one it Cursed, or each of a
+ * Roaring Knight's allies in the fight, who stand on their side of it. A Roar
+ * is for allies, so not for the Knight who gives it.
+ * @param {import("../rules/feat-marks.js").FeatMark} mark
+ * @param {Actor} actor
+ * @param {Combat|null} combat
+ * @returns {boolean}
+ */
+function feltBy(mark, actor, combat) {
+	if (mark.cleared?.includes(actor.uuid)) return false;
+	if (mark.key === "curse") return mark.target === actor.uuid;
+	if (mark.by === actor.uuid) return false;
+	const sideOf = (uuid) => (combat?.turns ?? []).find((combatant) => combatant.actor?.uuid === uuid)?.token?.disposition;
+	const side = sideOf(mark.by);
+	return typeof side === "number" && side !== globalThis.CONST?.TOKEN_DISPOSITIONS?.SECRET && sideOf(actor.uuid) === side;
+}
+
 /**
  * Redraw the sheets of whoever an Attack marked, since the pills are read off
  * the chat log rather than kept on the actor.
  * @param {ChatMessage} message
  */
 function refreshMarked(message) {
+	// A Feat that lasts may reach everybody on one side of the fight.
+	if (readFeatMark(message.flags?.[SYSTEM_ID]?.[FEAT_MARK_FLAG])) return redrawMoved(game.combat, kept, true);
 	const attack = attackOf(message);
 	if (!attack?.gambits?.length) return;
 	for (const { uuid } of attack.targets ?? []) {

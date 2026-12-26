@@ -15,6 +15,7 @@ let fights;
 let confirms;
 let world;
 let gmAnswers;
+let spots;
 let sanctums;
 let now;
 let writers;
@@ -30,6 +31,7 @@ vi.mock("../../module/ask-gm-warn.js", () => ({ askActiveGMOrWarn: vi.fn(async (
 vi.mock("../../module/gm-asker.js", () => ({ gmAsker: (context) => context?.asker ?? null }));
 vi.mock("../../module/queries.js", () => ({ registerQuery: vi.fn() }));
 vi.mock("../../module/actions/lasting-dice.js", () => ({ keepLastingDice: vi.fn(async () => true), placesInCombat: () => fights }));
+vi.mock("../../module/canvas/point-pick.js", () => ({ pickPoint: vi.fn(async (_message, allowed) => spots.find(allowed) ?? null) }));
 vi.mock("../../module/actions/attack.js", () => ({ attack: vi.fn(async () => {}) }));
 vi.mock("../../module/actions/seers.js", () => ({ knownSeers: vi.fn(async (actor) => [actor.system.seer, ...sanctums].filter(Boolean)) }));
 vi.mock("../../module/actions/calendar.js", async (importOriginal) => ({ ...(await importOriginal()), getCalendar: () => now, onCalendarWrites: (fn) => writers.push(fn) }));
@@ -85,6 +87,7 @@ beforeEach(() => {
 	confirms = true;
 	world = [];
 	gmAnswers = true;
+	spots = [];
 	sanctums = [];
 	writers = [];
 	now = { age: 1, year: 1, season: "spring", day: 1, phase: "morning" };
@@ -600,5 +603,57 @@ describe("Raider Mode", () => {
 		game.user.isGM = true;
 		on = false;
 		await expect(Promise.all([raiderTools(), launchLongship(), drawGrandCompany()])).resolves.toEqual([null, null, null]);
+	});
+});
+
+describe("Curse, Roar and Gust", () => {
+	const lastFlags = () => vi.mocked(postCard).mock.calls.at(-1)[3].flags?.[SYSTEM_ID]?.featMark;
+	const inFight = (actor, ...others) => {
+		const turns = [actor, ...others].map((each, index) => ({ id: `c${index}`, actor: each }));
+		game.combat = { id: "fight", started: true, round: 2, turn: 0, turns, combatant: turns[0], combatants: turns };
+		fights = [{ combat: game.combat }];
+	};
+	const named = (name) => Object.assign(knight(), { name, uuid: `Actor.${name}`, key: name });
+
+	it("keep on their card what holds over the turns to come", async () => {
+		const isolde = named("Isolde");
+		const moss = named("Moss");
+		inFight(isolde, moss);
+		picks = ["Moss"];
+		await useStrangeFeat(isolde, "isles", strangeFeat("isles", "curse"));
+		expect(lastFlags()).toEqual({ key: "curse", by: "Actor.Isolde", byName: "Isolde", target: "Actor.Moss", place: { combat: "fight", round: 2, turn: 0, combatant: "c0" } });
+		expect(lastText()).toContain("strangeKnights.curse.laid");
+		dice = [6];
+		await useStrangeFeat(isolde, "tundra", strangeFeat("tundra", "roar"));
+		expect(lastFlags()).toMatchObject({ key: "roar", target: null });
+	});
+
+	it("cost nothing where nobody is chosen to Curse, and leave the counting to the table outside a fight", async () => {
+		const isolde = named("Isolde");
+		inFight(isolde, named("Moss"));
+		await expect(useStrangeFeat(isolde, "isles", strangeFeat("isles", "curse"))).resolves.toBeNull();
+		expect(isolde.update).not.toHaveBeenCalled();
+		game.combat = null;
+		fights = [];
+		await useStrangeFeat(isolde, "isles", strangeFeat("isles", "curse"));
+		expect(lastFlags()).toBeUndefined();
+		expect(lastText()).toContain("strangeKnights.marks.byHand");
+	});
+
+	it("moves the Knight's Token only to a spot they can see, past whatever is between", async () => {
+		const isolde = named("Isolde");
+		const document = { elevation: 0, getSnappedPosition: ({ x, y }) => ({ x: Math.round(x / 100) * 100, y: Math.round(y / 100) * 100 }), move: vi.fn(async () => true) };
+		isolde.getActiveTokens = () => [{ document, w: 100, h: 100 }];
+		globalThis.canvas = { ready: true, scene: { tokenVision: true }, visibility: { testVisibility: ({ x }) => x < 500 } };
+		spots = [{ x: 900, y: 100 }, { x: 440, y: 260 }];
+		dice = [6];
+		await useStrangeFeat(isolde, "tundra", strangeFeat("tundra", "gust"));
+		expect(ui.notifications.warn).toHaveBeenCalledWith("strangeKnights.gust.unseen");
+		expect(document.move).toHaveBeenCalledWith({ x: 400, y: 200, action: "blink" }, { constrainOptions: { ignoreWalls: true, ignoreCost: true } });
+		// Lost on its 1, it moves nobody.
+		dice = [1];
+		await useStrangeFeat(isolde, "tundra", strangeFeat("tundra", "gust"));
+		expect(document.move).toHaveBeenCalledOnce();
+		delete globalThis.canvas;
 	});
 });
