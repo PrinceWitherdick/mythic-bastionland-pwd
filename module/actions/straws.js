@@ -15,6 +15,7 @@ import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { postCard, t, warn } from "../chat/cards.js";
 import { queryAsker } from "../compat.js";
 import { registerQuery } from "../queries.js";
+import { serialWrites } from "../rules/queue.js";
 import { asDraw, drawerNow, mayPull, newDraw, pull, pulledStraws, shortDrawer } from "../rules/straws.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { companyKnights } from "./knights.js";
@@ -58,18 +59,7 @@ const writeDraw = (draw) => game.settings.set(SYSTEM_ID, DRAW_SETTING, draw ?? {
 export const mayPullHere = (draw) => mayPull(draw, { isGM: game.user.isGM, owns: (actorId) => Boolean(game.actors.get(actorId)?.isOwner) });
 
 /** One pull at a time: a second waits for the first to be written, so it reads the cup as the first left it. */
-let writing = Promise.resolve();
-
-/**
- * @template T
- * @param {() => Promise<T>} work
- * @returns {Promise<T>}
- */
-function inTurn(work) {
-	const done = writing.then(work, work);
-	writing = done.catch(() => null);
-	return done;
-}
+const inTurn = serialWrites();
 
 /**
  * Tell the table who drew the short straw, in chat, where it stays.
@@ -89,14 +79,15 @@ async function announce(draw) {
 
 /**
  * Pull a straw for whoever's turn it is, and write the cup as that leaves it. GMs only.
- * @param {string} id The draw the pull was made in.
+ * @param {{id: string, turn: number}} asked The draw as it stood when the pull was made: one made on an
+ *   earlier turn is nobody's now.
  * @param {number} slot
  * @returns {Promise<boolean>} Whether it was pulled.
  */
-function applyPull(id, slot) {
+function applyPull(asked, slot) {
 	return inTurn(async () => {
 		const draw = getDraw();
-		if (!draw || draw.id !== id) return false;
+		if (!draw || draw.id !== asked.id || draw.turn !== asked.turn) return false;
 		const next = pull(draw, slot, random);
 		if (!next) return false;
 		await writeDraw(next);
@@ -106,8 +97,8 @@ function applyPull(id, slot) {
 }
 
 /**
- * The active GM pulling a straw a player asked for.
- * @param {{id?: string, slot?: number}} data
+ * The active GM pulling a straw a player, or another GM, asked for.
+ * @param {{id?: string, turn?: number, slot?: number}} data
  * @param {object} [context]
  * @returns {Promise<boolean>}
  */
@@ -116,23 +107,24 @@ export async function onPullQuery(data = {}, context = {}) {
 	const asker = queryAsker(context);
 	if (!asker || !game.users?.activeGM?.isSelf) return false;
 	const draw = getDraw();
-	if (!draw || typeof data?.id !== "string" || draw.id !== data.id) return false;
+	if (!draw || typeof data?.id !== "string" || draw.id !== data.id || draw.turn !== data.turn) return false;
 	const owns = (actorId) => Boolean(game.actors.get(actorId)?.testUserPermission(asker, "OWNER"));
 	if (!mayPull(draw, { isGM: Boolean(asker.isGM), owns })) return false;
-	return applyPull(draw.id, Number(data.slot));
+	return applyPull(draw, Number(data.slot));
 }
 
 /**
  * Pull a straw from the cup, for whoever's turn it is: a player's own Knight,
- * or anyone for the Referee.
+ * or anyone for the Referee. The active GM's client pulls every one, so they
+ * all wait in the one queue.
  * @param {number} slot Which straw.
  * @returns {Promise<boolean>} Whether it was pulled.
  */
 export async function pullStraw(slot) {
 	const draw = getDraw();
 	if (!draw || !drawerNow(draw) || !mayPullHere(draw)) return false;
-	if (game.user.isGM) return applyPull(draw.id, slot);
-	return Boolean(await askActiveGMOrWarn(PULL_QUERY, { id: draw.id, slot }, "Couldn't ask the active GM to pull a straw", { absent: "straws.noReferee", refused: "straws.refused" }));
+	if (game.users?.activeGM?.isSelf) return applyPull(draw, slot);
+	return Boolean(await askActiveGMOrWarn(PULL_QUERY, { id: draw.id, turn: draw.turn, slot }, "Couldn't ask the active GM to pull a straw", { absent: "straws.noReferee", refused: "straws.refused" }));
 }
 
 /**

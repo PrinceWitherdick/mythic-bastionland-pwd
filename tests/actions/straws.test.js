@@ -210,7 +210,7 @@ describe("pullStraw", () => {
 		keep(threeDraw());
 		askActiveGMOrWarn.mockResolvedValue(true);
 		expect(await pullStraw(2)).toBe(true);
-		expect(askActiveGMOrWarn).toHaveBeenCalledWith(`${SYSTEM_ID}.pullStraw`, { id: "draw1", slot: 2 }, expect.any(String), { absent: "straws.noReferee", refused: "straws.refused" });
+		expect(askActiveGMOrWarn).toHaveBeenCalledWith(`${SYSTEM_ID}.pullStraw`, { id: "draw1", turn: 0, slot: 2 }, expect.any(String), { absent: "straws.noReferee", refused: "straws.refused" });
 		expect(game.settings.set).not.toHaveBeenCalled();
 	});
 
@@ -261,6 +261,29 @@ describe("pullStraw", () => {
 		expect([first, second]).toEqual([true, false]);
 		expect(getDraw().turn).toBe(1);
 	});
+
+	it("gives nobody a straw pulled for the Knight before them", async () => {
+		const { keep } = installWorld();
+		keep(threeDraw());
+		globalThis.CONFIG = { Dice: { randomUniform: () => 0.99 } };
+		asker = { isGM: false, owns: ["a", "b"] };
+		// The Referee and the player pull at once, each for Sir a: the second isn't Sir b's.
+		const pulls = await Promise.all([pullStraw(0), onPullQuery({ id: "draw1", turn: 0, slot: 1 }, {})]);
+		expect(pulls).toEqual([true, false]);
+		expect(getDraw().straws).toEqual([{ by: 0, short: false }, null, null]);
+		// Nor is one asked for on a turn that's over by the time it's heard.
+		expect(await onPullQuery({ id: "draw1", turn: 0, slot: 1 }, {})).toBe(false);
+	});
+
+	it("is asked of the active GM by another GM, so every pull waits in one queue", async () => {
+		const { keep } = installWorld();
+		keep(threeDraw());
+		game.users.activeGM = { isSelf: false };
+		askActiveGMOrWarn.mockResolvedValue(true);
+		expect(await pullStraw(1)).toBe(true);
+		expect(askActiveGMOrWarn).toHaveBeenCalledWith(`${SYSTEM_ID}.pullStraw`, { id: "draw1", turn: 0, slot: 1 }, expect.any(String), expect.anything());
+		expect(game.settings.set).not.toHaveBeenCalled();
+	});
 });
 
 describe("a player's pull, answered by the active GM", () => {
@@ -273,22 +296,22 @@ describe("a player's pull, answered by the active GM", () => {
 		const { keep } = installWorld();
 		keep(threeDraw());
 		globalThis.CONFIG = { Dice: { randomUniform: () => 0.99 } };
-		expect(await ask({ id: "draw1", slot: 1 }, { isGM: false, owns: ["a"] })).toBe(true);
+		expect(await ask({ id: "draw1", turn: 0, slot: 1 }, { isGM: false, owns: ["a"] })).toBe(true);
 		expect(getDraw().straws[1]).toEqual({ by: 0, short: false });
 	});
 
 	it("refuses a player out of turn", async () => {
 		const { keep } = installWorld();
 		keep(threeDraw());
-		expect(await ask({ id: "draw1", slot: 1 }, { isGM: false, owns: ["b"] })).toBe(false);
+		expect(await ask({ id: "draw1", turn: 0, slot: 1 }, { isGM: false, owns: ["b"] })).toBe(false);
 		expect(game.settings.set).not.toHaveBeenCalled();
 	});
 
 	it("refuses a pull made in an earlier draw", async () => {
 		const { keep } = installWorld();
 		keep(threeDraw());
-		expect(await ask({ id: "old", slot: 1 }, { isGM: false, owns: ["a"] })).toBe(false);
-		expect(await ask({ slot: 1 }, { isGM: false, owns: ["a"] })).toBe(false);
+		expect(await ask({ id: "old", turn: 0, slot: 1 }, { isGM: false, owns: ["a"] })).toBe(false);
+		expect(await ask({ turn: 0, slot: 1 }, { isGM: false, owns: ["a"] })).toBe(false);
 		expect(game.settings.set).not.toHaveBeenCalled();
 	});
 
@@ -296,21 +319,21 @@ describe("a player's pull, answered by the active GM", () => {
 		const { keep } = installWorld();
 		keep({ ...threeDraw(), straws: [{ by: 0, short: false }, null, null], turn: 1 });
 		const player = { isGM: false, owns: ["b"] };
-		expect(await ask({ id: "draw1", slot: 0 }, player)).toBe(false);
-		expect(await ask({ id: "draw1", slot: 7 }, player)).toBe(false);
-		expect(await ask({ id: "draw1", slot: "x" }, player)).toBe(false);
-		expect(await ask({ id: "draw1" }, player)).toBe(false);
+		expect(await ask({ id: "draw1", turn: 1, slot: 0 }, player)).toBe(false);
+		expect(await ask({ id: "draw1", turn: 1, slot: 7 }, player)).toBe(false);
+		expect(await ask({ id: "draw1", turn: 1, slot: "x" }, player)).toBe(false);
+		expect(await ask({ id: "draw1", turn: 1 }, player)).toBe(false);
 		expect(game.settings.set).not.toHaveBeenCalled();
 	});
 
 	it("answers nobody it can't name, and only from the active GM's client", async () => {
 		let world = installWorld();
 		world.keep(threeDraw());
-		expect(await ask({ id: "draw1", slot: 1 }, null)).toBe(false);
+		expect(await ask({ id: "draw1", turn: 0, slot: 1 }, null)).toBe(false);
 
 		world = installWorld({ activeGM: false });
 		world.keep(threeDraw());
-		expect(await ask({ id: "draw1", slot: 1 }, { isGM: false, owns: ["a"] })).toBe(false);
+		expect(await ask({ id: "draw1", turn: 0, slot: 1 }, { isGM: false, owns: ["a"] })).toBe(false);
 		expect(game.settings.set).not.toHaveBeenCalled();
 	});
 });
