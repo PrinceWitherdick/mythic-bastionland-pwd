@@ -79,6 +79,11 @@ function wirePointerDrag(from, { items, movable, fixed = null, onto, rows, carry
 		for (const type of STRAY_ENDS) from.ownerDocument.addEventListener(type, onStrayEnd);
 	});
 
+	// The browser would drag a picture itself, as a file, and cancel the pointer that's dragging the row.
+	from.addEventListener("dragstart", (event) => {
+		if (press) event.preventDefault();
+	});
+
 	from.addEventListener("pointermove", (event) => {
 		if (event.pointerId !== press?.pointerId) return;
 		// Let go where nothing here could hear it, such as outside the browser's window.

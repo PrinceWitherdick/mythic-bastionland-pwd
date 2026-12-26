@@ -127,6 +127,15 @@ describe("dragging a row onto another", () => {
 		expect(click().defaultPrevented).toBe(false);
 	});
 
+	it("stops the browser dragging a row's picture as a file, which would end the drag", () => {
+		// Nothing pressed here, so nothing of ours to protect.
+		expect(send("dragstart", rows[0].pick).defaultPrevented).toBe(false);
+		send("pointerdown", rows[0].pick);
+		expect(send("dragstart", rows[0].pick).defaultPrevented).toBe(true);
+		send("pointerup", list);
+		expect(send("dragstart", rows[0].pick).defaultPrevented).toBe(false);
+	});
+
 	it("drops onto a number with no Myth, which can't itself be picked up", () => {
 		send("pointerdown", rows[2].pick, { y: 0 });
 		send("pointermove", list, { y: 40 });

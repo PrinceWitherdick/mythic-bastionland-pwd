@@ -19,11 +19,13 @@ vi.mock("../../module/client-settings.js", () => ({ read: (key, fallback) => (ke
 vi.mock("../../module/apps/ui.js", () => ({ inputDialog: vi.fn(async () => answers) }));
 vi.mock("../../module/actions/actor-updates.js", () => ({ updateActors: vi.fn(async () => {}) }));
 vi.mock("../../module/actions/calendar.js", () => ({ calendarLabel: () => "now", getCalendar: () => ({}) }));
+vi.mock("../../module/actions/fallen.js", () => ({ announceFallenKnight: vi.fn(async () => null) }));
 vi.mock("../../module/actions/ledger.js", () => ({ causedBy: (key) => ({ cause: key }) }));
 vi.mock("../../module/actions/time.js", () => ({ chooseCompany: vi.fn(async () => company) }));
 
 const { postCard, registerCardButtons } = await import("../../module/chat/cards.js");
 const { updateActors } = await import("../../module/actions/actor-updates.js");
+const { announceFallenKnight } = await import("../../module/actions/fallen.js");
 const { chooseCompany } = await import("../../module/actions/time.js");
 const { makeRoughCrossing, registerMythicRivers, riverKeeps, rollRiverCrossing, rollRiverTravel } = await import("../../module/actions/mythic-rivers.js");
 const { refereeExtras } = await import("../../module/actions/referee-extras.js");
@@ -49,7 +51,7 @@ beforeEach(() => {
 			return this;
 		}
 	};
-	for (const mock of [postCard, updateActors, chooseCompany]) vi.mocked(mock).mockClear();
+	for (const mock of [postCard, updateActors, chooseCompany, announceFallenKnight]) vi.mocked(mock).mockClear();
 });
 
 afterEach(() => {
@@ -137,10 +139,14 @@ describe("the Referee's river rolls", () => {
 		dice = [2, 1, 6, 1];
 		await makeRoughCrossing();
 		expect(vi.mocked(updateActors).mock.calls.at(-1)[0]).toEqual([[una, expect.objectContaining({ "system.slain": true, "system.fate": "mythicRivers.mercy.fate" })]]);
+		// Their player is offered the ways on, once the river's card says what befell them.
+		expect(vi.mocked(announceFallenKnight).mock.calls).toEqual([[una, "slain"]]);
+		expect(vi.mocked(announceFallenKnight).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(postCard).mock.invocationCallOrder.at(-1));
 		company = [{ actor: { ...rider("Corvin", 3), uuid: "Actor.corvin" } }];
 		dice = [5, 1, 4, 2, 3];
 		const [{ acts }] = await makeRoughCrossing();
 		expect(acts).toEqual([expect.objectContaining({ data: "river-kept", actor: "Actor.corvin" })]);
+		expect(announceFallenKnight).toHaveBeenCalledTimes(1);
 	});
 
 	it("rolls a d6 for each thing of note they carried, and takes those it keeps", async () => {

@@ -120,6 +120,13 @@ describe("a Holding's Thread", () => {
 		expect(getHoldingThreads(scene).holdings.town).toMatchObject(thread("The Long Feud", 2, undefined, when(7)));
 	});
 
+	it("counts out an Omen come to pass that's blanked, so the next one hasn't come to pass in its place", async () => {
+		const scene = realmScene({ town: thread("Old Feud", 2) });
+		answer = { name: "Old Feud", "omen-1": " ", "omen-2": "Two", "omen-3": "Three" };
+		await expect(writeHoldingThread(scene, townHex)).resolves.toBe(true);
+		expect(getHoldingThreads(scene).holdings.town).toMatchObject(thread("Old Feud", 1, ["Two", "Three"]));
+	});
+
 	it("is taken away by clearing its name and Omens, and left alone when the window is closed", async () => {
 		const scene = realmScene({ town: thread("Old Feud", 1) });
 		answer = null;

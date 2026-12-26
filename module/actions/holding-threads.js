@@ -161,7 +161,12 @@ export async function writeHoldingThread(scene, hex) {
 	if (!data) return false;
 	const omens = Array.from({ length: THREAD_OMENS }, (_omen, index) => data[`omen-${index + 1}`]);
 	// Onto the Thread as it stands now: Omens may have come to pass while the window was open.
-	return editHoldingThreads(scene, (threads) => ({ [holding.id]: { ...threadOf(threads, holding.id), name: data.name, omens } }));
+	return editHoldingThreads(scene, (threads) => {
+		const now = threadOf(threads, holding.id);
+		// A blank is left out and the Omens after it move up, so one that had come to pass is counted out too.
+		const met = omens.slice(0, now?.met ?? 0).filter((omen) => String(omen ?? "").trim()).length;
+		return { [holding.id]: { ...now, name: data.name, omens, met } };
+	});
 }
 
 /**

@@ -16,6 +16,7 @@ import { slainUpdate } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { updateActors } from "./actor-updates.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
+import { announceFallenKnight } from "./fallen.js";
 import { causedBy } from "./ledger.js";
 import { addRefereeRoll } from "./referee-extras.js";
 import { chooseCompany } from "./time.js";
@@ -212,6 +213,7 @@ export async function makeRoughCrossing() {
 	const rolls = [];
 	const entries = [];
 	const updates = [];
+	const drowned = [];
 	for (const { actor } of company) {
 		const vig = actor.system.virtues?.vig?.value;
 		if (typeof vig !== "number") continue;
@@ -232,7 +234,10 @@ export async function makeRoughCrossing() {
 			rolls.push(...carried.rolls);
 			lines.push(t("mythicRivers.swept.away"), ...carried.lines);
 			// The river has had them, or some of what they carried.
-			if (carried.left === "dead") update = slainUpdate(actor, t("mythicRivers.mercy.fate"));
+			if (carried.left === "dead") {
+				update = slainUpdate(actor, t("mythicRivers.mercy.fate"));
+				drowned.push(actor);
+			}
 			if (carried.left === "wakes" && (actor.type !== "npc" || carriedBy(actor).length)) acts = [{ data: "river-kept", act: "", actor: actor.uuid, icon: "fa-solid fa-dice", label: t("mythicRivers.kept.button") }];
 		}
 		updates.push([actor, update]);
@@ -241,5 +246,6 @@ export async function makeRoughCrossing() {
 	if (!entries.length) return null;
 	await updateActors(updates, causedBy("hardship"));
 	await postCard(null, "report", { title, tagline: calendarLabel(getCalendar()), entries, hint: `${t("mythicRivers.roughCrossing.hint")} ${t("mythicRivers.credit")}` }, { rolls });
+	for (const actor of drowned) await announceFallenKnight(actor, "slain");
 	return entries;
 }
