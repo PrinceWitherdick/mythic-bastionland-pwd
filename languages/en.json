@@ -7819,6 +7819,48 @@
               "text": "Turn to Settings: the choices the system leaves to you for this world, in one place."
             }
           }
+        },
+        "session": {
+          "title": "Running a Session",
+          "aim": "Run one stretch of a session in the order it is played: tell the players where they are, let them travel, roll for what they meet, and see how a session is closed. If the lesson moves your calendar, it offers to take that back as it ends.",
+          "steps": {
+            "recap": {
+              "title": "Pick up the thread",
+              "text": "A session begins where the last one stopped. Press Show Me to open the Referee Toolkit at Time. Your notes on this Season keep each session’s recap and what the players planned next, and Left Open lists the favours and loose ends still waiting."
+            },
+            "hex": {
+              "title": "Open the hex they stand in",
+              "text": "Press Show Me to go to the Practice Realm, then double-click the Company’s Token. Places opens at the hex they stand in. Under what the players know of it is The Lay of the Land, which only you see."
+            },
+            "note": {
+              "title": "Write what they find",
+              "text": "Under Referee’s Notes, write a line in To Tell the Players, such as what the Knights see from the gate, and click away to keep it. The Secrets box below is for what stays yours."
+            },
+            "tell": {
+              "title": "Tell the players",
+              "text": "The line under the box says the Company hasn’t been told this yet. Press Tell the players at its end. The note is posted to chat and kept in the players’ own record of the hex, and the line now says when they were told."
+            },
+            "move": {
+              "title": "Let them travel",
+              "text": "At the table the players move the Company. Here, drag its Token into the hex beside it yourself. You are whispered a card saying where they have come and what that calls for. When a player wants a roll that is yours to make, their button says Ask the Referee and sends you a card to roll from."
+            },
+            "roll": {
+              "title": "End the Phase, and stay in it",
+              "text": "Click the banner at the top of the screen and choose Next Phase. The Wilderness Roll belongs to the Phase that is ending, so press Roll and Stay: the roll is made, and time waits while you play out what the Company meets. In a Holding there is no roll to make, so move the Company into the wilds first."
+            },
+            "omen": {
+              "title": "Mark an Omen",
+              "text": "When the roll shows a Myth’s Omen, the system marks it for you. To mark one the Company met some other way, press Show Me for the Referee Toolkit at Myths and Omens, open a Myth, and click an Omen’s number. Click it again to take it back. Under the Omens is the Myth’s Cast, to make and bring onto the map when an Omen comes to blows."
+            },
+            "sparks": {
+              "title": "Fill in a blank",
+              "text": "When the players ask about something you haven’t prepared, you turn to the Spark Tables, the 6 on your hotbar. Press Show Me to open them on the Practice Realm, and roll one with its dice. Its two words are a prompt to improvise from, and the roll is kept in the hex’s Lay of the Land. The tables come from your rulebook: until it is brought in, skip this step."
+            },
+            "end": {
+              "title": "End the session",
+              "text": "Click the banner again and choose End the Session, which is also on your hotbar. Its window walks a session’s end: how much time passes, what was left open, the Glory earned, the players’ plans and your recap. Read it through, then close it without pressing End the Session, which would end a real one."
+            }
+          }
         }
       }
     },

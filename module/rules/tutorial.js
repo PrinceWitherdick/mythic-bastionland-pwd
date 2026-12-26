@@ -170,7 +170,7 @@ export function withLessonRestarted(progress, lessonId) {
  * @typedef {object} Show Where a step's Show Me looks.
  * @property {"realm"|"yard"} [scene] The practice Scene to go to, before anything is opened: what is opened may
  *   read the Scene in view, as the Toolkit's Myths do.
- * @property {"knight"|"foe"|"toolkit"} [open] What to open: a practice sheet or the Toolkit.
+ * @property {"knight"|"foe"|"toolkit"|"sparks"} [open] What to open: a practice sheet, the Toolkit or the Spark Tables.
  * @property {string} [tab]      The sheet's or Toolkit's page to turn to.
  * @property {string} [sidebar]  The sidebar tab to bring forward.
  * @property {string} [selector] What to ring: inside the sheet opened, or anywhere on the screen.
@@ -206,6 +206,8 @@ const TRAVEL_RULES = ".bastionland-travel-rules";
 const RING = "#bastionland-combat-ring";
 const ATTACK_CARD = ".bastionland-card--attack";
 const PLACES = `#${PLACES_ID}`;
+const HEX_NOTE = `${PLACES} textarea[name='note']`;
+const SPARK_DICE = ".bastionland-spark [data-action='roll']";
 
 /** @type {readonly Lesson[]} */
 export const LESSONS = Object.freeze([
@@ -338,6 +340,32 @@ export const LESSONS = Object.freeze([
 			{ id: "timeline", show: { open: "toolkit", tab: "timeline" }, done: { on: "tab", sheet: "toolkit", tab: "timeline" } },
 			{ id: "notes", show: { open: "toolkit", tab: "notes" }, done: { on: "tab", sheet: "toolkit", tab: "notes" } },
 			{ id: "settings", show: { open: "toolkit", tab: "settings" }, done: { on: "tab", sheet: "toolkit", tab: "settings" } }
+		]
+	},
+	{
+		// The other lessons each teach one tool. This one plays them in the order a session runs: what the Company
+		// is told, where it goes, what it meets, and how the session is closed.
+		id: "session",
+		seat: "referee",
+		icon: "fa-people-group",
+		pages: [16, 18, 19],
+		needs: ["ground"],
+		// Its Phase is ended by the roll that stays in it, but the button beside that one moves the calendar on.
+		movesTime: true,
+		steps: [
+			{ id: "recap", show: { open: "toolkit", tab: "time" }, done: { on: "tab", sheet: "toolkit", tab: "time" } },
+			{ id: "hex", show: { scene: "realm", token: "company" }, done: { on: "window", window: "places" } },
+			{ id: "note", show: { selector: HEX_NOTE }, done: { on: "change", selector: HEX_NOTE } },
+			// Only the line that fits the note is on show, and so only its button. Telling a hex of the campaign's ticks nothing.
+			{ id: "tell", show: { selector: `${PLACES} [data-told-say]:not([hidden]) [data-action='tellHex']` }, done: { on: "told", scene: "realm" } },
+			{ id: "move", show: { scene: "realm", token: "company" }, done: { on: "moved" } },
+			{ id: "roll", show: { scene: "realm", selector: BANNER }, done: { on: "wilderness", scene: "realm" } },
+			// The Toolkit is turned to the practice Realm: its Myths would otherwise be the campaign's, where that was chosen in it.
+			{ id: "omen", show: { scene: "realm", open: "toolkit", tab: "myths", selector: ".bastionland-gm-toolkit__myth" }, done: { on: "omen", scene: "realm" } },
+			// Kept in the hex Places shows, or the Company's on the Scene in view, so the practice Realm is stood on first.
+			{ id: "sparks", show: { scene: "realm", open: "sparks", selector: SPARK_DICE }, done: { on: "spark", scene: "realm" } },
+			// Opened and read, never pressed: ending the session is the campaign's own.
+			{ id: "end", show: { scene: "realm", selector: BANNER }, done: { on: "window", window: "sessionEnd" } }
 		]
 	}
 ].map((lesson) => Object.freeze({ ...lesson, steps: Object.freeze(lesson.steps.map((step) => Object.freeze(step))) })));

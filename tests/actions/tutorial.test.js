@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LAST_LESSON_FLAG, PLAYED_HOOK, PROGRESS_FLAG, lessonById, practiceFlags } from "../../module/rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../../module/rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { PLACES_ID } from "../../module/window-ids.js";
+import { PLACES_ID, SESSION_END_ID } from "../../module/window-ids.js";
 
 vi.mock("../../module/apps/tutorial-ring.js", () => ({ clearRing: vi.fn(), ringAround: vi.fn() }));
 vi.mock("../../module/apps/realm-tour.js", () => ({ showSidebarTab: vi.fn(async () => {}) }));
+vi.mock("../../module/apps/SparkTables.js", () => ({ drawSparkTables: vi.fn() }));
+vi.mock("../../module/apps/TravelsPlaces.js", () => ({ openHex: vi.fn(async () => {}) }));
+vi.mock("../../module/apps/places-hex.js", () => ({ placesChosenHex: vi.fn(() => null) }));
 vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: vi.fn(async () => ({ knights: [{ roll: "1-01" }] })) }));
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key, warn: vi.fn() }));
 vi.mock("../../module/compat.js", () => ({ deletionEntry: (path) => [`${path}:gone`, null] }));
@@ -17,7 +20,7 @@ vi.mock("../../module/tutorial/ground.js", () => ({
 	practiceScene: vi.fn()
 }));
 vi.mock("../../module/actions/calendar.js", () => ({ CALENDAR_HOOK: "calendar" }));
-vi.mock("../../module/actions/company.js", () => ({ COMPANY_FLAG: "company", findCompanyToken: vi.fn() }));
+vi.mock("../../module/actions/company.js", () => ({ COMPANY_FLAG: "company", companyTokenHex: vi.fn(() => ({ col: 3, row: 4 })), findCompanyToken: vi.fn() }));
 vi.mock("../../module/actions/gm-toolkit.js", () => ({ openGmToolkit: vi.fn(), theGmToolkit: vi.fn(() => null) }));
 vi.mock("../../module/actions/journey.js", () => ({ movesAsCompany: vi.fn(() => true) }));
 vi.mock("../../module/actions/time-capture.js", () => ({ advanceOver: vi.fn(async () => {}), advanceRecords: vi.fn(() => []), ownAdvanceId: vi.fn(() => null) }));
@@ -25,6 +28,9 @@ vi.mock("../../module/actions/time-undo.js", () => ({ undoAdvance: vi.fn(async (
 
 const { clearRing, ringAround } = await import("../../module/apps/tutorial-ring.js");
 const { showSidebarTab } = await import("../../module/apps/realm-tour.js");
+const { drawSparkTables } = await import("../../module/apps/SparkTables.js");
+const { openHex } = await import("../../module/apps/TravelsPlaces.js");
+const { placesChosenHex } = await import("../../module/apps/places-hex.js");
 const { warn } = await import("../../module/chat/cards.js");
 const ground = await import("../../module/tutorial/ground.js");
 const { findCompanyToken } = await import("../../module/actions/company.js");
@@ -50,6 +56,9 @@ const writes = (key) => game.user.update.mock.calls.map(([changes]) => changes[`
 
 /** The steps of a lesson done so far. */
 const done = (lessonId) => tutorial.progress()[lessonId] ?? [];
+
+/** A window's classes, as its element lists them. */
+const classes = (...names) => ({ contains: (name) => names.includes(name) });
 
 beforeEach(async () => {
 	vi.resetModules();
@@ -237,12 +246,12 @@ describe("hearing what is played", () => {
 	});
 
 	it("hears a window opened and the page it shows", () => {
-		const classes = (...names) => ({ contains: (name) => names.includes(name) });
 		tutorial.setLessonOpen("toolkit");
 		fire("renderApplicationV2", { id: "x", element: { classList: classes() }, document: { type: "gmToolkit" }, tabGroups: { primary: "myths" } });
 		expect(done("toolkit")).toEqual(["open", "myths"]);
 
 		expect(tutorial.windowOf({ id: PLACES_ID, element: { classList: classes() } })).toEqual({ window: "places" });
+		expect(tutorial.windowOf({ id: SESSION_END_ID, element: { classList: classes() } })).toEqual({ window: "sessionEnd" });
 		expect(tutorial.windowOf({ id: "c", element: { classList: classes("bastionland-knight-chooser") } })).toEqual({ window: "chooser" });
 		expect(tutorial.windowOf({ id: "k", element: { classList: classes() }, document: knight, tabGroups: { primary: "property" } })).toEqual({ window: "knight", sheet: "knight", tab: "property" });
 		// A sheet of the campaign's is nothing to a lesson.
@@ -267,6 +276,36 @@ describe("hearing what is played", () => {
 	});
 });
 
+describe("a session played through", () => {
+	const practice = { flags: practiceFlags("realm") };
+	const campaign = { flags: {} };
+
+	beforeEach(() => {
+		tutorial.listenForPlay();
+		tutorial.setLessonOpen("session");
+	});
+
+	it("hears the players told, the roll made, an Omen marked and a Spark kept, on the practice Realm alone", () => {
+		for (const kind of ["told", "wilderness", "omen", "spark"]) fire(PLAYED_HOOK, kind, { scene: campaign });
+		expect(done("session")).toEqual([]);
+		for (const kind of ["told", "wilderness", "omen", "spark"]) fire(PLAYED_HOOK, kind, { scene: practice });
+		expect(done("session")).toEqual(["tell", "roll", "omen", "sparks"]);
+	});
+
+	it("hears the hex opened in Places, and the session's end opened to be read", () => {
+		fire("renderApplicationV2", { id: PLACES_ID, element: { classList: classes() } });
+		fire("renderApplicationV2", { id: SESSION_END_ID, element: { classList: classes() } });
+		expect(done("session")).toEqual(["hex", "end"]);
+	});
+
+	it("offers nothing back when the roll stayed in its Phase", async () => {
+		fire(PLAYED_HOOK, "wilderness", { scene: practice });
+		tutorial.markSteps("session", lessonById("session").steps.map((step) => step.id));
+		expect(await tutorial.offerLessonUndo()).toBe(false);
+		expect(undoAdvance).not.toHaveBeenCalled();
+	});
+});
+
 describe("time moved in a lesson", () => {
 	/** Move time on as an advance does: the calendar turns first, and the record is written once all it does is done. */
 	function advance(id, kept = []) {
@@ -283,8 +322,8 @@ describe("time moved in a lesson", () => {
 		tutorial.setLessonOpen("time");
 	});
 
-	it("is offered back when the lesson is finished with an advance of its own still standing", async () => {
-		const lessonId = "time";
+	// In the session's lesson time moves if Move On is pressed, and not the roll that stays.
+	it.each(["time", "session"])("is offered back when the %s lesson is finished with an advance of its own still standing", async (lessonId) => {
 		const all = lessonById(lessonId).steps.map((step) => step.id);
 		tutorial.setLessonOpen(lessonId);
 		advance("a1", [{ id: "campaign" }]);
@@ -441,6 +480,33 @@ describe("Show Me", () => {
 		ground.practiceScene.mockReturnValue(null);
 		expect(await tutorial.showStep(step({ scene: "realm", open: "toolkit", tab: "myths" }))).toBe(false);
 		expect(openGmToolkit).not.toHaveBeenCalled();
+	});
+
+	it("opens the Spark Tables and rings a table's dice once they are drawn", async () => {
+		const dice = {};
+		const tables = { element: { querySelectorAll: vi.fn(() => [dice]) } };
+		drawSparkTables.mockResolvedValue(tables);
+		expect(await tutorial.showStep(step({ open: "sparks", selector: "[data-action='roll']" }))).toBe(true);
+		// The first of the book's pages, whichever the window was left at.
+		expect(drawSparkTables).toHaveBeenCalledWith({ page: "nature" });
+		expect(tables.element.querySelectorAll).toHaveBeenCalledWith("[data-action='roll']");
+		expect(ringAround).toHaveBeenCalledWith(dice);
+	});
+
+	it("turns Places from a hex of the campaign's before a Spark Table is rolled", async () => {
+		const scene = { id: "realm", view: vi.fn(async () => {}) };
+		const spark = () => tutorial.showStep(step({ scene: "realm", open: "sparks", selector: "x" }));
+		ground.practiceScene.mockReturnValue(scene);
+		drawSparkTables.mockResolvedValue({ element: { querySelectorAll: () => [{}] } });
+		placesChosenHex.mockReturnValue({ scene: { id: "campaign" }, hex: { col: 1, row: 1 } });
+		await spark();
+		expect(openHex).toHaveBeenCalledWith({ scene, hex: { col: 3, row: 4 } });
+		openHex.mockClear();
+		for (const at of [null, { scene, hex: { col: 1, row: 1 } }]) {
+			placesChosenHex.mockReturnValue(at);
+			await spark();
+		}
+		expect(openHex).not.toHaveBeenCalled();
 	});
 
 	it("says so when the button isn't on screen yet, or there's no ground to go to", async () => {

@@ -7,21 +7,25 @@
  */
 import { clearRing, ringAround } from "../apps/tutorial-ring.js";
 import { showSidebarTab } from "../apps/realm-tour.js";
+import { placesChosenHex } from "../apps/places-hex.js";
+import { drawSparkTables } from "../apps/SparkTables.js";
+import { openHex } from "../apps/TravelsPlaces.js";
 import { loadArtIndex } from "../book-art/art-index.js";
 import { attackOf } from "../chat/attack-flag.js";
 import { t, warn } from "../chat/cards.js";
 import { deletionEntry } from "../compat.js";
 import { attackersOf } from "../rules/attack.js";
 import { isRealmDocument } from "../rules/realm-documents.js";
+import { SPARK_PAGES } from "../rules/spark-tables.js";
 import {
 	LAST_LESSON_FLAG, PLAYED_HOOK, PROGRESS_FLAG, currentStep, isLessonDone, isPractice, lessonById, practiceOf, stepsFinishedBy, withLessonRestarted, withStepsDone
 } from "../rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { hasGround, isBlankKnight, practiceActor, practiceRole, practiceScene } from "../tutorial/ground.js";
-import { PLACES_ID } from "../window-ids.js";
+import { PLACES_ID, SESSION_END_ID } from "../window-ids.js";
 import { CALENDAR_HOOK } from "./calendar.js";
-import { COMPANY_FLAG, findCompanyToken } from "./company.js";
+import { COMPANY_FLAG, companyTokenHex, findCompanyToken } from "./company.js";
 import { openGmToolkit, theGmToolkit } from "./gm-toolkit.js";
 import { movesAsCompany } from "./journey.js";
 import { advanceOver, advanceRecords, ownAdvanceId } from "./time-capture.js";
@@ -202,6 +206,7 @@ export function windowOf(app) {
 	const classes = app?.element?.classList;
 	if (!classes) return null;
 	if (app.id === PLACES_ID) return { window: "places" };
+	if (app.id === SESSION_END_ID) return { window: "sessionEnd" };
 	if (classes.contains("bastionland-knight-chooser")) return { window: "chooser" };
 	const document = app.document;
 	const tab = app.tabGroups?.primary;
@@ -375,6 +380,13 @@ export async function showStep(step) {
 	} else if (show.open === "toolkit") {
 		const sheet = await openGmToolkit(show.tab, { scene });
 		root = sheet?.element ?? theGmToolkit()?.sheet?.element ?? document;
+	} else if (show.open === "sparks") {
+		// A roll is kept in the hex Places shows before the Company's, so one it shows of the campaign's is turned from.
+		const kept = placesChosenHex();
+		const company = scene && kept && kept.scene.id !== scene.id ? companyTokenHex(scene) : null;
+		if (company) await openHex({ scene, hex: company });
+		// At a page of the book's tables, each with dice of its own: the Wilderness Hex page, if left open, has none.
+		root = (await drawSparkTables({ page: SPARK_PAGES[0].key })).element ?? document;
 	}
 
 	let shown = Boolean(show.open || show.sidebar || show.scene);

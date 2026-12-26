@@ -463,14 +463,24 @@ export class SparkTables extends HandlebarsApplicationMixin(ApplicationV2) {
 }
 
 /**
- * Open the Spark Tables, bringing the window forward if it's already open.
+ * Open the Spark Tables, bringing the window forward if it's already open, and wait for what it holds.
  * @param {object} [options]
  * @param {string} [options.page] The page to turn to, such as WILD_PAGE for a wilderness hex.
+ * @returns {Promise<SparkTables>} The window, once it's drawn.
+ */
+export async function drawSparkTables({ page } = {}) {
+	window_ ??= new SparkTables();
+	await ((page && window_.turnTo(page)) || window_.render({ force: true }));
+	return window_;
+}
+
+/**
+ * Open the Spark Tables without waiting for them to be drawn.
+ * @param {{page?: string}} [options] As drawSparkTables takes them.
  * @returns {SparkTables}
  */
-export function openSparkTables({ page } = {}) {
-	window_ ??= new SparkTables();
-	if (!page || !window_.turnTo(page)) window_.render({ force: true });
+export function openSparkTables(options) {
+	drawSparkTables(options);
 	return window_;
 }
 

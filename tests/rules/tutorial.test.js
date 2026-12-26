@@ -170,8 +170,20 @@ describe("the lessons", () => {
 		expect(Object.keys(words("lessons")).sort()).toEqual(LESSONS.map((each) => each.id).sort());
 	});
 
+	it("ends the Referee's lessons with the one that plays a session through", () => {
+		const session = lesson("session");
+		expect(lessonsFor({ isGM: true }).at(-1)).toBe(session);
+		expect(session.seat).toBe("referee");
+		expect(lessonLacks(session, {})).toBe("ground");
+		expect(lessonLacks(session, { ground: true })).toBeNull();
+		// A session in its order: what the Company is told, where it goes, what it meets, how it closes.
+		expect(session.steps.map((step) => step.id)).toEqual(["recap", "hex", "note", "tell", "move", "roll", "omen", "sparks", "end"]);
+		// The Toolkit's Myths are those of the Realm in view, so the practice one is stood on first.
+		expect(session.steps.find((step) => step.id === "omen").show.scene).toBe("realm");
+	});
+
 	it("knows which lessons may move the campaign's calendar", () => {
-		expect(LESSONS.filter((each) => each.movesTime).map((each) => each.id)).toEqual(["time"]);
+		expect(LESSONS.filter((each) => each.movesTime).map((each) => each.id)).toEqual(["time", "session"]);
 	});
 
 	it("says Referee, never GM, and cites no page in a notification", () => {
@@ -224,7 +236,7 @@ describe("where the steps point", () => {
 		for (const each of LESSONS) {
 			for (const { show, id } of each.steps) {
 				if (!show) continue;
-				if (show.open) expect(["knight", "foe", "toolkit"], `${each.id}.${id}`).toContain(show.open);
+				if (show.open) expect(["knight", "foe", "toolkit", "sparks"], `${each.id}.${id}`).toContain(show.open);
 				if (show.scene) expect(["realm", "yard"], `${each.id}.${id}`).toContain(show.scene);
 				if (show.token) expect(["knight", "foe", "company"], `${each.id}.${id}`).toContain(show.token);
 				// A Token is shown on a practice Scene, which the step goes to first.
