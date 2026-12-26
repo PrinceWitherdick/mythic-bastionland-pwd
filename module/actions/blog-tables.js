@@ -8,7 +8,11 @@
  */
 import { postCard, t } from "../chat/cards.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
-import { SQUIRE_FEAT_FLAG, d66, squireDetail } from "../rules/blog-tables.js";
+import { SQUIRE_FEAT_FLAG, SQUIRE_SPARES_FLAG, d66, squireDetail } from "../rules/blog-tables.js";
+import { rollKnightName } from "../rules/knight-names.js";
+import { companionActorData } from "../rules/property.js";
+import { SQUIRE_GUARD, SQUIRE_VIRTUE_ROLL } from "../rules/squires.js";
+import { VIRTUES } from "../rules/virtues.js";
 import { isKnight } from "../rules/knight-types.js";
 import { creditedParagraphs } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -29,6 +33,12 @@ export const howTheyDiedOn = () => blogRuleOn(HOW_THEY_DIED_SETTING);
 
 /** @returns {boolean} Whether a new Squire rolls for something more about them. */
 export const squireDetailsOn = () => blogRuleOn(SQUIRE_DETAILS_SETTING);
+
+/**
+ * @param {Actor|null|undefined} actor
+ * @returns {string|null} The hardship their home as a Squire hardened them to, while the world has such Squires.
+ */
+export const sparedBySquire = (actor) => (actor?.flags?.[SYSTEM_ID]?.[SQUIRE_SPARES_FLAG] && squireDetailsOn() ? actor.flags[SYSTEM_ID][SQUIRE_SPARES_FLAG] : null);
 
 const BETWEEN_ICON = "fa-solid fa-hourglass-half";
 const DEATH_ICON = "fa-solid fa-skull";
@@ -117,7 +127,34 @@ export async function rollHowTheyDied() {
  * @property {object[]} items The Ability that says it, and anything it has them carry.
  * @property {object[]} ponyItems What it gives their pony.
  * @property {object} flags Actor flags it sets.
+ * @property {object[]} followers NPC data for a beast or kin who came with them.
+ * @property {{label: string, value: string, text: boolean}[]} followerLines What the card says of those rolled.
+ * @property {number|null} scarDie The die for a Scar they have already, to roll once they're made.
  */
+
+/**
+ * The beast or the kin a new Squire's entry has beside them, as an NPC. Kin
+ * are rolled as a Squire is (p7), but carry no weapon, nor ride.
+ * @param {ReturnType<typeof squireDetail>} detail
+ * @param {string} text The entry, for the NPC's notes.
+ * @param {Roll[]} rolls Where any dice thrown for them go.
+ * @returns {Promise<object|null>}
+ */
+async function squireFollower({ beast, kin }, text, rolls) {
+	const notes = [text, t("blogTables.credit")];
+	if (beast) {
+		const name = t(`blogTables.squire.beasts.${beast.key}.name`);
+		return companionActorData({ name, stats: beast.stats, armour: 0, attacks: [{ name: t(`blogTables.squire.beasts.${beast.key}.attack`), damage: beast.attack }], notes });
+	}
+	if (!kin) return null;
+	const stats = { guard: SQUIRE_GUARD };
+	for (const key of VIRTUES) {
+		const roll = await new Roll(SQUIRE_VIRTUE_ROLL).evaluate();
+		rolls.push(roll);
+		stats[key] = roll.total;
+	}
+	return companionActorData({ name: t(`blogTables.squire.kin.${kin}`, { name: rollKnightName(Math.random, []) }), stats, armour: 0, notes });
+}
 
 /**
  * Roll something more about a new Squire, and work out what it puts on their sheet.
@@ -132,6 +169,7 @@ export async function rollSquireDetail(virtues) {
 	const text = t(`blogTables.squire.sets.${detail.set}.entries.${detail.entry}`);
 	const items = [{ type: "ability", name: title, system: { description: creditedParagraphs(t("blogTables.credit"), text) } }];
 	if (detail.item) items.push({ type: detail.item.type, name: t(`blogTables.squire.items.${detail.set}-${detail.entry}`), system: { ...structuredClone(detail.item.system), equipped: true } });
+	const follower = await squireFollower(detail, text, rolls);
 	// Raised to the mark, never lowered to it.
 	const raised = detail.virtue ? { ...virtues, [detail.virtue.key]: Math.max(virtues[detail.virtue.key] ?? 0, detail.virtue.to) } : { ...virtues };
 	return {
@@ -140,6 +178,11 @@ export async function rollSquireDetail(virtues) {
 		virtues: raised,
 		items,
 		ponyItems: detail.ponyTrample ? [{ type: "weapon", name: t("blogTables.squire.trample"), system: { damage: detail.ponyTrample, trample: true, equipped: true } }] : [],
-		flags: detail.feat ? { [SYSTEM_ID]: { [SQUIRE_FEAT_FLAG]: detail.feat } } : {}
+		flags: detail.feat || detail.spares
+			? { [SYSTEM_ID]: { ...(detail.feat ? { [SQUIRE_FEAT_FLAG]: detail.feat } : {}), ...(detail.spares ? { [SQUIRE_SPARES_FLAG]: detail.spares } : {}) } }
+			: {},
+		followers: follower ? [follower] : [],
+		followerLines: follower ? [{ label: t("blogTables.squire.follower"), value: follower.name, text: true }] : [],
+		scarDie: detail.scarDie
 	};
 }

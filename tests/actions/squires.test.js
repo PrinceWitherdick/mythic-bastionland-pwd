@@ -31,11 +31,14 @@ vi.mock("../../module/apps/KnightChooser.js", () => ({ openKnightChooser: vi.fn(
 vi.mock("../../module/ask-gm.js", () => ({ askActiveGM: vi.fn(async () => (globalThis.game?.users?.activeGM ? answered : false)) }));
 vi.mock("../../module/compat.js", () => ({ queryAsker: (context) => context?.user ?? null }));
 
+vi.mock("../../module/actions/scars.js", () => ({ rollScar: vi.fn(async () => ({})) }));
+
 /** What the active GM answers when asked. */
 let answered;
 
 const { claimSquire, dismissSquire, knightSquire, onReleaseQuery, registerPonyNames, releaseSquire, renameSquirePonies, steedNameShown, takeSquire } = await import("../../module/actions/squires.js");
 const { domainOwnership, onShareQuery, servingSquire, shareMade } = await import("../../module/actions/belonging.js");
+const { rollScar } = await import("../../module/actions/scars.js");
 const { askActiveGM } = await import("../../module/ask-gm.js");
 const { confirmDialog } = await import("../../module/apps/ui.js");
 const { timelineSquireTaken } = await import("../../module/actions/timeline-events.js");
@@ -134,6 +137,31 @@ describe("takeSquire", () => {
 			expect(made.system).toMatchObject({ isSquire: true, serves: sir.uuid });
 			expect(sir.system.squire).toBe(made.uuid);
 		}
+	});
+
+	it("has a hound follow a Squire whose telling gave them one, or rolls the Scar they had already", async () => {
+		game.settings = { get: (_scope, key) => key === "squireDetails" };
+		const dice = [4, 1];
+		const Plain = globalThis.Roll;
+		globalThis.Roll = class extends Plain {
+			async evaluate() {
+				await super.evaluate();
+				if (/^1d(6|12)$/.test(this.formula) && dice.length) this.total = dice.shift();
+				return this;
+			}
+		};
+		const single = Actor.implementation.create;
+		Actor.implementation.create = vi.fn(async (data) => (Array.isArray(data) ? Promise.all(data.map((one) => single(one))) : single(data)));
+		const sir = knight("k1");
+		game.actors = [sir];
+		const ned = await takeSquire(sir);
+		const [hound] = Actor.implementation.create.mock.calls.at(-1)[0];
+		expect(hound).toMatchObject({ type: "npc", name: "blogTables.squire.beasts.hound.name", flags: { [SYSTEM_ID]: { companionOf: ned.id, follower: true } } });
+		dice.push(5, 12);
+		const other = knight("k2");
+		game.actors.push(other);
+		const scarred = await takeSquire(other);
+		expect(rollScar).toHaveBeenCalledWith(scarred, { faces: 12, known: true });
 	});
 
 	it("names a new Squire from the Knight names, never one a Knight or Squire has while another is left", async () => {
@@ -484,7 +512,9 @@ describe("sharing what a player made, as the Referee would have", () => {
 		const ned = squire("s1", { serves: "Actor.k1", steed: "Actor.p1" }, { ownership: { alys: 3 } });
 		const pony = actor({ id: "p1", name: "Pony", type: "npc", ownership: { alys: 3 } });
 		const stray = actor({ id: "x1", name: "Stray", type: "npc", ownership: { alys: 3 } });
-		game.actors = withGet(sir, ned, pony, stray);
+		const hound = actor({ id: "b1", name: "Hound", type: "npc", ownership: { alys: 3 } });
+		hound.flags = { [SYSTEM_ID]: { companionOf: "s1" } };
+		game.actors = withGet(sir, ned, pony, stray, hound);
 		const alys = { user: { id: "alys" } };
 		expect(await onShareQuery({ fromId: "k1", actorIds: ["s1", "x1"] }, alys)).toBe(false);
 		expect(await onShareQuery({ fromId: "k1", actorIds: ["s1"] }, { user: { id: "cara" } })).toBe(false);
@@ -494,6 +524,12 @@ describe("sharing what a player made, as the Referee would have", () => {
 			{ _id: "s1", ownership: { alys: 3, ben: 3 } },
 			{ _id: "p1", ownership: { alys: 3, ben: 3 } }
 		]);
+		// Whoever follows their Squire is shared with them, so a hound doesn't have all three refused.
+		expect(await onShareQuery({ fromId: "k1", actorIds: ["s1", "p1", "b1"] }, alys)).toBe(true);
+		expect(Actor.implementation.updateDocuments.mock.calls.at(-1)[0]).toContainEqual({ _id: "b1", ownership: { alys: 3, ben: 3 } });
+		// Once they serve somebody else, their hound is none of this Knight's.
+		ned.system.serves = "Actor.k9";
+		expect(await onShareQuery({ fromId: "k1", actorIds: ["b1"] }, alys)).toBe(false);
 	});
 
 	it("shares a Warband with its Domain's players, and a Domain with its Circle's", async () => {

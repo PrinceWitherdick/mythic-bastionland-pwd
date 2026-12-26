@@ -88,6 +88,9 @@ describe("morningHardships", () => {
 		expect(morningHardships({ mode: "travel", winter: true, dire: true }, { noSleep: true, deprived: true, needless: true })).toEqual(["night", "winter"]);
 		expect(morningHardships({ mode: "camp", winter: true }, { deprived: true, needless: true })).toEqual(["winter"]);
 		expect(morningHardships({ mode: "camp", dire: true }, { deprived: true, needless: true })).toEqual([]);
+		// A Squire hardened to one hardship still loses to the rest.
+		expect(morningHardships({ mode: "travel", winter: true }, { spared: "winter" })).toEqual(["night", "sleep"]);
+		expect(morningHardships({ mode: "travel", winter: true }, { spared: "night" })).toEqual(["winter", "sleep"]);
 	});
 
 	it("marks Winter and lost sleep as the hardships anybody suffers", () => {

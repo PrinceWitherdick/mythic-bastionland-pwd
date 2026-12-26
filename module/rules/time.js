@@ -81,9 +81,11 @@ export const HARDSHIPS = Object.freeze([
  * @param {object} [who]
  * @param {boolean} [who.companion] A Knight's steed or follower rather than one of the Company.
  * @param {boolean} [who.needless] Somebody who needs no food, warmth or sleep (p122).
+ * @param {string|null} [who.spared] The one hardship somebody's own nature spares them, as SQUIRE_SPARES_FLAG says.
  * @returns {boolean}
  */
-export const hardshipReaches = (key, { companion = false, needless = false } = {}) =>
+export const hardshipReaches = (key, { companion = false, needless = false, spared = null } = {}) =>
+	key !== spared &&
 	HARDSHIPS.some((hardship) => hardship.key === key && (hardship.anybody || !companion) && !(hardship.need && needless));
 
 /** Each Virtue is rerolled on this when a character grows Mature or Old. */

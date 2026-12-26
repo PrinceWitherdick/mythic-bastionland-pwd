@@ -53,8 +53,15 @@ describe("something more about a new Squire", () => {
 	});
 
 	it("only tells the rest", () => {
-		for (const [set, entry] of [[1, 2], [2, 5], [3, 9], [4, 1], [5, 12], [6, 3]]) {
-			expect(squireDetail(set, entry)).toEqual({ set, entry, item: null, virtue: null, feat: null, ponyTrample: null });
+		for (const [set, entry] of [[1, 2], [2, 5], [3, 9], [4, 4], [5, 1], [6, 3]]) {
+			expect(squireDetail(set, entry)).toEqual({ set, entry, item: null, virtue: null, feat: null, ponyTrample: null, spares: null, beast: null, kin: null, scarDie: null });
 		}
+	});
+
+	it("gives a hardship they're spared, a beast by its numbers, kin, or a Scar", () => {
+		expect([squireDetail(3, 10).spares, squireDetail(3, 11).spares]).toEqual(["winter", "night"]);
+		expect(squireDetail(4, 1).beast).toEqual({ key: "hound", stats: { vig: 5, cla: 7, spi: 6, guard: 4 }, attack: "d6" });
+		expect(squireDetail(4, 5).beast).toEqual({ key: "kestrel", stats: { vig: 4, cla: 15, spi: 5, guard: 3 }, attack: "d4" });
+		expect([squireDetail(4, 3).kin, squireDetail(4, 7).kin, squireDetail(5, 12).scarDie]).toEqual(["parent", "sibling", 12]);
 	});
 });

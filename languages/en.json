@@ -143,7 +143,7 @@
         },
         "squireDetails": {
           "name": "d72 Squires (Blog)",
-          "hint": "Rolls a d6 and a d12 for each new Squire, for something more about them: a thing they brought, a knack, their home, a companion, what sets them apart, or a prophecy. It is written on their sheet as an Ability, and what it gives that a sheet can hold is put there: a piece of armour, a crossbow, a Remedy, a Virtue raised to 12, a Feat, a pony that tramples. Not from the book: the table is d72 Squires, a post on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
+          "hint": "Rolls a d6 and a d12 for each new Squire, for something more about them: a thing they brought, a knack, their home, a companion, what sets them apart, or a prophecy. It is written on their sheet as an Ability, and what it gives that a sheet can hold is put there: a piece of armour, a crossbow, a Remedy, a Virtue raised to 12, a Feat, a pony that tramples, a Scar, a hound, kestrel or family who follows them. One hardened to Winter or to the night is spared that hardship’s loss. Not from the book: the table is d72 Squires, a post on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
         }
       },
       "between": {
@@ -286,6 +286,19 @@
       "squire": {
         "rolled": "d6 {d6}, d12 {d12}",
         "trample": "Trample",
+        "follower": "With them",
+        "beasts": {
+          "hound": { "name": "Old Hound", "attack": "Bite" },
+          "kestrel": { "name": "Kestrel", "attack": "Talons" }
+        },
+        "kin": {
+          "parent": "{name}, their Parent",
+          "sibling": "{name}, their Younger Sibling"
+        },
+        "spared": {
+          "winter": "Hardened by the frozen peaks they come from, these lose nothing to Winter: {names}.",
+          "night": "Come from a realm of darkness, these lose nothing to the Night: {names}."
+        },
         "items": {
           "1-1": "Somewhat Grand Helm",
           "1-4": "Homemade Shield",

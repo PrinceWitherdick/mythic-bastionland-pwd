@@ -18,7 +18,7 @@ vi.mock("../../module/actions/time.js", () => ({ chooseCompany: vi.fn(async () =
 
 const { postCard, registerCardButtons } = await import("../../module/chat/cards.js");
 const { chooseCompany } = await import("../../module/actions/time.js");
-const { betweenEvents, howTheyDied, registerBlogTables, rollHowTheyDied, rollSquireDetail } = await import("../../module/actions/blog-tables.js");
+const { betweenEvents, howTheyDied, registerBlogTables, rollHowTheyDied, rollSquireDetail, sparedBySquire } = await import("../../module/actions/blog-tables.js");
 const { refereeButtons, refereeExtras, registerRefereeExtras, runRefereeExtra } = await import("../../module/actions/referee-extras.js");
 
 beforeEach(() => {
@@ -114,6 +114,28 @@ describe("something more about a new Squire", () => {
 		expect((await rollSquireDetail(virtues)).flags).toEqual({ [SYSTEM_ID]: { squireFeat: "deny" } });
 		dice = [4, 6];
 		expect((await rollSquireDetail(virtues)).ponyItems).toEqual([{ type: "weapon", name: "blogTables.squire.trample", system: { damage: "d6", trample: true, equipped: true } }]);
+	});
+
+	it("has a beast or kin follow them, kin rolled as a Squire but with no weapon", async () => {
+		dice = [4, 1];
+		const hound = await rollSquireDetail(virtues);
+		expect(hound.followers[0]).toMatchObject({ type: "npc", name: "blogTables.squire.beasts.hound.name", system: { virtues: { vig: { value: 5, max: 5 }, cla: { value: 7, max: 7 }, spi: { value: 6, max: 6 } }, guard: { value: 4, max: 4 } } });
+		expect(hound.followers[0].items.map(({ name, system }) => [name, system.damage])).toEqual([["blogTables.squire.beasts.hound.attack", "d6"]]);
+		dice = [4, 3, 6, 8, 11];
+		const parent = await rollSquireDetail(virtues);
+		expect(parent.followers[0].system).toMatchObject({ virtues: { vig: { max: 6 }, cla: { max: 8 }, spi: { max: 11 } }, guard: { max: 1 } });
+		expect([parent.followers[0].items, parent.rolls.length, parent.followerLines[0].value]).toEqual([[], 5, parent.followers[0].name]);
+	});
+
+	it("marks the hardship their home hardened them to, and the Scar still to roll", async () => {
+		dice = [3, 10];
+		const { flags } = await rollSquireDetail(virtues);
+		expect(flags).toEqual({ [SYSTEM_ID]: { squireSpares: "winter" } });
+		expect(sparedBySquire({ flags })).toBe("winter");
+		dice = [5, 12];
+		expect((await rollSquireDetail(virtues)).scarDie).toBe(12);
+		on = [];
+		expect(sparedBySquire({ flags })).toBeNull();
 	});
 
 	it("is rolled only where the world has the table", async () => {

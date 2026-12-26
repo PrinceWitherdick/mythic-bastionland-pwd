@@ -1,7 +1,7 @@
 import { oncePerKey } from "../rules/queue.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
-import { linkedActor, madeLinked, madeOwnership, registerShareQuery, servingSquire, shareMade, sharedOwnership, writesAfter } from "./belonging.js";
+import { COMPANION_FLAG, linkedActor, madeLinked, madeOwnership, registerShareQuery, servingSquire, shareMade, sharedOwnership, writesAfter } from "./belonging.js";
 import { confirmDialog } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import {
@@ -32,6 +32,8 @@ import { COMPANY_KNIGHT_FLAG, companyKnights, inCompany, servesNpcKnight, worldK
 import { SOLO_CHANGED_HOOK, isSolo } from "./solo.js";
 import { timelineKnighted, timelineSquireTaken } from "./timeline-events.js";
 import { rollSquireDetail } from "./blog-tables.js";
+import { FOLLOWER_FLAG } from "./property.js";
+import { rollScar } from "./scars.js";
 import { isKnight } from "../rules/knight-types.js";
 import { registerQuery } from "../queries.js";
 
@@ -437,9 +439,13 @@ async function makeSquire(knight) {
 		return null;
 	}
 	if (pony) lines.push({ label: t("steed.label"), value: pony.name });
-	if (more) lines.push(more.line);
+	if (more) lines.push(more.line, ...more.followerLines);
+	// A beast or kin who came with them follow the Squire, not the Knight.
+	const followers = more?.followers.length
+		? await Actor.implementation.create(more.followers.map((data) => ({ ...shared, ...data, ...madeLinked(), flags: { [SYSTEM_ID]: { [COMPANION_FLAG]: squire.id, [FOLLOWER_FLAG]: true } } })))
+		: [];
 	await knight.update({ "system.squire": squire.uuid });
-	await shareMade([squire, pony], knight);
+	await shareMade([squire, pony, ...followers], knight);
 	await Promise.all([
 		timelineSquireTaken(knight, squire),
 		postCard(knight, "creation", {
@@ -449,6 +455,8 @@ async function makeSquire(knight) {
 			note: t("squire.hint")
 		}, { rolls })
 	]);
+	// They've seen battle already: the Scar it left is rolled once they're there to carry it.
+	if (more?.scarDie) await rollScar(squire, { faces: more.scarDie, known: true });
 	squire.sheet.render({ force: true });
 	return squire;
 }

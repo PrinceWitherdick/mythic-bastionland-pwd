@@ -143,8 +143,8 @@ export function domainOwnership(knight, circle) {
 /**
  * Whether an actor belongs with a Knight or Domain, so the Referee may share
  * it as they do: a Squire serving the Knight, the steed they or their Squire
- * ride, a companion from their gear or a follower, the Domain they rule, or a
- * Warband the Domain mustered.
+ * ride, a companion from their gear or a follower, theirs or their Squire's,
+ * the Domain they rule, or a Warband the Domain mustered.
  * @param {Actor} actor
  * @param {Actor} from
  * @returns {boolean}
@@ -154,8 +154,10 @@ function belongsWith(actor, from) {
 	if (!isKnight(from)) return false;
 	if (actor.type === "domain") return from.system.domain === actor.uuid;
 	if (actor.system?.isSquire) return actor.system.serves === from.uuid;
-	if (from.system.steed === actor.uuid || actor.getFlag?.(SYSTEM_ID, COMPANION_FLAG) === from.id) return true;
-	return servingSquire(from, { living: false })?.system.steed === actor.uuid;
+	const follows = actor.getFlag?.(SYSTEM_ID, COMPANION_FLAG);
+	if (from.system.steed === actor.uuid || follows === from.id) return true;
+	const squire = servingSquire(from, { living: false });
+	return Boolean(squire) && (squire.system.steed === actor.uuid || follows === squire.id);
 }
 
 /**
