@@ -1,7 +1,5 @@
 import { isRealmScene } from "../actions/realm.js";
-
-/** The Places window's id, by which the windows that keep things in its chosen hex find it. */
-export const PLACES_ID = "bastionland-travels";
+import { PLACES_ID } from "../window-ids.js";
 
 /**
  * The hex a GM has chosen in Places while it's open: where the Spark Tables

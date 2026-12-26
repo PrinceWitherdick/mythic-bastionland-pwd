@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LAST_LESSON_FLAG, PLAYED_HOOK, PROGRESS_FLAG, lessonById, practiceFlags } from "../../module/rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../../module/rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
+import { PLACES_ID } from "../../module/window-ids.js";
 
 vi.mock("../../module/apps/tutorial-ring.js", () => ({ clearRing: vi.fn(), ringAround: vi.fn() }));
 vi.mock("../../module/apps/realm-tour.js", () => ({ showSidebarTab: vi.fn(async () => {}) }));
@@ -241,7 +242,7 @@ describe("hearing what is played", () => {
 		fire("renderApplicationV2", { id: "x", element: { classList: classes() }, document: { type: "gmToolkit" }, tabGroups: { primary: "myths" } });
 		expect(done("toolkit")).toEqual(["open", "myths"]);
 
-		expect(tutorial.windowOf({ id: "bastionland-travels", element: { classList: classes() } })).toEqual({ window: "places" });
+		expect(tutorial.windowOf({ id: PLACES_ID, element: { classList: classes() } })).toEqual({ window: "places" });
 		expect(tutorial.windowOf({ id: "c", element: { classList: classes("bastionland-knight-chooser") } })).toEqual({ window: "chooser" });
 		expect(tutorial.windowOf({ id: "k", element: { classList: classes() }, document: knight, tabGroups: { primary: "property" } })).toEqual({ window: "knight", sheet: "knight", tab: "property" });
 		// A sheet of the campaign's is nothing to a lesson.

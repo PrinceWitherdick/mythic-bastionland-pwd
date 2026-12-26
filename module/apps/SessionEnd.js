@@ -12,12 +12,10 @@ import { crisisRollsDue } from "../rules/season-log.js";
 import { offeredStep, passageStep, TIME_STEPS, timeStep, turnsSeasonOrAge } from "../rules/session-end.js";
 import { SITUATION_KIND, situationsOf } from "../rules/threads.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { SESSION_END_ID } from "../window-ids.js";
 import { timelineShown } from "./timeline-ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-
-/** One window at a time, so ending the session twice at once isn't possible. */
-const WINDOW_ID = "bastionland-session-end";
 
 /**
  * Ending a Session (Refereeing p16), as one window walking the book's
@@ -30,7 +28,8 @@ const WINDOW_ID = "bastionland-session-end";
  */
 export class SessionEnd extends HandlebarsApplicationMixin(ApplicationV2) {
 	static DEFAULT_OPTIONS = {
-		id: WINDOW_ID,
+		// One window at a time, so ending the session twice at once isn't possible.
+		id: SESSION_END_ID,
 		classes: [SYSTEM_ID, "bastionland", "bastionland-dialog", "bastionland-session-end-window"],
 		position: { width: 520, height: 720 },
 		window: { title: "bastionland.sessionEnd.title", icon: "fa-solid fa-book-open", resizable: true },
@@ -315,7 +314,7 @@ export class SessionEnd extends HandlebarsApplicationMixin(ApplicationV2) {
  */
 export function openSessionEnd() {
 	if (!game.user.isGM) return null;
-	const app = foundry.applications.instances.get(WINDOW_ID) ?? new SessionEnd();
+	const app = foundry.applications.instances.get(SESSION_END_ID) ?? new SessionEnd();
 	app.render({ force: true });
 	return app;
 }

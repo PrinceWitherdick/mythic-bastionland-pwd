@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../module/actions/realm.js", () => ({ isRealmScene: (scene) => Boolean(scene?.realm) }));
 
-const { PLACES_ID, placesChosenHex } = await import("../../module/apps/places-hex.js");
+const { PLACES_ID } = await import("../../module/window-ids.js");
+const { placesChosenHex } = await import("../../module/apps/places-hex.js");
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 

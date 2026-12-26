@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from "../system-id.js";
+import { PLACES_ID } from "../window-ids.js";
 
 /**
  * The Tutorial's lessons, and how far through them somebody is. A lesson is a
@@ -200,6 +201,7 @@ const MOVES = ".bastionland-time-banner__moves";
 const TRAVEL_RULES = ".bastionland-travel-rules";
 const RING = "#bastionland-combat-ring";
 const ATTACK_CARD = ".bastionland-card--attack";
+const PLACES = `#${PLACES_ID}`;
 
 /** @type {readonly Lesson[]} */
 export const LESSONS = Object.freeze([
@@ -264,8 +266,8 @@ export const LESSONS = Object.freeze([
 			{ id: "move", show: { open: "realm", token: "company" }, done: { on: "moved" } },
 			{ id: "marks", show: { open: "realm", selector: `${REALM_BUTTONS} [data-action='visitedMarks']` }, done: { on: "click", selector: `${REALM_BUTTONS} [data-action='visitedMarks']` } },
 			{ id: "places", show: { open: "realm", selector: `${REALM_BUTTONS} [data-action='places']` }, done: { on: "window", window: "places" } },
-			{ id: "hex", show: { selector: "#bastionland-travels [data-action='pickTravelsHex']" }, done: { on: "click", selector: "#bastionland-travels [data-action='pickTravelsHex']" } },
-			{ id: "note", show: { selector: "#bastionland-travels textarea[name='party']" }, done: { on: "change", selector: "#bastionland-travels textarea[name='party']" } },
+			{ id: "hex", show: { selector: `${PLACES} [data-action='pickTravelsHex']` }, done: { on: "click", selector: `${PLACES} [data-action='pickTravelsHex']` } },
+			{ id: "note", show: { selector: `${PLACES} textarea[name='party']` }, done: { on: "change", selector: `${PLACES} textarea[name='party']` } },
 			{ id: "rules", show: { open: "realm", selector: TRAVEL_RULES }, done: null }
 		]
 	},

@@ -15,11 +15,11 @@ import { TRAVELS_GROUPS, TRAVELS_SORTS, TRAVELS_VIEWS } from "../rules/travels.j
 import { chartScrollBy, haloPoints } from "../rules/travels-chart.js";
 import { searchable } from "../rules/text.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { PLACES_ID } from "../window-ids.js";
 import { holdChartPlace, wireChartZoom } from "./chart-zoom.js";
 import { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, wireHexGmPart } from "./hex-gm-part.js";
 import { wireHexRename } from "./hex-rename.js";
 import { refreshBookFlip } from "./BookFlip.js";
-import { PLACES_ID } from "./places-hex.js";
 import { refreshSparkKeep } from "./SparkTables.js";
 import { hangHeaderButtons, renderWhenIdle } from "./ui.js";
 

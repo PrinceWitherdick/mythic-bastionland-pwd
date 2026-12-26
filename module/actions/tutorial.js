@@ -19,6 +19,7 @@ import {
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { hasGround, isBlankKnight, practiceActor, practiceRole, practiceScene } from "../tutorial/ground.js";
+import { PLACES_ID } from "../window-ids.js";
 import { CALENDAR_HOOK } from "./calendar.js";
 import { COMPANY_FLAG, findCompanyToken } from "./company.js";
 import { openGmToolkit, theGmToolkit } from "./gm-toolkit.js";
@@ -203,7 +204,7 @@ function actorOf(uuid) {
 export function windowOf(app) {
 	const classes = app?.element?.classList;
 	if (!classes) return null;
-	if (app.id === "bastionland-travels") return { window: "places" };
+	if (app.id === PLACES_ID) return { window: "places" };
 	if (classes.contains("bastionland-knight-chooser")) return { window: "chooser" };
 	const document = app.document;
 	const tab = app.tabGroups?.primary;
