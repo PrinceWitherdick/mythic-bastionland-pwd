@@ -23,7 +23,7 @@ vi.mock("../../module/actions/attack-memory.js", async (importOriginal) => ({
 	rememberAttack: vi.fn(async () => {})
 }));
 vi.mock("../../module/actions/duel.js", () => ({ knockedDownIn: vi.fn(() => null), openDuelFor: vi.fn(() => null), saveDuelChange: vi.fn() }));
-vi.mock("../../module/actions/feats.js", () => ({ canDenyAttack: () => false, featContext: vi.fn(), payFeat: vi.fn(async () => {}), rollFeat: vi.fn(async () => null) }));
+vi.mock("../../module/actions/feats.js", () => ({ canDenyAttack: () => false, featContext: vi.fn(), payFeat: vi.fn(async () => {}), postFeat: vi.fn(async () => {}), rollFeat: vi.fn(async () => null) }));
 vi.mock("../../module/actions/leading.js", () => ({ leaderCandidates: vi.fn(() => []) }));
 vi.mock("../../module/actions/lasting-dice.js", async (importOriginal) => ({
 	...(await importOriginal()),
@@ -221,8 +221,10 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 		target(foe("Moss"));
 		const knight = tal();
 		let exerted = true;
-		knight.getFlag = (_scope, key) => (key === "exerted" ? exerted : undefined);
+		let grind = true;
+		game.settings = { get: (_scope, key) => (key === "knightlyGrind" ? grind : undefined) };
 		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		knight.flags = { [SYSTEM_ID]: { get exerted() { return exerted; } } };
 		const spent = `flags.${SYSTEM_ID}.-=exerted`;
 		knight.update = vi.fn(async (changes) => { if (spent in changes) exerted = false; });
 		const offered = () => inputDialog.mock.calls.at(-1)[0].context.exerted;
@@ -233,7 +235,14 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 		expect(offered()).toBe(true);
 		expect(rolledState().exerted).toBe(false);
 		expect(exerted).toBe(true);
+		// Nor is it had while the Knightly Grind is off, however they paid for it.
 		inputDialog.mockResolvedValue({ "source.sword": true, exert: true });
+		grind = false;
+		await attack(knight);
+		expect(offered()).toBe(false);
+		expect(rolledState().exerted).toBe(false);
+		expect(exerted).toBe(true);
+		grind = true;
 		await attack(knight);
 		// One of its Gambits, rather than every one as an Ability's grant is.
 		expect(rolledState()).toMatchObject({ exerted: true, strongGambits: false });
@@ -241,6 +250,95 @@ describe("a Strange Knight's Feat in the Attack window", () => {
 		await attack(knight);
 		expect(offered()).toBe(false);
 		expect(rolledState().exerted).toBe(false);
+	});
+
+	it("keeps the Exert and a die for one blow until a Pack card is rolled, so calling it off loses neither", async () => {
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { spendAttack } = await import("../../module/actions/attack.js");
+		vi.mocked(dropSpentDice).mockClear();
+		target(foe("Moss"));
+		const knight = tal();
+		knight.flags = { [SYSTEM_ID]: { exerted: true } };
+		game.settings = { get: (_scope, key) => (key === "knightlyGrind" ? true : undefined) };
+		const grudge = { faces: 12, label: "Hate", once: true };
+		lastingDiceOf.mockReturnValue([grudge]);
+		inputDialog.mockResolvedValue({ "source.sword": true, "lasting.0": true, exert: true, wait: true });
+		await attack(knight);
+		lastingDiceOf.mockReturnValue([]);
+		const [, template, , { flags }] = postCard.mock.calls.at(-1);
+		expect(template).toBe("pack");
+		expect(knight.update).not.toHaveBeenCalled();
+		expect(dropSpentDice).not.toHaveBeenCalled();
+		const { spend } = flags[SYSTEM_ID].pack.shares[0];
+		expect(spend).toMatchObject({ once: [grudge], exert: true });
+		await spendAttack(knight, spend);
+		expect(knight.update).toHaveBeenCalledWith({ [`flags.${SYSTEM_ID}.-=exerted`]: null });
+		expect(dropSpentDice).toHaveBeenCalledWith(knight, [grudge]);
+	});
+
+	it("offers neither again while a Pack card holds them, and leaves an Exert paid for since alone", async () => {
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { spendAttack } = await import("../../module/actions/attack.js");
+		target(foe("Moss"));
+		const knight = tal();
+		knight.flags = { [SYSTEM_ID]: { exerted: "paid-1" } };
+		game.settings = { get: (_scope, key) => (key === "knightlyGrind" ? true : undefined) };
+		lastingDiceOf.mockReturnValue([{ faces: 12, label: "Hate", once: true }, { faces: 6, label: "Fury" }]);
+		inputDialog.mockResolvedValue({ "source.sword": true, "lasting.0": true, exert: true, wait: true });
+		await attack(knight);
+		const [, , , { flags }] = postCard.mock.calls.at(-1);
+		const { spend } = flags[SYSTEM_ID].pack.shares[0];
+		expect(spend.exert).toBe("paid-1");
+		game.messages = [{ flags }];
+		const opened = () => inputDialog.mock.calls.at(-1)[0].context;
+		inputDialog.mockResolvedValue({ "source.sword": true, "lasting.0": true, exert: true });
+		await attack(knight);
+		expect(opened().lasting.map(({ label }) => label)).toEqual(["Fury"]);
+		expect(opened().exerted).toBe(false);
+		expect(opened().marks).toContain("bastionland.attack.heldByPack");
+		expect(formulas).toEqual(["1d8 + 1d6"]);
+		expect(postCard.mock.calls.at(-1)[3].flags[SYSTEM_ID].attack.exerted).toBe(false);
+		expect(dropSpentDice).not.toHaveBeenCalled();
+		// Paid for again, that one is theirs to have, and the Pack's roll doesn't take it.
+		knight.flags[SYSTEM_ID].exerted = "paid-2";
+		inputDialog.mockResolvedValue({ "source.sword": true });
+		await attack(knight);
+		expect(opened().exerted).toBe(true);
+		knight.update.mockClear();
+		await spendAttack(knight, spend);
+		expect(knight.update).not.toHaveBeenCalled();
+		// Called off, the first Pack gives its die back.
+		flags[SYSTEM_ID].pack.calledOff = true;
+		await attack(knight);
+		expect(opened().lasting).toHaveLength(2);
+	});
+
+	it("is paid for once its cost is rolled, though the Join Dice window is closed or its Blast was lost", async () => {
+		const { joinAttack } = await import("../../module/actions/attack.js");
+		const { payFeat, postFeat, rollFeat } = await import("../../module/actions/feats.js");
+		target(foe("Moss"));
+		const knight = tal();
+		knight.system.knowsFeat = () => true;
+		knight.items.push({ id: "pack", name: "Pack Tactics", type: "ability", system: { grants: { combine: true } } });
+		const card = { attacker: "Actor.kay", attackerName: "Kay", targets: [{ uuid: "Scene.s.Token.Moss", name: "Moss" }], dice: [], gambits: [], feats: [], appliedTo: [] };
+		plan = { name: "Strike", die: null, blast: false, doubles: true, pay: vi.fn(async () => {}) };
+		inputDialog.mockResolvedValueOnce({ "source.sword": true, strange: true, "ability.pack": true }).mockResolvedValueOnce(null);
+		expect(await joinAttack(knight, card)).toBeNull();
+		expect(plan.pay).toHaveBeenCalledOnce();
+		// A Smite's Save is paid for and shown too, with no Attack card to say it.
+		const save = { passed: false, roll: { total: 19, toJSON: () => ({}) }, value: 10, virtue: "vig" };
+		vi.mocked(rollFeat).mockResolvedValueOnce(save);
+		inputDialog.mockResolvedValueOnce({ "source.sword": true, smite: "d12", "ability.pack": true }).mockResolvedValueOnce(null);
+		expect(await joinAttack(knight, card)).toBeNull();
+		expect(postFeat).toHaveBeenCalledWith(knight, "smite", save);
+		expect(payFeat).toHaveBeenCalledWith(knight, save, "smite");
+		// A Blast lost on its d6 can't be made at two, and would otherwise be rolled again for nothing.
+		target(foe("Moss"), foe("Wren"));
+		plan = { name: "Rampage", die: 12, blast: true, doubles: false, pay: vi.fn(async () => {}) };
+		planStrangeFeat.mockImplementationOnce(async () => ({ ...plan, die: null, blast: false }));
+		inputDialog.mockResolvedValueOnce({ "source.sword": true, strange: true });
+		expect(await attack(tal())).toBeNull();
+		expect(plan.pay).toHaveBeenCalledOnce();
 	});
 
 	it("adds a d6 for each ally's Roar over them, ticked", async () => {

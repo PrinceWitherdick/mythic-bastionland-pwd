@@ -98,7 +98,7 @@ beforeEach(() => {
 	globalThis.game = { user: { isGM: true, can: () => true, targets: new Set() }, actors: [], settings: { register: vi.fn() } };
 	globalThis.ui = { notifications: { warn: vi.fn(), info: vi.fn() } };
 	globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
-	globalThis.foundry = { utils: { deepClone: (value) => structuredClone(value) } };
+	globalThis.foundry = { utils: { deepClone: (value) => structuredClone(value), randomID: () => "paid-1" } };
 	globalThis.Roll = class {
 		constructor(formula) {
 			this.formula = formula;
@@ -147,7 +147,7 @@ describe("the Knightly Grind", () => {
 		dice = [3];
 		await expect(costlyAction(isolde)).resolves.toEqual({ key: "exert", failed: false });
 		// Exerted, they carry the mark that ticks Strong Gambits in their next Attack window.
-		expect(isolde.update).toHaveBeenCalledWith({ "system.virtues.vig.value": 1, [`flags.${SYSTEM_ID}.exerted`]: true }, { cause: "ability" });
+		expect(isolde.update).toHaveBeenCalledWith({ "system.virtues.vig.value": 1, [`flags.${SYSTEM_ID}.exerted`]: "paid-1" }, { cause: "ability" });
 		expect(lastText()).toContain("knightlyGrind.costly.kinds.exert.done");
 		picks = ["exert"];
 		dice = [6];

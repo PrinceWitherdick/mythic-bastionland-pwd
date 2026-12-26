@@ -242,8 +242,9 @@ export async function costlyAction(actor) {
 	if (!taken.length) return null;
 	const [{ roll, from, to }] = taken;
 	const failed = costlyFails(to);
-	// Exerted, one Gambit of their next Attack counts as Strong, whatever its die shows (actions/attack.js).
-	if (picked.key === "exert" && !failed) update[`flags.${SYSTEM_ID}.${EXERT_FLAG}`] = true;
+	// Exerted, one Gambit of their next Attack counts as Strong, whatever its die shows (actions/attack.js). Kept by an
+	// id of its own, so an Attack still waiting to be rolled spends the one it was made with and not this one.
+	if (picked.key === "exert" && !failed) update[`flags.${SYSTEM_ID}.${EXERT_FLAG}`] = foundry.utils.randomID();
 	if (picked.key === "commune" && !failed) update[`flags.${SYSTEM_ID}.${COMMUNE_FLAG}`] = { seer, when: { ...getCalendar() } };
 	await actor.update(update, causedBy("ability"));
 	const paid = t("knightlyGrind.costly.paid", { name: actor.name, action: picked.name, amount: roll.total, virtue: abbr(picked.virtue), from, to });

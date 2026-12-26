@@ -212,8 +212,9 @@ function featUsedOnAttack(cards, key, actor) {
  * @returns {Promise<void>}
  */
 async function shareExert(message) {
-	const { attackId, attacker } = attackOf(message) ?? {};
-	if (!attackId || !writesCard(message)) return;
+	const { attackId, attacker, exerted } = attackOf(message) ?? {};
+	// Every card of a Blast says whether its attacker Exerted, so without it none is looked for.
+	if (!exerted || !attackId || !writesCard(message)) return;
 	const cards = game.messages.filter((other) => attackOf(other)?.attackId === attackId);
 	const hadOn = (card) => attackOf(card).gambits.some((gambit) => gambit.exerted === attacker);
 	for (const card of cards) {

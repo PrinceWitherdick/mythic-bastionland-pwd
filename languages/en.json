@@ -4950,6 +4950,8 @@
       "charge": "Charging on {steed} at enemies on foot (+{dice})",
       "exert": "Exerted: one Gambit counts as Strong",
       "exertHint": "Already paid for. Untick it to save it for another Attack.",
+      "heldExert": "the Strong Gambit paid for by Exerting",
+      "heldByPack": "Already in an Attack still waiting to be rolled: {held}. It can be had again if that Attack is called off.",
       "spearwallFound": "{name} stands in a wall of {count} with spears: whoever charges it can’t Attack this turn.",
       "chargeOwn": "Charging on their {steed} at enemies on foot (+{dice})",
       "chargeHint": "A steed’s trample joins the Attack when it charges foes who are on foot, but never against a spearwall.",

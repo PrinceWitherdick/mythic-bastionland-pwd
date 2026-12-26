@@ -17,7 +17,7 @@ vi.mock("../../module/actions/attack-memory.js", async (importOriginal) => ({
 	rememberAttack: vi.fn(async () => {})
 }));
 vi.mock("../../module/actions/duel.js", () => ({ knockedDownIn: vi.fn(() => null), openDuelFor: vi.fn(() => null), saveDuelChange: vi.fn() }));
-vi.mock("../../module/actions/feats.js", () => ({ canDenyAttack: () => false, featContext: vi.fn(), payFeat: vi.fn(async () => {}), rollFeat: vi.fn(async () => null) }));
+vi.mock("../../module/actions/feats.js", () => ({ canDenyAttack: () => false, featContext: vi.fn(), payFeat: vi.fn(async () => {}), postFeat: vi.fn(async () => {}), rollFeat: vi.fn(async () => null) }));
 vi.mock("../../module/actions/leading.js", () => ({ leaderCandidates: vi.fn(() => []) }));
 
 const { inputDialog } = await import("../../module/apps/ui.js");
@@ -1211,7 +1211,7 @@ describe("what the Knight pages' Abilities lend a blow", () => {
 		await attack(actor);
 		expect(actor.updateEmbeddedDocuments).not.toHaveBeenCalled();
 		const { spend } = pack().shares[0];
-		expect(spend).toEqual({ items: ["mace"], shatters: false, abilities: ["pack"], keep: [] });
+		expect(spend).toEqual({ items: ["mace"], shatters: false, abilities: ["pack"], keep: [], once: [], exert: false });
 		await spendAttack(actor, spend);
 		expect(actor.updateEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ _id: "pack", "system.quantity.value": 1 }], expect.anything());
 	});
