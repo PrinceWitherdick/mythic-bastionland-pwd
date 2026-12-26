@@ -14,10 +14,10 @@
 import { chooseOne } from "../apps/actor-pick.js";
 import { confirmDialog, renderOpenWindows } from "../apps/ui.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
-import { postCard, statLabels, t } from "../chat/cards.js";
+import { postCard, registerCardButtons, statLabels, t, warn } from "../chat/cards.js";
 import { DEFAULT_START, startFor } from "../rules/creation.js";
 import { KNIGHT_TYPE } from "../rules/knight-types.js";
-import { GOLD_RANKS, RAIDER_CREW, RAIDER_FLAG, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_MODE_SETTING, RAIDER_SHIP, SEA_WOLF, goldStanding, grandCompanyDraw, nextGoldStanding, raiderMade } from "../rules/raiders.js";
+import { GOLD_RANKS, RAIDER_CREW, RAIDER_FLAG, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_MODE_SETTING, RAIDER_SHIP, SEA_WOLF, choseAlike, goldStanding, grandCompanyDraw, nextGoldStanding, raiderChanged, raiderMade } from "../rules/raiders.js";
 import { actorFromStatBlock } from "../rules/stat-blocks.js";
 import { escapeHTML, paragraphs } from "../rules/text.js";
 import { SCORES, VIRTUES, hasUnrolledVirtues } from "../rules/virtues.js";
@@ -25,6 +25,9 @@ import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { fillKnightByHand, isUnchosen, rollStartScores } from "./new-knight.js";
 import { addRefereeRoll } from "./referee-extras.js";
+import { ponySystem } from "../rules/squires.js";
+import { linkedActor, madeLinked, madeOwnership, shareMade } from "./belonging.js";
+import { challengeToDuel } from "./duel.js";
 
 /** @returns {boolean} Whether Raider Mode is in use. */
 export const raiderModeOn = () => blogRuleOn(RAIDER_MODE_SETTING);
@@ -33,6 +36,18 @@ const RAIDER_ICON = "fa-solid fa-sailboat";
 
 /** The item flag marking what making a Raider gave them, so unmaking one can take their knacks away again. */
 const RAIDER_ITEM_FLAG = "raiderGave";
+
+/** The item flag naming the choice, or the thing of the kit, a Raider's item came of. */
+const RAIDER_KEY_FLAG = "raiderKey";
+
+/** The user flag keeping the lot a player drew in a Grand Company: one of GRAND_COMPANY_KINDS. */
+export const GRAND_LOT_FLAG = "grandLot";
+
+/** What marks the buttons two Raiders who chose alike are given: to fight, and for the loser to change a choice. */
+const FIGHT_SELECTOR = "[data-raider-fight]";
+const LOSER_SELECTOR = "[data-raider-loser]";
+
+const DUEL_ICON = "fa-solid fa-khanda";
 
 /** The actor flag marking the Longship, its Sea Wolf and its crew, so a second isn't launched over the first. */
 const RAIDER_SHIP_FLAG = "raiderShip";
@@ -57,6 +72,15 @@ export const isRaider = (actor) => raiderModeOn() && madeRaider(actor);
 export function registerRaiders() {
 	registerBlogRule(RAIDER_MODE_SETTING, "raiders.setting", () => renderOpenWindows("bastionland-sheet"));
 	addRefereeRoll({ key: "raiderTools", name: "raiders.tools.button", detail: "raiders.tools.hint", icon: RAIDER_ICON, listed: false, shown: raiderModeOn, run: raiderTools });
+	registerCardButtons({ selector: FIGHT_SELECTOR, handler: (button) => fightAlike(fromUuidSync(button.dataset.actActor)) });
+	registerCardButtons({
+		selector: LOSER_SELECTOR,
+		once: true,
+		// One of them loses, so one of them changes.
+		oneChoice: true,
+		mayPress: (_message, user, button) => Boolean(fromUuidSync(button?.dataset.actActor)?.testUserPermission(user, "OWNER")),
+		handler: (button) => changeRaiderChoice(fromUuidSync(button.dataset.actActor))
+	});
 	addActorMenuEntry((actor) => {
 		// A Knight a player may play: not one the Referee plays, or a Squire.
 		if (actor.type !== KNIGHT_TYPE || actor.system?.isSquire) return null;
@@ -113,7 +137,7 @@ async function askRaiderChoices() {
  * @param {{key: string, type: string, system?: object}} item From the rules.
  * @returns {object} Item data, named in the world's words.
  */
-const itemData = ({ key, type, system = {} }) => ({ type, name: t(`raiders.items.${key}`), system: foundry.utils.deepClone(system), flags: { [SYSTEM_ID]: { [RAIDER_ITEM_FLAG]: "kit" } } });
+const itemData = ({ key, type, system = {} }) => ({ type, name: t(`raiders.items.${key}`), system: foundry.utils.deepClone(system), flags: { [SYSTEM_ID]: { [RAIDER_ITEM_FLAG]: "kit", [RAIDER_KEY_FLAG]: key } } });
 
 /**
  * A Raider's knacks as Abilities to read on their sheet: each choice in its
@@ -123,11 +147,88 @@ const itemData = ({ key, type, system = {} }) => ({ type, name: t(`raiders.items
  */
 function knackItems(knacks) {
 	const ranks = GOLD_RANKS.map(({ key, glory }) => t("raiders.gold.rank", { gold: glory, rank: t(`raiders.gold.ranks.${key}`) })).join(" ");
-	const said = (name, text) => ({ type: "ability", name, system: { description: paragraphs(text) }, flags: { [SYSTEM_ID]: { [RAIDER_ITEM_FLAG]: "knack" } } });
-	return [
-		...knacks.map((key) => said(t(`raiders.choices.${key}.name`), t(`raiders.choices.${key}.detail`))),
-		said(t("raiders.gold.name"), `${t("raiders.gold.text")} ${ranks}`)
-	];
+	return [...knacks.map(knackItem), knack(t("raiders.gold.name"), `${t("raiders.gold.text")} ${ranks}`, "gold")];
+}
+
+/** @returns {object} An Ability a Raider reads on their sheet, marked as one of theirs. */
+const knack = (name, text, key) => ({ type: "ability", name, system: { description: paragraphs(text) }, flags: { [SYSTEM_ID]: { [RAIDER_ITEM_FLAG]: "knack", [RAIDER_KEY_FLAG]: key } } });
+
+/** @returns {object} One of their choices as such an Ability. */
+const knackItem = (key) => knack(t(`raiders.choices.${key}.name`), t(`raiders.choices.${key}.detail`), key);
+
+/**
+ * @param {Actor} actor A Raider.
+ * @param {Record<string, string>} chosen Their choices.
+ * @returns {Actor[]} The other living Raiders who made the very same three.
+ */
+const alikeTo = (actor, chosen) => game.actors.filter((other) => other !== actor && !other.system?.slain && choseAlike(other.getFlag(SYSTEM_ID, RAIDER_FLAG), chosen));
+
+/**
+ * The buttons two Raiders who chose alike are given: they fight at once, and
+ * whoever loses changes one choice.
+ * @param {Actor[]} alike
+ * @returns {object[]}
+ */
+const alikeActs = (alike) => [
+	...alike.map((actor) => ({ data: "raider-fight", act: "", actor: actor.uuid, icon: DUEL_ICON, label: t("raiders.alike.fight", { name: actor.name }) })),
+	...alike.map((actor) => ({ data: "raider-loser", act: "", actor: actor.uuid, icon: RAIDER_ICON, label: t("raiders.alike.loser", { name: actor.name }) }))
+];
+
+/** Begin the fight between two who chose alike, from the side of one this user plays. */
+function fightAlike(actor) {
+	if (actor?.isOwner) return challengeToDuel(actor);
+	warn("cardButtons.notYours");
+	return null;
+}
+
+/**
+ * The loser of a fight between two Raiders alike changes one choice: the knack
+ * and the things the old one gave go, and the new one's come. Should that
+ * leave them like somebody else, that's another fight.
+ * @param {Actor|null} actor
+ * @returns {Promise<Actor|null>} Null if a window was closed, or they're no Raider.
+ */
+export async function changeRaiderChoice(actor) {
+	const raider = actor?.isOwner && raiderModeOn() ? actor.getFlag(SYSTEM_ID, RAIDER_FLAG) : null;
+	if (!raider) return null;
+	const words = (key) => ({ name: t(`raiders.choices.${key}.name`), detail: t(`raiders.choices.${key}.detail`) });
+	const about = { title: t("raiders.alike.title", { name: actor.name }), icon: RAIDER_ICON, full: true, unchosen: true };
+	const list = await chooseOne(RAIDER_LIST_KEYS.map((each) => ({ key: each, ...words(raider[each]) })), { ...about, message: t("raiders.alike.which"), ok: t("raiders.new.next") });
+	if (!list) return null;
+	const pick = await chooseOne(RAIDER_LISTS[list.key].filter(({ key }) => key !== raider[list.key]).map(({ key }) => ({ key, ...words(key) })), { ...about, message: t(`raiders.lists.${list.key}`), ok: t("raiders.alike.change") });
+	const change = pick ? raiderChanged(raider, list.key, pick.key) : null;
+	if (!change) return null;
+	const gone = Array.from(actor.items ?? []).filter((item) => item.getFlag?.(SYSTEM_ID, RAIDER_ITEM_FLAG) && change.drop.includes(item.getFlag(SYSTEM_ID, RAIDER_KEY_FLAG))).map((item) => item.id);
+	if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone);
+	await actor.update({ [`flags.${SYSTEM_ID}.${RAIDER_FLAG}`]: { ...change.chosen, feats: change.feats } });
+	await actor.createEmbeddedDocuments("Item", [...change.items.map(itemData), knackItem(change.knack)]);
+	const alike = alikeTo(actor, change.chosen);
+	const said = t("raiders.alike.changed", { name: actor.name, from: words(raider[list.key]).name, to: words(change.knack).name });
+	await postCard(actor, "note", {
+		icon: RAIDER_ICON,
+		text: `${said}${sameWords(alike)}`,
+		...(alike.length ? { acts: alikeActs([actor, ...alike]) } : {})
+	});
+	return actor;
+}
+
+/** @returns {string} That they chose just as somebody else did, or nothing. */
+const sameWords = (alike) => (alike.length ? ` ${t("raiders.new.same", { names: alike.map((other) => other.name).join(", ") })}` : "");
+
+/**
+ * A Raider of a Grand Company serves on no ship, and has a pony instead: one
+ * is made for whoever's player drew that lot, unless they ride already.
+ * @param {Actor} actor A Raider just made.
+ * @returns {Promise<Actor|null>}
+ */
+async function grandPony(actor) {
+	const drew = Array.from(game.users ?? []).some((user) => !user.isGM && user.getFlag?.(SYSTEM_ID, GRAND_LOT_FLAG) === "raider" && actor.testUserPermission(user, "OWNER"));
+	if (!drew || linkedActor(actor.system.steed) || !game.user.can("ACTOR_CREATE")) return null;
+	const pony = await Actor.implementation.create({ name: t("squire.pony", { name: actor.name }), type: "npc", system: ponySystem(), folder: actor.folder?.id ?? null, ...madeOwnership(actor), ...madeLinked() });
+	if (!pony) return null;
+	await actor.update({ "system.steed": pony.uuid });
+	await shareMade([pony], actor);
+	return pony;
 }
 
 /** A score rolled, or set, and unspent. */
@@ -163,18 +264,20 @@ export async function makeRaider(actor) {
 		const path = key === "guard" ? "system.guard" : `system.virtues.${key}`;
 		Object.assign(update, { [`${path}.value`]: score, [`${path}.max`]: score });
 	}
-	const same = game.actors.filter((other) => {
-		const theirs = other !== actor && !other.system?.slain ? other.getFlag(SYSTEM_ID, RAIDER_FLAG) : null;
-		return theirs && RAIDER_LIST_KEYS.every((list) => theirs[list] === chosen[list]);
-	});
+	const alike = alikeTo(actor, chosen);
 	await actor.update(update);
 	await actor.createEmbeddedDocuments("Item", [...made.items.map(itemData), ...knackItems(made.knacks)]);
 	// A Knight made blank shows their whole sheet now, as one filled in by hand does.
 	if (isUnchosen(actor)) await fillKnightByHand(actor);
 	const knacks = made.knacks.map((key) => t(`raiders.choices.${key}.name`)).join(", ");
-	const clash = same.length ? ` ${t("raiders.new.same", { names: same.map((other) => other.name).join(", ") })}` : "";
+	const pony = await grandPony(actor);
+	const rides = pony ? ` ${t("raiders.grand.pony", { name: actor.name })}` : "";
 	const said = rolled ? t("raiders.new.made", { name: actor.name, knacks, scores: scoreLine(rolled.scores) }) : t("raiders.new.madeUnrolled", { name: actor.name, knacks });
-	await postCard(actor, "note", { icon: RAIDER_ICON, text: `${said}${clash}` }, { rolls: rolled?.rolls ?? [] });
+	await postCard(actor, "note", {
+		icon: RAIDER_ICON,
+		text: `${said}${rides}${sameWords(alike)}`,
+		...(alike.length ? { acts: alikeActs([actor, ...alike]) } : {})
+	}, { rolls: rolled?.rolls ?? [] });
 	return actor;
 }
 
@@ -259,6 +362,8 @@ export async function drawGrandCompany() {
 	}
 	const kinds = grandCompanyDraw(players.length);
 	const drawn = players.map((user, index) => ({ name: user.name, kind: kinds[index] }));
+	// Each player's lot is kept, so a Raider of theirs is given the pony that stands in for a ship.
+	await Promise.all(players.map((user, index) => user.setFlag(SYSTEM_ID, GRAND_LOT_FLAG, kinds[index])));
 	await postCard(null, "report", {
 		title: t("raiders.grand.name"),
 		tagline: t("raiders.grand.tagline"),

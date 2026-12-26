@@ -78,6 +78,37 @@ export function raiderMade(chosen) {
 }
 
 /**
+ * Change one of a Raider's choices, as the loser of a fight between two who
+ * chose alike must.
+ * @param {Record<string, string>} chosen Their three as they stand.
+ * @param {string} list One of RAIDER_LIST_KEYS.
+ * @param {string} key Another choice of that list.
+ * @returns {{chosen: Record<string, string>, feats: string[], drop: string[], items: object[], knack: string}|null} The
+ *   keys of the knack and things the old choice gave, and what the new one gives. Null unless it's a change they can make.
+ */
+export function raiderChanged(chosen, list, key) {
+	const before = raiderChoices(chosen);
+	if (!before || before[list]?.key === key) return null;
+	const next = { ...Object.fromEntries(RAIDER_LIST_KEYS.map((each) => [each, before[each].key])), [list]: key };
+	const made = raiderMade(next);
+	if (!made) return null;
+	return {
+		chosen: next,
+		feats: made.feats,
+		drop: [before[list].key, ...(before[list].items ?? []).map((item) => item.key)],
+		items: [...(raiderChoices(next)[list].items ?? [])],
+		knack: key
+	};
+}
+
+/**
+ * @param {Record<string, string>|null|undefined} one
+ * @param {Record<string, string>|null|undefined} other
+ * @returns {boolean} Whether two Raiders made the same three choices, and so must fight.
+ */
+export const choseAlike = (one, other) => Boolean(one && other) && RAIDER_LIST_KEYS.every((list) => one[list] && one[list] === other[list]);
+
+/**
  * @param {unknown} raider A Raider's flag, as kept on their actor.
  * @param {string} feat
  * @returns {boolean} Whether a Raider knows a Feat: only one a choice of theirs gave.

@@ -974,6 +974,14 @@
         "rank": "{gold}: {rank}.",
         "ranks": { "worm": "Sea Worm", "crow": "Sea Crow", "wolf": "Sea Wolf", "bear": "Sea Bear", "hawk": "Sea Hawk" }
       },
+      "alike": {
+        "fight": "{name} Fights Now",
+        "loser": "{name} Lost: Change One Choice",
+        "title": "{name}: Change One Choice",
+        "which": "Which choice do they give up?",
+        "change": "Change It",
+        "changed": "{name} lost the fight, and gives up {from} for {to}."
+      },
       "unmake": {
         "button": "No Longer a Raider",
         "title": "{name}: No Longer a Raider?",
@@ -1001,12 +1009,13 @@
         "name": "Grand Company",
         "detail": "For a table of many players: each draws a lot to play a Knight, a Squire or a Raider, with each kind somebody’s where there are players enough.",
         "tagline": "Each player has drawn a lot.",
+        "pony": "{name} serves on no ship, and has a pony to ride instead.",
         "nobody": "Nobody but the Referee is in this world, so there are no lots to draw.",
         "hint": "A Squire may yet be Knighted, and a Raider and a Knight see the world very differently. Play on it.",
         "kinds": {
           "knight": { "name": "A Knight", "made": "Made as any Knight is." },
           "squire": { "name": "A Squire", "made": "Made as a Knight’s Squire is, from a Knight’s sheet." },
-          "raider": { "name": "A Raider", "made": "Made with Make Them a Raider. They heed the Seers but have sworn no Oath, count Gold, and hire out more than they raid. They serve on no ship: they ride a pony, and carry what every Raider does." }
+          "raider": { "name": "A Raider", "made": "Made with Make Them a Raider. They heed the Seers but have sworn no Oath, count Gold, and hire out more than they raid. They serve on no ship: they are given a pony, and carry what every Raider does." }
         }
       }
     },

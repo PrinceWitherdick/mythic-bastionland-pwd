@@ -35,6 +35,7 @@ vi.mock("../../module/canvas/point-pick.js", () => ({ pickPoint: vi.fn(async (_m
 vi.mock("../../module/actions/attack.js", () => ({ attack: vi.fn(async () => {}) }));
 vi.mock("../../module/actions/seers.js", () => ({ knownSeers: vi.fn(async (actor) => [actor.system.seer, ...sanctums].filter(Boolean)) }));
 vi.mock("../../module/actions/calendar.js", async (importOriginal) => ({ ...(await importOriginal()), getCalendar: () => now, onCalendarWrites: (fn) => writers.push(fn) }));
+vi.mock("../../module/actions/duel.js", () => ({ challengeToDuel: vi.fn(async () => ({})) }));
 vi.mock("../../module/actions/time.js", () => ({ chooseCompany: vi.fn(async () => company), virtueLoss: vi.fn(async () => [{ name: "x", lines: [] }]) }));
 
 const { chooseOne } = await import("../../module/apps/actor-pick.js");
@@ -47,7 +48,7 @@ const { callTheGrind, costlyAction, onRallyQuery, registerKnightlyGrind, sendDre
 const { keepLastingDice } = await import("../../module/actions/lasting-dice.js");
 const { attack } = await import("../../module/actions/attack.js");
 const { STRANGE_ORDER_FLAG, chooseStrangeOrder, planStrangeFeat, registerStrangeKnights, strangeAttackOffer, strangeBlast, strangeFeatRows, strangeKnight, strangeOath, strangeOrderOf, useStrangeFeat } = await import("../../module/actions/strange-knights.js");
-const { drawGrandCompany, launchLongship, makeRaider, raiderStanding, raiderTools, registerRaiders, unmakeRaider } = await import("../../module/actions/raiders.js");
+const { changeRaiderChoice, drawGrandCompany, launchLongship, makeRaider, raiderStanding, raiderTools, registerRaiders, unmakeRaider } = await import("../../module/actions/raiders.js");
 const { STRANGE_ORDERS } = await import("../../module/rules/strange-knights.js");
 
 const strangeFeat = (order, key) => STRANGE_ORDERS[order].feats.find((feat) => feat.key === key);
@@ -482,6 +483,43 @@ describe("Raider Mode", () => {
 		// Made blank, they show their whole sheet now; and another Raider who chose just the same is named, since the two must fight.
 		expect(fillKnightByHand).toHaveBeenCalledWith(isolde);
 		expect(lastText()).toContain('raiders.new.same {"names":"Brand"}');
+		// The two are given a button each to fight, and one each for the loser.
+		expect(vi.mocked(postCard).mock.calls.at(-1)[2].acts.map(({ data }) => data)).toEqual(["raider-fight", "raider-fight", "raider-loser", "raider-loser"]);
+	});
+
+	it("has the loser of two alike change one choice: what the old one gave goes, and the new one's comes", async () => {
+		const flagged = (id, kind, key) => ({ id, getFlag: (_scope, flag) => ({ raiderGave: kind, raiderKey: key })[flag] });
+		const isolde = Object.assign(knight({ flags: { raider: { birth: "ice", childhood: "toil", now: "sail", feats: ["deny"] } } }), {
+			items: [flagged("axe", "kit", "axe"), flagged("furs", "kit", "furs"), flagged("ice", "knack", "ice"), flagged("toil", "knack", "toil"), { id: "own", getFlag: () => undefined }],
+			deleteEmbeddedDocuments: vi.fn()
+		});
+		game.actors = [isolde];
+		picks = ["birth", "stone"];
+		await expect(changeRaiderChoice(isolde)).resolves.toBe(isolde);
+		expect(isolde.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["furs", "ice"]);
+		expect(isolde.getFlag(SYSTEM_ID, "raider")).toEqual({ birth: "stone", childhood: "toil", now: "sail", feats: ["focus", "deny"] });
+		expect(isolde.createEmbeddedDocuments.mock.calls[0][1].map(({ name }) => name)).toEqual(["raiders.choices.stone.name"]);
+		expect(vi.mocked(postCard).mock.calls.at(-1)[2].acts).toBeUndefined();
+		picks = ["birth"];
+		await expect(changeRaiderChoice(isolde)).resolves.toBeNull();
+		await expect(changeRaiderChoice(knight())).resolves.toBeNull();
+	});
+
+	it("gives a Grand Company's Raider a pony in place of a ship, and no other", async () => {
+		game.users = [{ id: "ada", isGM: false, getFlag: () => "raider" }];
+		globalThis.Actor = { implementation: { create: vi.fn(async (data) => ({ ...data, uuid: "Actor.pony" })) } };
+		globalThis.fromUuidSync = () => null;
+		const isolde = Object.assign(knight(), { testUserPermission: (user) => user.id === "ada", ownership: { ada: 3 } });
+		isolde.system.steed = "";
+		picks = ["sea", "travel", "sail"];
+		await makeRaider(isolde);
+		expect(Actor.implementation.create).toHaveBeenCalledWith(expect.objectContaining({ type: "npc", ownership: { ada: 3 }, system: expect.objectContaining({ virtues: expect.any(Object) }) }));
+		expect(isolde.update).toHaveBeenLastCalledWith({ "system.steed": "Actor.pony" });
+		expect(lastText()).toContain("raiders.grand.pony");
+		game.users[0].getFlag = () => "knight";
+		picks = ["sea", "travel", "sail"];
+		await makeRaider(Object.assign(knight(), { testUserPermission: () => true }));
+		expect(Actor.implementation.create).toHaveBeenCalledTimes(1);
 	});
 
 	it("keeps the Virtues and Guard of a Knight who has rolled them", async () => {
@@ -581,8 +619,10 @@ describe("Raider Mode", () => {
 	});
 
 	it("draws a Grand Company's lots for the players, one each, and tells the table", async () => {
-		game.users = [{ name: "Referee", isGM: true }, { name: "Ada", isGM: false }, { name: "Bo", isGM: false }, { name: "Cy", isGM: false }];
+		game.users = [{ name: "Referee", isGM: true }, ...["Ada", "Bo", "Cy"].map((name) => ({ name, isGM: false, setFlag: vi.fn() }))];
 		const drawn = await drawGrandCompany();
+		// Each lot is kept with its player, so a Raider made for them has a pony in place of a ship.
+		expect(game.users.slice(1).map((user) => user.setFlag.mock.calls[0][2])).toEqual(drawn.map(({ kind }) => kind));
 		expect(drawn.map(({ name }) => name)).toEqual(["Ada", "Bo", "Cy"]);
 		expect(drawn.map(({ kind }) => kind).sort()).toEqual(["knight", "raider", "squire"]);
 		expect(vi.mocked(postCard).mock.calls.at(-1)[2].entries).toHaveLength(3);
@@ -592,7 +632,7 @@ describe("Raider Mode", () => {
 	});
 
 	it("offers the Referee alone the Longship or the Grand Company, only while Raider Mode is in use", async () => {
-		game.users = [{ name: "Ada", isGM: false }];
+		game.users = [{ name: "Ada", isGM: false, setFlag: vi.fn() }];
 		picks = ["grand"];
 		await expect(raiderTools()).resolves.toEqual([{ name: "Ada", kind: expect.any(String) }]);
 		picks = [];
