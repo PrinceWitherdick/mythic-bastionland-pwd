@@ -40,6 +40,23 @@ export function readRiver(table, d6) {
 	return results ? results[d6Band(d6)] : null;
 }
 
+/**
+ * Read one of a boat's two tables. A 2 or 3 counts as a 1 in a boat sailed on
+ * holed, and where the whole distance is tried after a dangerous stretch and
+ * comes to the same again.
+ * @param {"problem"|"disaster"} table
+ * @param {number} d6
+ * @param {{holed?: boolean, again?: boolean}} [boat]
+ * @returns {{result: string, worse: boolean}} `worse` where it counted as a 1.
+ */
+export function readBoat(table, d6, { holed = false, again = false } = {}) {
+	const worse = d6Band(d6) === 1 && (holed || (again && table === "problem"));
+	return { result: readRiver(table, worse ? 1 : d6), worse };
+}
+
+/** A thing the river washed up with somebody is lost to it on this or less. */
+export const RIVER_KEEPS = 3;
+
 /** What a Rough Crossing costs, and the face that is rolled again and added. */
 export const ROUGH_CROSSING_LOSS = "1d6";
 export const ROUGH_CROSSING_AGAIN = 6;

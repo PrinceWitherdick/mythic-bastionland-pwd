@@ -405,10 +405,27 @@
     "mythicRivers": {
       "setting": {
         "name": "Mythic Rivers (Blog)",
-        "hint": "Adds River Travel, River Crossing and Rough Crossing to Referee Rolls, for rivers that are harder to ride and to cross than the book’s. A Rough Crossing takes its VIG from whoever makes it, steeds too, and says where the river leaves anybody it sweeps away. Which way each river flows, and where its known crossings are, is yours to say. None of it is from the book: it comes from Mythic Rivers, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "Adds River Travel, River Crossing and Rough Crossing to Referee Rolls, for rivers that are harder to ride and to cross than the book’s. A Rough Crossing takes its VIG from whoever makes it, steeds too, and says where the river leaves anybody it sweeps away: the drowned are marked Slain, and what the river keeps is rolled and taken off. A holed boat is remembered until it’s mended. Which way each river flows, and where its known crossings are, is yours to say. None of it is from the book: it comes from Mythic Rivers, a post on the blog of Chris McDowall, who made Mythic Bastionland."
       },
       "credit": "From Mythic Rivers, on the author’s blog.",
       "rolled": "Then a {d6}: {text}",
+      "rolledWorse": "Then a {d6}, which counts as a 1: {text}",
+      "acts": {
+        "again": "Try the Whole Distance",
+        "rough": "Make the Rough Crossing",
+        "mended": "The Boat Is Mended",
+        "isMended": "The Company’s boat is mended, and sails as well as it ever did."
+      },
+      "kept": {
+        "button": "What the River Kept",
+        "title": "What the River Kept",
+        "intro": "Tick each thing of note {name} carried. A d6 is rolled for each, and on a 1 to 3 the river keeps it.",
+        "legend": "Things of note",
+        "roll": "Roll for Each",
+        "lost": "Rolled {d6}: the river keeps it.",
+        "found": "Rolled {d6}: it washes up with them.",
+        "nothing": "{name} carried nothing the river could keep."
+      },
       "riverTravel": {
         "name": "River Travel",
         "detail": "Rolled as the Company sets out to cruise a small or wild river. A wide, easy river needs no roll.",
@@ -434,6 +451,7 @@
       },
       "mercy": {
         "dead": "The river has no mercy: they wash up dead.",
+        "fate": "Drowned in a rough crossing, and washed up downstream.",
         "wakes": "They wake {phases} Phases later. Roll a d6 for each thing of note they carried: on a 1 to 3 the river keeps it.",
         "spared": "The river is merciful: they wash up with all they carried."
       },
@@ -450,7 +468,7 @@
         },
         "disaster": {
           "destroyed": "The boat is wrecked before it leaves the hex. Everybody aboard makes a Rough Crossing.",
-          "damaged": "The boat is holed before it leaves the hex, and mending it takes a Phase. Sailed on unmended, any later Boat Problem or Boat Disaster roll of 2 or 3 counts as a 1.",
+          "damaged": "The boat is holed before it leaves the hex, and mending it takes a Phase. Until its card’s The Boat Is Mended is pressed, any later Boat Problem or Boat Disaster roll of 2 or 3 counts as a 1.",
           "stuck": "The boat sticks fast, and freeing it takes what is left of the Phase. The Company gets nowhere."
         },
         "crossing": {

@@ -1,0 +1,13 @@
+<div class="bastionland-dialog__body">
+	{{!-- What the river kept of somebody it washed up (module/actions/mythic-rivers.js): a box for each thing of note they carried. --}}
+	<p>{{intro}}</p>
+	<fieldset class="bastionland-choice-list">
+		<legend>{{legend}}</legend>
+		{{#each things}}
+		<label class="bastionland-check">
+			<input type="checkbox" name="{{id}}" {{checked ticked}}>
+			<span class="bastionland-check__label"><strong>{{name}}</strong></span>
+		</label>
+		{{/each}}
+	</fieldset>
+</div>

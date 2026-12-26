@@ -6,9 +6,14 @@
  * by default: it follows a post on the blog of Chris McDowall, who made
  * Mythic Bastionland.
  */
-import { postCard, t } from "../chat/cards.js";
+import { inputDialog } from "../apps/ui.js";
+import { postCard, registerCardButtons, t } from "../chat/cards.js";
+import { read } from "../client-settings.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
-import { ROUGH_CROSSING_AGAIN, ROUGH_CROSSING_LOSS, readRiver, roughCrossing, sweptAway } from "../rules/mythic-rivers.js";
+import { RIVER_KEEPS, ROUGH_CROSSING_AGAIN, ROUGH_CROSSING_LOSS, readBoat, readRiver, roughCrossing, sweptAway } from "../rules/mythic-rivers.js";
+import { isNaturalWeapon } from "../rules/gambit-limits.js";
+import { slainUpdate } from "../rules/virtues.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { updateActors } from "./actor-updates.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { causedBy } from "./ledger.js";
@@ -24,9 +29,39 @@ export const mythicRiversOn = () => blogRuleOn(MYTHIC_RIVERS_SETTING);
 
 const RIVER_ICON = "fa-solid fa-water";
 
-/** Register the setting, and its three rolls among the Referee's. Called during init. */
+/** Whether the Company's boat is holed and not yet mended. Kept out of the settings window. */
+export const BOAT_HOLED_SETTING = "riverBoatHoled";
+
+const boatHoled = () => read(BOAT_HOLED_SETTING, false) === true;
+
+/** Note whether the boat is holed, where that's news. */
+const setBoatHoled = async (holed) => (boatHoled() === holed ? holed : game.settings.set(SYSTEM_ID, BOAT_HOLED_SETTING, holed));
+
+/** What marks the Referee's buttons on a river's card, and the button of somebody it washed up. */
+const RIVER_SELECTOR = "[data-river]";
+const KEPT_SELECTOR = "[data-river-kept]";
+
+/** What each of the Referee's buttons does. Each returns something truthy once done. */
+const RIVER_ACTS = {
+	again: { icon: "fa-solid fa-rotate-right", run: () => rollRiverTravel({ again: true }) },
+	rough: { icon: RIVER_ICON, run: () => makeRoughCrossing() },
+	mended: { icon: "fa-solid fa-hammer", run: () => setBoatHoled(false).then(() => postCard(null, "note", { icon: "fa-solid fa-hammer", text: t("mythicRivers.acts.isMended") })) }
+};
+
+/** @returns {{data: string, act: string, icon: string, label: string}} One of RIVER_ACTS as a card's button. */
+const riverAct = (act) => ({ data: "river", act, icon: RIVER_ACTS[act].icon, label: t(`mythicRivers.acts.${act}`) });
+
+/** Register the setting, its three rolls among the Referee's, and their cards' buttons. Called during init. */
 export function registerMythicRivers() {
 	registerBlogRule(MYTHIC_RIVERS_SETTING, "mythicRivers.setting");
+	game.settings.register(SYSTEM_ID, BOAT_HOLED_SETTING, { scope: "world", config: false, type: Boolean, default: false });
+	registerCardButtons({ selector: RIVER_SELECTOR, gmOnly: true, once: true, handler: (button) => RIVER_ACTS[button.dataset.river]?.run() });
+	registerCardButtons({
+		selector: KEPT_SELECTOR,
+		once: true,
+		mayPress: (_message, user, button) => Boolean(fromUuidSync(button?.dataset.actActor)?.testUserPermission(user, "OWNER")),
+		handler: (button) => riverKeeps(fromUuidSync(button.dataset.actActor))
+	});
 	for (const [key, run] of [["riverTravel", rollRiverTravel], ["riverCrossing", rollRiverCrossing], ["roughCrossing", makeRoughCrossing]]) {
 		addRefereeRoll({ key, name: `mythicRivers.${key}.name`, detail: `mythicRivers.${key}.detail`, icon: RIVER_ICON, shown: mythicRiversOn, run });
 	}
@@ -39,22 +74,26 @@ const d6 = () => new Roll("1d6").evaluate();
  * @param {string} key Whose words head the card: "riverTravel" or "riverCrossing".
  * @param {Roll[]} rolls The first is the one the card shows.
  * @param {string} result
+ * @param {string[]} [acts] Keys of RIVER_ACTS the card offers the Referee.
  * @returns {Promise<unknown>}
  */
-const postRiverRoll = (key, rolls, result) => postCard(null, "referee-roll", {
+const postRiverRoll = (key, rolls, result, acts = []) => postCard(null, "referee-roll", {
 	name: t(`mythicRivers.${key}.name`),
 	page: null,
 	d6: rolls[0].total,
 	hint: `${t(`mythicRivers.${key}.hint`)} ${t("mythicRivers.credit")}`,
-	result
+	result,
+	...(acts.length ? { acts: acts.map(riverAct) } : {})
 }, { rolls });
 
 /**
  * Roll River Travel as a Company sets out to cruise a small or wild river,
- * and whichever table a bad roll goes on to. GMs only.
+ * and whichever table a bad roll goes on to. A boat holed is remembered till
+ * it's mended or wrecked. GMs only.
+ * @param {{again?: boolean}} [options] Whether they try the whole distance after a dangerous stretch.
  * @returns {Promise<{d6: number, result: string, then: string|null}|null>}
  */
-export async function rollRiverTravel() {
+export async function rollRiverTravel({ again = false } = {}) {
 	if (!game.user.isGM || !mythicRiversOn()) return null;
 	const roll = await d6();
 	const result = readRiver("travel", roll.total);
@@ -65,10 +104,14 @@ export async function rollRiverTravel() {
 	if (result !== "kind") {
 		const second = await d6();
 		rolls.push(second);
-		then = readRiver(result, second.total);
-		said.push(t("mythicRivers.rolled", { d6: second.total, text: t(`mythicRivers.tables.${result}.${then}`) }));
+		const boat = readBoat(result, second.total, { holed: boatHoled(), again });
+		then = boat.result;
+		said.push(t(boat.worse ? "mythicRivers.rolledWorse" : "mythicRivers.rolled", { d6: second.total, text: t(`mythicRivers.tables.${result}.${then}`) }));
 	}
-	await postRiverRoll("riverTravel", rolls, said.join(" "));
+	if (then === "damaged") await setBoatHoled(true);
+	if (then === "destroyed") await setBoatHoled(false);
+	const acts = [then === "dangerous" && !again ? "again" : null, then === "destroyed" ? "rough" : null, boatHoled() ? "mended" : null].filter(Boolean);
+	await postRiverRoll("riverTravel", rolls, said.join(" "), acts);
 	return { d6: roll.total, result, then };
 }
 
@@ -80,14 +123,14 @@ export async function rollRiverCrossing() {
 	if (!game.user.isGM || !mythicRiversOn()) return null;
 	const roll = await d6();
 	const result = readRiver("crossing", roll.total);
-	await postRiverRoll("riverCrossing", [roll], t(`mythicRivers.tables.crossing.${result}`));
+	await postRiverRoll("riverCrossing", [roll], t(`mythicRivers.tables.crossing.${result}`), result === "safe" ? [] : ["rough"]);
 	return { d6: roll.total, result };
 }
 
 /**
  * Where the river carries somebody it swept away, and what its mercy leaves
  * them, each rolled as it's asked for.
- * @returns {Promise<{rolls: Roll[], lines: string[]}>}
+ * @returns {Promise<{rolls: Roll[], lines: string[], left: string|null}>} `left` is what its mercy came to, where that was asked.
  */
 async function sweep() {
 	const rolls = [];
@@ -99,11 +142,59 @@ async function sweep() {
 	const how = readRiver("swept", await rolled());
 	const { hexes, mercy } = sweptAway(how);
 	const lines = [hexes === 1 ? t("mythicRivers.swept.near") : t("mythicRivers.swept.far", { hexes: await rolled() })];
+	let left = null;
 	if (mercy) {
-		const left = readRiver("mercy", await rolled());
+		left = readRiver("mercy", await rolled());
 		lines.push(left === "wakes" ? t("mythicRivers.mercy.wakes", { phases: await rolled() }) : t(`mythicRivers.mercy.${left}`));
 	}
-	return { rolls, lines };
+	return { rolls, lines, left };
+}
+
+/** What somebody carries that a river could keep. */
+const CARRIED = Object.freeze(["weapon", "armour", "gear"]);
+
+/**
+ * What a river could take off somebody: not the claws, teeth or trample of a
+ * steed or beast, which its sheet keeps as weapons.
+ * @param {Actor|null} actor
+ * @returns {Item[]}
+ */
+const carriedBy = (actor) => [...(actor?.items ?? [])].filter((item) => CARRIED.includes(item.type)
+	&& !(actor.type === "npc" && item.type === "weapon" && isNaturalWeapon({ name: item.name, trample: item.system?.trample })));
+
+/**
+ * Roll a d6 for each thing of note somebody the river washed up was carrying,
+ * once it's said which those are: on a 1 to 3 the river keeps it, and it goes
+ * from their sheet.
+ * @param {Actor|null} actor
+ * @returns {Promise<{name: string, kept: boolean}[]|null>} Null with the window closed or nothing ticked.
+ */
+export async function riverKeeps(actor) {
+	const things = carriedBy(actor);
+	if (!things.length) {
+		if (actor) await postCard(actor, "note", { icon: RIVER_ICON, text: t("mythicRivers.kept.nothing", { name: actor.name }) });
+		return actor ? [] : null;
+	}
+	const title = t("mythicRivers.kept.title");
+	const data = await inputDialog({
+		title,
+		icon: RIVER_ICON,
+		template: "river-kept",
+		context: { intro: t("mythicRivers.kept.intro", { name: actor.name }), legend: t("mythicRivers.kept.legend"), things: things.map((item) => ({ id: item.id, name: item.name, ticked: true })) },
+		ok: { label: t("mythicRivers.kept.roll"), icon: "fa-solid fa-dice" }
+	});
+	const noted = data ? things.filter((item) => data[item.id]) : [];
+	if (!noted.length) return null;
+	const rolls = await Promise.all(noted.map(() => d6()));
+	const washed = noted.map((item, index) => ({ name: item.name, d6: rolls[index].total, kept: rolls[index].total <= RIVER_KEEPS }));
+	const gone = noted.filter((_item, index) => washed[index].kept).map((item) => item.id);
+	if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone, causedBy("hardship"));
+	await postCard(actor, "report", {
+		title,
+		tagline: actor.name,
+		entries: washed.map(({ name, d6: rolled, kept }) => ({ name, lines: [t(kept ? "mythicRivers.kept.lost" : "mythicRivers.kept.found", { d6: rolled })] }))
+	}, { rolls });
+	return washed;
 }
 
 /**
@@ -132,15 +223,20 @@ export async function makeRoughCrossing() {
 			dice.push(roll.total);
 		} while (dice.at(-1) === ROUGH_CROSSING_AGAIN && dice.length < 20);
 		const { loss, to, swept } = roughCrossing(dice, vig);
-		updates.push([actor, { "system.virtues.vig.value": to }]);
+		let update = { "system.virtues.vig.value": to };
+		let acts = [];
 		const lines = [lostLine({ virtue: "vig", amount: loss, from: vig, to })];
 		if (dice.length > 1) lines.push(t("mythicRivers.roughCrossing.again", { dice: dice.join(" + ") }));
 		if (swept) {
 			const carried = await sweep();
 			rolls.push(...carried.rolls);
 			lines.push(t("mythicRivers.swept.away"), ...carried.lines);
+			// The river has had them, or some of what they carried.
+			if (carried.left === "dead") update = slainUpdate(actor, t("mythicRivers.mercy.fate"));
+			if (carried.left === "wakes" && (actor.type !== "npc" || carriedBy(actor).length)) acts = [{ data: "river-kept", act: "", actor: actor.uuid, icon: "fa-solid fa-dice", label: t("mythicRivers.kept.button") }];
 		}
-		entries.push({ name: actor.name, lines });
+		updates.push([actor, update]);
+		entries.push({ name: actor.name, lines, ...(acts.length ? { acts } : {}) });
 	}
 	if (!entries.length) return null;
 	await updateActors(updates, causedBy("hardship"));

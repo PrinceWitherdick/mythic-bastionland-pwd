@@ -18,6 +18,8 @@ then the die and what it gave under the rule. --}}
 			{{#each lines}}
 			<p class="bastionland-card__text">{{this}}</p>
 			{{/each}}
+			{{!-- What this one, or the Referee, still has to do of it, as what befell a Knight between the Seasons (actions/between-events.js). --}}
+			{{> "bastionland.card-acts" acts=acts}}
 			{{!-- Whoever follows this one, such as a Squire's steed under their Knight's, set in beneath. --}}
 			{{#if under.length}}{{> entries entries=under nested=true}}{{/if}}
 		</li>

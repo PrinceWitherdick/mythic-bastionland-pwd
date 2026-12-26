@@ -169,6 +169,11 @@
 	list-style: none;
 }
 
+/* What an entry still has to do stands clear of its words. */
+.bastionland-card__entries .bastionland-card__actions {
+	margin-top: 0.3rem;
+}
+
 /* Entries that follow another, such as a Squire's steed under their Knight's:
    set in, with a rule down the side to tie them to it. */
 .bastionland-card__entries--under {
