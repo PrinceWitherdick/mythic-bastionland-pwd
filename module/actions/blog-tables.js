@@ -7,7 +7,7 @@
  * Bastionland, and their entries are his words.
  */
 import { postCard, t } from "../chat/cards.js";
-import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
+import { blogRuleOn, registerBlogRule, ruleFlag } from "../blog-setting.js";
 import { SQUIRE_FEAT_FLAG, SQUIRE_SPARES_FLAG, d66, squireDetail } from "../rules/blog-tables.js";
 import { rollKnightName } from "../rules/knight-names.js";
 import { companionActorData } from "../rules/property.js";
@@ -39,7 +39,7 @@ export const squireDetailsOn = () => blogRuleOn(SQUIRE_DETAILS_SETTING);
  * @param {Actor|null|undefined} actor
  * @returns {string|null} The hardship their home as a Squire hardened them to, while the world has such Squires.
  */
-export const sparedBySquire = (actor) => (actor?.flags?.[SYSTEM_ID]?.[SQUIRE_SPARES_FLAG] && squireDetailsOn() ? actor.flags[SYSTEM_ID][SQUIRE_SPARES_FLAG] : null);
+export const sparedBySquire = (actor) => ruleFlag(SQUIRE_DETAILS_SETTING, actor, SQUIRE_SPARES_FLAG);
 
 const BETWEEN_ICON = "fa-solid fa-hourglass-half";
 const DEATH_ICON = "fa-solid fa-skull";
@@ -47,8 +47,8 @@ const DEATH_ICON = "fa-solid fa-skull";
 /** Register the settings, and what each adds to the Referee's rolls. Called during init. */
 export function registerBlogTables() {
 	for (const key of [BETWEEN_EVENTS_SETTING, HOW_THEY_DIED_SETTING, SQUIRE_DETAILS_SETTING]) registerBlogRule(key, `blogTables.settings.${key}`);
-	for (const table of ["betweenSeasons", "betweenAges"]) {
-		addRefereeRoll({ key: table, name: `blogTables.${table}.name`, detail: `blogTables.${table}.detail`, icon: BETWEEN_ICON, shown: betweenEventsOn, run: () => betweenEvents(table) });
+	for (const [table, card] of [["betweenSeasons", "seasonCard"], ["betweenAges", "ageCard"]]) {
+		addRefereeRoll({ key: table, at: { [card]: 1 }, name: `blogTables.${table}.name`, detail: `blogTables.${table}.detail`, icon: BETWEEN_ICON, shown: betweenEventsOn, run: () => betweenEvents(table) });
 	}
 	registerBetweenEvents();
 	addRefereeRoll({ key: "howTheyDied", name: "blogTables.howTheyDied.name", detail: "blogTables.howTheyDied.detail", icon: DEATH_ICON, shown: howTheyDiedOn, run: rollHowTheyDied });

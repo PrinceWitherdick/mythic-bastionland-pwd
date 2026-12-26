@@ -45,6 +45,7 @@ const { chooseCompany, virtueLoss } = await import("../../module/actions/time.js
 const { askActiveGMOrWarn } = await import("../../module/ask-gm-warn.js");
 const { registerQuery } = await import("../../module/queries.js");
 const { callTheGrind, costlyAction, onRallyQuery, registerKnightlyGrind, sendDreams, takeLandmarkToll } = await import("../../module/actions/knightly-grind.js");
+const { addedLandmarkOffers } = await import("../../module/actions/landmark-offers.js");
 const { keepLastingDice } = await import("../../module/actions/lasting-dice.js");
 const { attack } = await import("../../module/actions/attack.js");
 const { STRANGE_ORDER_FLAG, chooseStrangeOrder, planStrangeFeat, registerStrangeKnights, strangeAttackOffer, strangeBlast, strangeFeatRows, strangeKnight, strangeOath, strangeOrderOf, useStrangeFeat } = await import("../../module/actions/strange-knights.js");
@@ -59,6 +60,7 @@ function knight({ vig = 10, cla = 10, spi = 10, guard = 3, guardMax = 6, flags =
 		name: "Isolde",
 		type: "knight",
 		documentName: "Actor",
+		flags: { [SYSTEM_ID]: flags },
 		isOwner: true,
 		system: { fatigued, conditions, guard: { value: guard, max: guardMax }, virtues: { vig: { value: vig }, cla: { value: cla }, spi: { value: spi } } },
 		getFlag: (scope, key) => (scope === SYSTEM_ID ? flags[key] : undefined),
@@ -152,6 +154,16 @@ describe("the Knightly Grind", () => {
 		await expect(costlyAction(isolde)).resolves.toEqual({ key: "exert", failed: true });
 		expect(isolde.update).toHaveBeenLastCalledWith({ "system.virtues.vig.value": 0 }, { cause: "ability" });
 		expect(lastText()).toContain("knightlyGrind.costly.fails");
+	});
+
+	it("has a Curse and a Ruin offer their toll while it's in use, and no other Landmark", () => {
+		registerKnightlyGrind();
+		const offered = (type) => addedLandmarkOffers(type).map(({ key, label }) => [key, label(type)]);
+		expect(offered("curse")).toEqual([["grindToll", "knightlyGrind.tolls.curse.name"]]);
+		expect(offered("ruin")).toEqual([["grindToll", "knightlyGrind.tolls.ruin.name"]]);
+		expect([offered("hazard"), offered(undefined)]).toEqual([[], []]);
+		on = false;
+		expect(offered("curse")).toEqual([]);
 	});
 
 	it("takes a Curse's or a Ruin's toll where it's found, asking only who suffers it", async () => {

@@ -5,7 +5,6 @@
  * follow a post on the blog of Chris McDowall, who made Mythic Bastionland.
  */
 import { chooseOne } from "../apps/actor-pick.js";
-import { renderOpenWindows } from "../apps/ui.js";
 import { playsActor, postCard, registerCardButtons, t } from "../chat/cards.js";
 import { causedBy } from "./ledger.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
@@ -39,7 +38,7 @@ export async function destroyWeapon(uuid) {
 /** Register the setting, and the Referee's roll that gives one. Called during init. */
 export function registerSceptres() {
 	// The sheet lists the Feats a Sceptre leaves them.
-	registerBlogRule(SCEPTRES_SETTING, "sceptres.setting", () => renderOpenWindows("bastionland-sheet"));
+	registerBlogRule(SCEPTRES_SETTING, "sceptres.setting", { windows: ["bastionland-sheet"] });
 	addRefereeRoll({ key: "sceptre", name: "sceptres.give.name", detail: "sceptres.give.detail", icon: SCEPTRE_ICON, shown: sceptresOn, run: giveSceptre });
 	registerCardButtons({
 		selector: BREAK_SELECTOR,

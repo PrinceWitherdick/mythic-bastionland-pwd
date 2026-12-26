@@ -277,16 +277,22 @@ describe("system boot", () => {
 		for (const [, , config] of marked) expect([config.default, words(config.hint)]).toEqual([false, expect.any(String)]);
 	});
 
-	it("has words for every roll and button an optional rule adds, and each the Time page asks for", async () => {
-		const { refereeExtras } = await import("../module/actions/referee-extras.js");
-		const { SEASON_EXTRAS } = await import("../module/apps/time-controls.js");
+	it("has words for every roll and button an optional rule adds, and puts each button somewhere there is", async () => {
+		const { REFEREE_PLACES, refereeExtras } = await import("../module/actions/referee-extras.js");
 		const lang = JSON.parse(readFileSync(join(import.meta.dirname, "../languages/en.json"), "utf8")).bastionland;
 		const words = (key) => key.split(".").reduce((node, part) => node?.[part], lang);
 		const reading = vi.spyOn(game.settings, "get").mockReturnValue(true);
 		const added = refereeExtras();
 		reading.mockRestore();
 		for (const { name, detail, icon } of added) expect([words(name), words(detail), icon]).toEqual([expect.any(String), expect.any(String), expect.stringMatching(/^fa-/)]);
-		expect(added.map(({ key }) => key)).toEqual(expect.arrayContaining([...SEASON_EXTRAS]));
+		const at = (place) => added.filter((extra) => extra.at?.[place]).sort((one, other) => one.at[place] - other.at[place]).map(({ key }) => key);
+		expect(Object.fromEntries(REFEREE_PLACES.map((place) => [place, at(place)]))).toEqual({
+			timePage: ["knightlyGrind", "raiderTools", "feastPursuits"],
+			feastCard: ["feastPursuits"],
+			seasonCard: ["betweenSeasons"],
+			ageCard: ["betweenAges"]
+		});
+		expect(added.flatMap((extra) => Object.keys(extra.at ?? {})).filter((place) => !REFEREE_PLACES.includes(place))).toEqual([]);
 	});
 
 	it("gives the rulebook a hotkey, its settings, and a way in for macros", () => {

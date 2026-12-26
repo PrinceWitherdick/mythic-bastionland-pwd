@@ -38,13 +38,6 @@ export const TIME_ACTIONS = Object.freeze({
 });
 
 /**
- * What the optional rules add beside the Season's events, in order: a Burden to
- * call on or a Landmark's toll, the Raiders' Longship or a Grand Company's
- * lots, and what each Knight gave a feast to (actions/referee-extras.js).
- */
-export const SEASON_EXTRAS = Object.freeze(["knightlyGrind", "raiderTools", "feastPursuits"]);
-
-/**
  * One of a Season's events as any page draws it (p17): the book's name for it,
  * where in the Season it falls, and whether it has come to pass. Shared by the
  * Season now and the Seasons already logged, so both read the same.
@@ -84,7 +77,7 @@ function seasonEventsContext(calendar) {
 		nextLine: next
 			? t(next.collection ? "time.events.nextIsEnd" : "time.events.nextIs", { event: eventLabel(next.key) })
 			: t("time.events.nothingLeft", { season }),
-		extras: refereeButtons(SEASON_EXTRAS)
+		extras: refereeButtons("timePage")
 	};
 }
 

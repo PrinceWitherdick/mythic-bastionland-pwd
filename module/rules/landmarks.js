@@ -8,7 +8,6 @@
  * the Realm is made. Pure, so it can be tested without Foundry.
  */
 import { BOOK_LANDMARK_TYPES, HIDDEN_LANDMARK, LANDMARK_TYPES, OWN_LANDMARK, PAIRED_LANDMARK, SEASONAL_LANDMARK, isLandmarkVariant } from "./realm.js";
-import { GRIND_TOLL_OFFER, landmarkToll } from "./knightly-grind.js";
 import { isCalendar, nextPhase, samePhase } from "./time.js";
 
 /** What a Landmark offers the Company, each a button on the card that found it. */
@@ -57,21 +56,12 @@ export const landmarkEffect = (type) => (LANDMARK_TYPES.includes(type) ? LANDMAR
 
 /**
  * @param {string|undefined} type One of LANDMARK_TYPES, or nothing where no Landmark stands.
- * @param {object} [world]
- * @param {boolean} [world.grind] The Knightly Grind is in use (rules/knightly-grind.js), so a Curse and a Ruin take a toll too.
- * @returns {string[]} The LANDMARK_OFFERS it makes, the main one first, and the Grind's toll last: none for a type that asks nothing.
+ * @returns {string[]} The LANDMARK_OFFERS it makes, the main one first: none for a type that asks nothing.
  */
-export function landmarkOffers(type, { grind = false } = {}) {
+export function landmarkOffers(type) {
 	const effect = landmarkEffect(type);
-	if (!effect) return [];
-	return [effect.offer, effect.also, grind && landmarkToll(type) ? GRIND_TOLL_OFFER : null].filter(Boolean);
+	return [effect?.offer, effect?.also].filter(Boolean);
 }
-
-/**
- * @param {unknown} offer
- * @returns {boolean} Whether a card's button names something a Landmark can offer.
- */
-export const isLandmarkOffer = (offer) => LANDMARK_OFFERS.includes(offer) || offer === GRIND_TOLL_OFFER;
 
 /**
  * @param {string} type One of LANDMARK_TYPES.

@@ -5,7 +5,7 @@
  * Off by default, as they aren't the book's: they follow a post on the blog
  * of Chris McDowall, who made Mythic Bastionland.
  */
-import { inputDialog, renderOpenWindows } from "../apps/ui.js";
+import { inputDialog } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { deletionEntry, replacementEntry } from "../compat.js";
@@ -36,7 +36,7 @@ export const holdingThreadsOn = () => blogRuleOn(HOLDING_THREADS_SETTING);
 const THREAD_WINDOWS = Object.freeze(["bastionland-travels-window", "bastionland-gm-toolkit"]);
 
 /** Register the setting. Called during init. */
-export const registerHoldingThreads = () => registerBlogRule(HOLDING_THREADS_SETTING, "holdingThreads.setting", () => renderOpenWindows(...THREAD_WINDOWS));
+export const registerHoldingThreads = () => registerBlogRule(HOLDING_THREADS_SETTING, "holdingThreads.setting", { windows: THREAD_WINDOWS });
 
 /**
  * @param {Scene|null} scene

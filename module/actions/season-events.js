@@ -1,4 +1,3 @@
-import { renderOpenWindows } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import {
@@ -62,7 +61,7 @@ export const MONTH_NAMES_SETTING = "monthNames";
 export const monthNamesOn = () => blogRuleOn(MONTH_NAMES_SETTING);
 
 /** Register the setting. Called during init. */
-export const registerMonthNames = () => registerBlogRule(MONTH_NAMES_SETTING, "time.months.setting", () => renderOpenWindows("bastionland-gm-toolkit"));
+export const registerMonthNames = () => registerBlogRule(MONTH_NAMES_SETTING, "time.months.setting", { windows: ["bastionland-gm-toolkit"] });
 
 /**
  * Where in its Season an event falls, as the book says it: "Spring begins", the
@@ -103,8 +102,8 @@ export function announceSeasonEvent(event, season, { weeks = false, due = [] } =
 		hintAside: true,
 		// The Referee’s Undo, shown while the Weeks Pass that posted it can be taken back; marked by hand, there’s none.
 		undo: true,
-		// A feast or a mass may be zoomed out of with Feast Pursuits, where the world has them (actions/feast-pursuits.js).
-		refereeActions: event.collection ? [] : refereeButtons(["feastPursuits"])
+		// A feast or a mass may be zoomed out of with Feast Pursuits, where the world has them.
+		refereeActions: event.collection ? [] : refereeButtons("feastCard")
 	});
 }
 

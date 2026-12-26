@@ -33,7 +33,7 @@ function afoot(name, childhood = null) {
 		name,
 		type: "knight",
 		system: { steed: "", isSquire: false, serves: "", virtues: { vig: { value: 9 } } },
-		getFlag: (scope, key) => (scope === SYSTEM_ID ? flags[key] : undefined)
+		flags: { [SYSTEM_ID]: flags }
 	};
 }
 

@@ -586,9 +586,11 @@ export function watchSeerbones() {
  * the menu of a character's sheet, and the Referee's rolls. Called during init.
  */
 export function registerSeerbones() {
-	registerBlogRule(SEERBONES_SETTING, "seerbones.setting", (on) => {
-		// Turned off part-way through a game, it takes the game off every screen.
-		if (!on && getGame() && game.users.activeGM?.isSelf) writeGame(null);
+	registerBlogRule(SEERBONES_SETTING, "seerbones.setting", {
+		onChange: (on) => {
+			// Turned off part-way through a game, it takes the game off every screen.
+			if (!on && getGame() && game.users.activeGM?.isSelf) writeGame(null);
+		}
 	});
 	game.settings.register(SYSTEM_ID, GAME_SETTING, {
 		scope: "world",

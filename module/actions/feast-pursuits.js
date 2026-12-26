@@ -5,7 +5,6 @@
  * book's: they follow a post on the blog of Chris McDowall, who made Mythic
  * Bastionland.
  */
-import { renderOpenWindows } from "../apps/ui.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { postCard, t } from "../chat/cards.js";
 import { FEAST_PURSUITS, FEAST_PURSUITS_SETTING, feastOutcome } from "../rules/feast-pursuits.js";
@@ -26,9 +25,9 @@ const FEAST_ICON = "fa-solid fa-champagne-glasses";
 
 /** Register the setting. Called during init. */
 export function registerFeastPursuits() {
-	registerBlogRule(FEAST_PURSUITS_SETTING, "feastPursuits.setting", () => renderOpenWindows("bastionland-gm-toolkit"));
+	registerBlogRule(FEAST_PURSUITS_SETTING, "feastPursuits.setting", { windows: ["bastionland-gm-toolkit"] });
 	// For a feast's or a mass's own card (actions/season-events.js), and the Time page.
-	addRefereeRoll({ key: "feastPursuits", name: "feastPursuits.title", detail: "feastPursuits.buttonHint", icon: FEAST_ICON, listed: false, shown: feastPursuitsOn, run: feastPursuits });
+	addRefereeRoll({ key: "feastPursuits", name: "feastPursuits.title", detail: "feastPursuits.buttonHint", icon: FEAST_ICON, listed: false, at: { timePage: 3, feastCard: 1 }, shown: feastPursuitsOn, run: feastPursuits });
 }
 
 /**

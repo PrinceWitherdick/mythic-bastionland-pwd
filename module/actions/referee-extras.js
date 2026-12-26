@@ -14,9 +14,16 @@ import { registerCardButtons, t } from "../chat/cards.js";
  * @property {string} detail What it does, as a key below `bastionland.`.
  * @property {string} icon   On its button.
  * @property {boolean} [listed] False for one offered only by a button, never in the Referee Rolls window.
+ * @property {Record<string, number>} [at] Where else it's a button, of REFEREE_PLACES, each with its place in the order there.
  * @property {() => boolean} shown Whether its rule is in use.
  * @property {() => Promise<unknown>} run What choosing it does.
  */
+
+/**
+ * Where a roll can be a button: beside the Season's events on the Time page, and
+ * on the cards of a feast or a mass, of a Season's turn, and of an Age's.
+ */
+export const REFEREE_PLACES = Object.freeze(["timePage", "feastCard", "seasonCard", "ageCard"]);
 
 /** @type {Map<string, RefereeExtra>} By key. */
 const extras = new Map();
@@ -33,13 +40,13 @@ export function addRefereeRoll(extra) {
 export const refereeExtras = () => [...extras.values()].filter((extra) => extra.shown());
 
 /**
- * The buttons a card or a page carries for the Referee, of the extras named.
- * @param {string[]} keys In the order they're shown.
+ * The buttons a card or a page carries for the Referee.
+ * @param {string} place One of REFEREE_PLACES.
  * @returns {{key: string, icon: string, label: string, hint: string}[]} Only those whose rule is in use.
  */
-export const refereeButtons = (keys) => keys
-	.map((key) => extras.get(key))
-	.filter((extra) => extra?.shown())
+export const refereeButtons = (place) => refereeExtras()
+	.filter(({ at }) => at?.[place])
+	.sort((one, other) => one.at[place] - other.at[place])
 	.map(({ key, icon, name, detail }) => ({ key, icon, label: t(name), hint: t(detail) }));
 
 /**

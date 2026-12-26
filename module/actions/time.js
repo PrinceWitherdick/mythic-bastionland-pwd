@@ -848,7 +848,7 @@ export async function announceSeason(calendar, { title, entries, note = null, ki
 	// Council tasks whose Phase, Week or Season is up wait to be settled (p20).
 	const tasks = tasksDueNotices(calendar);
 	const myths = await mythsToReplace();
-	const turnActions = refereeButtons([kind === "age" ? "betweenAges" : "betweenSeasons"]);
+	const turnActions = refereeButtons(kind === "age" ? "ageCard" : "seasonCard");
 	return postCard(null, "report", {
 		tone: calendar.season,
 		icon: SEASON_ICONS[calendar.season],

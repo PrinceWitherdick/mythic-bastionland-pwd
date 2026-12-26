@@ -9,7 +9,6 @@ import { cameFrom } from "../rules/journey.js";
 import { BLOG_LANDMARKS_URL, GUARDED_LANDMARK, featureAt, isBlogLandmark, isLandmarkVariant } from "../rules/realm.js";
 import { editFeature } from "../rules/realm-edits.js";
 import { nextPhase } from "../rules/time.js";
-import { GRIND_TOLL_OFFER } from "../rules/knightly-grind.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { throwSpread } from "./book-flip.js";
 import { getCalendar } from "./calendar.js";
@@ -26,7 +25,7 @@ import { advancePhase, chooseCompany, virtueLoss } from "./time.js";
 import { restoreVirtueOfEach } from "./recovery.js";
 import { clearOffCourse, getOffCourse, setOffCourse } from "./off-course.js";
 import { awardGloryTo } from "./glory.js";
-import { GRIND_ICON, knightlyGrindOn, takeLandmarkToll } from "./knightly-grind.js";
+import { addedLandmarkOffer, addedLandmarkOffers } from "./landmark-offers.js";
 
 /**
  * What a Landmark asks of the Company that finds it (p14): a Monument's
@@ -319,22 +318,23 @@ export async function renameLandmark(scene, hex, name, { byHand = true } = {}) {
 /**
  * Carry out what a Landmark offers, by the offer's own name. Given a hex, the
  * Landmark there must still offer it.
- * @param {string} offer One of LANDMARK_OFFERS.
+ * @param {string} offer One of LANDMARK_OFFERS, or one another rule adds (actions/landmark-offers.js).
  * @param {object} [options]
  * @param {Scene} [options.scene] The Realm, which a Ruin's echo needs.
  * @param {{col: number, row: number}|null} [options.hex] Where the Landmark is, so a Ruin keeps its Myth.
  * @returns {Promise<unknown>} Nothing for an offer that doesn't exist.
  */
 export function takeLandmarkOffer(offer, { scene = canvas.scene, hex = null } = {}) {
-	const act = OFFER_ACTIONS[offer];
-	if (!act) return Promise.resolve(null);
+	const act = Object.hasOwn(OFFER_ACTIONS, offer) ? OFFER_ACTIONS[offer] : null;
+	const added = addedLandmarkOffer(offer);
+	if (!act && !added) return Promise.resolve(null);
 	const type = hex && isRealmScene(scene) ? featureAt(getRealm(scene).realm, hex).landmark?.type : null;
 	// A card from before the Landmark was taken away or changed offers what's no longer there.
-	if (hex && isRealmScene(scene) && !landmarkOffers(type, { grind: knightlyGrindOn() }).includes(offer)) {
+	if (hex && isRealmScene(scene) && !(added ? added.offeredBy(type) : landmarkOffers(type).includes(offer))) {
 		ui.notifications.warn(t("realm.landmarks.offerGone"));
 		return Promise.resolve(null);
 	}
-	return act(scene, hex, type);
+	return added ? added.run(type) : act(scene, hex);
 }
 
 /** What each of LANDMARK_OFFERS does when it's taken up. */
@@ -342,9 +342,7 @@ const OFFER_ACTIONS = Object.freeze({
 	restoreSpirit: (scene, hex) => restoreAtMonument(scene, hex),
 	pushThrough: () => pushThroughHazard(),
 	echoMyth: (scene, hex) => echoRuin(scene, hex),
-	goBack: (scene) => goBackTheWayYouCame(scene),
-	// The Knightly Grind's toll for a Curse or a Ruin found (actions/knightly-grind.js).
-	[GRIND_TOLL_OFFER]: (_scene, _hex, type) => takeLandmarkToll(type)
+	goBack: (scene) => goBackTheWayYouCame(scene)
 });
 
 /**
@@ -359,12 +357,12 @@ const OFFER_ACTIONS = Object.freeze({
 export function landmarkOfferView(type, variant) {
 	const effect = landmarkEffect(type);
 	if (!effect) return null;
-	const offers = landmarkOffers(type, { grind: knightlyGrindOn() }).map((key) => {
-		if (key === GRIND_TOLL_OFFER) return { key, label: t(`knightlyGrind.tolls.${type}.name`), icon: GRIND_ICON };
-		return key === effect.offer
+	const offers = [
+		...landmarkOffers(type).map((key) => (key === effect.offer
 			? { key, label: t(`realm.landmarks.effects.${type}.offer`), icon: effect.icon }
-			: { key, label: t(`realm.landmarks.effects.${type}.also`), icon: effect.alsoIcon };
-	});
+			: { key, label: t(`realm.landmarks.effects.${type}.also`), icon: effect.alsoIcon })),
+		...addedLandmarkOffers(type).map(({ key, label, icon }) => ({ key, label: label(type), icon }))
+	];
 	return {
 		text: t(`realm.landmarks.effects.${type}.text`),
 		variantText: isLandmarkVariant(type, variant) ? t(`realm.landmarks.variants.${type}.${variant}.text`) : null,

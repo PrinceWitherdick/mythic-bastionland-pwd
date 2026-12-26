@@ -4,7 +4,6 @@
  * pickers while it's on. Landmarks already placed stay either way. Off by
  * default, as they aren't the book's.
  */
-import { renderOpenWindows } from "../apps/ui.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { offeredLandmarkTypes } from "../rules/realm.js";
 
@@ -21,8 +20,8 @@ const LANDMARK_PICKERS = Object.freeze(["bastionland-realm-panel-window", "basti
 
 /** Register the setting. Called during init. */
 export function registerBlogLandmarks() {
-	registerBlogRule(BLOG_LANDMARKS_SETTING, "blogLandmarks.setting", () => {
-		renderOpenWindows(...LANDMARK_PICKERS);
-		globalThis.canvas?.realm?.redrawTool?.();
+	registerBlogRule(BLOG_LANDMARKS_SETTING, "blogLandmarks.setting", {
+		windows: LANDMARK_PICKERS,
+		onChange: () => globalThis.canvas?.realm?.redrawTool?.()
 	});
 }

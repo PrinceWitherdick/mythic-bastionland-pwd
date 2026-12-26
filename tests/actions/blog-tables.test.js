@@ -157,7 +157,7 @@ describe("where the Referee finds them", () => {
 	});
 
 	it("gives a turn's card the button for its own table, and runs it from there", async () => {
-		expect(refereeButtons(["betweenAges"])).toEqual([{ key: "betweenAges", icon: expect.any(String), label: "blogTables.betweenAges.name", hint: "blogTables.betweenAges.detail" }]);
+		expect(refereeButtons("ageCard")).toEqual([{ key: "betweenAges", icon: expect.any(String), label: "blogTables.betweenAges.name", hint: "blogTables.betweenAges.detail" }]);
 		registerRefereeExtras();
 		const { selector, gmOnly, handler } = vi.mocked(registerCardButtons).mock.calls[0][0];
 		expect([selector, gmOnly]).toEqual(["[data-referee-action]", true]);
@@ -166,7 +166,7 @@ describe("where the Referee finds them", () => {
 		expect(vi.mocked(postCard).mock.calls[0][2].title).toBe("blogTables.betweenAges.name");
 		// A card posted while the rule was on does nothing once it's off.
 		on = [];
-		expect(refereeButtons(["betweenAges"])).toEqual([]);
+		expect(refereeButtons("ageCard")).toEqual([]);
 		await expect(runRefereeExtra("betweenAges")).resolves.toBeNull();
 	});
 });

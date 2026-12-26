@@ -39,7 +39,8 @@ vi.mock("../../module/actions/recovery.js", () => ({ restoreVirtueOfEach: vi.fn(
 vi.mock("../../module/actions/referee-rolls.js", () => ({ rollRefereeTable: vi.fn() }));
 vi.mock("../../module/apps/ui.js", () => ({ inputDialog: vi.fn() }));
 
-const { echoRuin, pushThroughHazard, restoreAtMonument, takeLandmarkOffer } = await import("../../module/actions/landmarks.js");
+const { echoRuin, landmarkOfferView, pushThroughHazard, restoreAtMonument, takeLandmarkOffer } = await import("../../module/actions/landmarks.js");
+const { addLandmarkOffer } = await import("../../module/actions/landmark-offers.js");
 const { rollFreeMyth } = await import("../../module/actions/gm-toolkit.js");
 const { advancePhase, chooseCompany, virtueLoss } = await import("../../module/actions/time.js");
 const { restoreVirtueOfEach } = await import("../../module/actions/recovery.js");
@@ -144,6 +145,41 @@ describe("a card's Landmark button", () => {
 		realm.landmarks = [landmark("hazard")];
 		await takeLandmarkOffer("goBack", { scene, hex: at });
 		expect(warn).not.toHaveBeenCalledWith("realm.landmarks.offerGone");
+	});
+});
+
+describe("an offer another rule adds", () => {
+	const run = vi.fn(async () => "taken");
+	let inUse;
+
+	beforeEach(() => {
+		inUse = true;
+		addLandmarkOffer({ key: "added", offeredBy: (type) => inUse && ["curse", "ruin"].includes(type), label: (type) => `added.${type}`, icon: "icon", run });
+	});
+
+	it("comes after the Landmark's own, only where it's offered and its rule is in use", () => {
+		const keys = (type) => landmarkOfferView(type).offers.map(({ key }) => key);
+		expect([keys("ruin"), keys("curse"), keys("hazard")]).toEqual([["echoMyth", "added"], ["added"], ["pushThrough", "goBack"]]);
+		expect(landmarkOfferView("curse").offers).toEqual([{ key: "added", label: "added.curse", icon: "icon" }]);
+		inUse = false;
+		expect([keys("ruin"), keys("curse")]).toEqual([["echoMyth"], []]);
+	});
+
+	it("is taken up from its button, told the Landmark's type, and refused once it isn't offered", async () => {
+		realm.landmarks = [landmark("ruin")];
+		await expect(takeLandmarkOffer("added", { scene, hex: at })).resolves.toBe("taken");
+		expect(run).toHaveBeenCalledWith("ruin");
+		inUse = false;
+		await expect(takeLandmarkOffer("added", { scene, hex: at })).resolves.toBeNull();
+		expect(warn).toHaveBeenCalledWith("realm.landmarks.offerGone");
+		expect(run).toHaveBeenCalledOnce();
+	});
+
+	it("does nothing for a button naming no offer at all", async () => {
+		realm.landmarks = [landmark("ruin")];
+		await expect(takeLandmarkOffer("toString", { scene, hex: at })).resolves.toBeNull();
+		await expect(takeLandmarkOffer(undefined, { scene, hex: at })).resolves.toBeNull();
+		expect(warn).not.toHaveBeenCalled();
 	});
 });
 

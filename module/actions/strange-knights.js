@@ -8,7 +8,6 @@
  * calls them neither polished nor tested.
  */
 import { chooseOne } from "../apps/actor-pick.js";
-import { renderOpenWindows } from "../apps/ui.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { postCard, t } from "../chat/cards.js";
 import { FEAT_MARK_FLAG, combatPlace } from "../chat/gambit-marks.js";
@@ -54,7 +53,7 @@ export const strangeNow = (actor) => (strangeKnightsOn() ? strangeOrderOf(actor)
  * sheet while it's on. Called during init.
  */
 export function registerStrangeKnights() {
-	registerBlogRule(STRANGE_KNIGHTS_SETTING, "strangeKnights.setting", () => renderOpenWindows("bastionland-sheet"));
+	registerBlogRule(STRANGE_KNIGHTS_SETTING, "strangeKnights.setting", { windows: ["bastionland-sheet"] });
 	addActorMenuEntry((actor) => (strangeKnightsOn() && isKnight(actor) && !actor.system?.isSquire
 		? { action: "bastionlandStrangeKnight", icon: STRANGE_ICON, label: "bastionland.strangeKnights.menu", onClick: () => chooseStrangeOrder(actor) }
 		: null));

@@ -222,7 +222,7 @@ describe("announceSeasonEvent and collectionEntry", () => {
 
 	it("gives a feast's or a mass's card the Feast Pursuits button where the world has them, never a collection's", async () => {
 		let inUse = false;
-		addRefereeRoll({ key: "feastPursuits", name: "feastPursuits.title", detail: "feastPursuits.buttonHint", icon: "fa-solid fa-champagne-glasses", shown: () => inUse, run: async () => null });
+		addRefereeRoll({ key: "feastPursuits", name: "feastPursuits.title", detail: "feastPursuits.buttonHint", icon: "fa-solid fa-champagne-glasses", at: { feastCard: 1 }, shown: () => inUse, run: async () => null });
 		const offered = async (key) => {
 			await announceSeasonEvent(findEvent(key), "winter");
 			return lastCard().refereeActions.map((action) => action.key);

@@ -5,7 +5,7 @@ import { postCard, statLabels, t } from "../chat/cards.js";
 import { BREED_FLAG, GALLOP_ROLL, bookSteeds, gallopBlocked, looksLikeSteed, squiresUnderKnights, steedBreedShown, steedStatLine, vigAfterGallop } from "../rules/steeds.js";
 import { isSquireName } from "../rules/squires.js";
 import { PICK_BLANK, pickedFrom } from "../rules/pick-list.js";
-import { blogRuleOn } from "../blog-setting.js";
+import { ruleFlag } from "../blog-setting.js";
 import { RAIDER_FLAG, RAIDER_MODE_SETTING, raiderGallops } from "../rules/raiders.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseCompany } from "./time.js";
@@ -356,7 +356,7 @@ export async function gallop() {
 	if (!company?.length) return null;
 
 	// A Raider raised on the road Gallops as a steed does, so with none under them they are their own (rules/raiders.js).
-	const gallopsAfoot = (actor) => blogRuleOn(RAIDER_MODE_SETTING) && raiderGallops(actor.getFlag?.(SYSTEM_ID, RAIDER_FLAG));
+	const gallopsAfoot = (actor) => raiderGallops(ruleFlag(RAIDER_MODE_SETTING, actor, RAIDER_FLAG));
 	const riders = company.map(({ actor }) => ({ actor, steed: steedOf(actor) ?? (gallopsAfoot(actor) ? actor : null) }));
 	const blocked = gallopBlocked(riders.map(({ actor, steed }) => ({
 		name: actor.name,

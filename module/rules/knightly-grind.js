@@ -22,6 +22,9 @@
  * without Foundry.
  */
 
+/** The world setting that brings the Knightly Grind in. */
+export const KNIGHTLY_GRIND_SETTING = "knightlyGrind";
+
 /** What every part of the Grind costs. */
 export const GRIND_LOSS = "1d6";
 

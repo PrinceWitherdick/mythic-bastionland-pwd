@@ -12,8 +12,8 @@
  * and who calls it untested.
  */
 import { chooseOne } from "../apps/actor-pick.js";
-import { confirmDialog, renderOpenWindows } from "../apps/ui.js";
-import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
+import { confirmDialog } from "../apps/ui.js";
+import { blogRuleOn, registerBlogRule, ruleFlag } from "../blog-setting.js";
 import { playsActor, postCard, registerCardButtons, statLabels, t, warn } from "../chat/cards.js";
 import { DEFAULT_START, startFor } from "../rules/creation.js";
 import { KNIGHT_TYPE } from "../rules/knight-types.js";
@@ -62,7 +62,7 @@ const madeRaider = (actor) => Boolean(actor?.getFlag?.(SYSTEM_ID, RAIDER_FLAG));
  * @param {Actor|null|undefined} actor
  * @returns {boolean} Whether they're a Raider now: nobody is while Raider Mode isn't in use, so they play as a Knight.
  */
-export const isRaider = (actor) => raiderModeOn() && madeRaider(actor);
+export const isRaider = (actor) => Boolean(ruleFlag(RAIDER_MODE_SETTING, actor, RAIDER_FLAG));
 
 /**
  * Register the setting, the Time page's button for the Referee's tools, and
@@ -70,8 +70,8 @@ export const isRaider = (actor) => raiderModeOn() && madeRaider(actor);
  * The way back from it stays while it's off. Called during init.
  */
 export function registerRaiders() {
-	registerBlogRule(RAIDER_MODE_SETTING, "raiders.setting", () => renderOpenWindows("bastionland-sheet"));
-	addRefereeRoll({ key: "raiderTools", name: "raiders.tools.button", detail: "raiders.tools.hint", icon: RAIDER_ICON, listed: false, shown: raiderModeOn, run: raiderTools });
+	registerBlogRule(RAIDER_MODE_SETTING, "raiders.setting", { windows: ["bastionland-sheet"] });
+	addRefereeRoll({ key: "raiderTools", name: "raiders.tools.button", detail: "raiders.tools.hint", icon: RAIDER_ICON, listed: false, at: { timePage: 2 }, shown: raiderModeOn, run: raiderTools });
 	registerCardButtons({ selector: FIGHT_SELECTOR, handler: (button) => fightAlike(fromUuidSync(button.dataset.actActor)) });
 	registerCardButtons({
 		selector: LOSER_SELECTOR,
@@ -195,7 +195,7 @@ function fightAlike(actor) {
  * @returns {Promise<Actor|null>} Null if a window was closed, or they're no Raider.
  */
 export async function changeRaiderChoice(actor) {
-	const raider = actor?.isOwner && raiderModeOn() ? actor.getFlag(SYSTEM_ID, RAIDER_FLAG) : null;
+	const raider = actor?.isOwner ? ruleFlag(RAIDER_MODE_SETTING, actor, RAIDER_FLAG) : null;
 	if (!raider) return null;
 	const about = { title: t("raiders.alike.title", { name: actor.name }), icon: RAIDER_ICON, full: true, unchosen: true };
 	const list = await chooseOne(RAIDER_LIST_KEYS.map((each) => ({ ...choiceWords(raider[each]), key: each })), { ...about, message: t("raiders.alike.which"), ok: t("raiders.new.next") });

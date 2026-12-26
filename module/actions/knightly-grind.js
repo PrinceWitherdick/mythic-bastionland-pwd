@@ -14,14 +14,14 @@ import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { gmAsker } from "../gm-asker.js";
 import { registerQuery } from "../queries.js";
 import { chooseOne } from "../apps/actor-pick.js";
-import { renderOpenWindows } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import { isKnight } from "../rules/knight-types.js";
-import { BURDENS, COSTLY_ACTIONS, EXERT_FLAG, GRIND_LOSS, LANDMARK_TOLLS, costlyFails, landmarkToll } from "../rules/knightly-grind.js";
+import { BURDENS, COSTLY_ACTIONS, EXERT_FLAG, GRIND_LOSS, GRIND_TOLL_OFFER, KNIGHTLY_GRIND_SETTING, LANDMARK_TOLLS, costlyFails, landmarkToll } from "../rules/knightly-grind.js";
 import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { causedBy } from "./ledger.js";
+import { addLandmarkOffer } from "./landmark-offers.js";
 import { addRefereeRoll } from "./referee-extras.js";
 import { getCalendar, onCalendarWrites } from "./calendar.js";
 import { knownSeers } from "./seers.js";
@@ -29,13 +29,10 @@ import { compareCalendars } from "../rules/time.js";
 import { chooseCompany, virtueLoss } from "./time.js";
 import { rollVirtueLosses } from "./virtue-loss.js";
 
-/** The world setting that brings the Knightly Grind in. */
-export const KNIGHTLY_GRIND_SETTING = "knightlyGrind";
-
 /** @returns {boolean} Whether the Knightly Grind is in use. */
 export const knightlyGrindOn = () => blogRuleOn(KNIGHTLY_GRIND_SETTING);
 
-export const GRIND_ICON = "fa-solid fa-weight-hanging";
+const GRIND_ICON = "fa-solid fa-weight-hanging";
 
 /** The query a player's Rally sends, so the Referee lifts Fatigue from an ally the player doesn't own. */
 const RALLY_QUERY = `${SYSTEM_ID}.grindRally`;
@@ -62,16 +59,23 @@ const said = (kind, { key, virtue }) => ({
 });
 
 /**
- * Register the setting, the Time page's button for calling on it, and the
- * costly actions in the menu of a Knight's sheet, each there while it's on.
- * Called during init.
+ * Register the setting, the Time page's button for calling on it, the toll a
+ * Curse or a Ruin offers, and the costly actions in the menu of a Knight's
+ * sheet, each there while it's on. Called during init.
  */
 export function registerKnightlyGrind() {
-	registerBlogRule(KNIGHTLY_GRIND_SETTING, "knightlyGrind.setting", () => renderOpenWindows("bastionland-gm-toolkit", "bastionland-sheet"));
+	registerBlogRule(KNIGHTLY_GRIND_SETTING, "knightlyGrind.setting", { windows: ["bastionland-gm-toolkit", "bastionland-sheet"] });
 	registerQuery(RALLY_QUERY, onRallyQuery);
 	// Waited on, so taking the time back leaves them asleep again.
 	onCalendarWrites((after) => sendDreams(after));
-	addRefereeRoll({ key: "knightlyGrind", name: "knightlyGrind.title", detail: "knightlyGrind.buttonHint", icon: GRIND_ICON, listed: false, shown: knightlyGrindOn, run: callTheGrind });
+	addRefereeRoll({ key: "knightlyGrind", name: "knightlyGrind.title", detail: "knightlyGrind.buttonHint", icon: GRIND_ICON, listed: false, at: { timePage: 1 }, shown: knightlyGrindOn, run: callTheGrind });
+	addLandmarkOffer({
+		key: GRIND_TOLL_OFFER,
+		offeredBy: (type) => knightlyGrindOn() && Boolean(landmarkToll(type)),
+		label: (type) => t(`knightlyGrind.tolls.${type}.name`),
+		icon: GRIND_ICON,
+		run: takeLandmarkToll
+	});
 	addActorMenuEntry((actor) => (knightlyGrindOn() && isKnight(actor)
 		? { action: "bastionlandCostlyAction", icon: GRIND_ICON, label: "bastionland.knightlyGrind.costly.menu", onClick: () => costlyAction(actor) }
 		: null));

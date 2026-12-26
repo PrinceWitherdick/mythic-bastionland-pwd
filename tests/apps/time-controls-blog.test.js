@@ -31,8 +31,8 @@ const { addRefereeRoll } = await import("../../module/actions/referee-extras.js"
 
 /** Each rule's button, registered in another order than the page shows them in. */
 const raiderTools = vi.fn(async () => "asked");
-for (const key of ["feastPursuits", "raiderTools", "knightlyGrind"]) {
-	addRefereeRoll({ key, name: `${key}.name`, detail: `${key}.detail`, icon: `icon-${key}`, listed: false, shown: () => on.includes(key), run: key === "raiderTools" ? raiderTools : vi.fn() });
+for (const [key, timePage] of [["feastPursuits", 3], ["raiderTools", 2], ["knightlyGrind", 1]]) {
+	addRefereeRoll({ key, at: { timePage }, name: `${key}.name`, detail: `${key}.detail`, icon: `icon-${key}`, listed: false, shown: () => on.includes(key), run: key === "raiderTools" ? raiderTools : vi.fn() });
 }
 
 const event = (key, stage, passed) => ({ key, stage, passed, icon: "", next: false, collection: stage === "ends" });
