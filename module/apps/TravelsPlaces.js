@@ -223,6 +223,15 @@ function scrollerOf(element) {
 }
 
 /**
+ * @param {HTMLElement} list
+ * @param {string|null} key
+ * @returns {SVGPolygonElement|null} The outline of a hex on the chart: one the players know, or one ruled faintly.
+ */
+const chartOutline = (list, key) => (key
+	? list.querySelector(`.bastionland-travels-chart__place[data-hex="${key}"] .bastionland-travels-chart__hex, .bastionland-travels-chart__grid [data-outline="${key}"]`)
+	: null);
+
+/**
  * Bring a hex of the chart into view once it's laid out, a zoomed chart
  * moving to it and the page scrolling to it: the one asked for, else where
  * the Company stands, else the hex chosen.
@@ -231,7 +240,7 @@ function scrollerOf(element) {
  */
 export function showChartPlace(list, key = null) {
 	const places = ".bastionland-travels-chart__place";
-	const place = (key && list.querySelector(`${places}[data-hex="${key}"]`))
+	const place = chartOutline(list, key)
 		?? list.querySelector(`${places}.is-here`) ?? list.querySelector(`${places}.is-selected`);
 	if (!place) return;
 	requestAnimationFrame(() => {
@@ -250,13 +259,14 @@ export function showChartPlace(list, key = null) {
  * @returns {boolean} False where there was no ring to move, and the page must be drawn again.
  */
 function markChosen(list, key) {
-	const place = list.querySelector(`.bastionland-travels-chart__place[data-hex="${key}"]`);
+	const outline = chartOutline(list, key);
 	const halo = list.querySelector(".bastionland-travels-chart__halo");
-	const outline = place?.querySelector(".bastionland-travels-chart__hex")?.getAttribute("points");
-	if (place && (!halo || !outline)) return false;
-	if (place) {
-		halo.setAttribute("points", haloPoints(outline));
-		place.append(halo);
+	if (outline && !halo) return false;
+	if (outline) {
+		const ring = haloPoints(outline.getAttribute("points"));
+		for (const line of halo.children) line.setAttribute("points", ring);
+		// On the hex's ground, under its marks, as the chart draws it.
+		outline.after(halo);
 	}
 	for (const each of list.querySelectorAll(".bastionland-travels__row, .bastionland-travels-chart__place")) {
 		const button = each.matches("[data-hex]") ? each : each.querySelector("[data-hex]");
