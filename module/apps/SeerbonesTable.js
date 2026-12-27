@@ -202,7 +202,7 @@ function seats(game) {
 		const extras = dealing ? draftFor(game).extras : [];
 		const out = !inPlay(game, index) && game.phase !== "over";
 		const state = `${index === waits || index === game.winner ? " is-turn" : ""}${out || seat.gone ? " is-out" : ""}`;
-		const face = picture(seat.img, "bastionland-table-card__face bastionland-seerbones__face");
+		const face = el("div", "bastionland-table-card__frame bastionland-seerbones__face", [picture(seat.img, "bastionland-table-card__face")]);
 		const name = el("span", "bastionland-seerbones__name", seat.name);
 		const own = piecesOf(game, index).map((piece) => pieceNode(piece));
 		const node = el("div", `bastionland-seerbones__seat${state}`, [

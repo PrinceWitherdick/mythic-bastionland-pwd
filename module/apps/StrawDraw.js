@@ -293,7 +293,7 @@ function build() {
 	parts.face.alt = "";
 	parts.turn.setAttribute("aria-live", "polite");
 	parts.cup.append(picture(CUP.back, "bastionland-straws__cup-back"), parts.standing, picture(CUP.front, "bastionland-straws__cup-front"));
-	const who = el("div", "bastionland-straws__who");
+	const who = el("div", "bastionland-table-card__frame bastionland-straws__who");
 	who.append(parts.face);
 	const stage = el("div", "bastionland-straws__stage");
 	stage.append(who, parts.cup, parts.rack);

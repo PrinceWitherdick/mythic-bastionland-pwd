@@ -10922,12 +10922,36 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	color: var(--bastionland-blood);
 }
 
-/* Each game says how big. */
-.bastionland-table-card__face {
-	display: block;
-	border: 1px solid var(--bastionland-ink);
+/* Someone's picture, cropped square. The book prints a dark band and a pale line round each Knight,
+   down a picture far taller than it is wide, so the crop would keep that frame at the top and
+   sides and lose it along the bottom. The printed one is trimmed off the face below and drawn
+   again here, whole, in the print's own colours under every Colour Scheme. Each game says how big. */
+.bastionland-table-card__frame {
+	position: relative;
+	box-sizing: border-box;
+	flex: none;
+	border: var(--frame-band, 3px) solid #18272d;
 	border-radius: 3px;
 	background: var(--bastionland-paper-deep);
+	overflow: hidden;
+}
+
+.bastionland-table-card__frame::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 1px solid #d8d6c8;
+	pointer-events: none;
+}
+
+/* Run past the frame by the width of the printed one. */
+.bastionland-table-card__face {
+	display: block;
+	width: 106%;
+	max-width: none;
+	height: 106%;
+	margin: -3%;
+	border: none;
 	object-fit: cover;
 	object-position: top;
 }
@@ -11109,6 +11133,7 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 }
 
 .bastionland-seerbones__face {
+	--frame-band: 2px;
 	width: 3.5rem;
 	height: 3.5rem;
 }

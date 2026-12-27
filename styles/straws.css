@@ -38,9 +38,6 @@
 
 .bastionland-straws__who {
 	justify-self: end;
-}
-
-.bastionland-straws__face {
 	width: calc(var(--h) * 0.56);
 	height: calc(var(--h) * 0.56);
 }
