@@ -3754,7 +3754,7 @@
       "noteLabel": "To Tell the Players",
       "notePlaceholder": "What the Company can learn of this place, kept from the players until you tell them.",
       "secretLabel": "Secrets",
-      "secretHint": "Tell the players never sends these.",
+      "secretHint": "Pressing \"Tell the players\" never sends these.",
       "secretPlaceholder": "What only you know of this place.",
       "rollSet": "Roll the Land",
       "setMissing": "Import PDF hasn’t read enough of the Nature Spark Tables to roll a wilderness hex.",
@@ -4730,7 +4730,7 @@
       "callOff": "Call It Off",
       "close": "Put the Cup Away",
       "start": {
-        "who": "Who draws? Each Knight ticked is called on, in a random order, to pull a straw from the cup, until someone pulls the short one.",
+        "who": "Who draws? Each Knight ticked is called upon in a random order to pull a straw from the cup, until someone pulls the short straw.",
         "hint": "Agree aloud what the short straw means before you start.",
         "squire": "{name}, Squire",
         "go": "Draw Straws"
