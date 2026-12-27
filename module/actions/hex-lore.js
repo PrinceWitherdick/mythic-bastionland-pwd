@@ -7,7 +7,6 @@ import {
 	arrivalSparkSet,
 	changeSpark,
 	editSparks,
-	forgetRecord,
 	forgetSpark,
 	normaliseHexLore,
 	normaliseRecord,
@@ -157,11 +156,8 @@ export function getHexRecord(scene, hex) {
  */
 export const hexesWithPeopleIn = (scene) => hexesWithPeople(isRealmScene(scene) ? scene.getFlag(SYSTEM_ID, HEX_LORE_FLAG) : null);
 
-/**
- * Change what's recorded for hexes, in one write. GMs only.
- * @type {(scene: Scene, edit: (lore: object) => object) => Promise<boolean>}
- */
-const editHexLore = hexFlagEditor({ flag: HEX_LORE_FLAG, version: HEX_LORE_VERSION, read: getHexLore });
+/** Change what's recorded for hexes, in one write. GMs only. */
+export const editHexLore = hexFlagEditor({ flag: HEX_LORE_FLAG, version: HEX_LORE_VERSION, read: getHexLore });
 
 /** Write what's in a hex, in the GM's own words, to tell the players. @returns {Promise<boolean>} */
 export const writeHexNote = (scene, hex, note) => editHexLore(scene, (lore) => setNote(lore, hex, note));
@@ -191,9 +187,6 @@ export const editHexSparks = (scene, hex, changes) => editHexLore(scene, (lore) 
 
 /** Change a person kept in a hex: their name, traits and what they've heard (editedPerson). @returns {Promise<boolean>} */
 export const editHexPerson = (scene, hex, id, changes) => editHexLore(scene, (lore) => changeSpark(lore, hex, id, (spark) => editedPerson(spark, changes)));
-
-/** Forget the note, the secrets, the Local Mood and every roll kept for a hex, or whichever of them `parts` names. @returns {Promise<boolean>} */
-export const forgetHexRecord = (scene, hex, parts) => editHexLore(scene, (lore) => forgetRecord(lore, hex, parts));
 
 /**
  * Keep rolls in a hex in one write, however many there are. They share a batch, so the hex's list

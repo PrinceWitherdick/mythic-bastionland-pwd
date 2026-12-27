@@ -1,7 +1,8 @@
 import { hexLabel } from "../actions/hex-names.js";
-import { forgetHexRecord, getHexRecord } from "../actions/hex-lore.js";
-import { forgetHexShared, getHexSharedRecord } from "../actions/hex-shared.js";
-import { forgetHexVisits, getHexVisits } from "../actions/journey.js";
+import { forgetHexParts } from "../actions/hex-forget.js";
+import { getHexRecord } from "../actions/hex-lore.js";
+import { getHexSharedRecord } from "../actions/hex-shared.js";
+import { getHexVisits } from "../actions/journey.js";
 import { t } from "../chat/cards.js";
 import { inputDialog } from "./ui.js";
 
@@ -77,12 +78,6 @@ export const HEX_FORGET_ACTIONS = Object.freeze({
 			ok: { label: t("gmToolkit.visits.forgetOk"), icon: "fa-solid fa-eraser" }
 		});
 		if (!data) return;
-		// Each is a flag of its own, so the three writes needn't wait on one another; a part not ticked writes nothing.
-		const on = (key) => Boolean(data[key]);
-		await Promise.all([
-			on("visits") && forgetHexVisits(scene, hex),
-			forgetHexRecord(scene, hex, { sparks: on("sparks"), mood: on("mood"), note: on("note"), secret: on("secret") }),
-			forgetHexShared(scene, hex, { told: on("told"), met: on("met"), party: on("party") })
-		]);
+		await forgetHexParts(scene, hex, Object.fromEntries(HEX_FORGET_PARTS.map((key) => [key, Boolean(data[key])])));
 	}
 });

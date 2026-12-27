@@ -4,7 +4,7 @@ import {
 	COMPANY_MOVE_UNDONE_HOOK,
 	COMPANY_PLACED_HOOK,
 	JOURNEY_FLAG,
-	forgetHexVisits,
+	editJourney,
 	forgetMoveVisits,
 	getJourney,
 	heldBack,
@@ -17,6 +17,7 @@ import {
 	registerJourneyHooks,
 	setHeldBack
 } from "../../module/actions/journey.js";
+import { forgetVisits } from "../../module/rules/journey.js";
 import { REALM_FLAG } from "../../module/rules/realm.js";
 import { REALM_DRAWING_FLAG } from "../../module/rules/realm-drawing.js";
 import { edgeKey, hexCentre, hexKey, realmGeometry } from "../../module/rules/realm-geometry.js";
@@ -117,14 +118,14 @@ describe("recordHexVisits", () => {
 		await markHexVisited(scene, hex(4, 4));
 		await markHexVisited(scene, hex(4, 4));
 		expect(getJourney(scene).hexes["4,4"].count).toBe(2);
-		await forgetHexVisits(scene, hex(4, 4));
+		await editJourney(scene, (journey) => forgetVisits(journey, hex(4, 4)));
 		expect(scene.update.mock.calls.at(-1)[0][`flags.${SYSTEM_ID}.${JOURNEY_FLAG}.hexes.4,4`]).toBeInstanceOf(ForcedDeletion);
 		expect(getJourney(scene).hexes).toEqual({});
 	});
 
 	it("writes nothing when nothing changes, for players, or off a Realm", async () => {
 		const scene = realmScene();
-		await expect(forgetHexVisits(scene, hex(1, 1))).resolves.toBe(false);
+		await expect(editJourney(scene, (journey) => forgetVisits(journey, hex(1, 1)))).resolves.toBe(false);
 		await expect(recordHexVisits(scene, [])).resolves.toBe(false);
 		await expect(recordHexVisits({ flags: {} }, [hex(1, 1)])).resolves.toBe(false);
 		game.user.isGM = false;

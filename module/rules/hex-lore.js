@@ -5,6 +5,7 @@
  * roll is kept where it was made, beside whatever the GM wrote down about the
  * place. Pure, so it can be tested without Foundry.
  */
+import { forgetFields, keptRecord } from "./hex-records.js";
 import { hexKey, hexRecords } from "./realm-geometry.js";
 import { REFEREE_TABLES } from "./referee-rolls.js";
 import { SPARK_PAGES, SPARK_TABLES_PER_PAGE, sparkPrompt } from "./spark-tables.js";
@@ -140,8 +141,12 @@ function normaliseSpark(raw, index) {
 export function normaliseRecord(raw) {
 	if (!raw || typeof raw !== "object") return null;
 	const sparks = (Array.isArray(raw.sparks) ? raw.sparks : []).map(normaliseSpark).filter(Boolean);
-	const mood = normaliseMood(raw.mood);
-	return worthKeeping(withSecret({ note: trimmedText(raw.note), sparks, ...(mood ? { mood } : {}) }, trimmedText(raw.secret)));
+	return worthKeeping({
+		note: trimmedText(raw.note),
+		secret: trimmedText(raw.secret),
+		sparks,
+		mood: normaliseMood(raw.mood)
+	});
 }
 
 /** What the Local Mood table can give. */
@@ -174,15 +179,14 @@ export function loreAt(lore, hex) {
 	return lore?.hexes?.[hexKey(hex)] ?? null;
 }
 
-/**
- * @param {HexRecord} record
- * @param {string} secret Already trimmed.
- * @returns {HexRecord} With that secret, or with none where it's "": only a hex with one keeps the field.
- */
-const withSecret = ({ secret: _was, ...record }, secret) => (secret ? { ...record, secret } : record);
+/** @returns {HexRecord} What a hex with nothing written or rolled reads as, with the fields every record has. */
+const blankRecord = () => ({ note: "", sparks: [] });
 
-/** @returns {HexRecord|null} A record worth keeping, or null once it says nothing. */
-const worthKeeping = (record) => (record.note || record.secret || record.sparks.length || record.mood ? record : null);
+/** @returns {HexRecord} What's kept for a hex, or a blank record to start one from. */
+const recordAt = (lore, hex) => loreAt(lore, hex) ?? blankRecord();
+
+/** @returns {HexRecord|null} A record as it's kept, or null once it says nothing. */
+const worthKeeping = (record) => keptRecord(record, blankRecord());
 
 /**
  * @param {HexLore} lore
@@ -206,7 +210,7 @@ function withRecord(lore, hex, record) {
  * @returns {HexLore} Unchanged when the roll says nothing.
  */
 export function recordSpark(lore, hex, spark) {
-	const here = loreAt(lore, hex) ?? { note: "", sparks: [] };
+	const here = recordAt(lore, hex);
 	const added = normaliseSpark(spark, here.sparks.length);
 	if (!added) return lore;
 	return withRecord(lore, hex, { ...here, sparks: [...here.sparks, added].slice(-MAX_HEX_SPARKS) });
@@ -349,17 +353,13 @@ export function changeSpark(lore, hex, id, change) {
  * Forget what's written and rolled for a hex: all of it, or the parts named.
  * @param {HexLore} lore
  * @param {{col: number, row: number}} hex
- * @param {{note?: boolean, secret?: boolean, sparks?: boolean, mood?: boolean}} [parts] Which go; all of them when not given.
+ * @param {{note?: boolean, secret?: boolean, sparks?: boolean, mood?: boolean}} [parts] Which go: each does unless it's false here.
  * @returns {HexLore} Unchanged when nothing was.
  */
-export function forgetRecord(lore, hex, { note = true, secret = true, sparks = true, mood = true } = {}) {
-	const here = loreAt(lore, hex);
-	if (!here || !((note && here.note) || (secret && here.secret) || (sparks && here.sparks.length) || (mood && here.mood))) return lore;
-	const { mood: kept, ...rest } = here;
-	return withRecord(lore, hex, worthKeeping(withSecret(
-		{ ...rest, note: note ? "" : here.note, sparks: sparks ? [] : here.sparks, ...(kept && !mood ? { mood: kept } : {}) },
-		secret ? "" : here.secret
-	)));
+export function forgetRecord(lore, hex, parts) {
+	const here = recordAt(lore, hex);
+	const left = forgetFields(here, blankRecord(), parts);
+	return left === here ? lore : withRecord(lore, hex, left);
 }
 
 /**
@@ -373,7 +373,7 @@ export function forgetRecord(lore, hex, { note = true, secret = true, sparks = t
 export function setMood(lore, hex, mood) {
 	const read = normaliseMood(mood);
 	if (!read) return lore;
-	return withRecord(lore, hex, { ...(loreAt(lore, hex) ?? { note: "", sparks: [] }), mood: read });
+	return withRecord(lore, hex, { ...recordAt(lore, hex), mood: read });
 }
 
 /**
@@ -385,8 +385,7 @@ export function setMood(lore, hex, mood) {
  * @returns {HexLore}
  */
 export function setNote(lore, hex, note) {
-	const here = loreAt(lore, hex) ?? { note: "", sparks: [] };
-	return withRecord(lore, hex, worthKeeping({ ...here, note: trimmedText(note) }));
+	return withRecord(lore, hex, worthKeeping({ ...recordAt(lore, hex), note: trimmedText(note) }));
 }
 
 /**
@@ -398,8 +397,7 @@ export function setNote(lore, hex, note) {
  * @returns {HexLore}
  */
 export function setSecret(lore, hex, secret) {
-	const here = loreAt(lore, hex) ?? { note: "", sparks: [] };
-	return withRecord(lore, hex, worthKeeping(withSecret(here, trimmedText(secret))));
+	return withRecord(lore, hex, worthKeeping({ ...recordAt(lore, hex), secret: trimmedText(secret) }));
 }
 
 /**

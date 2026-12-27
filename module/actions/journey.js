@@ -1,5 +1,5 @@
 import { t } from "../chat/cards.js";
-import { JOURNEY_VERSION, WALKED_METHODS, forgetVisit, forgetVisits, hexesEntered, lastOfEach, normaliseJourney, normaliseVisits, recordVisits, stepsWalked } from "../rules/journey.js";
+import { JOURNEY_VERSION, WALKED_METHODS, forgetVisit, hexesEntered, lastOfEach, normaliseJourney, normaliseVisits, recordVisits, stepsWalked } from "../rules/journey.js";
 import { barrierEdges, hexAt, hexKey, parseHexKey } from "../rules/realm-geometry.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
@@ -70,9 +70,8 @@ export function getHexVisits(scene, hex) {
 
 /**
  * Change where the Company has been, in one write. GMs only.
- * @type {(scene: Scene, edit: (journey: import("../rules/journey.js").Journey) => import("../rules/journey.js").Journey) => Promise<boolean>}
  */
-const editJourney = hexFlagEditor({ flag: JOURNEY_FLAG, version: JOURNEY_VERSION, read: getJourney, besides: ({ next }) => ({ next }) });
+export const editJourney = hexFlagEditor({ flag: JOURNEY_FLAG, version: JOURNEY_VERSION, read: getJourney, besides: ({ next }) => ({ next }) });
 
 /**
  * Count the Company coming into hexes of a Realm, in order, and say which
@@ -107,14 +106,6 @@ export const recordHexVisits = async (scene, hexes) => Boolean(await recordArriv
  * @returns {Promise<boolean>}
  */
 export const markHexVisited = (scene, hex) => recordHexVisits(scene, [hex]);
-
-/**
- * Forget the Company was ever in a hex.
- * @param {Scene} scene
- * @param {{col: number, row: number}} hex
- * @returns {Promise<boolean>}
- */
-export const forgetHexVisits = (scene, hex) => editJourney(scene, (journey) => forgetVisits(journey, hex));
 
 /**
  * Forget one time the Company came into a hex.
