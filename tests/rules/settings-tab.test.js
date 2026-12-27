@@ -10,6 +10,13 @@ describe("the Settings page's groups", () => {
 		expect(groupsFor(true).map((group) => group.id)).toEqual(["reading", "windows", "referee", "weather", "blog"]);
 	});
 
+	it("keeps what the Referee allows of Knights and their Squires side by side", () => {
+		const { keys } = SETTING_GROUPS.find((group) => group.id === "referee");
+		expect(keys.slice(keys.indexOf("duplicateKnights"), keys.indexOf("duplicateKnights") + 2)).toEqual(["duplicateKnights", "squiresAnyCompany"]);
+		expect(offersSetting("squiresAnyCompany", true)).toBe(true);
+		expect(offersSetting("squiresAnyCompany", false)).toBe(false);
+	});
+
 	it("offers each setting once", () => {
 		const keys = SETTING_GROUPS.flatMap(groupKeys);
 		expect(new Set(keys).size).toBe(keys.length);

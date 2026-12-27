@@ -12,7 +12,7 @@ import { isRaider, raiderStanding } from "../actions/raiders.js";
 import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js";
 import { changesKind, setKnightKind } from "../actions/npc-knights.js";
 import { makeSeer } from "../actions/seers.js";
-import { claimSquire, companySizeNow, dismissSquire, isChoosingKnight, knightSquire, steedNameShown, takeSquire } from "../actions/squires.js";
+import { claimSquire, companySizeNow, dismissSquire, isChoosingKnight, knightSquire, squireBarred, steedNameShown, takeSquire } from "../actions/squires.js";
 import { COMPANION_FLAG, armsOf, linkedActor, servingSquire } from "../actions/belonging.js";
 import { companionsOf } from "../actions/fallen.js";
 import { dismissSteed, dropCompanion, renameSteed, takeSteed } from "../actions/steeds.js";
@@ -39,7 +39,7 @@ import { knightToDo } from "../rules/knight-todo.js";
 import { CARRIER_ICONS, propertyTabIcon } from "../rules/property-tab.js";
 import { portraitStyle } from "../rules/portrait-frame.js";
 import { isDoomed, isScarPending, scarForRoll } from "../rules/scars.js";
-import { changesGlance, changesNaming, companyBarsSquire, squireTabs } from "../rules/squires.js";
+import { changesGlance, changesNaming, squireTabs } from "../rules/squires.js";
 import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
 import { travelsListContext } from "../actions/travels.js";
 import { openTravelsRow, showTravelsRow, travelsState, wireTravelsList } from "../apps/TravelsPlaces.js";
@@ -208,7 +208,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		// The Seer's scores as the book gives them, drawn apart from the text. Their harm is their own NPC's.
 		const seer = system.seerBook;
 		const [enrichedSeerInfo, enrichedSeerNotes] = await Promise.all([this._enrich(system.seerInfo), this._enrich(system.seerNotes)]);
-		const tooLargeForSquires = !system.isSquire && !squire && companyBarsSquire(this.actor, companyCount);
+		const tooLargeForSquires = !system.isSquire && !squire && squireBarred(this.actor, companyCount);
 		// The table on their page opens from the possession that says "see below", and
 		// what it gave shows right under it, so the name needn't say "see below" too.
 		const bookTable = this.#bookTableContext();

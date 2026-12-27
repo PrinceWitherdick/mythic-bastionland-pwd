@@ -112,7 +112,7 @@ Anyone else who follows the Knight, a companion from their Property or an NPC dr
 
 ## Squires
 
-A Knight in a Company of 2 Knights or fewer may keep a Squire (the book's p7).
+A Knight in a Company of 2 Knights or fewer may keep a Squire (the book's p7). In a larger Company **Take a Squire** is greyed out for players, and the Referee may still grant one from the Knight's sheet after a confirmation. To let players take their own in a Company of any size, the Referee turns on **Squires in Any Company** in the world settings (also on the Settings page's **For the Referee** group). See [World Settings Reference](World-Settings-Reference).
 
 - **Click Take a Squire** in the empty Squire box. The system rolls 2d6 for each Virtue, sets GD 1, rolls a d6 for one piece of extra equipment, and makes the Squire with a dagger, that equipment and a pony to ride, named "Squire to (your Knight)". The rolls go to chat and the Squire's sheet opens.
 - **Or drag a Squire** from the Actors tab onto the Knight's sheet. If they serve another Knight, or this Knight already has a Squire, it asks first and unlinks the old ones. A Squire dropped by the Referee on a player's Knight goes to that player.

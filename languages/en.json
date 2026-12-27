@@ -1530,6 +1530,12 @@
       "largeCompanyHint": "The Company has {count} Knights, and Squires are for a Company of 2 or fewer.",
       "largeCompanyHintGM": "The Company has {count} Knights, and Squires are for a Company of 2 or fewer. As Referee you may grant one anyway.",
       "companyGrew": "The Company now has {count} Knights, and Squires are for a Company of 2 or fewer. Squires in this world: {squires}. Whether they stay is the Referee’s call.",
+      "anyCompany": {
+        "setting": {
+          "name": "Squires in Any Company",
+          "hint": "Lets any Knight take a Squire, however many Knights the Company has. Off, Squires are for a Company of 2 Knights or fewer, and only the Referee may grant one past that."
+        }
+      },
       "cantCreate": "Taking a Squire creates them and their pony, so it needs a user who is allowed to create actors.",
       "knightConfirmTitle": "Knight This Squire?",
       "knightConfirm": "{name} becomes a Knight, gaining d6 in each Virtue. From then on they can gain Glory and perform Feats. Then choose which Knight they became: they keep everything they have.",

@@ -66,7 +66,7 @@ The Toolkit's Settings tab has three more groups, shown to the Referee alone. Mo
 
 **For the Referee**
 
-- **Solo Play**, **Allow the Same Knight Twice**, **Reaching a New Hex** (yours alone), **Roll a New Hex's Land**, **Journal Entries for Hexes**, **Journal Entries for Sites**, **Show Hex Column and Row**, **Dire Weather**, **Let Players Open the Rulebook**, **Attack Effects on the Map** and **Campaign Timeline**. Changing **Campaign Timeline** asks to reload.
+- **Solo Play**, **Allow the Same Knight Twice**, **Squires in Any Company**, **Reaching a New Hex** (yours alone), **Roll a New Hex's Land**, **Journal Entries for Hexes**, **Journal Entries for Sites**, **Show Hex Column and Row**, **Dire Weather**, **Let Players Open the Rulebook**, **Attack Effects on the Map** and **Campaign Timeline**. Changing **Campaign Timeline** asks to reload.
 - **Choose the look** opens **Realm Appearance**. See [Realm Appearance and Skins](Realm-Appearance-and-Skins).
 - **Open the Welcome** opens the Welcome window again. See [Bringing In Your Rulebook](Bringing-In-Your-Rulebook).
 - **Company picture** changes the picture the Company's Token carries on the Realm, even before it is on the map.

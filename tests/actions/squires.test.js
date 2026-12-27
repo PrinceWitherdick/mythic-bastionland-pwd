@@ -36,7 +36,8 @@ vi.mock("../../module/actions/scars.js", () => ({ rollScar: vi.fn(async () => ({
 /** What the active GM answers when asked. */
 let answered;
 
-const { claimSquire, dismissSquire, knightSquire, onReleaseQuery, registerPonyNames, releaseSquire, renameSquirePonies, steedNameShown, takeSquire } = await import("../../module/actions/squires.js");
+const { SQUIRES_ANY_COMPANY_SETTING, claimSquire, dismissSquire, knightSquire, onReleaseQuery, registerPonyNames, registerSquiresAnyCompany, releaseSquire, renameSquirePonies, squireBarred, steedNameShown, takeSquire, watchCompanySize } = await import("../../module/actions/squires.js");
+const { postCard } = await import("../../module/chat/cards.js");
 const { domainOwnership, onShareQuery, servingSquire, shareMade } = await import("../../module/actions/belonging.js");
 const { rollScar } = await import("../../module/actions/scars.js");
 const { askActiveGM } = await import("../../module/ask-gm.js");
@@ -74,6 +75,17 @@ function actor({ id, name, type = "knight", system = {}, ownership = {}, isOwner
 
 const knight = (id = "k1", extra = {}) => actor({ id, name: `Sir ${id}`, ownership: { default: 0, alys: 3 }, ...extra });
 const squire = (id = "s1", system = {}, extra = {}) => actor({ id, name: `Squire ${id}`, system: { isSquire: true, ...system }, ...extra });
+
+/** A Company of a Knight each for as many players. */
+const companyOf = (...ids) => {
+	knights = ids.map((id) => knight(id, { ownership: { [id]: 3 } }));
+	game.users = ids.map((id) => ({ id, isGM: false }));
+};
+
+/** The Referee lets a Company of any size take Squires. */
+const anyCompany = () => {
+	game.settings = { get: (_scope, key) => key === SQUIRES_ANY_COMPANY_SETTING };
+};
 
 beforeEach(() => {
 	confirmed = true;
@@ -205,8 +217,7 @@ describe("takeSquire", () => {
 	it("tells a player a large Company takes no Squire, and asks the Referee", async () => {
 		const sir = knight();
 		game.actors = [sir];
-		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
-		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		companyOf("a", "b", "c");
 
 		game.user.isGM = false;
 		expect(await takeSquire(sir)).toBeNull();
@@ -219,12 +230,30 @@ describe("takeSquire", () => {
 		expect(Actor.implementation.create).not.toHaveBeenCalled();
 	});
 
+	it("lets a player take one in a Company of any size, unasked, where the Referee's setting says so", async () => {
+		const sir = knight();
+		game.actors = [sir];
+		companyOf("a", "b", "c");
+		anyCompany();
+		game.user.isGM = false;
+
+		expect(squireBarred(sir, 3)).toBe(false);
+		const ned = await takeSquire(sir);
+		expect(ned.system).toMatchObject({ isSquire: true, serves: sir.uuid });
+		expect(ui.notifications.warn).not.toHaveBeenCalledWith(expect.stringMatching(/^squire\.largeCompany/));
+		expect(confirmDialog).not.toHaveBeenCalled();
+
+		// Off, as it is until the Referee turns it on, the Company's size bars them again.
+		game.settings = { get: () => false };
+		expect(squireBarred(sir, 3)).toBe(true);
+		expect(squireBarred(sir, 2)).toBe(false);
+	});
+
 	// The book bars no NPC Knight from having a Squire, and p7's limit is on the Company, which they aren't of.
 	it("rolls an NPC Knight a Squire, whatever the Company's size", async () => {
 		const rival = knight("k3", { type: "npcKnight", ownership: { default: 0 } });
 		game.actors = [rival];
-		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
-		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		companyOf("a", "b", "c");
 		const ned = await takeSquire(rival);
 		expect(ned.system).toMatchObject({ isSquire: true, serves: rival.uuid });
 		expect(rival.system.squire).toBe(ned.uuid);
@@ -322,8 +351,7 @@ describe("claimSquire, as a Squire dropped on a Knight's sheet does", () => {
 
 	it("holds a Knight who had no Squire to the Company's size, as taking one does", async () => {
 		game.user.isGM = false;
-		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
-		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		companyOf("a", "b", "c");
 		const sir = knight();
 		const ned = squire();
 		game.actors = [sir, ned];
@@ -338,8 +366,7 @@ describe("claimSquire, as a Squire dropped on a Knight's sheet does", () => {
 	});
 
 	it("gives an NPC Knight a Squire, whatever the Company's size", async () => {
-		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
-		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		companyOf("a", "b", "c");
 		const rival = knight("k3", { type: "npcKnight" });
 		const ned = squire();
 		game.actors = [rival, ned];
@@ -409,16 +436,23 @@ describe("dismissSquire", () => {
 
 	it("tells a player the same in a Company too large for Squires, and why", async () => {
 		game.user.isGM = false;
-		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
-		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		companyOf("a", "b", "c");
 		const { sir } = pair();
 		await dismissSquire(sir);
 		expect(asked().message.slice(1)).toEqual(['squire.largeCompanyHint {"count":3}', expect.stringMatching(/^squire\.dismissBackReferee /)]);
 	});
 
+	it("says nothing of the Company's size where the Referee's setting lets any Company take Squires", async () => {
+		game.user.isGM = false;
+		companyOf("a", "b", "c");
+		anyCompany();
+		const { sir } = pair();
+		await dismissSquire(sir);
+		expect(asked().message.slice(1)).toEqual([expect.stringMatching(/^squire\.dismissBack /)]);
+	});
+
 	it("leaves the Referee the drag in a Company that large, as they may grant one anyway", async () => {
-		knights = ["a", "b", "c"].map((id) => knight(id, { ownership: { [id]: 3 } }));
-		game.users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		companyOf("a", "b", "c");
 		const { sir } = pair();
 		await dismissSquire(sir);
 		expect(asked().message.slice(1)).toEqual(['squire.largeCompanyHint {"count":3}', expect.stringMatching(/^squire\.dismissBack /)]);
@@ -731,5 +765,51 @@ describe("a Squire's pony follows their name", () => {
 		Actor.implementation.updateDocuments.mockClear();
 		await renameSquirePonies();
 		expect(Actor.implementation.updateDocuments).not.toHaveBeenCalled();
+	});
+});
+
+describe("Squires in Any Company, the Referee's setting", () => {
+	/** @type {Record<string, Function>} */
+	let hooks;
+	const third = () => knight("c", { ownership: { c: 3 } });
+
+	beforeEach(() => {
+		hooks = {};
+		globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
+		const users = ["a", "b", "c"].map((id) => ({ id, isGM: false }));
+		game.users = Object.assign(users, { activeGM: { isSelf: true } });
+		knights = ["a", "b"].map((id) => knight(id, { ownership: { [id]: 3 } }));
+		game.actors = [...knights, squire("s1", { serves: "Actor.a" })];
+		// Counted at 2 Knights, with a Squire among them.
+		watchCompanySize();
+	});
+
+	afterEach(() => delete globalThis.Hooks);
+
+	it("is a world setting, off until the Referee turns it on, that draws the open Knight sheets again", () => {
+		game.settings = { register: vi.fn() };
+		registerSquiresAnyCompany();
+		const [scope, key, config] = game.settings.register.mock.calls[0];
+		expect([scope, key]).toEqual([SYSTEM_ID, "squiresAnyCompany"]);
+		expect(config).toMatchObject({ scope: "world", config: true, type: Boolean, default: false });
+		knights[0].sheet.rendered = true;
+		config.onChange();
+		expect(knights[0].sheet.render).toHaveBeenCalled();
+		expect(knights[1].sheet.render).not.toHaveBeenCalled();
+	});
+
+	it("tells the Referee when the Company outgrows its Squires, as the book keeps them to 2 Knights or fewer", async () => {
+		const joined = third();
+		knights.push(joined);
+		await hooks.createActor(joined);
+		expect(postCard).toHaveBeenCalledWith(null, "note", expect.objectContaining({ text: expect.stringMatching(/^squire\.companyGrew /) }), { mode: "gm" });
+	});
+
+	it("tells them nothing of it once any Company may take Squires", async () => {
+		anyCompany();
+		const joined = third();
+		knights.push(joined);
+		await hooks.createActor(joined);
+		expect(postCard).not.toHaveBeenCalled();
 	});
 });

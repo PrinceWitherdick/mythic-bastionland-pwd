@@ -45,7 +45,7 @@ import { addNewSiteButton, newSite } from "./module/actions/sites.js";
 import { registerOwnKnightRenameHooks } from "./module/actions/own-knight-renames.js";
 import { addNewKnightButton, newOwnKnight, renameOldOwnKnightsFolder } from "./module/actions/own-knights.js";
 import { addNewMythButton, newOwnMyth, renameOldOwnMythsFolder } from "./module/actions/own-myths.js";
-import { SQUIRE_PONY_NAMES_STEP, registerCompanionQueries, registerPonyNames, renameSquirePonies, watchCompanySize } from "./module/actions/squires.js";
+import { SQUIRE_PONY_NAMES_STEP, registerCompanionQueries, registerPonyNames, registerSquiresAnyCompany, renameSquirePonies, watchCompanySize } from "./module/actions/squires.js";
 import { registerSteedNames } from "./module/actions/steeds.js";
 import { COMPANION_LINES_STEP, COMPANION_NAMES_STEP, KNIGHT_PROPERTY_STEP, POSSESSION_DETAILS_STEP, POSSESSION_EFFECTS_STEP, POSSESSION_SPLITS_STEP, THROWN_AND_PAIRS_STEP, catchUpThrownAndPairs, dropCompanionLines, dropOwnerFromCompanionNames, fillPossessionDetails, fillPossessionEffects, retypeKnightProperty, splitKnightGear } from "./module/actions/property.js";
 import { TABLE_RESULTS_STEP, routeTableResults } from "./module/actions/table-stats.js";
@@ -663,6 +663,8 @@ Hooks.once("init", () => {
 	registerSolo();
 	// No two characters are the same Knight from the book, unless the Referee says they may be.
 	registerDuplicateKnights();
+	// Squires are for a Company of 2 Knights or fewer (p7), unless the Referee says any may take them.
+	registerSquiresAnyCompany();
 	registerBlogLandmarks();
 	registerOneSessionRealms();
 	registerHoldingThreads();

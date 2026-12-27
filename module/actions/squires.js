@@ -28,6 +28,7 @@ import { rollKnightName } from "../rules/knight-names.js";
 import { escapeHTML, listed } from "../rules/text.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { read } from "../client-settings.js";
 import { COMPANY_KNIGHT_FLAG, companyKnights, inCompany, servesNpcKnight, worldKnights } from "./knights.js";
 import { SOLO_CHANGED_HOOK, isSolo } from "./solo.js";
 import { timelineKnighted, timelineSquireTaken } from "./timeline-events.js";
@@ -54,6 +55,39 @@ export function companyKnightCount() {
 	})));
 }
 
+/** The world setting that lets a Knight take a Squire whatever the Company's size. */
+export const SQUIRES_ANY_COMPANY_SETTING = "squiresAnyCompany";
+
+/** @returns {boolean} Whether the Referee lets a Company of any size take Squires. */
+export const allowsSquiresAnyCompany = () => read(SQUIRES_ANY_COMPANY_SETTING, false) === true;
+
+/**
+ * Whether the Company's size keeps a Knight from taking a Squire (p7), which
+ * the Referee can lift for the whole world.
+ * @param {Actor} knight
+ * @param {number} count Knights in the Company, not counting Squires.
+ * @returns {boolean}
+ */
+export const squireBarred = (knight, count) => !allowsSquiresAnyCompany() && companyBarsSquire(knight, count);
+
+/** Draw every open Knight sheet again, as their Squire hint and button follow the Company's size and that setting. */
+function redrawKnightSheets() {
+	for (const actor of worldKnights()) if (actor.sheet?.rendered) actor.sheet.render();
+}
+
+/** Register the setting. Called during init. */
+export function registerSquiresAnyCompany() {
+	game.settings.register(SYSTEM_ID, SQUIRES_ANY_COMPANY_SETTING, {
+		name: "bastionland.squire.anyCompany.setting.name",
+		hint: "bastionland.squire.anyCompany.setting.hint",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: false,
+		onChange: redrawKnightSheets
+	});
+}
+
 /** The Company's size when last counted, kept fresh by watchCompanySize. */
 let lastCompanyCount = 0;
 
@@ -71,10 +105,9 @@ export const companySizeNow = () => lastCompanyCount;
 async function recountCompany() {
 	const before = lastCompanyCount;
 	lastCompanyCount = companyKnightCount();
-	if (before !== lastCompanyCount) {
-		for (const actor of worldKnights()) if (actor.sheet?.rendered) actor.sheet.render();
-	}
-	if (!outgrewSquires(before, lastCompanyCount) || !game.users.activeGM?.isSelf) return null;
+	if (before !== lastCompanyCount) redrawKnightSheets();
+	// Where the Referee lets any Company take Squires, growing past 2 Knights is nothing to tell them of.
+	if (allowsSquiresAnyCompany() || !outgrewSquires(before, lastCompanyCount) || !game.users.activeGM?.isSelf) return null;
 	// An NPC Knight's Squire is the Referee's, not the Company's.
 	const squires = worldKnights((actor) => actor.system.isSquire && !servesNpcKnight(actor));
 	if (!squires.length) return null;
@@ -197,13 +230,14 @@ export async function renameSquirePonies() {
 
 /**
  * Only small Companies may take Squires (p7), but the Referee may bend that:
- * a player is told so, and the Referee asked.
+ * a player is told so, and the Referee asked. Nobody is, where the Referee
+ * lets a Company of any size take them.
  * @param {Actor} knight The Knight to be given one.
  * @returns {Promise<boolean>} Whether a Knight may be given a Squire.
  */
 async function squireAllowed(knight) {
 	const count = companyKnightCount();
-	if (!companyBarsSquire(knight, count)) return true;
+	if (!squireBarred(knight, count)) return true;
 	if (!game.user.isGM) {
 		ui.notifications.warn(t("squire.largeCompanyPlayer", { count }));
 		return false;
@@ -324,7 +358,7 @@ export async function dismissSquire(knight) {
 	const message = [t("squire.dismissConfirm", names)];
 	if (!squire.system.slain) {
 		const count = companyKnightCount();
-		const barred = companyBarsSquire(knight, count);
+		const barred = squireBarred(knight, count);
 		if (barred) message.push(t("squire.largeCompanyHint", { count }));
 		message.push(t(game.user.isGM || (squire.isOwner && !barred) ? "squire.dismissBack" : "squire.dismissBackReferee", names));
 	}
