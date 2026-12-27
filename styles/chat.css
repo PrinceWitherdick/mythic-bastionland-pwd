@@ -826,6 +826,14 @@
 	letter-spacing: 0.03em;
 }
 
+/* A button that deletes what the window edits is in blood, so it isn't taken for the Save beside it. */
+.bastionland-dialog .form-footer button.bastionland-dialog__delete {
+	--button-border-color: var(--bastionland-blood);
+	--button-text-color: var(--bastionland-blood);
+	--button-hover-background-color: var(--bastionland-blood);
+	--button-hover-border-color: var(--bastionland-blood);
+}
+
 /* The Phase's end: rolling first and moving on, one over the other, each label on one line.
    In a column a button's basis would be its height, so it takes none. */
 .bastionland-phase-end-window .form-footer {

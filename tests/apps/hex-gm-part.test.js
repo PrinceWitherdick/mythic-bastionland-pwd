@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyRealm } from "../../module/rules/realm.js";
+import { PEOPLE_PAGE } from "../../module/rules/people.js";
 import { realmGeometry } from "../../module/rules/realm-geometry.js";
 
 const root = join(import.meta.dirname, "..", "..");
@@ -21,8 +22,18 @@ let heldRecord = twoRolls;
 
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key }));
 vi.mock("../../module/actions/exploration.js", () => ({ takeExplorationAct: vi.fn() }));
+const forgetHexSpark = vi.fn();
+const editHexPerson = vi.fn();
+/** What the next window asked for answers, and what each was asked with. */
+const inputDialog = vi.fn();
+/** Whether the Referee is sure, each time they're asked. */
+const confirmDialog = vi.fn(async () => true);
+const editHexSparks = vi.fn();
+vi.mock("../../module/apps/ui.js", async (original) => ({ ...(await original()), inputDialog: (...args) => inputDialog(...args), confirmDialog: (...args) => confirmDialog(...args) }));
 vi.mock("../../module/actions/hex-lore.js", () => ({
-	forgetHexSpark: vi.fn(),
+	editHexPerson: (...args) => editHexPerson(...args),
+	editHexSparks: (...args) => editHexSparks(...args),
+	forgetHexSpark: (...args) => forgetHexSpark(...args),
 	getHexRecord: () => heldRecord,
 	hexFeatures: () => [],
 	renameHexSpark: vi.fn(),
@@ -287,7 +298,7 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(writeHexGmField(scene, hex, { name: "party", value: "theirs" })).toBeUndefined();
 	});
 
-	it("keeps the Referee's pictures under the notes, each shown or taken back by the word under it", () => {
+	it("keeps the Referee's pictures under the notes, each shown or taken back by the word under it", async () => {
 		heldPictures = [{ id: "p1", src: "worlds/w/castle.webp", caption: "The gatehouse", shown: false }];
 		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).pictures.list).toEqual(heldPictures);
 		// The button pressed stands on its picture's tile, which names the picture.
@@ -298,7 +309,11 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(pictures.show).toHaveBeenCalledWith(scene, hex, "p1");
 		HEX_GM_ACTIONS.hidePicture({ scene, hex }, on("p1"));
 		expect(pictures.hide).toHaveBeenCalledWith(scene, hex, "p1");
-		HEX_GM_ACTIONS.removePicture({ scene, hex }, on("p1"));
+		// Taking one away asks first.
+		confirmDialog.mockResolvedValueOnce(false);
+		await HEX_GM_ACTIONS.removePicture({ scene, hex }, on("p1"));
+		expect(pictures.remove).not.toHaveBeenCalled();
+		await HEX_GM_ACTIONS.removePicture({ scene, hex }, on("p1"));
 		expect(pictures.remove).toHaveBeenCalledWith(scene, hex, "p1");
 		// A caption saves as its box is left, as the note does.
 		writeHexGmField(scene, hex, { name: "captions.p1", value: "At dusk" });
@@ -434,6 +449,78 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(rollHexSeer).toHaveBeenCalledWith(scene, hex);
 		await HEX_GM_ACTIONS.mythInToolkit({ scene, hex }, { dataset: { myth: "2" } });
 		expect(showMyth).toHaveBeenCalledWith(scene, 2);
+	});
+});
+
+describe("Edit This Person", () => {
+	const person = { id: "p1", page: PEOPLE_PAGE, name: "Aldith", person: true, traitCount: 1, entries: ["Manner: Curt", "The Wall"], when: null };
+	const edit = () => HEX_GM_ACTIONS.editPerson({ scene, hex }, { dataset: { spark: "p1" } });
+
+	beforeEach(() => {
+		heldRecord = { note: "", sparks: [person] };
+	});
+
+	it("deletes them from a button beside Save, which Enter never presses, once the Referee is sure", async () => {
+		let press;
+		const button = { disabled: false, addEventListener: (_type, listener) => { press = listener; } };
+		const dialog = { element: { querySelector: (selector) => (selector === 'button[data-action="deletePerson"]' ? button : null) }, close: vi.fn() };
+		inputDialog.mockResolvedValue(null);
+		await edit();
+		const [{ buttons, render }] = inputDialog.mock.calls[0];
+		expect(buttons).toEqual([expect.objectContaining({ action: "deletePerson", type: "button", label: "hexGm.editPerson.delete", class: "bastionland-dialog__delete" })]);
+		render(null, dialog);
+
+		// On a no the window stays as it was: Foundry, which would close it at the press, never hears of it.
+		const event = { stopPropagation: vi.fn() };
+		confirmDialog.mockResolvedValueOnce(false);
+		await press(event);
+		expect(event.stopPropagation).toHaveBeenCalled();
+		expect(forgetHexSpark).not.toHaveBeenCalled();
+		expect(dialog.close).not.toHaveBeenCalled();
+		expect(button.disabled).toBe(false);
+
+		await press(event);
+		expect(forgetHexSpark).toHaveBeenCalledWith(scene, hex, "p1");
+		expect(dialog.close).toHaveBeenCalledTimes(1);
+		expect(editHexPerson).not.toHaveBeenCalled();
+		// No box to tick for it as well.
+		expect(read("templates/dialogs/hex-person-edit.hbs")).not.toContain("checkbox");
+	});
+
+	it("saves what was changed, and leaves them be when it's closed", async () => {
+		inputDialog.mockResolvedValue({ name: "Aldith the Curt", "trait-0": "Kind", heard: "" });
+		await edit();
+		expect(editHexPerson).toHaveBeenCalledWith(scene, hex, "p1", expect.objectContaining({ name: "Aldith the Curt" }));
+		editHexPerson.mockClear();
+		inputDialog.mockResolvedValue(null);
+		await edit();
+		expect(editHexPerson).not.toHaveBeenCalled();
+		expect(forgetHexSpark).not.toHaveBeenCalled();
+	});
+});
+
+describe("Edit These Rolls", () => {
+	const edit = () => HEX_GM_ACTIONS.editGo({ scene, hex }, { dataset: { sparks: "s1" } });
+
+	beforeEach(() => {
+		game.i18n = { lang: "en" };
+		heldRecord = { note: "", sparks: [{ id: "s1", table: "Ground", prompt: "Mud", entries: ["Mud"], when: null }] };
+	});
+
+	it("asks before forgetting, and on a no keeps the roll as it was reworded", async () => {
+		inputDialog.mockResolvedValue({ "prompt-s1": "Deep mud", "forget-s1": true });
+		confirmDialog.mockResolvedValueOnce(false);
+		await edit();
+		expect(editHexSparks).toHaveBeenLastCalledWith(scene, hex, { prompts: { s1: "Deep mud" }, forget: [] });
+		await edit();
+		expect(editHexSparks).toHaveBeenLastCalledWith(scene, hex, { prompts: { s1: "Deep mud" }, forget: ["s1"] });
+	});
+
+	it("asks nothing where no roll is ticked", async () => {
+		inputDialog.mockResolvedValue({ "prompt-s1": "Deep mud", "forget-s1": false });
+		await edit();
+		expect(confirmDialog).not.toHaveBeenCalled();
+		expect(editHexSparks).toHaveBeenCalledWith(scene, hex, { prompts: { s1: "Deep mud" }, forget: [] });
 	});
 });
 

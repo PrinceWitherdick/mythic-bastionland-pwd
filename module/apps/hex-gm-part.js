@@ -44,7 +44,7 @@ import { gatherCast } from "../rules/myth-cast.js";
 import { CIVILISATION_PAGE, PEOPLE_PAGE, personView } from "../rules/people.js";
 import { nearestHoldings, rulingHolding } from "../rules/dominion.js";
 import { GUARDED_LANDMARK, OMEN_COUNT, PAIRED_LANDMARK, SEASONAL_LANDMARK, TERRAIN, featureAt, holdingName, seerReference, terrainAt } from "../rules/realm.js";
-import { listed } from "../rules/text.js";
+import { escapeHTML, listed } from "../rules/text.js";
 import { makeSeer } from "../actions/seers.js";
 import { hexKey, parseHexKey, sameHex } from "../rules/realm-geometry.js";
 import { HEX_FEATURE_ACTIONS } from "./hex-edit.js";
@@ -53,7 +53,7 @@ import { openHexEditor } from "./HexEditor.js";
 import { wirePersonRename } from "./hex-rename.js";
 import { openRollPerson } from "./RollPerson.js";
 import { openSeerChooser } from "./SeerChooser.js";
-import { inputDialog, pictureOf } from "./ui.js";
+import { confirmDialog, inputDialog, pictureOf } from "./ui.js";
 
 /**
  * The Lay of the Land (p19): the GM's own part of a hex, at the foot of the
@@ -385,7 +385,8 @@ const rolledLegend = (when) => (when ? t("hexGm.editGo.legend", { when: calendar
 
 /**
  * Edit one go of rolls from the pen on its row: each roll's words in a box, a
- * box to tick to forget it, and one to forget the lot.
+ * box to tick to forget it, and one to forget the lot. Forgetting asks first,
+ * and on a no the rolls are kept, reworded as they were typed.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
  * @param {string[]} ids
@@ -407,15 +408,52 @@ async function editGo(scene, hex, ids) {
 		ok: { label: t("hexGm.editGo.save"), icon: "fa-solid fa-check" }
 	});
 	if (!data) return;
+	const ticked = sparks.filter(({ id }) => data[`forget-${id}`]);
+	const sure = ticked.length > 0 && await confirmDialog({
+		title: t("hexGm.editGo.forgetTitle"),
+		icon: "fa-solid fa-trash",
+		message: escapeHTML(t("hexGm.editGo.forgetConfirm", { rolls: listed(ticked.map(({ table }) => table), game.i18n.lang) }))
+	});
 	return editHexSparks(scene, hex, {
 		prompts: Object.fromEntries(sparks.map(({ id }) => [id, String(data[`prompt-${id}`] ?? "")])),
-		forget: sparks.filter(({ id }) => data[`forget-${id}`]).map(({ id }) => id)
+		forget: sure ? ticked.map(({ id }) => id) : []
+	});
+}
+
+/** Edit This Person's Delete button. */
+const DELETE_PERSON = "deletePerson";
+
+/**
+ * Have Edit This Person's Delete ask before it deletes, over the window: on a
+ * no, the window stays as it was, with whatever was typed in it. Foundry would
+ * close it at the press, so the press never reaches it.
+ * @param {{element: HTMLElement, close: () => Promise<unknown>}} dialog
+ * @param {string} name The person's, empty for one unnamed.
+ * @param {() => Promise<unknown>} forget
+ */
+function wireDeletePerson(dialog, name, forget) {
+	const button = dialog.element.querySelector(`button[data-action="${DELETE_PERSON}"]`);
+	button?.addEventListener("click", async (event) => {
+		event.stopPropagation();
+		button.disabled = true;
+		try {
+			const sure = await confirmDialog({
+				title: t("hexGm.editPerson.deleteTitle"),
+				icon: "fa-solid fa-trash",
+				message: escapeHTML(name ? t("hexGm.editPerson.deleteConfirm", { name }) : t("hexGm.editPerson.deleteUnnamed"))
+			});
+			if (!sure) return;
+			await forget();
+			await dialog.close();
+		} finally {
+			button.disabled = false;
+		}
 	});
 }
 
 /**
- * Edit a person kept here from the pen on their row: their name, each trait,
- * what they've heard, and a box to tick to forget them. A roll under People
+ * Edit a person kept here from the pen on their row: their name, each trait
+ * and what they've heard, with a button beside Save to delete them. A roll under People
  * that isn't a whole person, such as one People table rolled on its own, is
  * edited as a go of one roll.
  * @param {Scene} scene
@@ -439,10 +477,12 @@ async function editPerson(scene, hex, id) {
 			traits: person.traits.map(({ label, text }, index) => ({ index, label, text })),
 			heard: person.heard
 		},
-		ok: { label: t("hexGm.editGo.save"), icon: "fa-solid fa-check" }
+		ok: { label: t("hexGm.editGo.save"), icon: "fa-solid fa-check" },
+		// Not a submit button, so Enter in a box only ever saves.
+		buttons: [{ action: DELETE_PERSON, type: "button", label: t("hexGm.editPerson.delete"), icon: "fa-solid fa-trash", class: "bastionland-dialog__delete" }],
+		render: (_event, dialog) => wireDeletePerson(dialog, person.name, () => forgetHexSpark(scene, hex, id))
 	});
 	if (!data) return;
-	if (data.forget) return forgetHexSpark(scene, hex, id);
 	return editHexPerson(scene, hex, id, {
 		name: String(data.name ?? ""),
 		traits: person.traits.map((_trait, index) => String(data[`trait-${index}`] ?? "")),
@@ -637,7 +677,11 @@ export const HEX_GM_ACTIONS = Object.freeze({
 	// A caption typed just before the click is written first: its box's change comes before the click, and each write waits for the one before.
 	showPicture: ({ scene, hex }, target) => showHexPictureToPlayers(scene, hex, pictureOf(target)),
 	hidePicture: ({ scene, hex }, target) => hideHexPicture(scene, hex, pictureOf(target)),
-	removePicture: ({ scene, hex }, target) => removeHexPicture(scene, hex, pictureOf(target)),
+	async removePicture({ scene, hex }, target) {
+		const id = pictureOf(target);
+		const sure = await confirmDialog({ title: t("pictures.removeTitle"), icon: "fa-solid fa-trash", message: escapeHTML(t("hexPictures.removeConfirm")) });
+		return sure ? removeHexPicture(scene, hex, id) : false;
+	},
 	// Lift the Fog of War from this hex, or let it back over it.
 	toggleFog: ({ scene, hex }) => toggleRealmFogAt(scene, hex),
 	// Leave something open in this hex, or settle what was: the Toolkit's change draws Places again (THREADS_CHANGED_HOOK).

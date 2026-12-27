@@ -95,7 +95,7 @@ The roll is the book's d6 until you change it. To roll a supplement's table, or 
 
 - **Die**: d4, d6, d8, d10, d12, d20 or d100.
 - **Rolled**: once, or twice. Twice can mean that both results count, that the higher or the lower is kept, or that the two are added together.
-- **Results**: each has the numbers it covers, what it brings, and whether it counts always, only travelling or only camping. Numbers with no result are all clear, and a line under the table says which those are. Numbers the die can't roll, such as 5 and 6 on a d4, are marked in red, with a warning under the table. A table holds up to 100 results, and there can be up to 40 tables besides the Main Table.
+- **Results**: each has the numbers it covers, what it brings, and whether it counts always, only travelling or only camping. Numbers with no result are all clear, and a line under the table says which those are. Numbers the die can't roll, such as 5 and 6 on a d4, are marked in red, with a warning under the table. Removing a result asks first. A table holds up to 100 results, and there can be up to 40 tables besides the Main Table.
 
 | It brings | What happens |
 | --- | --- |

@@ -163,7 +163,7 @@ The **Grand Designs** block holds works the Domain has in hand. Begin one with a
 | **New building** | The next Season if begun on a Season's first Morning, otherwise the Season after. |
 | **Grand project** | The next Age if begun on the first Morning of a Spring, otherwise the Age after. |
 
-Type what is being built into the row. Each row says when it will be ready, then **Done**, with its edge turned red, once its time has come; each Season card lists the works that are done. **The × icon** strikes it off. A work struck off in the same Season it was begun, before it was done, is taken off the Timeline too, as a likely slip.
+Type what is being built into the row. Each row says when it will be ready, then **Done**, with its edge turned red, once its time has come; each Season card lists the works that are done. **The × icon** asks first, then strikes it off. A work struck off in the same Season it was begun, before it was done, is taken off the Timeline too, as a likely slip.
 
 ## Succession
 

@@ -173,13 +173,12 @@ export class LedgerWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 	static async #onDeleteSelected() {
 		const ids = new Set(this.#visibleChecks().filter((box) => box.checked).map((box) => box.closest("[data-entry-id]").dataset.entryId));
 		if (!ids.size) return;
-		if (ids.size > 1) {
-			const sure = await confirmDialog({
-				title: t("ledger.deleteTitle"),
-				message: t("ledger.deleteMany", { count: ids.size })
-			});
-			if (!sure) return;
-		}
+		const sure = await confirmDialog({
+			title: t("ledger.deleteTitle"),
+			icon: "fa-solid fa-trash",
+			message: ids.size > 1 ? t("ledger.deleteMany", { count: ids.size }) : t("ledger.deleteOne")
+		});
+		if (!sure) return;
 		await deleteLedgerEntries(this.ledgerOf, ids);
 	}
 }

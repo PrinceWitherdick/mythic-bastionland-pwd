@@ -16,6 +16,7 @@ import { domainLands, holdingChoices, realmHoldings } from "../actions/homecomin
 import { worldKnights } from "../actions/knights.js";
 import { editCourtMember, knightChoices, removeCourtMember, seatCircle, seatLabel, setWorthinessProven, takeIntoCourt } from "../actions/court.js";
 import { dismissWarband, musterView, musterWarband } from "../actions/warbands.js";
+import { confirmDialog } from "../apps/ui.js";
 import { t } from "../chat/cards.js";
 import { RETAINER_SEATS, SERVES_A_SEAT, circleKnights, courtMembers, retainerChoices, seatHolder, seatOf, unworthyPosts } from "../rules/court.js";
 import { DESIGN_ICONS, DESIGN_SCALES, designDone, designReady, grandDesigns } from "../rules/grand-designs.js";
@@ -364,8 +365,15 @@ export class DomainSheet extends TimelineTabMixin(TabRailMixin(HandlebarsApplica
 	}
 
 	/** @this {DomainSheet} */
-	static #onRemoveDesign(_event, target) {
-		return strikeOffDesign(this.actor, target.closest("[data-design]")?.dataset.design);
+	static async #onRemoveDesign(_event, target) {
+		const design = grandDesigns(this.actor.system.designs).find(({ id }) => id === target.closest("[data-design]")?.dataset.design);
+		if (!design) return;
+		const sure = await confirmDialog({
+			title: t("domain.designs.removeTitle"),
+			icon: "fa-solid fa-trash",
+			message: foundry.utils.escapeHTML(t("domain.designs.removeConfirm", { what: design.what || t(`domain.designs.scales.${design.scale}.label`) }))
+		});
+		return sure ? strikeOffDesign(this.actor, design.id) : null;
 	}
 
 	/** @this {DomainSheet} */

@@ -73,7 +73,7 @@ A Site can keep pictures to show the players when you're ready: the gate from ou
 - The line under each picture says **Not shown** or **Shown**. **Show the players** opens the picture on the screen of everyone signed in, with its caption, and keeps it for them: from then on it is under **Pictures** beneath their map of the Site. With no one signed in it is kept for them all the same.
 - **Hide again** takes a picture back from the players. You keep it.
 - Click a picture to open it larger. **Show Players** in that window's title bar shows it, or shows it again.
-- The **cross** in a picture's corner, which appears as you point at it, takes the picture away from the Site, and from the players if they have it. The file stays where it is.
+- The **cross** in a picture's corner, which appears as you point at it, takes the picture away from the Site, and from the players if they have it. It asks first. The file stays where it is.
 
 A picture is shown on its own, whenever you choose: a point's picture can be shown before the point is found, and revealing a point, or **Reveal all**, shows no pictures. Erasing a point takes its pictures with it. **Undo** and **Redo** cover pictures like everything else on the Site, though Undo can't close a picture already opened on the players' screens.
 

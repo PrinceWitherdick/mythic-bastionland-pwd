@@ -41,7 +41,7 @@ On the **Chart** page:
 - **Show the way the Company went** draws the route.
 - **Ctrl and the mouse wheel** zoom about the pointer. **Double-click** the chart to zoom in there, and again to go back to whole. Once zoomed, **drag with either mouse button** to move about; a throw glides a little. **Whole chart** zooms back out.
 
-On the **Journey** page, three or more hexes ridden through in one Phase are told in one line, and the **chevron** beside it shows each hex. Its own **Show only** narrows the page to **First Visits**, **Arrivals**, **Told**, **Barriers** or **Notes**. An open Season shows its latest 7 days, with a button for the earlier ones. **Click a line** to open its hex. **Hover a line** and an **×** appears at its end: forget that visit, that telling, that Barrier line, or the Company's note. A Barrier forgotten here stays on the map.
+On the **Journey** page, three or more hexes ridden through in one Phase are told in one line, and the **chevron** beside it shows each hex. Its own **Show only** narrows the page to **First Visits**, **Arrivals**, **Told**, **Barriers** or **Notes**. An open Season shows its latest 7 days, with a button for the earlier ones. **Click a line** to open its hex. **Hover a line** and an **×** appears at its end: forget that visit, that telling, that Barrier line, or the Company's note. It asks first. A Barrier forgotten here stays on the map.
 
 ![The Journey page, the latest Season open with its tally, a Morning ride through 3 hexes unfolded under its chevron, a Barrier met and a note, and the earlier Seasons folded with their tallies](images/travels-and-places-journey.webp)
 
@@ -97,7 +97,7 @@ Under your notes, **Pictures** keeps pictures with the hex: a castle for a Seat 
 - The line under each picture says **Not shown** or **Shown**. **Show the players** opens the picture on the screen of everyone signed in, titled by the hex as they know it, and keeps it for them: from then on it is under **Pictures** when they open the hex in their Places. With no one signed in it is kept for them all the same.
 - **Hide again** takes a picture back from the players. You keep it.
 - Click a picture to open it larger. **Show Players** in that window's title bar shows it, or shows it again.
-- The **cross** in a picture's corner, which appears as you point at it, takes the picture away from the hex, and from the players if they have it. The file stays where it is.
+- The **cross** in a picture's corner, which appears as you point at it, takes the picture away from the hex, and from the players if they have it. It asks first. The file stays where it is.
 
 Showing a picture of a hex the Company hasn't reached makes it one of their places, as telling them of it does.
 
@@ -121,8 +121,8 @@ Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows 
 
 #### Changing what was rolled
 
-- **Hover a go** of rolls and click its **pencil** to open **Edit These Rolls**. Reword any roll (leave it empty to go back to what was rolled), tick **Forget this roll**, or press **Forget all of them**.
-- **Hover a person** and click their **pencil** to open **Edit This Person**: their name, each trait, who they have heard of, or **Forget this person**.
+- **Hover a go** of rolls and click its **pencil** to open **Edit These Rolls**. Reword any roll (leave it empty to go back to what was rolled), tick **Forget this roll**, or press **Forget all of them**. Forgetting asks first; answer No and the rolls stay.
+- **Hover a person** and click their **pencil** to open **Edit This Person**: their name, each trait and who they have heard of. **Delete**, beside **Save**, asks first, then takes them out of the hex for good.
 - **Hover a person's name** and click it to rename them in place.
 
 #### Landmark

@@ -838,8 +838,10 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 	 * The cross over a picture: take it away from the Site, and from the players. The file stays where it is.
 	 * @this {SiteSheet}
 	 */
-	static #onRemovePicture(_event, target) {
+	static async #onRemovePicture(_event, target) {
 		const id = pictureOf(target);
+		const sure = await confirmDialog({ title: t("pictures.removeTitle"), icon: "fa-solid fa-trash", message: escapeHTML(t("sitePictures.removeConfirm")) });
+		if (!sure) return;
 		return this.#write((site) => removeSitePicture(site, id));
 	}
 }

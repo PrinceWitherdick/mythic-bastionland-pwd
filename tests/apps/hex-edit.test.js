@@ -143,7 +143,9 @@ describe("Forgetting what's kept in a hex, from the Journey page and the visits 
 	it("forgets one line of the journey by its ×, for a GM in Places alone", () => {
 		expect(list).toMatch(/\{\{#with forget\}\}\s*<button type="button" class="bastionland-icon bastionland-travels-journey__forget bastionland-reveal" data-action="forgetJourney"/);
 		expect(places).toContain("forgetJourney: forgetJourneyLine,");
-		expect(places).toMatch(/function forgetJourneyLine\(_event, target\) \{\s*if \(!game\.user\.isGM\) return;/);
+		expect(places).toMatch(/async function forgetJourneyLine\(_event, target\) \{\s*if \(!game\.user\.isGM\) return;/);
+		// It asks before anything goes.
+		expect(places).toMatch(/const sure = await confirmDialog\([\s\S]*?if \(sure\) return forget\(row\.scene, row\.hex, ref\);/);
 		for (const kind of ["arrived", "told", "met", "noted"]) expect(places).toMatch(new RegExp(`\\b${kind}[(:]`));
 		expect(read("module/actions/travels.js")).toContain("journeyContext(journeyLog(sources, viewOf), Boolean(gmPart), people)");
 	});

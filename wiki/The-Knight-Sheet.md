@@ -147,7 +147,7 @@ The **Ledger** button opens a list of every change made to this Knight, grouped 
 - **Type in the search box** to find lines.
 - **Pick from the filter menu** to see one kind of change (Virtues and Guard, Conditions, Property and so on) or one subject within it.
 - **Switch the order** between **Newest first** and **Oldest first**.
-- **Click the pencil** (owners only) to tick lines and **Delete** them. Deleting more than one line asks first. It can't be undone.
+- **Click the pencil** (owners only) to tick lines and **Delete** them. Deleting asks first. It can't be undone.
 
 ## The Chronicle
 

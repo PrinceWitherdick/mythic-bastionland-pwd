@@ -1664,6 +1664,7 @@
       "selectAll": "Select every line shown",
       "delete": "Delete",
       "deleteTitle": "Delete Ledger Lines",
+      "deleteOne": "Delete this line from the Ledger? This can’t be undone.",
       "deleteMany": "Delete these {count} lines from the Ledger? This can’t be undone.",
       "by": "Changed by {name}",
       "via": "via {cause}",
@@ -2474,6 +2475,13 @@
           "told": "Forget this telling",
           "met": "Forget this line. The Barrier stays on the map.",
           "noted": "Forget the Company’s note"
+        },
+        "forgetTitle": "Forget This Line?",
+        "forgetConfirm": {
+          "arrived": "Forget this visit? This can’t be undone.",
+          "told": "Forget what the players were told here? It goes from their Places too, and this can’t be undone.",
+          "met": "Forget this line? The Barrier stays on the map. This can’t be undone.",
+          "noted": "Forget the Company’s note? This can’t be undone."
         }
       },
       "detail": {
@@ -3359,6 +3367,8 @@
         "readyBy": "Ready by {season}, Age {age}",
         "done": "Done",
         "remove": "Strike it off",
+        "removeTitle": "Strike It Off?",
+        "removeConfirm": "Strike off “{what}”? This can’t be undone.",
         "scales": {
           "works": {
             "label": "Work on what stands",
@@ -3669,6 +3679,8 @@
         "legendUndated": "Rolled together",
         "forget": "Forget this roll",
         "forgetAll": "Forget all of them",
+        "forgetTitle": "Forget What Was Rolled?",
+        "forgetConfirm": "Forget what was rolled for {rolls}? This can’t be undone.",
         "hint": "Leave a box empty to go back to what was rolled.",
         "save": "Save"
       },
@@ -3676,7 +3688,10 @@
         "title": "Edit This Person",
         "name": "Name",
         "heard": "Heard of",
-        "forget": "Forget this person",
+        "delete": "Delete",
+        "deleteTitle": "Delete This Person?",
+        "deleteConfirm": "Delete {name} from this hex? This can’t be undone.",
+        "deleteUnnamed": "Delete this person from the hex? This can’t be undone.",
         "hint": "A trait left empty keeps what it said. Leave the name empty to leave them unnamed."
       },
       "told": {
@@ -3697,6 +3712,7 @@
       "caption": "Caption",
       "captionPlaceholder": "A caption, if you like",
       "remove": "Take this picture away",
+      "removeTitle": "Take This Picture Away?",
       "hiddenState": "Not shown.",
       "shownState": "Shown.",
       "show": "Show the players",
@@ -3707,6 +3723,7 @@
       "hint": "Places shows the players none of these until you show them. A picture shown is theirs to open again from this hex.",
       "addHint": "Choose or upload a picture to keep with this hex.",
       "removeHint": "Take this picture away from the hex, and from the players if they have it. The file stays where it is.",
+      "removeConfirm": "Take this picture away from the hex, and from the players if they have it? The file stays where it is.",
       "showHint": "Open it on the screen of everyone signed in, and keep it for them in this hex.",
       "shown": "Showed the players a picture of {hex}.",
       "keptForLater": "No one else is signed in. The picture of {hex} is in their Places for when they are.",
@@ -4412,6 +4429,7 @@
       "addHint": "Choose or upload a picture to keep with this Site.",
       "addToPoint": "Add a picture of point {number}",
       "removeHint": "Take this picture away from the Site, and from the players if they have it. The file stays where it is.",
+      "removeConfirm": "Take this picture away from the Site, and from the players if they have it? The file stays where it is.",
       "showHint": "Open it on the screen of everyone signed in, and keep it for them under their map of this Site.",
       "untitled": "A Picture",
       "shown": "Showed the players a picture of {site}.",
@@ -6652,6 +6670,9 @@
           },
           "addRow": "Add a result",
           "removeRow": "Remove this result",
+          "removeRowTitle": "Remove This Result?",
+          "removeRowConfirm": "Remove the result for {numbers}? This can’t be undone.",
+          "changedMeanwhile": "The Wilderness Roll was changed or closed before you answered, so nothing was changed.",
           "addTable": "Add a table for some terrains or Seasons",
           "notes": {
             "nowhere": "Tick a terrain or a Season, or this table is never used.",
