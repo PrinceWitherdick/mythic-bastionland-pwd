@@ -20,6 +20,19 @@ The Referee can make a Knight ahead of the game and hand it over to be chosen:
 - **Pick a player** in **Played by**. The Knight becomes theirs (in place of whoever held it), becomes their assigned character if they have none, and the sheet opens on their screen, now or the next time they log in.
 - **Pick Nobody yet** to take the Knight back.
 
+#### Saying which Knight they are
+
+Where the players rolled their Knights at the table, the Referee can set each one before handing it over, and leave the rest to the player:
+
+- **Pick the Knight** in **Their Knight**, above **Played by**. The list has a search box, and takes a name or a roll such as `3-7`. The book's Knights come first in book order, then any [Homebrew Knights](#homebrew-knights). A Knight another character already is can't be picked, and says whose it is. Neither can a homebrew Knight who isn't [ready for players](#ready-for-players), as the player couldn't be shown them.
+- **Pick Theirs to choose** to leave the choice to the player again.
+
+The page stays empty. It now says which Knight they are, and its button reads **Become the ... Knight**. That opens the same window with step 3 settled: there is no roll and no **Choose your own**, only the Knight the Referee set, shown on the right. The player picks the Start, rolls Virtues and GD, names the Knight and clicks Apply. To change the Knight, the Referee changes **Their Knight** on the sheet, and an open window follows. If a homebrew Knight is taken back from the players after being set, the player's window offers nobody else, and says to ask the Referee.
+
+A Knight set this way is taken from then on, so nobody else can roll or pick them (see [No two characters are the same Knight](#no-two-characters-are-the-same-knight)). **Their Knight** needs the rulebook imported or a homebrew Knight written, since without either there are no names to list. It isn't offered on an NPC Knight.
+
+Once applied, the sheet's **Still to do** line asks for the roll on the Knight's own table.
+
 ![A new Knight's empty page with the hint that nobody has claimed them yet, the Choose a Knight button, the Fill in the sheet by hand link, and the Played by menu set to Player](images/choosing-a-knight-unchosen.webp)
 
 ## The Choose a Knight window

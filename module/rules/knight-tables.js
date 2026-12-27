@@ -6,7 +6,7 @@
  * so they can be tested without Foundry.
  */
 import { PROPERTY_TYPES } from "../config.js";
-import { knightTypeKey } from "./creation.js";
+import { knightNamed } from "./creation.js";
 import { WHOLE_ASIDE, pointsBelow } from "./property.js";
 import { parentheticals } from "./text.js";
 import { cadencesTurned, isCalendar } from "./time.js";
@@ -72,11 +72,7 @@ export function knightTableItemId(actor) {
  * @param {string} knightType Such as "True", for "Known as the True Knight".
  * @returns {object|null}
  */
-export function knightEntryByType(index, knightType) {
-	const type = knightTypeKey(knightType);
-	if (!type) return null;
-	return (index?.knights ?? []).find((entry) => entry.name && knightTypeKey(entry.name) === type) ?? null;
-}
+export const knightEntryByType = (index, knightType) => knightNamed(knightType, index?.knights ?? []);
 
 /**
  * @typedef {object} StoredTable What a Knight keeps of their table: all of it, so it reads without the book.

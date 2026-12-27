@@ -7,16 +7,7 @@
 	<div class="form-fields">
 		<select id="{{@root.partId}}-{{name}}" name="{{name}}" data-search="{{search}}" data-search-none="{{noMatch}}">
 			{{#with pick.blank}}<option value="" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{localize "bastionland.realm.panel.pickNone"}}</option>{{/with}}
-			{{#each pick.book}}
-			<option value="{{value}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}</option>
-			{{/each}}
-			{{#if pick.own.length}}
-			<optgroup label="{{localize 'bastionland.ownKnight.yours'}}">
-				{{#each pick.own}}
-				<option value="{{value}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}</option>
-				{{/each}}
-			</optgroup>
-			{{/if}}
+			{{> "bastionland.book-own-options" book=pick.book own=pick.own}}
 		</select>
 	</div>
 </div>

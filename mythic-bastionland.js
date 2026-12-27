@@ -386,6 +386,7 @@ Hooks.once("init", () => {
 		"bastionland.spark-entries": templatePath("chat/parts/spark-entries.hbs"),
 		"bastionland.settings-tab": templatePath("actor/parts/settings-tab.hbs"),
 		"bastionland.hex-gm": templatePath("apps/parts/hex-gm.hbs"),
+		"bastionland.book-own-options": templatePath("apps/parts/book-own-options.hbs"),
 		"bastionland.picture-tiles": templatePath("apps/parts/picture-tiles.hbs"),
 		"bastionland.shown-pictures": templatePath("apps/parts/shown-pictures.hbs"),
 		"bastionland.travels-list": templatePath("apps/parts/travels-list.hbs"),

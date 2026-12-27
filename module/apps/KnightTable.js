@@ -1,6 +1,6 @@
 import { rollKnightTable, setKnightTableRows } from "../actions/knight-tables.js";
 import { t } from "../chat/cards.js";
-import { AS_NAMED_CLASS } from "../rulebook/keyword-tips.js";
+import { asNamed } from "../rulebook/keyword-tips.js";
 import { askedColumns, tableView } from "../rules/gm-toolkit.js";
 import { hasTable, knightRenewal, resultsReplaced } from "../rules/knight-tables.js";
 import { headingText } from "../rules/text.js";
@@ -25,13 +25,12 @@ async function mayReplace(knight, columns, how, entry = "") {
 	const lost = resultsReplaced(stored, columns, knightRenewal(knight));
 	if (!lost.length) return true;
 	const { escapeHTML } = foundry.utils;
-	const named = (text) => `<span class="${AS_NAMED_CLASS}">${escapeHTML(text)}</span>`;
-	const lines = lost.map((result) => `<li>${named(headingText(result.column))}: <strong>${escapeHTML(result.entry)}</strong></li>`);
+	const lines = lost.map((result) => `<li>${asNamed(headingText(result.column))}: <strong>${escapeHTML(result.entry)}</strong></li>`);
 	const sure = await confirmDialog({
 		title: t("knightTable.replace.title"),
 		icon: "fa-solid fa-triangle-exclamation",
 		message: [
-			t("knightTable.replace.has", { name: named(knight.name), table: named(stored.name) }),
+			t("knightTable.replace.has", { name: asNamed(knight.name), table: asNamed(stored.name) }),
 			`<ul>${lines.join("")}</ul>`,
 			t(`knightTable.replace.${how}`, { entry: escapeHTML(entry) }),
 			...(game.user.isGM ? [] : [t("knightTable.replace.askReferee")])

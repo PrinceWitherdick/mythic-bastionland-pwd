@@ -58,7 +58,7 @@ describe("rolling on a Knight's table", () => {
 	it("shows a player what they'd lose and sends them to the Referee, and rolls nothing unless they go on", async () => {
 		await roll(windowFor([2, 5]));
 		expect(said()).toContain('<li><span class="bastionland-as-named">Found on</span>: <strong>Found 2</strong></li><li><span class="bastionland-as-named">Smells of</span>: <strong>Smell 5</strong></li>');
-		expect(said()).toContain("Sir &lt;Ash>");
+		expect(said()).toContain("Sir &lt;Ash&gt;");
 		// Names, so a rule word in one isn't given its popup.
 		expect(said()).toMatch(/bastionland-as-named.{0,4}>What Is in the Sack\?</);
 		expect(said()).toContain("knightTable.replace.askReferee");

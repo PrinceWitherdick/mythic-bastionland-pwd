@@ -7,10 +7,12 @@ import { knightPosts, postsByStanding } from "../rules/court.js";
 import { takeDamage } from "../actions/damage.js";
 import { fillKnightFromBook, knightTableRenewal, withTableSentences } from "../actions/knight-tables.js";
 import { openKnighthood } from "../actions/knighthood.js";
-import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer } from "../actions/new-knight.js";
+import { knightEntries, takenEntries } from "../actions/knight-index.js";
+import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer, presetKnight } from "../actions/new-knight.js";
 import { isRaider, raiderStanding } from "../actions/raiders.js";
 import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js";
 import { changesKind, setKnightKind } from "../actions/npc-knights.js";
+import { canHandOver, isOwnKnightEntry } from "../actions/own-knights.js";
 import { makeSeer } from "../actions/seers.js";
 import { claimSquire, companySizeNow, dismissSquire, isChoosingKnight, knightSquire, squireBarred, steedNameShown, takeSquire } from "../actions/squires.js";
 import { COMPANION_FLAG, armsOf, linkedActor, servingSquire } from "../actions/belonging.js";
@@ -26,7 +28,7 @@ import { knightPageOf, openKnightPage } from "../apps/KnightPage.js";
 import { openKnightTable } from "../apps/KnightTable.js";
 import { actorFrame } from "../apps/PortraitFrame.js";
 import { openLedger } from "../apps/LedgerWindow.js";
-import { ART_INDEX_HOOK } from "../book-art/art-index.js";
+import { ART_INDEX_HOOK, loadArtIndex } from "../book-art/art-index.js";
 import { pickImageInto } from "../book-art/files.js";
 import { t } from "../chat/cards.js";
 import { changesFlag } from "../compat.js";
@@ -46,6 +48,8 @@ import { openTravelsRow, showTravelsRow, travelsState, wireTravelsList } from ".
 import { renderWhenIdle } from "../apps/ui.js";
 import { BREED_FLAG } from "../rules/steeds.js";
 import { listed } from "../rules/text.js";
+import { presetOptions } from "../rules/unchosen-knight.js";
+import { asNamed } from "../rulebook/keyword-tips.js";
 import { compareCalendars } from "../rules/time.js";
 import { SCORES } from "../rules/virtues.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -291,7 +295,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			canMakeSeer: game.user.isGM && Boolean(seer && system.seer),
 			enrichedSeerInfo,
 			enrichedSeerNotes,
-			unchosen: isUnchosen(this.actor) && this.#unchosenContext(),
+			unchosen: isUnchosen(this.actor) && await this.#unchosenContext(),
 			// What they hold in any Domain: its rule, a Council seat, or a place in its Court (p20).
 			posts: system.isSquire ? null : this.#postsContext(),
 			travels: this.#travelsContext(context.tabs)
@@ -419,18 +423,50 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 
 	/**
 	 * What the empty page of a Knight made blank says, and, for a GM, the
-	 * players they can give the Knight to for choosing (p6).
-	 * @returns {{hint: string, players: {id: string, name: string, selected: boolean}[]}}
+	 * players they can give the Knight to for choosing (p6) and the Knights they
+	 * can say this one is. Once the GM has said which, the page says so, and its
+	 * button is for rolling the rest.
+	 * @returns {Promise<{hint: string, choose: string, players: {id: string, name: string, selected: boolean}[], knights: object|null}>}
+	 *   `hint` is HTML: the Knight's name in it is marked as a name, so its words get no rule popup.
 	 */
-	#unchosenContext() {
+	async #unchosenContext() {
 		const npc = isNpcKnight(this.actor);
-		const hint = !this.isEditable ? "unchosen.hintViewer" : npc ? "unchosen.hintNpc" : game.user.isGM ? "unchosen.hintGM" : "unchosen.hint";
-		const holder = knightPlayer(this.actor);
+		const gm = game.user.isGM;
+		// The Knight the Referee set them to be, if any: "Silk".
+		const set = titleKnightType(this.actor.system);
+		const reader = !this.isEditable ? "Viewer" : gm ? "GM" : "";
+		const key = npc && this.isEditable ? "hintNpc" : `hint${set ? "Preset" : ""}${reader}`;
+		const hint = t(`unchosen.${key}`, { knight: asNamed(set) });
+		const choose = set && !npc ? t(gm ? "unchosen.make" : "unchosen.become", { knight: set }) : t("chooser.title");
 		// An NPC Knight is the Referee's to play, never given to a player to choose.
-		const players = game.user.isGM && !npc
-			? game.users.filter((user) => !user.isGM).map((user) => ({ id: user.id, name: user.name, selected: user.id === holder }))
-			: [];
-		return { hint: t(hint), players };
+		if (!gm || npc) return { hint, choose, players: [], knights: null };
+		const holder = knightPlayer(this.actor);
+		const players = game.users.filter((user) => !user.isGM).map((user) => ({ id: user.id, name: user.name, selected: user.id === holder }));
+		return { hint, choose, players, knights: await this.#presetContext() };
+	}
+
+	/** @type {object|null|undefined} The art index the Knights to set are listed from: not read yet while undefined. */
+	#artIndex;
+
+	/**
+	 * The Knights a GM can say a blank Knight is, where the players rolled theirs
+	 * at the table: the book's by their roll, then the written ones. A Knight
+	 * another character is can't be set, nor a written one whoever plays them
+	 * couldn't be shown.
+	 * @returns {Promise<{book: object[], own: object[], other: {value: string, label: string}|null}|null>} Null where
+	 *   no Knight has a name to list, as before the rulebook is imported.
+	 */
+	async #presetContext() {
+		if (this.#artIndex === undefined) this.#artIndex = await loadArtIndex();
+		const entries = knightEntries(this.#artIndex);
+		const player = game.users.get(knightPlayer(this.actor)) ?? null;
+		const { book, own, other } = presetOptions(
+			{ ...entries, taken: takenEntries(entries, this.actor.id), ready: (knight) => canHandOver(knight.own, player), current: this.actor.system.knightType },
+			(name) => t("chooser.takenBy", { name }),
+			t("unchosen.notReady")
+		);
+		if (!book.length && !own.length && !other) return null;
+		return { book, own, other: other ? { value: other, label: t("ownKnight.fullName", { type: other }) } : null };
 	}
 
 	/**
@@ -498,6 +534,12 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		this.element.querySelector(".bastionland-unchosen__player select")?.addEventListener("change", (event) => {
 			event.stopPropagation();
 			giveKnightTo(this.actor, event.currentTarget.value);
+		});
+		// Nor is the Knight the Referee says they are: the page stays empty until their Virtues are rolled.
+		this.element.querySelector(".bastionland-unchosen__knight select")?.addEventListener("change", async (event) => {
+			event.stopPropagation();
+			// Refused, as where another character became that Knight meanwhile, the list goes back to who they are.
+			if (!(await presetKnight(this.actor, event.currentTarget.value))) this.render();
 		});
 		if (context.travels?.sceneId) this.#travels.realm = context.travels.sceneId;
 		wireTravelsList(this.element.querySelector('.tab[data-tab="travels"]'), this.#travels, () => this.render());
@@ -605,11 +647,12 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	/**
 	 * Fill in the Seer's picture and what the book says whenever they're missing
 	 * or the Seer changes, and take the table and the verse on the Knight's page
-	 * whenever they hold none, or another Knight's.
+	 * whenever they hold none, or another Knight's. Not before they're chosen.
 	 */
 	#fillFromBook() {
 		const { isSquire, knightType, bookTable, bookVerse, seer, seerImg, seerInfo } = this.actor.system;
-		if (!this.isEditable || isSquire) return;
+		// A blank Knight the Referee said is one Knight may yet be said to be another, whose Seer theirs would keep out.
+		if (!this.isEditable || isSquire || isUnchosen(this.actor)) return;
 		const tableKey = JSON.stringify([knightType, bookTable.knight, bookTable.name]);
 		const verseKey = JSON.stringify([knightType, bookVerse.knight]);
 		const seerKey = JSON.stringify([seer, knightType, seerImg, seerInfo]);
@@ -756,6 +799,13 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		this._watchHooks([ART_INDEX_HOOK], () => {
 			this.#bookPageOf = null;
 			this.#findBookPage();
+			// So are the Knights a blank Knight can be set to be.
+			this.#artIndex = undefined;
+			if (isUnchosen(this.actor)) renderWhenIdle(this);
+		});
+		// So is a Knight the Referee writes, renames, makes ready for players or takes back.
+		this._watchHooks(["createJournalEntry", "updateJournalEntry", "deleteJournalEntry"], (entry) => {
+			if (game.user.isGM && isOwnKnightEntry(entry) && isUnchosen(this.actor)) renderWhenIdle(this);
 		});
 		// The Company moved, or was told something: the Travels page follows, but only while it's the page open.
 		this._watchHooks([TRAVELS_CHANGED_HOOK], (sceneId) => {

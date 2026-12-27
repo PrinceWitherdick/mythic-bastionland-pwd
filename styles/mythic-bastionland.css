@@ -2548,13 +2548,32 @@ a.button:focus:not(:focus-visible) {
 	text-decoration: underline;
 }
 
-.bastionland-unchosen__player {
+/*
+ * What only the Referee settles: which Knight they are, where the players
+ * rolled theirs at the table, and who plays them. One under the other, the
+ * labels ending and the boxes starting on one line down the page.
+ */
+.bastionland-unchosen__referee {
+	display: grid;
+	grid-template-columns: auto auto;
+	align-items: baseline;
+	justify-content: center;
+	gap: 0.5rem 0.4rem;
 	margin-top: 1.25rem;
 }
 
-.bastionland-unchosen__player select {
-	width: auto;
-	min-width: 12rem;
+/* Each line gives its label and box to the grid above. */
+.bastionland-unchosen__row {
+	display: contents;
+}
+
+.bastionland-unchosen__row label {
+	justify-self: end;
+}
+
+.bastionland-unchosen__row select {
+	justify-self: start;
+	width: 14rem;
 }
 
 /*

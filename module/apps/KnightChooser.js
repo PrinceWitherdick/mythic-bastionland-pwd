@@ -1,28 +1,27 @@
 import { kitWeaponNames } from "../actions/abilities.js";
 import { drawOne } from "../actions/draw-one.js";
 import { createKnightWithCompanions, knightJoined, rollStartScores } from "../actions/new-knight.js";
-import { isOwnKnightEntry, newOwnKnight, openOwnKnight, ownKnightIndexEntries } from "../actions/own-knights.js";
+import { isOwnKnightEntry, newOwnKnight, openOwnKnight } from "../actions/own-knights.js";
 import { clearCompanions, knightOwner, makeCompanions } from "../actions/property.js";
-import { findByRoll } from "../book-art/art-index.js";
 import { knightWithLists, peekVerseForEntry } from "../book-art/myth-tables.js";
 import { postCard, t, warn } from "../chat/cards.js";
 import { PROPERTY_TYPES } from "../config.js";
-import { KNIGHT_VERSE_VERSION, spreads } from "../rules/book-art.js";
+import { KNIGHT_VERSE_VERSION } from "../rules/book-art.js";
 import { COMPANY_START_FLAG, realmStart } from "../rules/company.js";
 import { replacementGlory } from "../rules/fallen.js";
 import { rollKnightName, startingName } from "../rules/knight-names.js";
-import { findByRef, ownIdOf, ownRef } from "../rules/knight-refs.js";
-import { clearOfTheBook } from "../rules/own-knights.js";
+import { ownIdOf } from "../rules/knight-refs.js";
 import { CHOOSING_FLAG, isSquireName, itemsGained, knightedChoice } from "../rules/squires.js";
 import {
 	DEFAULT_START,
 	STANDARD_KIT,
 	STARTS,
 	knightItems,
+	knightTypeFromName,
 	knightUpdate,
+	presetEntry,
 	scoresMissing,
-	startFor,
-	takenKnights
+	startFor
 } from "../rules/creation.js";
 import { midSentence } from "../rules/text.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
@@ -30,7 +29,8 @@ import { SCORES, VIRTUES, VIRTUE_MAX, clampVirtue } from "../rules/virtues.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { BastionlandChooser, OWN_GROUP } from "./BastionlandChooser.js";
 import { confirmDialog, renderWhenIdle } from "./ui.js";
-import { allowsDuplicateKnights, knightRows, worldKnights } from "../actions/knights.js";
+import { knightEntries, takenEntries } from "../actions/knight-index.js";
+import { worldKnights } from "../actions/knights.js";
 import { NPC_KNIGHT_START, isKnight, isNpcKnight } from "../rules/knight-types.js";
 
 /** Items a chosen Knight's Property, Ability and Passion replace. Scars stay. */
@@ -134,8 +134,12 @@ export class KnightChooser extends BastionlandChooser {
 	/** @type {Map<string, string>} #taken as the window was last drawn: the hooks draw it again whenever that changes. */
 	#takenNow = new Map();
 
-	/** @type {{knights: object[], seers: object[]}} The Knights the Referee wrote that this user may choose, as the window was last drawn. */
-	#own = { knights: [], seers: [] };
+	/**
+	 * Every Knight there is to choose as the window was last drawn, from knightEntries: the hooks draw it again
+	 * whenever that changes. The Referee's are in a group of their own after the book's.
+	 * @type {{book: object[], own: object[]}}
+	 */
+	#listed = { book: [], own: [] };
 
 	/** Whether the window has opened on the Referee's Knights once already, for want of the book's. */
 	#openedOnOwn = false;
@@ -153,13 +157,26 @@ export class KnightChooser extends BastionlandChooser {
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
-		// One sharing a book Knight's name is left out, as the two would be one on a sheet.
-		const written = ownKnightIndexEntries();
-		this.#own = { knights: clearOfTheBook(written.knights, this.index?.knights ?? []), seers: written.seers };
-
-		const entries = this.#entries();
-		const own = this.#ownEntries();
+		const { book: entries, own: written } = knightEntries(this.index);
+		const own = written.map((entry) => ({ ...entry, d6: OWN_GROUP, d12: "" }));
+		this.#listed = { book: entries, own };
 		const taken = this.#takenNow = this.#taken();
+		// Read on every draw, so the Referee setting them, or letting the choice go, while the window is open shows here.
+		const preset = this.#presetNow([...entries, ...own]);
+		const unseen = this.#presetUnseen([...entries, ...own]);
+		if (preset) {
+			this.roll = preset.roll;
+			this.group = preset.d6;
+		}
+		else if (unseen) this.roll = null;
+		if (preset || unseen) {
+			this.search = "";
+			// The Knights opened before they were set fold away, and the window gives back the width they took.
+			if (this.#browsing) {
+				this.#browsing = false;
+				if (this.rendered) this.#slide(-this.#widened);
+			}
+		}
 		const takenLabel = (roll) => (taken.has(roll) ? t("chooser.takenBy", { name: taken.get(roll) }) : null);
 		const selected = [...entries, ...own].find((entry) => entry.roll === this.roll);
 		// Without the book, the Knights the Referee wrote are all there are to choose by name.
@@ -202,6 +219,9 @@ export class KnightChooser extends BastionlandChooser {
 				max: key === "guard" ? null : VIRTUE_MAX
 			})),
 			browsing: this.#browsing,
+			// Said where the dice and the Knights to pick from would be.
+			preset: unseen ? t("chooser.presetUnseen") : preset && t(game.user.isGM ? "chooser.presetHintGM" : "chooser.presetHint"),
+			presetUnseen: unseen,
 			knighting: this.#knighting && {
 				hint: t("chooser.knighted.hint", { name: this.actor.name }),
 				kept: [...VIRTUES.map((key) => ({ abbr: t(`virtues.${key}.abbr`), value: this.actor.system.virtues[key].max })),
@@ -315,48 +335,48 @@ export class KnightChooser extends BastionlandChooser {
 		if (apply) apply.disabled = !this.#canApply();
 	}
 
-	/**
-	 * Every roll in book order, with whatever the art index knows about it.
-	 * @returns {{d6: number, d12: number, roll: string, page: number, knight: object|null, seer: object|null}[]}
-	 */
-	#entries() {
-		return spreads().map(({ d6, d12, roll, knightPage }) => ({
-			d6,
-			d12,
-			roll,
-			page: knightPage,
-			knight: findByRoll(this.index?.knights, roll),
-			seer: findByRoll(this.index?.seers, roll)
-		}));
-	}
-
-	/**
-	 * The Knights the Referee wrote that this user may choose, in a group of
-	 * their own after the book's.
-	 * @returns {{d6: string, d12: string, roll: string, page: null, knight: object, seer: object|null}[]}
-	 */
-	#ownEntries() {
-		return this.#own.knights.map((knight) => {
-			const roll = ownRef(knight.own);
-			return { d6: OWN_GROUP, d12: "", roll, page: null, knight, seer: findByRef(this.#own.seers, roll) };
-		});
-	}
-
 	/** @returns {object[]} Every Knight to choose from: the book's, then the Referee's. */
 	#allEntries() {
-		return [...this.#entries(), ...this.#ownEntries()];
+		return [...this.#listed.book, ...this.#listed.own];
 	}
 
 	/**
 	 * The verse under a Knight's name: from the index, or else read from the
 	 * world's rulebook for an index imported before the Knights' verses were.
-	 * @param {{page: number, knight: object|null}} entry From #entries.
+	 * @param {{page: number, knight: object|null}} entry From #allEntries.
 	 * @returns {string[]|null} One entry a line, or null while it's read or where there's none.
 	 */
 	#verse({ page, knight }) {
 		if (!knight) return null;
 		// Drawn in if the window's still open.
 		return peekVerseForEntry(this.index, knight, { page, versionFloor: KNIGHT_VERSE_VERSION }, (verse) => verse && this.rendered && this.render());
+	}
+
+	/** @returns {string} Which Knight the Referee said this blank Knight is (rules/unchosen-knight.js), or "". */
+	#presetType() {
+		const { actor } = this;
+		if (!actor || this.#knighting || !actor.getFlag(SYSTEM_ID, UNCHOSEN_FLAG)) return "";
+		return knightTypeFromName(actor.system.knightType);
+	}
+
+	/**
+	 * @param {object[]} entries Every Knight to choose from.
+	 * @returns {object|null} The one the Referee said this blank Knight is, who is then the only one to be had here.
+	 *   Null where they said none, or none this user may see goes by that name: see #presetUnseen.
+	 */
+	#presetNow(entries) {
+		return presetEntry(this.#presetType(), entries);
+	}
+
+	/**
+	 * Whether the Referee said which Knight this is, but the player can't be shown them, as where the Referee wrote
+	 * them and hasn't made them ready for players. Nobody else may be chosen in their place. A Referee sees every
+	 * Knight there is, so to them it's a Knight that's gone, and any may be chosen.
+	 * @param {object[]} entries Every Knight to choose from.
+	 * @returns {boolean}
+	 */
+	#presetUnseen(entries) {
+		return !game.user.isGM && Boolean(this.#presetType()) && !this.#presetNow(entries);
 	}
 
 	/** @returns {string} The Knight's name, or their roll before the book is imported. */
@@ -369,8 +389,7 @@ export class KnightChooser extends BastionlandChooser {
 	 *   lets two characters be the same Knight.
 	 */
 	#taken() {
-		if (allowsDuplicateKnights()) return new Map();
-		return takenKnights(knightRows(), [...(this.index?.knights ?? []), ...this.#ownEntries().map(({ knight }) => knight)], this.actor?.id);
+		return takenEntries(this.#listed, this.actor?.id);
 	}
 
 	/* -------------------------------------------- */
@@ -427,7 +446,7 @@ export class KnightChooser extends BastionlandChooser {
 	 * @this {KnightChooser}
 	 */
 	static async #onRollKnight() {
-		const free = this.#entries().filter((entry) => !this.#takenNow.has(entry.roll));
+		const free = this.#listed.book.filter((entry) => !this.#takenNow.has(entry.roll));
 		if (!free.length) return ui.notifications.warn(t("chooser.allTaken"));
 		const { picked: entry } = await drawOne(free);
 		// The Knight rolled shows among their d6 result, whatever was searched for.
@@ -442,6 +461,8 @@ export class KnightChooser extends BastionlandChooser {
 	 * @override
 	 */
 	_canPick(roll) {
+		// The Referee said which Knight they are.
+		if (this.#presetNow(this.#allEntries()) || this.#presetUnseen(this.#allEntries())) return false;
 		const takenBy = this.#takenNow.get(roll);
 		if (takenBy) this.#warnTaken(this.#allEntries().find((entry) => entry.roll === roll), takenBy);
 		return !takenBy;
@@ -488,7 +509,7 @@ export class KnightChooser extends BastionlandChooser {
 
 	/**
 	 * Say who already is this Knight, that no two characters may be, and that the Referee can allow it.
-	 * @param {object} entry From #entries.
+	 * @param {object} entry From #allEntries.
 	 * @param {string} takenBy Who is.
 	 */
 	#warnTaken(entry, takenBy) {
@@ -553,7 +574,10 @@ export class KnightChooser extends BastionlandChooser {
 	 * @this {KnightChooser}
 	 */
 	static async #onApply() {
-		const entry = this.#allEntries().find((candidate) => candidate.roll === this.roll);
+		const all = this.#allEntries();
+		if (this.#presetUnseen(all)) return this.render();
+		// The Knight the Referee said they are, as it stands now, whatever was picked here before.
+		const entry = this.#presetNow(all) ?? all.find((candidate) => candidate.roll === this.roll);
 		const name = this.#name.trim();
 		if (!entry || !name) return;
 		// Someone else may have become this Knight while the window was open.

@@ -11,7 +11,7 @@
  * `own` and no roll or page. Pure, so it can be tested without Foundry.
  */
 import { kitForPage } from "./ability-kits.js";
-import { knightTypeKey, seerKey } from "./creation.js";
+import { knightNamed, knightTypeKey, seerKey } from "./creation.js";
 import { listOf, TABLE_COLUMNS, TABLE_ROWS, textOf } from "./own-myths.js";
 import { normalizeFrame, sameSrc } from "./portrait-frame.js";
 import { propertyItems } from "./property.js";
@@ -254,11 +254,7 @@ export function withOwnKnights(index, { knights = [], seers = [] } = {}) {
  * @param {string|null} [exceptId] The written Knight being named, who can't clash with themself.
  * @returns {object|null} Another Knight of that name.
  */
-export function knightNameClash(name, knights, exceptId = null) {
-	const key = knightTypeKey(name);
-	if (!key) return null;
-	return knights.find((entry) => entry.name && entry.own !== exceptId && knightTypeKey(entry.name) === key) ?? null;
-}
+export const knightNameClash = (name, knights, exceptId = null) => knightNamed(name, knights.filter((entry) => entry.own !== exceptId));
 
 /**
  * @param {string} name A Seer's name.

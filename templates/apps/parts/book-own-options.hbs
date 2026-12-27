@@ -1,0 +1,13 @@
+{{!-- What a long list is picked from by name: the book's, then the Referee's own under a heading. Takes `book` and
+      `own`, each {value, label, selected, disabled}, as pickList (module/apps/hex-edit.js) and presetOptions
+      (module/rules/unchosen-knight.js) give them. --}}
+{{#each book}}
+<option value="{{value}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}</option>
+{{/each}}
+{{#if own.length}}
+<optgroup label="{{localize 'bastionland.ownKnight.yours'}}">
+	{{#each own}}
+	<option value="{{value}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}</option>
+	{{/each}}
+</optgroup>
+{{/if}}

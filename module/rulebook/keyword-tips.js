@@ -2,6 +2,7 @@ import { t } from "../chat/cards.js";
 import { showsKeywordTips } from "../client-settings.js";
 import { findKeywords } from "../rules/keywords.js";
 import { withoutPageReferences } from "../rules/rulebook.js";
+import { escapeHTML } from "../rules/text.js";
 import { addTextMark, leaveAlone } from "./text-marks.js";
 
 /**
@@ -23,6 +24,12 @@ const KEYWORD_CLASS = "bastionland-keyword";
  * are read without a hover: each row is the rule itself.
  */
 export const AS_NAMED_CLASS = "bastionland-as-named";
+
+/**
+ * @param {string} text A name, as written.
+ * @returns {string} It as HTML, marked as a name.
+ */
+export const asNamed = (text) => `<span class="${AS_NAMED_CLASS}">${escapeHTML(text)}</span>`;
 
 /** A word that already explains itself on hover is left alone, as are names, headings and window titles. */
 const LEAVE_ALONE = leaveAlone(KEYWORD_CLASS, `.${AS_NAMED_CLASS}`, "[data-tooltip]", "h1", "h2", "h3", "h4", ".window-header");

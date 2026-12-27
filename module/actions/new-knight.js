@@ -6,6 +6,7 @@
  * nor taking Damage drags the whole chooser in behind it.
  */
 
+import { knightTypeFromName, knightTypeKey } from "../rules/creation.js";
 import { OFFERED_FLAG, UNCHOSEN_FLAG, isBlankKnightData, ownershipGivenTo, playerHolding } from "../rules/unchosen-knight.js";
 import { SCORES, clampVirtue } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -95,6 +96,25 @@ export async function fillKnightByHand(actor) {
 	await actor.setFlag(SYSTEM_ID, UNCHOSEN_FLAG, false);
 	await knightJoined(actor);
 	return actor;
+}
+
+/**
+ * Say which Knight a blank Knight is, before anybody rolls them, as where the
+ * players rolled theirs at the table. Kept where a chosen Knight's is, so no
+ * other character can become that Knight meanwhile, and one another character
+ * already is gets refused as it is anywhere (registerDuplicateKnightGuard).
+ * The page stays empty: whoever plays them still rolls their Virtues in the
+ * chooser, which then offers no other Knight.
+ * @param {Actor} actor A Knight still to be chosen.
+ * @param {string} knightType Such as "Lantern" or "The Lantern Knight", or "" to leave the choice to the player.
+ * @returns {Promise<boolean>} Whether they're now set as asked.
+ */
+export async function presetKnight(actor, knightType) {
+	if (!game.user.isGM || !isUnchosen(actor)) return false;
+	const type = knightTypeFromName(knightType);
+	const key = knightTypeKey(type);
+	if (key !== knightTypeKey(actor.system.knightType)) await actor.update({ "system.knightType": type });
+	return knightTypeKey(actor.system.knightType) === key;
 }
 
 /**

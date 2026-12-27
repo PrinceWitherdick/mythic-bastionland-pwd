@@ -9,6 +9,7 @@ import {
 	knightTypeFromName,
 	knightTypeTakenBy,
 	knightUpdate,
+	presetEntry,
 	scoresMissing,
 	seerAutoFill,
 	seerForKnight,
@@ -102,6 +103,32 @@ describe("takenKnights", () => {
 			{ id: "b", name: "Young Brin", knightType: "Bell", isSquire: true }
 		];
 		expect(takenKnights(knights, entries).size).toBe(0);
+	});
+});
+
+describe("presetEntry, the Knight a Referee said a blank Knight is", () => {
+	const entries = [
+		{ roll: "1-01", knight: lantern },
+		{ roll: "1-02", knight: { roll: "1-02", name: "The Bell Knight" } },
+		{ roll: "1-03", knight: null },
+		{ roll: "own:abc", knight: { own: "abc", name: "Wyrmslayer" } },
+		{ roll: "own:def", knight: { own: "def", name: "The Bell Knight" } }
+	];
+
+	it("finds them by what the sheet keeps, however it's written", () => {
+		expect(presetEntry("Lantern", entries)).toBe(entries[0]);
+		expect(presetEntry(" the lantern knight ", entries)).toBe(entries[0]);
+	});
+
+	it("finds a Knight the Referee wrote, and gives a shared name to the first who has it", () => {
+		expect(presetEntry("Wyrmslayer", entries)).toBe(entries[3]);
+		expect(presetEntry("Bell", entries)).toBe(entries[1]);
+	});
+
+	it("is nobody where none is set, none goes by that name, or the book isn't imported", () => {
+		expect(presetEntry("", entries)).toBeNull();
+		expect(presetEntry("Thimble", entries)).toBeNull();
+		expect(presetEntry("Lantern", [{ roll: "1-01", knight: null }])).toBeNull();
 	});
 });
 

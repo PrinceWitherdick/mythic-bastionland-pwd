@@ -233,6 +233,33 @@ export function takenKnights(knights, entries, exceptId = null) {
 }
 
 /**
+ * The Knight of a name, however it's written. The first of a name has it, so
+ * a book Knight listed before a written one keeps theirs.
+ * @template T
+ * @param {string} name Such as "Lantern" or "The Lantern Knight".
+ * @param {T[]} list
+ * @param {(entry: T) => {name?: string|null}|null|undefined} [knightOf] Where an entry of the list keeps its Knight, if it isn't one itself.
+ * @returns {T|null} Null where the name is blank, or none is called that.
+ */
+export function knightNamed(name, list, knightOf = (entry) => entry) {
+	const key = knightTypeKey(name);
+	if (!key) return null;
+	return list.find((entry) => {
+		const called = knightOf(entry)?.name;
+		return Boolean(called) && knightTypeKey(called) === key;
+	}) ?? null;
+}
+
+/**
+ * The Knight a blank Knight was set to be before anybody rolled them: the
+ * Referee names which, and whoever plays them rolls the rest.
+ * @param {string} knightType As their sheet keeps it, such as "Lantern".
+ * @param {{knight?: {name?: string|null}|null}[]} entries The Knights to choose from, the book's then any written.
+ * @returns {object|null} The entry of that name, or null where none is set or none is called that.
+ */
+export const presetEntry = (knightType, entries) => knightNamed(knightType, entries, (entry) => entry.knight);
+
+/**
  * Who already is the Knight typed in, art index or none.
  * @param {KnightRow[]} knights Knight actors in the world.
  * @param {string} knightType Such as "Lantern" or "The Lantern Knight".
