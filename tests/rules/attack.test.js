@@ -16,6 +16,7 @@ import {
 	lastingMarkBy,
 	canFundGambit,
 	canFundStrongGambit,
+	showsStrongGambit,
 	focusCanBeStrong,
 	changeAttack,
 	checkWielding,
@@ -1217,6 +1218,13 @@ describe("checkWielding, a pair", () => {
 
 describe("a Gambit paid for by Exerting (the blog's Knightly Grind)", () => {
 	const exerted = () => rolled([[8, 6], [6, 5]], { attacker: "Actor.k", exerted: true });
+
+	it("lets any die buy a Strong Gambit, but only a melee 8 or more shows one", () => {
+		const attack = rolled([[10, 9], [8, 6], [6, 5]], { attacker: "Actor.k", exerted: true });
+		expect([0, 1, 2].map((die) => canFundStrongGambit(attack, die))).toEqual([true, true, true]);
+		expect([0, 1, 2].map((die) => showsStrongGambit(attack, die))).toEqual([true, false, false]);
+		expect(showsStrongGambit(rolled([[10, 9]], { melee: false, strongGambits: true }), 0)).toBe(false);
+	});
 
 	it("counts as Strong whatever its die shows, once", () => {
 		const attack = exerted();

@@ -17,6 +17,7 @@ import {
 	isSettled,
 	jointHarmTarget,
 	shareOf,
+	showsStrongGambit,
 	woundEffects,
 	unappliedTargets,
 	withdrawLocked
@@ -271,9 +272,10 @@ export function attackCardContext(attack) {
 	const funds = attack.dice.map((_die, index) => canFundGambit(attack, index));
 	const fundsStrong = attack.dice.map((_die, index) => canFundStrongGambit(attack, index));
 	const gambitDice = funds.filter(Boolean).length;
-	const strongDice = fundsStrong.filter(Boolean).length;
+	// Only the dice that show it. A Strong Gambit had by an Ability or by Exerting is told in a line of its own (grantHints).
+	const strongDice = attack.dice.filter((_die, index) => showsStrongGambit(attack, index)).length;
 	const joined = attack.joined ?? [];
-	// Focus is had by any attacker whose share wasn't Impaired (p8).
+	// Focus is had by any attacker whose share wasn't Impaired (p8). Whether they know it is weighed as the card is shown (attack-card.js).
 	const focusable = !attack.impaired || joined.some((entry) => !entry.impaired);
 	const gambitName = (key) => t(`gambits.names.${key}`);
 

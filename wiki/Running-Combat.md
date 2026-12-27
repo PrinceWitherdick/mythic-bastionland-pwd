@@ -20,7 +20,7 @@ Each ticked character makes a CLA Save, and one **Surprise** card in chat shows 
 
 What differs for you:
 
-- **You own every card.** Any die of 4 or more on an NPC's card can be clicked to spend it on a Gambit, and **Focus** works for the NPC as it does for a Knight.
+- **You own every card.** Any die of 4 or more on an NPC's card can be clicked to spend it on a Gambit, and **Focus** works for the NPC as it does for a Knight, where the NPC has the Feat.
 - **Taking a Gambit back late.** Once a Gambit has been Saved against or its Greater effect carried out, or for any Dismount, only you can take it back, on any card. You're asked first, since whatever was rolled for it is lost and anything done to a sheet stays done. A Deny made after the Gambits lets the attacker take theirs back too.
 - **Out of the fight.** A fled or surrendered NPC, a fled, surrendered or wiped-out Warband, and a destroyed structure make no Attack; the dialog says why. A Broken Warband still attacks, but follows no orders.
 - **Feats for the Cast.** An NPC can only Smite, Focus or Deny if the Feat is marked under **Feats** on its sheet.

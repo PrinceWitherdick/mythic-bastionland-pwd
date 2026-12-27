@@ -754,6 +754,18 @@ export function canFundStrongGambit(attack, index) {
 }
 
 /**
+ * Whether a die buys a Strong Gambit by what it shows, an 8 or more in melee
+ * (p10), rather than by an Ability or by Exerting.
+ * @param {AttackState} attack
+ * @param {number} index
+ * @returns {boolean}
+ */
+export const showsStrongGambit = (attack, index) => canFundGambit(attack, index) && meleeEight(attack, index);
+
+/** Whether a die came up 8 or more in a melee blow. */
+const meleeEight = (attack, index) => shareOf(attack, attack.dice[index]).melee && attack.dice[index].result >= STRONG_GAMBIT_MINIMUM;
+
+/**
  * Whether a die buys a Strong Gambit of itself: an 8 or more in melee (p10), or
  * any die of somebody whose Ability makes all their Gambits Strong.
  * @param {AttackState} attack
@@ -761,8 +773,7 @@ export function canFundStrongGambit(attack, index) {
  * @returns {boolean}
  */
 function strongByDie(attack, index) {
-	const share = shareOf(attack, attack.dice[index]);
-	return share.strongGambits || (share.melee && attack.dice[index].result >= STRONG_GAMBIT_MINIMUM);
+	return shareOf(attack, attack.dice[index]).strongGambits || meleeEight(attack, index);
 }
 
 /**

@@ -6,13 +6,15 @@ vi.mock("../../module/actions/attack.js", () => ({
 	joinAttack: vi.fn(async () => null),
 	showRolls: vi.fn()
 }));
-vi.mock("../../module/actions/attack-holders.js", async () => {
+vi.mock("../../module/actions/attack-holders.js", async (importOriginal) => {
+	const { offersFocus } = await importOriginal();
 	const { attackersOf } = await import("../../module/rules/attack.js");
 	const poolRerollers = vi.fn(() => []);
 	const sigilHolders = vi.fn(() => []);
 	// As the real ones find them: among those this user owns, where asked.
 	const found = (list, options) => list.some(({ actor }) => !options?.owned || actor.isOwner);
 	return {
+		offersFocus,
 		attackingActors: (attack, options) => attackersOf(attack).map((uuid) => fromUuidSync(uuid)).filter(Boolean).filter((actor) => !options?.owned || actor.isOwner),
 		poolRerollers,
 		sigilHolders,
@@ -135,6 +137,7 @@ function renderCard(state, dataset = {}) {
 	return {
 		message,
 		deny: find("deny"),
+		focus: find("focus"),
 		gambit: find("gambit"),
 		join: find("join"),
 		reroll: find("reroll"),
@@ -249,6 +252,49 @@ describe("the Deny button", () => {
 		card.hover();
 		expect(card.deny.hidden).toBe(false);
 		expect(card.deny.disabled).toBe(false);
+	});
+});
+
+describe("the Focus button", () => {
+	/** Somebody making the Attack, who knows Focus or doesn't. */
+	const attacker = (uuid, knows, isOwner = true) => (tokens[uuid] = actor({ uuid, name: uuid, knows, isOwner }));
+	const joint = (extra = {}) => attackState({ joined: [{ actor: "Actor.ally", name: "Ally" }], ...extra });
+
+	it("shows for an attacker who knows Focus, Fatigued or not", () => {
+		attacker("Actor.foe", true).system.fatigued = true;
+		expect(renderCard(attackState()).focus.hidden).toBe(false);
+	});
+
+	it("is left out where the attacker doesn't know it, as with a Sceptre that bars it or a Strange Knight", () => {
+		attacker("Actor.foe", false);
+		expect(renderCard(attackState()).focus.hidden).toBe(true);
+		// Nor has a structure's Attack any Feats.
+		tokens["Actor.foe"] = { uuid: "Actor.foe", isOwner: true, system: {} };
+		expect(renderCard(attackState()).focus.hidden).toBe(true);
+	});
+
+	it("weighs itself again as the pointer arrives, since what they wield changes after the card is drawn", () => {
+		let barred = true;
+		attacker("Actor.foe", true).system.knowsFeat = () => !barred;
+		const card = renderCard(attackState());
+		expect(card.focus.hidden).toBe(true);
+		barred = false;
+		card.hover();
+		expect(card.focus.hidden).toBe(false);
+	});
+
+	it("goes by whoever is this user's own in a joint Attack, less anybody Impaired", () => {
+		attacker("Actor.foe", false);
+		attacker("Actor.ally", true);
+		expect(renderCard(joint()).focus.hidden).toBe(false);
+		expect(renderCard(joint({ joined: [{ actor: "Actor.ally", name: "Ally", impaired: true }] })).focus.hidden).toBe(true);
+		attacker("Actor.ally", true, false);
+		expect(renderCard(joint()).focus.hidden).toBe(true);
+	});
+
+	it("goes by anybody making it for somebody who only watches", () => {
+		attacker("Actor.foe", true, false);
+		expect(renderCard(attackState()).focus.hidden).toBe(false);
 	});
 });
 

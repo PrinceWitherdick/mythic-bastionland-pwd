@@ -4,7 +4,7 @@ import { keepsSeat } from "../rules/property.js";
 import { abilitiesWith } from "../rules/ability-uses.js";
 import { isBladedName } from "../rules/attack-fx.js";
 import { joinAttack, showRolls } from "../actions/attack.js";
-import { attackingActors, hasPoolReroller, hasSigilHolder, poolRerollers, sigilHolders } from "../actions/attack-holders.js";
+import { attackingActors, hasPoolReroller, hasSigilHolder, offersFocus, poolRerollers, sigilHolders } from "../actions/attack-holders.js";
 import { playDismountFx } from "../actions/attack-fx.js";
 import { duelOf } from "../actions/duel.js";
 import { mountedNow } from "../rules/duel.js";
@@ -1021,6 +1021,16 @@ function refreshJoin(button, attack, foes) {
 }
 
 /**
+ * Show Focus only where somebody making the Attack knows it: one of this user's
+ * own, or for somebody only watching, anybody.
+ * @param {HTMLElement} button
+ * @param {import("../rules/attack.js").AttackState} attack
+ */
+function refreshFocus(button, attack) {
+	button.hidden = !offersFocus(attack);
+}
+
+/**
  * Another combatant rolls into this Attack, since everybody attacking the same
  * target rolls at the same time (p8): their own Attack dialog, aimed at the
  * card's targets, and their dice pooled on the card. Once a Deny, Gambit or
@@ -1100,8 +1110,8 @@ const HANDLERS = Object.freeze({ gambit: onGambit, "gambit-save": onGambitSave, 
 
 /**
  * Wire up an Attack card's buttons as it renders in the chat log or a popout.
- * Gambits and Focus belong to whoever rolled the Attack, or rolled into it.
- * Anyone may try to Deny, Join shows for those with somebody to join it with,
+ * Gambits and Focus belong to whoever rolled the Attack, or rolled into it, and
+ * Focus shows only where one of them knows it. Anyone may try to Deny, Join shows for those with somebody to join it with,
  * and Apply Damage shows for those who own a target.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
@@ -1113,6 +1123,7 @@ function activateAttackCard(message, html) {
 
 	let denyButton = null;
 	let joinButton = null;
+	let focusButton = null;
 	const ownsAttacker = ownsAnAttacker(attack);
 	const attacking = message.isOwner || ownsAttacker;
 	// Read once, for whichever of the Apply and the Greater button comes first.
@@ -1124,6 +1135,7 @@ function activateAttackCard(message, html) {
 		if (refereesOnly ? !game.user.isGM : ["gambit", "focus"].includes(attackAction) && !attacking) button.disabled = true;
 		if (attackAction === "deny") denyButton = button;
 		if (attackAction === "join") joinButton = button;
+		if (attackAction === "focus") focusButton = button;
 		if (attackAction === "apply" || attackAction === "greater") {
 			// Those making the Attack may write in some other Greater effect too, as onGreater offers them.
 			ownsTarget ??= targetActors(attack).some((actor) => actor.isOwner);
@@ -1134,16 +1146,17 @@ function activateAttackCard(message, html) {
 		if (attackAction === "reroll") button.hidden = !hasPoolReroller(attack, { owned: true });
 		if (attackAction === "sigil") button.hidden = !hasSigilHolder(attack, { owned: true });
 	}
-	if (denyButton || joinButton) {
+	if (denyButton || joinButton || focusButton) {
 		const refresh = () => {
 			// Who the card is aimed at, read afresh each time, as a card at nobody lands on whoever is targeted now.
 			const foes = targetActors(attack);
 			if (denyButton) refreshDeny(denyButton, attack, foes);
 			if (joinButton) refreshJoin(joinButton, attack, foes);
+			if (focusButton) refreshFocus(focusButton, attack);
 		};
 		refresh();
-		// Which Tokens are selected, and who is Fatigued, both change after the card is
-		// drawn, so the buttons are weighed again as the pointer reaches the card.
+		// Which Tokens are selected, who is Fatigued, and what they wield all change after the
+		// card is drawn, so the buttons are weighed again as the pointer reaches the card.
 		card.addEventListener("pointerenter", refresh);
 	}
 

@@ -424,7 +424,8 @@ function followAim(dialog, duel = null) {
 		if (user !== game.user) return;
 		show();
 		// What the dialog checks at its targets, such as several of them without a Blast, is read again too.
-		dialog.element.querySelector?.("form")?.dispatchEvent(new Event("change"));
+		// A window just answered or closed has no element left, though it's still followed for a moment.
+		dialog.element?.querySelector("form")?.dispatchEvent(new Event("change"));
 	});
 	return () => {
 		Hooks.off("targetToken", id);

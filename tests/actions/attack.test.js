@@ -196,6 +196,22 @@ describe("who the Attack dialog says the blow is at", () => {
 		delete globalThis.Hooks;
 	});
 
+	it("lets a target change just as the dialog closes, with no element left to check", async () => {
+		const hooks = new Map();
+		globalThis.Hooks = { on: vi.fn((name, fn) => { hooks.set(name, fn); return 7; }), off: vi.fn() };
+		const line = { textContent: "" };
+		inputDialog.mockImplementationOnce(async ({ render }) => {
+			const open = { element: { querySelector: (selector) => (selector === "[data-attack-aim]" ? line : null), querySelectorAll: () => [], addEventListener: () => {} } };
+			render(null, open);
+			open.element = null;
+			expect(() => hooks.get("targetToken")(game.user)).not.toThrow();
+			return null;
+		});
+		await attack(tal());
+		expect(inputDialog).toHaveBeenCalledOnce();
+		delete globalThis.Hooks;
+	});
+
 	it("opens again where a second foe is targeted while it stood open, since several need a Blast", async () => {
 		const moss = combatant({ uuid: "Actor.moss", name: "Moss", type: "knight" });
 		target(moss);
