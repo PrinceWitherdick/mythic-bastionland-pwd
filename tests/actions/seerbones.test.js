@@ -86,6 +86,24 @@ describe("starting a game", () => {
 		]);
 	});
 
+	it("tells two Referees apart by their user names, in the list and at the table", async () => {
+		const people = [...users(), user("gm2", { isGM: true })];
+		game.users = Object.assign(people, { get: (id) => people.find((each) => each.id === id), activeGM: game.users.activeGM });
+		game.user = users()[1];
+		const namesOffered = async () => {
+			vi.mocked(inputDialog).mockClear();
+			await openSeerbones();
+			return vi.mocked(inputDialog).mock.calls[0][0].context.players.filter(({ id }) => id.startsWith("gm")).map(({ name }) => name);
+		};
+		expect(await namesOffered()).toEqual(['seerbones.refereeNamed {"user":"gm"}', 'seerbones.refereeNamed {"user":"gm2"}']);
+		await ask("ann", { move: "start", kind: "hunter", userIds: ["gm2"] });
+		expect(getGame().seats[1].name).toBe('seerbones.refereeNamed {"user":"gm2"}');
+		store = { seerbones: true };
+		// One who isn't signed in is nobody to be mixed up with.
+		people.at(-1).active = false;
+		expect(await namesOffered()).toEqual(["seerbones.referee"]);
+	});
+
 	it("lets nobody play as somebody else's Knight", async () => {
 		await ask("ann", { move: "start", kind: "hunter", as: [{ actorId: "b" }], userIds: ["bob"] });
 		expect(getGame().seats[0].name).toBe("Sir a");

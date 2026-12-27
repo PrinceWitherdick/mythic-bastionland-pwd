@@ -359,9 +359,12 @@ Each needs its world setting turned on first; all are off by default.
 
 ### Fixes from the live try of 2026-12-26
 
-What trying the blog's rules live turned up, fixed the same day. The Focus button's fix is in T-304, above.
+What trying the blog's rules live turned up, fixed the same day. The Focus button's fix is in T-304, above. T-346 to T-349 need their world settings turned on first.
 
 - [ ] **T-346** **Exert's card** (The Knightly Grind): Exert, then roll a melee Attack with a die of 4–7 and none of 8 or more. The card says **One Gambit is Strong** and nothing about dice showing 8 or higher, and that die still offers the Strong Gambit choices. With a 9 among the dice, it says one shows 8 or higher.
+- [ ] **T-347** **Two Referees at Seerbones**: with two Referees signed in, a player's **Who with?** list names each as **The Referee** with their user name after it, and so do the invitation and the table. With only one signed in, it's **The Referee** alone.
+- [ ] **T-348** **A Raider Galloping on foot** (Raider Mode): the Gallop card says the Raider loses the VIG, and at 0 that they are Exhausted themselves, with no steed named. Gallop again at VIG 0: the notice says the Raider is Exhausted. A Knight's steed is told of as before.
+- [ ] **T-349** **A Curse's Toll in an open Places page**: open Places on a Curse's hex and turn The Knightly Grind off, then on. The button goes and comes back without reopening the page.
 - [ ] **T-350** With the browser's console open, change target just as the Attack window closes: no error is logged. Changing target while it stands open still updates who the blow is at.
 
 ### Knight pages audit 2026-12-24

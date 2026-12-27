@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { bookSteeds, gallopBlocked, looksLikeSteed, squiresUnderKnights, steedBreedShown, steedStatLine, vigAfterGallop } from "../../module/rules/steeds.js";
+import { bookSteeds, gallopBlocked, looksLikeSteed, steedBreedShown, steedStatLine, vigAfterGallop } from "../../module/rules/steeds.js";
 
 const track = (value) => ({ value, max: value });
+
+/** Somebody on a steed with this much VIG left. */
+const riding = (vig, system = {}) => ({ steed: { system: { virtues: { vig: track(vig) }, ...system } } });
 
 describe("bookSteeds", () => {
 	it("keeps the beasts a Knight could ride, in the book's order", () => {
@@ -24,15 +27,12 @@ describe("steedStatLine", () => {
 
 describe("gallopBlocked", () => {
 	it("stops riders without a steed, or on an Exhausted one", () => {
-		expect(gallopBlocked([
-			{ name: "Ser A", steed: { name: "Charger", vig: 4 } },
-			{ name: "Ser B", steed: null },
-			{ name: "Ser C", steed: { name: "Pony", vig: 0 } }
-		])).toEqual([{ name: "Ser B", reason: "noSteed" }, { name: "Ser C", reason: "exhausted", steed: "Pony" }]);
+		const [a, b, c] = [riding(4), { steed: null }, riding(0)];
+		expect(gallopBlocked([a, b, c])).toEqual([{ rider: b, reason: "noSteed" }, { rider: c, reason: "exhausted" }]);
 	});
 
 	it("lets a Company of fresh steeds go", () => {
-		expect(gallopBlocked([{ name: "Ser A", steed: { name: "Charger", vig: 1 } }])).toEqual([]);
+		expect(gallopBlocked([riding(1)])).toEqual([]);
 	});
 });
 
@@ -40,25 +40,6 @@ describe("vigAfterGallop", () => {
 	it("takes the d6 from VIG, down to 0", () => {
 		expect(vigAfterGallop(10, 4)).toBe(6);
 		expect(vigAfterGallop(3, 5)).toBe(0);
-	});
-});
-
-describe("squiresUnderKnights", () => {
-	const knight = (uuid) => ({ uuid, isSquire: false, serves: "" });
-	const squire = (uuid, serves) => ({ uuid, isSquire: true, serves });
-
-	it("puts each Squire under the Knight they serve, the Knights in the order they came", () => {
-		const [a, b, sa, sb] = [knight("a"), knight("b"), squire("sa", "a"), squire("sb", "b")];
-		expect(squiresUnderKnights([sb, a, sa, b])).toEqual([{ rider: a, squires: [sa] }, { rider: b, squires: [sb] }]);
-	});
-
-	it("leaves a Squire alone whose Knight isn't riding, or who serves another Squire", () => {
-		const [a, lone, odd] = [knight("a"), squire("lone", "gone"), squire("odd", "lone")];
-		expect(squiresUnderKnights([lone, a, odd])).toEqual([
-			{ rider: lone, squires: [] },
-			{ rider: a, squires: [] },
-			{ rider: odd, squires: [] }
-		]);
 	});
 });
 
@@ -75,8 +56,8 @@ describe("steedBreedShown", () => {
 
 describe("gallopBlocked, with a dead steed", () => {
 	it("stops a rider whose steed is Slain, whatever its VIG says", () => {
-		expect(gallopBlocked([{ name: "Ser A", steed: { name: "Charger", vig: 6, slain: true } }]))
-			.toEqual([{ name: "Ser A", reason: "slain", steed: "Charger" }]);
+		const rider = riding(6, { slain: true });
+		expect(gallopBlocked([rider])).toEqual([{ rider, reason: "slain" }]);
 	});
 });
 

@@ -34,6 +34,9 @@ export const knightlyGrindOn = () => blogRuleOn(KNIGHTLY_GRIND_SETTING);
 
 const GRIND_ICON = "fa-solid fa-weight-hanging";
 
+/** The windows that show it, drawn again as it's switched: the Time page, Places for a Landmark's toll, and sheets for the costly actions. */
+const GRIND_WINDOWS = Object.freeze(["bastionland-gm-toolkit", "bastionland-travels-window", "bastionland-sheet"]);
+
 /** The query a player's Rally sends, so the Referee lifts Fatigue from an ally the player doesn't own. */
 const RALLY_QUERY = `${SYSTEM_ID}.grindRally`;
 
@@ -64,7 +67,7 @@ const said = (kind, { key, virtue }) => ({
  * sheet, each there while it's on. Called during init.
  */
 export function registerKnightlyGrind() {
-	registerBlogRule(KNIGHTLY_GRIND_SETTING, "knightlyGrind.setting", { windows: ["bastionland-gm-toolkit", "bastionland-sheet"] });
+	registerBlogRule(KNIGHTLY_GRIND_SETTING, "knightlyGrind.setting", { windows: GRIND_WINDOWS });
 	registerQuery(RALLY_QUERY, onRallyQuery);
 	// Waited on, so taking the time back leaves them asleep again.
 	onCalendarWrites((after) => sendDreams(after));

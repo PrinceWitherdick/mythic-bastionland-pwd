@@ -39,6 +39,7 @@ vi.mock("../../module/actions/duel.js", () => ({ challengeToDuel: vi.fn(async ()
 vi.mock("../../module/actions/time.js", () => ({ chooseCompany: vi.fn(async () => company), virtueLoss: vi.fn(async () => [{ name: "x", lines: [] }]) }));
 
 const { chooseOne } = await import("../../module/apps/actor-pick.js");
+const { renderOpenWindows } = await import("../../module/apps/ui.js");
 const { fillKnightByHand } = await import("../../module/actions/new-knight.js");
 const { postCard } = await import("../../module/chat/cards.js");
 const { chooseCompany, virtueLoss } = await import("../../module/actions/time.js");
@@ -154,6 +155,15 @@ describe("the Knightly Grind", () => {
 		await expect(costlyAction(isolde)).resolves.toEqual({ key: "exert", failed: true });
 		expect(isolde.update).toHaveBeenLastCalledWith({ "system.virtues.vig.value": 0 }, { cause: "ability" });
 		expect(lastText()).toContain("knightlyGrind.costly.fails");
+	});
+
+	it("draws an open Places page again as it's switched, so a Landmark's toll comes and goes with it", async () => {
+		const register = vi.spyOn(game.settings, "register");
+		registerKnightlyGrind();
+		const [, , { onChange }] = register.mock.calls.find(([, key]) => key === "knightlyGrind");
+		onChange(false);
+		await vi.waitFor(() => expect(renderOpenWindows).toHaveBeenCalled());
+		expect(vi.mocked(renderOpenWindows).mock.lastCall).toContain("bastionland-travels-window");
 	});
 
 	it("has a Curse and a Ruin offer their toll while it's in use, and no other Landmark", () => {

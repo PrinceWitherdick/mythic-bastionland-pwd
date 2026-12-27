@@ -25,14 +25,14 @@ const { gallop } = await import("../../module/actions/steeds.js");
 const { postCard } = await import("../../module/chat/cards.js");
 
 /** Somebody afoot, a Raider where they're given a childhood. */
-function afoot(name, childhood = null) {
+function afoot(name, childhood = null, vig = 9) {
 	const flags = childhood ? { raider: { birth: "sea", childhood, now: "sail", feats: [] } } : {};
 	return {
 		id: name,
 		uuid: `Actor.${name}`,
 		name,
 		type: "knight",
-		system: { steed: "", isSquire: false, serves: "", virtues: { vig: { value: 9 } } },
+		system: { steed: "", isSquire: false, serves: "", virtues: { vig: { value: vig } } },
 		flags: { [SYSTEM_ID]: flags }
 	};
 }
@@ -63,6 +63,25 @@ describe("a Raider who Gallops as a steed", () => {
 		await gallop();
 		expect(Actor.implementation.updateDocuments).toHaveBeenCalledWith([{ _id: "Brand", "system.virtues.vig.value": 5 }]);
 		expect(postCard.mock.calls[0][2].entries[0].name).toBe("Brand");
+	});
+
+	it("is told as their own loss, with no steed named", async () => {
+		const [brand, una] = [afoot("Brand", "travel"), afoot("Una", "travel", 3)];
+		company = [brand, una];
+		actors = company;
+		await gallop();
+		const [first, second] = postCard.mock.calls[0][2].entries;
+		expect(first.lines).toEqual([expect.stringMatching(/^steed\.gallop\.afoot\.lost .*"name":"Brand"/)]);
+		expect(second.lines[1]).toMatch(/^steed\.gallop\.afoot\.exhaustedNow .*"name":"Una"/);
+	});
+
+	it("is refused as Exhausted themselves, with no steed named", async () => {
+		const brand = afoot("Brand", "travel", 0);
+		company = [brand];
+		actors = [brand];
+		await gallop();
+		expect(ui.notifications.warn.mock.calls[0][0]).toContain("steed.gallop.afoot.exhausted ");
+		expect(Actor.implementation.updateDocuments).not.toHaveBeenCalled();
 	});
 
 	it("needs a steed like anybody else while Raider Mode is off", async () => {

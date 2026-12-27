@@ -23,6 +23,7 @@ import {
 	squireItems,
 	squireSystem,
 	squireTabs,
+	squiresUnderKnights,
 	stillServes
 } from "../../module/rules/squires.js";
 
@@ -372,5 +373,29 @@ describe("changesGlance", () => {
 		expect(changesGlance({ name: "Tam" })).toBe(false);
 		expect(changesGlance({ flags: { core: {} } })).toBe(false);
 		expect(changesGlance(undefined)).toBe(false);
+	});
+});
+
+describe("squiresUnderKnights", () => {
+	const knight = (uuid, squire = "") => ({ actor: { uuid, system: { isSquire: false, serves: "", squire } } });
+	const squire = (uuid, serves) => ({ actor: { uuid, system: { isSquire: true, serves } } });
+
+	it("puts each Squire under the Knight they serve, the Knights in the order they came", () => {
+		const [a, b, sa, sb] = [knight("a"), knight("b"), squire("sa", "a"), squire("sb", "b")];
+		expect(squiresUnderKnights([sb, a, sa, b])).toEqual([{ rider: a, squires: [sa] }, { rider: b, squires: [sb] }]);
+	});
+
+	it("puts a Squire only their Knight's sheet names under them too", () => {
+		const [a, sa] = [knight("a", "sa"), squire("sa", "")];
+		expect(squiresUnderKnights([a, sa])).toEqual([{ rider: a, squires: [sa] }]);
+	});
+
+	it("leaves a Squire alone whose Knight isn't riding, or who serves another Squire", () => {
+		const [a, lone, odd] = [knight("a"), squire("lone", "gone"), squire("odd", "lone")];
+		expect(squiresUnderKnights([lone, a, odd])).toEqual([
+			{ rider: lone, squires: [] },
+			{ rider: a, squires: [] },
+			{ rider: odd, squires: [] }
+		]);
 	});
 });

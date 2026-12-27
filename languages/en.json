@@ -626,6 +626,7 @@
       "detail": "A game of hidden pieces, against you or any NPCs they meet.",
       "credit": "From Seerbones, on the author’s blog.",
       "referee": "The Referee",
+      "refereeNamed": "The Referee ({user})",
       "games": {
         "hunter": {
           "name": "The Hunter’s Game",
@@ -1932,7 +1933,13 @@
         "blocked": "Nobody gallops: {names}",
         "noSteed": "{name} rides no steed.",
         "exhausted": "{name}’s {steed} is Exhausted.",
-        "slain": "{name}’s {steed} is Slain."
+        "slain": "{name}’s {steed} is Slain.",
+        "afoot": {
+          "lost": "{name} loses {loss} VIG, {from} → {to}.",
+          "exhaustedNow": "{name} is Exhausted, and can’t Gallop again until their VIG is restored.",
+          "exhausted": "{name} is Exhausted.",
+          "slain": "{name} is Slain."
+        }
       },
       "cantCreate": "Taking a steed creates it as an NPC, so it needs a user who is allowed to create actors. Ask the Referee, or drag a steed here from the Actors tab.",
       "dismiss": "Dismiss Steed",

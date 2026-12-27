@@ -2,8 +2,8 @@ import { chooseActor } from "../apps/actor-pick.js";
 import { confirmDialog, inputDialog } from "../apps/ui.js";
 import { GOODS_PACKS } from "../book-art/goods-folders.js";
 import { postCard, statLabels, t } from "../chat/cards.js";
-import { BREED_FLAG, GALLOP_ROLL, bookSteeds, gallopBlocked, looksLikeSteed, squiresUnderKnights, steedBreedShown, steedStatLine, vigAfterGallop } from "../rules/steeds.js";
-import { isSquireName } from "../rules/squires.js";
+import { BREED_FLAG, GALLOP_ROLL, bookSteeds, gallopBlocked, looksLikeSteed, steedBreedShown, steedStatLine, vigAfterGallop } from "../rules/steeds.js";
+import { isSquireName, squiresUnderKnights } from "../rules/squires.js";
 import { PICK_BLANK, pickedFrom } from "../rules/pick-list.js";
 import { ruleFlag } from "../blog-setting.js";
 import { RAIDER_FLAG, RAIDER_MODE_SETTING, raiderGallops } from "../rules/raiders.js";
@@ -326,17 +326,26 @@ export async function dropCompanion(knight, npc) {
  * by its own name. A Squire's pony never given one is "Squire Noel’s Pony",
  * whatever the Squire was called when it was made; one with a name keeps it,
  * and the line under it says it's Squire Noel's. A Squire still called
- * "Squire to Thurstan" is "Thurstan’s Squire".
- * @param {Actor} actor The rider.
- * @param {Actor} steed
+ * "Squire to Thurstan" is "Thurstan’s Squire". Somebody who is their own steed
+ * goes by their own name.
+ * @param {import("../rules/steeds.js").GallopRider} rider
  * @returns {{name: string, rider: string}}
  */
-function gallopNames(actor, steed) {
-	if (!actor.system.isSquire) return { name: steed.name, rider: actor.name };
+function gallopNames({ actor, steed }) {
+	if (!actor.system.isSquire || steed === actor) return { name: steed.name, rider: actor.name };
 	const squire = isSquireName(actor.name, t("squire.name")) ? ponyRider(actor) : t("squire.called", { name: actor.name });
 	if (ponyUnnamed(actor, steed)) return { name: t("squire.pony", { name: squire }), rider: actor.name };
 	return { name: steed.name, rider: squire };
 }
+
+/**
+ * What's said of a Gallop, worded for whoever Gallops as a steed does where the rider is their own.
+ * @param {string} key The line, under `steed.gallop`.
+ * @param {import("../rules/steeds.js").GallopRider} rider
+ * @param {object} data
+ * @returns {string}
+ */
+const gallopLine = (key, { actor, steed }, data) => t(`steed.gallop.${steed === actor ? "afoot." : ""}${key}`, data);
 
 /**
  * Gallop (p18): the Company rides 2 Hexes in a Phase, and each steed loses d6
@@ -358,12 +367,9 @@ export async function gallop() {
 	// A Raider raised on the road Gallops as a steed does, so with none under them they are their own (rules/raiders.js).
 	const gallopsAfoot = (actor) => raiderGallops(ruleFlag(RAIDER_MODE_SETTING, actor, RAIDER_FLAG));
 	const riders = company.map(({ actor }) => ({ actor, steed: steedOf(actor) ?? (gallopsAfoot(actor) ? actor : null) }));
-	const blocked = gallopBlocked(riders.map(({ actor, steed }) => ({
-		name: actor.name,
-		steed: steed && { name: steed.name, vig: steed.system.virtues.vig.value, slain: Boolean(steed.system.slain) }
-	})));
+	const blocked = gallopBlocked(riders);
 	if (blocked.length) {
-		const names = blocked.map(({ name, reason, steed }) => t(`steed.gallop.${reason}`, { name, steed }));
+		const names = blocked.map(({ rider, reason }) => gallopLine(reason, rider, { name: rider.actor.name, steed: rider.steed?.name }));
 		ui.notifications.warn(t("steed.gallop.blocked", { names: names.join(" ") }));
 		return null;
 	}
@@ -377,24 +383,19 @@ export async function gallop() {
 	await Actor.implementation.updateDocuments(galloped.map(({ steed, after }) => (
 		{ _id: steed.id, "system.virtues.vig.value": after }
 	)));
-	const entry = ({ actor, steed, loss, before, after }) => {
-		const { name, rider } = gallopNames(actor, steed);
+	const entry = (ride) => {
+		const { loss, before, after } = ride;
+		const { name, rider } = gallopNames(ride);
 		return {
 			name,
 			lines: [
-				t("steed.gallop.lost", { name: rider, loss, from: before, to: after }),
-				...(after === 0 ? [t("steed.gallop.exhaustedNow", { steed: name })] : [])
+				gallopLine("lost", ride, { name: rider, loss, from: before, to: after }),
+				...(after === 0 ? [gallopLine("exhaustedNow", ride, { name: rider, steed: name })] : [])
 			]
 		};
 	};
 	// A Squire's steed is told under their Knight's.
-	const told = squiresUnderKnights(galloped.map((ride) => ({
-		ride,
-		uuid: ride.actor.uuid,
-		isSquire: Boolean(ride.actor.system.isSquire),
-		serves: ride.actor.system.serves
-	})));
-	const entries = told.map(({ rider, squires }) => ({ ...entry(rider.ride), under: squires.map((squire) => entry(squire.ride)) }));
+	const entries = squiresUnderKnights(galloped).map(({ rider, squires }) => ({ ...entry(rider), under: squires.map(entry) }));
 	return postCard(null, "report", { title: t("steed.gallop.title"), tagline: t("steed.gallop.tagline"), entries, hint: t("steed.gallop.hint") }, { rolls });
 }
 

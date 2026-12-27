@@ -87,6 +87,17 @@ function ownKnight(user) {
 const isNpc = (actor) => (actor?.type === "npc" || isNpcKnight(actor)) && !actor.system?.slain;
 
 /**
+ * What a Referee who plays as nobody in particular is called. With more than one
+ * signed in, their user name says which.
+ * @param {User} user
+ * @returns {string}
+ */
+function refereeName(user) {
+	const referees = Array.from(game.users).filter((each) => each.isGM && each.active);
+	return referees.length > 1 ? t("seerbones.refereeNamed", { user: user.name }) : t("seerbones.referee");
+}
+
+/**
  * Whom a user plays as: the actor named, where it's theirs to play.
  * @param {User} user
  * @param {string|null} [actorId]
@@ -97,7 +108,7 @@ function playingAs(user, actorId = null) {
 	const actor = named?.testUserPermission(user, "OWNER") ? named : ownKnight(user);
 	return {
 		actorId: actor?.id ?? null,
-		name: actor?.name ?? (user.isGM ? t("seerbones.referee") : user.name),
+		name: actor?.name ?? (user.isGM ? refereeName(user) : user.name),
 		img: actor?.img ?? user.avatar ?? ""
 	};
 }
@@ -356,7 +367,7 @@ function castChoices(actor = null) {
 	const own = isNpc(actor) ? null : inWorld(actor);
 	return {
 		sitters: [
-			{ id: own?.id ?? "", name: t("seerbones.cast.self", { name: playingAs(game.user, own?.id).name }), checked: !ticked.size },
+			{ id: own?.id ?? "", name: t("seerbones.cast.self", { name: own?.name ?? t("seerbones.referee") }), checked: !ticked.size },
 			...npcs.map((npc) => ({ id: npc.id, name: npc.name, checked: ticked.has(npc) }))
 		],
 		moves: choices("seerbones.cast.moves", ["referee", "clarity"])

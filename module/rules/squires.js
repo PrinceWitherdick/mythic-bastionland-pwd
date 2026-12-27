@@ -101,6 +101,41 @@ export function stillServes(squire, knightUuid, { living = true } = {}) {
 }
 
 /**
+ * Whether a Squire serves a Knight, by either one's sheet, since a player may
+ * have been able to write only their own.
+ * @param {{uuid: string, system: object}} squire
+ * @param {{uuid: string, system: object}} knight
+ * @returns {boolean}
+ */
+export const servesKnight = (squire, knight) => !knight.system.isSquire && stillServes(squire.system, knight.uuid)
+	&& (squire.system.serves === knight.uuid || knight.system.squire === squire.uuid);
+
+/**
+ * @template {{uuid: string, system: object}} T
+ * @param {T} actor
+ * @param {T[]} others
+ * @returns {T|null} The Knight among them this actor serves as Squire.
+ */
+export const knightServed = (actor, others) => others.find((knight) => servesKnight(actor, knight)) ?? null;
+
+/**
+ * The order a Gallop or a Morning is told in: each Knight as they came, with
+ * the Squires who serve them beneath. A Squire whose Knight isn't among them
+ * stands alone.
+ * @template {{actor: Actor}} T
+ * @param {T[]} riders
+ * @returns {{rider: T, squires: T[]}[]}
+ */
+export function squiresUnderKnights(riders) {
+	const actors = riders.map(({ actor }) => actor);
+	const served = new Map(actors.map((actor) => [actor, knightServed(actor, actors)]));
+	return riders.filter(({ actor }) => !served.get(actor)).map((rider) => ({
+		rider,
+		squires: riders.filter((other) => served.get(other.actor) === rider.actor)
+	}));
+}
+
+/**
  * @param {number} before Knights in the Company before a change.
  * @param {number} after  Knights in the Company after it.
  * @returns {boolean} Whether the change took the Company past the size that may keep Squires.
