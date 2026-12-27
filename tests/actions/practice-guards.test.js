@@ -53,6 +53,9 @@ describe("a practice Knight", () => {
 		// The learner owns the foe too, which mustn't put it on the players' side.
 		expect(sidesWithCompany(practiceFoe)).toBe(false);
 		expect(sidesWithCompany({ id: "h", type: "npc", hasPlayerOwner: true, system: {}, flags: practiceFlags("companion") })).toBe(true);
+		// On the field, the Warband they lead and its siege engine fight beside them.
+		const onField = (role) => sidesWithCompany({ id: role, type: "npc", hasPlayerOwner: false, system: {}, flags: practiceFlags(role, "gm") });
+		expect(["warband", "engine", "rival", "gate"].map(onField)).toEqual([true, true, false, false]);
 		expect(sidesWithCompany(real)).toBe(true);
 	});
 });

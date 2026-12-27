@@ -240,6 +240,16 @@ describe("the Tutorial's buttons", () => {
 		expect(play.restartLesson).toHaveBeenCalledWith("combat");
 	});
 
+	it("offers the field to a ground set out without one", async () => {
+		game.user.isGM = true;
+		means = { ground: true, kit: true, knight: true, field: false, book: true, referee: true };
+		const app = new Tutorial();
+		await press(app, "lesson", { lesson: "warfare" });
+		expect((await context(app)).lesson.lacks.remedies.map(({ key }) => key)).toEqual(["setOutField"]);
+		await press(app, "remedy", { remedy: "setOutField" });
+		expect(ground.askForKit).toHaveBeenCalledWith("kit");
+	});
+
 	it("puts right what a lesson lacks", async () => {
 		const app = new Tutorial();
 		await press(app, "remedy", { remedy: "setOut" });

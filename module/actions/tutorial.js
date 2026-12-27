@@ -18,11 +18,11 @@ import { attackersOf } from "../rules/attack.js";
 import { isRealmDocument } from "../rules/realm-documents.js";
 import { SPARK_PAGES } from "../rules/spark-tables.js";
 import {
-	LAST_LESSON_FLAG, PLAYED_HOOK, PROGRESS_FLAG, currentStep, isLessonDone, isPractice, lessonById, practiceOf, stepsFinishedBy, withLessonRestarted, withStepsDone
+	ACTOR_ROLES, LAST_LESSON_FLAG, PLAYED_HOOK, PROGRESS_FLAG, currentStep, isLessonDone, isPractice, lessonById, practiceOf, stepsFinishedBy, withLessonRestarted, withStepsDone
 } from "../rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { hasGround, isBlankKnight, practiceActor, practiceRole, practiceScene } from "../tutorial/ground.js";
+import { freshField, hasField, hasGround, isBlankKnight, practiceActor, practiceRole, practiceScene } from "../tutorial/ground.js";
 import { PLACES_ID, SESSION_END_ID } from "../window-ids.js";
 import { CALENDAR_HOOK } from "./calendar.js";
 import { COMPANY_FLAG, companyTokenHex, findCompanyToken } from "./company.js";
@@ -133,10 +133,15 @@ export function markSteps(lessonId, stepIds) {
 }
 
 /**
- * Play a lesson from its first step again.
+ * Play a lesson from its first step again. One on the practice field has it
+ * stood fresh: a Warband routed or a gate broken the last time through has
+ * nothing left to show.
  * @param {string} lessonId
  */
-export const restartLesson = (lessonId) => keepProgress(withLessonRestarted(progress(), lessonId), lessonId);
+export async function restartLesson(lessonId) {
+	if (lessonById(lessonId)?.needs.includes("field")) await freshField();
+	return keepProgress(withLessonRestarted(progress(), lessonId), lessonId);
+}
 
 /* -------------------------------------------- */
 /*  What a lesson needs                         */
@@ -148,8 +153,9 @@ let bookHasKnights = null;
 /**
  * What this user has of what lessons need: the practice ground, a practice
  * Knight (their `kit`, and `knight` once it's more than an empty page), the
- * rulebook's Knights, and a Referee connected.
- * @returns {Promise<{ground: boolean, kit: boolean, knight: boolean, book: boolean, referee: boolean}>}
+ * practice field with a Referee's Warbands on it, the rulebook's Knights, and
+ * a Referee connected.
+ * @returns {Promise<{ground: boolean, kit: boolean, knight: boolean, field: boolean, book: boolean, referee: boolean}>}
  */
 export async function lessonMeans() {
 	if (bookHasKnights === null) {
@@ -161,6 +167,7 @@ export async function lessonMeans() {
 		ground: hasGround(),
 		kit: Boolean(knight),
 		knight: Boolean(knight) && !isBlankKnight(knight),
+		field: hasField(),
 		book: bookHasKnights,
 		referee: Boolean(game.users.activeGM)
 	};
@@ -238,13 +245,39 @@ function hearPage(event) {
 	if (shown?.sheet) hear({ kind: "tab", sheet: shown.sheet, tab: tab.dataset.tab });
 }
 
+/**
+ * @param {string} kind What was played.
+ * @param {{actor?: Actor, record?: string, scene?: Scene, outcome?: string}} detail
+ * @returns {import("../rules/tutorial.js").Signal} As a step asks of it, with only what is known.
+ */
+const playedSignal = (kind, { actor, record, scene, outcome }) => ({
+	kind,
+	who: practiceRole(actor),
+	...(record ? { record } : {}),
+	...(scene ? { scene: practiceOf(scene)?.role ?? null } : {}),
+	// A blow that can't harm them, as one Knight's at a Warband, is applied all the same.
+	...(outcome ? { harmed: outcome !== "unharmed" } : {})
+});
+
+/**
+ * An Attack rolled: who made it, at whom where it was at one alone, whether it
+ * was a Blast, and whether somebody leads a Warband's from the front.
+ * @param {import("../rules/attack.js").AttackState} attack
+ */
+function hearAttack(attack) {
+	const targets = attack.targets ?? [];
+	const at = targets.length === 1 ? practiceRole(actorOf(targets[0].uuid)) : null;
+	for (const uuid of attackersOf(attack)) {
+		hear({ kind: "attack", who: practiceRole(actorOf(uuid)), at, blast: Boolean(attack.blast), led: Boolean(attack.leader) });
+	}
+}
+
 /** Hear what is played. Called once the game is ready, on every client. */
 export function listenForPlay() {
-	Hooks.on(PLAYED_HOOK, (kind, detail = {}) => hear({ kind, who: practiceRole(detail.actor), ...(detail.record ? { record: detail.record } : {}), ...(detail.scene ? { scene: practiceOf(detail.scene)?.role ?? null } : {}) }));
+	Hooks.on(PLAYED_HOOK, (kind, detail = {}) => hear(playedSignal(kind, detail)));
 	Hooks.on("createChatMessage", (message) => {
 		const attack = attackOf(message);
-		if (!attack) return;
-		for (const uuid of attackersOf(attack)) hear({ kind: "attack", who: practiceRole(actorOf(uuid)) });
+		if (attack) hearAttack(attack);
 	});
 	Hooks.on("targetToken", (user, token, targeted) => {
 		if (targeted && user?.id === game.user.id) hear({ kind: "target", who: practiceRole(token?.actor) });
@@ -331,7 +364,7 @@ export async function offerLessonUndo() {
 /* -------------------------------------------- */
 
 /**
- * @param {"knight"|"foe"|"company"} which
+ * @param {string} which One of ACTOR_ROLES, or "company".
  * @param {Scene} scene
  * @returns {TokenDocument|null} Their Token on a practice Scene.
  */
@@ -343,7 +376,7 @@ function practiceToken(which, scene) {
 
 /**
  * Go to a practice Scene, or say that it's the one in view already.
- * @param {"realm"|"yard"} role
+ * @param {"realm"|"yard"|"field"} role
  * @returns {Promise<Scene|null>} Null where the ground isn't set out.
  */
 async function goToScene(role) {
@@ -371,7 +404,7 @@ export async function showStep(step) {
 	if (show.scene && !scene) return notShown();
 
 	let root = document;
-	if (show.open === "knight" || show.open === "foe") {
+	if (ACTOR_ROLES.includes(show.open)) {
 		const actor = practiceActor(show.open);
 		if (!actor) return notShown();
 		await actor.sheet.render({ force: true, ...(show.tab ? { tab: show.tab } : {}) });

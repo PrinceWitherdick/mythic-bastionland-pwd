@@ -1,6 +1,6 @@
 # The Tutorial
 
-Nine short lessons, played with the real sheet, map and Toolkit. A step says what to press; when you have pressed it, the step ticks itself and the next one opens. Nothing is watched or read: you learn the Knight's sheet by rolling on it, and a fight by having one.
+Ten short lessons, played with the real sheet, map and Toolkit. A step says what to press; when you have pressed it, the step ticks itself and the next one opens. Nothing is watched or read: you learn the Knight's sheet by rolling on it, and a fight by having one.
 
 The **Tutorial** macro is on everybody's hotbar, in the first free slot. A Referee also finds **Open the Tutorial** at the foot of the Welcome window and on one of a new world's chat cards. The Tutorial never opens by itself.
 
@@ -31,12 +31,15 @@ Setting it out makes:
 | **The Practice Yard** | A plain map to fight on, with a lane for each of you. |
 | **A practice Knight each** | Yours alone, and an empty page until you make them or take one ready-made. |
 | **A Yard-Master each** | An old soldier to fight. You own yours as well as your Knight, so you can play both blows of a fight without the Referee. |
+| **The Practice Field** | The Referee's alone: a map with two Warbands, a gate and a catapult on it, for the **Warfare** lesson. Each Referee has a set of their own. |
 
-Both maps are in the navigation bar and open to every player, and **Show Me** takes you to them. A player who joins later is given their Knight and Yard-Master when they sign in.
+The Realm and the yard are in the navigation bar and open to every player, and **Show Me** takes you to them. Players don't see the field. A player who joins later is given their Knight and Yard-Master when they sign in.
+
+A practice ground set out before the system had a field doesn't have one. **Warfare** then offers **Set Out the Practice Field**, which adds it and leaves the rest as it is.
 
 A practice Knight is in no list of the Company's Knights, takes no Knight of the book from anybody, and nothing done by one or on the practice maps is written on the [Timeline](The-Campaign-Timeline).
 
-**Put Away the Practice Ground**, at the foot of the Referee's window, deletes both maps, every practice Knight and Yard-Master, and the chat cards played there. Everybody's progress through the lessons is kept.
+**Put Away the Practice Ground**, at the foot of the Referee's window, deletes the three maps, every practice Knight and Yard-Master, the Warbands and what stands with them, and the chat cards played there. Everybody's progress through the lessons is kept.
 
 ### Your practice Knight
 
@@ -62,8 +65,28 @@ To make a Knight a second time, open **Making a Knight** and press **Start With 
 | **Making a Realm** | Make a Realm with **New Realm**. This one is real and yours to keep; the lesson says so. |
 | **Time, Phases and Seasons** | Move the Company, end a Phase, make the Wilderness Roll, and take it all back with **Undo**. |
 | **Running a Fight** | Start a Combat, attack with an NPC, roll Morale, and end it. |
+| **Warfare** | Fight one Warband with another, lead yours from the front, and breach a gate with a siege engine. See below. |
 | **The Referee Toolkit** | Turn through its pages. |
 | **Running a Session** | Play one stretch of a session in the order it runs, from last session's recap to **End the Session**. See below. |
+
+## Warfare
+
+This lesson shows what a Warband or a structure changes about a fight (p11), each with a blow made to show it. It is played on the Practice Field with your own practice Knight:
+
+1. **Go to the field.** Your Knight and the Yard Soldiers face the Rival Pikemen; below them a catapult faces a gate.
+2. **A Warband attacks one person.** **Against individuals** ticks itself, and the roll gains a d12 and becomes a Blast. Read this card without applying it.
+3. **One Knight against many.** Your Knight attacks the Rival Pikemen, and the card says the blows can't harm them.
+4. **A Blast gets through.** The same Attack with **Blast** chosen under **Smite** has Damage to deal.
+5. **Lead from the front.** The Yard Soldiers attack with your Knight chosen under **Led from the front by**, and both roll their dice.
+6. **Harm a Warband.** Apply that card.
+7. **The price of leading.** The Rival Pikemen strike back, and your Knight takes the same Damage as the Warband they lead.
+8. **Morale.** Roll it from the Rival Pikemen's sheet.
+9. **Breach the gate** with the catapult.
+10. **Keep them fed.** Roll **Upkeep** for the Yard Soldiers.
+
+No Combat is needed for any of it. A heavy blow can rout the Rival Pikemen before they strike back. **Skip this step** moves past that, and **Start This Lesson Again** stands both Warbands, the gate and the catapult back on the field unhurt. It leaves your Knight as they are, so press **Rest** on their sheet if they need it.
+
+Raising a Warband is not part of the lesson, since that takes a Domain: see [Domains and Courts](Domains-and-Courts#authority-warbands). Every rule here is written up under [Warbands in combat](Running-Combat#warbands-in-combat).
 
 ## Running a Session
 

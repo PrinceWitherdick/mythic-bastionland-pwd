@@ -3,7 +3,7 @@ import { renderOpenWindows } from "../apps/ui.js";
 import { read } from "../client-settings.js";
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy } from "../rules/creation.js";
 import { isCompanyKnight, isKnight, isNpcKnight } from "../rules/knight-types.js";
-import { isPractice, practiceOf } from "../rules/tutorial.js";
+import { FRIENDLY_ROLES, isPractice, practiceOf } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { isSolo } from "./solo.js";
 
@@ -59,13 +59,13 @@ export const inCompany = (actor) => ofCompanyKind(actor) && !isPractice(actor)
  * Whether a character is on the Company's side: anything a player owns, or a
  * Knight riding with the Company, as in solo play.
  * On the practice ground each learner owns both their Knight and the foe, so
- * there the Knight, with any steed or Squire made for them, is the players'
- * side and the foe is not.
+ * there the Knight, with any steed or Squire made for them and the Warband and
+ * siege engine that fight beside them, is the players' side and the foe is not.
  * @param {Actor|null|undefined} actor
  * @returns {boolean}
  */
 export const sidesWithCompany = (actor) => (isPractice(actor)
-	? ["knight", "companion"].includes(practiceOf(actor).role)
+	? FRIENDLY_ROLES.includes(practiceOf(actor).role)
 	: Boolean(actor?.hasPlayerOwner) || inCompany(actor));
 
 /**

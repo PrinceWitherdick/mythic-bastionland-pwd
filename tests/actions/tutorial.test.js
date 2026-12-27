@@ -13,6 +13,8 @@ vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: vi.fn(async
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key, warn: vi.fn() }));
 vi.mock("../../module/compat.js", () => ({ deletionEntry: (path) => [`${path}:gone`, null] }));
 vi.mock("../../module/tutorial/ground.js", () => ({
+	freshField: vi.fn(async () => true),
+	hasField: vi.fn(() => true),
 	hasGround: vi.fn(() => true),
 	isBlankKnight: vi.fn((actor) => Boolean(actor?.blank)),
 	practiceActor: vi.fn(),
@@ -141,6 +143,19 @@ describe("ticking a lesson's steps", () => {
 		await tutorial.restartLesson("sheet");
 		expect(tutorial.progress()).toEqual({});
 		expect(game.user.update).toHaveBeenLastCalledWith({ [`flags.${SYSTEM_ID}.${PROGRESS_FLAG}.sheet:gone`]: null });
+		expect(ground.freshField).not.toHaveBeenCalled();
+	});
+
+	it("stands the field fresh before warfare is played again, since a routed Warband makes no Attack", async () => {
+		tutorial.setLessonOpen("warfare");
+		tutorial.markSteps("warfare", ["field"]);
+		ground.freshField.mockImplementationOnce(async () => {
+			expect(done("warfare")).toEqual(["field"]);
+			return true;
+		});
+		await tutorial.restartLesson("warfare");
+		expect(ground.freshField).toHaveBeenCalledOnce();
+		expect(done("warfare")).toEqual([]);
 	});
 
 	it("goes on if the user can't be written to", async () => {
@@ -276,6 +291,52 @@ describe("hearing what is played", () => {
 	});
 });
 
+describe("warfare played through", () => {
+	const actors = Object.fromEntries(["knight", "warband", "rival", "gate", "engine"].map((role) => [role, { id: role, role }]));
+	const attack = (attacker, at, more = {}) => fire("createChatMessage", {
+		flags: { [SYSTEM_ID]: { attack: { attacker: `Actor.${attacker}`, targets: at.map((role) => ({ uuid: `Token.${role}`, name: role })), ...more } } }
+	});
+
+	beforeEach(() => {
+		globalThis.fromUuidSync = (uuid) => {
+			const [kind, role] = uuid.split(".");
+			return kind === "Token" ? { actor: actors[role] } : actors[role] ?? null;
+		};
+		tutorial.listenForPlay();
+		tutorial.setLessonOpen("warfare");
+	});
+
+	it("hears whom a blow was at, whether it was a Blast, and whether a Warband was led", () => {
+		attack("rival", ["knight"], { blast: true });
+		attack("knight", ["rival"]);
+		expect(done("warfare")).toEqual(["individuals", "lone"]);
+		attack("warband", ["rival"]);
+		expect(done("warfare")).toHaveLength(2);
+		attack("warband", ["rival"], { leader: { uuid: "Actor.knight", name: "Knight" } });
+		attack("knight", ["rival"], { blast: true });
+		expect(done("warfare")).toEqual(["individuals", "lone", "lead", "blast"]);
+	});
+
+	it("hears a blow at several, or at nobody, as one at none of them", () => {
+		attack("knight", ["rival", "gate"]);
+		attack("knight", []);
+		expect(done("warfare")).toEqual([]);
+	});
+
+	it("hears Damage only where it could harm them, and the Upkeep rolled", () => {
+		fire(PLAYED_HOOK, "damage", { actor: actors.rival, outcome: "unharmed" });
+		fire(PLAYED_HOOK, "damage", { actor: actors.gate, outcome: "unharmed" });
+		expect(done("warfare")).toEqual([]);
+		fire(PLAYED_HOOK, "damage", { actor: actors.rival, outcome: "wounded" });
+		// Turned aside by its Armour, the engine's blow was still made.
+		fire(PLAYED_HOOK, "damage", { actor: actors.gate, outcome: "none" });
+		fire(PLAYED_HOOK, "damage", { actor: actors.warband, outcome: "evaded" });
+		fire(PLAYED_HOOK, "save", { actor: actors.rival });
+		fire(PLAYED_HOOK, "upkeep", { actor: actors.warband });
+		expect(done("warfare")).toEqual(["harm", "siege", "shared", "morale", "upkeep"]);
+	});
+});
+
 describe("a session played through", () => {
 	const practice = { flags: practiceFlags("realm") };
 	const campaign = { flags: {} };
@@ -403,7 +464,7 @@ describe("time moved in a lesson", () => {
 describe("what a lesson needs", () => {
 	it("is read from the ground, this user's practice Knight, the book and who is connected", async () => {
 		ground.practiceActor.mockReturnValue({ blank: true });
-		expect(await tutorial.lessonMeans()).toEqual({ ground: true, kit: true, knight: false, book: true, referee: true });
+		expect(await tutorial.lessonMeans()).toEqual({ ground: true, kit: true, knight: false, field: true, book: true, referee: true });
 		ground.practiceActor.mockReturnValue({ blank: false });
 		game.users.activeGM = null;
 		expect(await tutorial.lessonMeans()).toMatchObject({ knight: true, referee: false });
@@ -423,6 +484,19 @@ describe("Show Me", () => {
 		expect(ground.practiceActor).toHaveBeenCalledWith("knight");
 		expect(sheet.render).toHaveBeenCalledWith({ force: true, tab: "property" });
 		expect(sheet.element.querySelectorAll).toHaveBeenCalledWith("[data-action='postItem']");
+		expect(ringAround).toHaveBeenCalledWith(button);
+	});
+
+	it("goes to the field before opening the sheet of what stands on it", async () => {
+		const scene = { id: "field", view: vi.fn(async () => {}) };
+		const button = {};
+		const sheet = { render: vi.fn(async () => {}), element: { querySelectorAll: () => [button] } };
+		ground.practiceScene.mockReturnValue(scene);
+		ground.practiceActor.mockReturnValue({ sheet });
+		expect(await tutorial.showStep(lessonById("warfare").steps.find((each) => each.id === "siege"))).toBe(true);
+		expect(ground.practiceScene).toHaveBeenCalledWith("field");
+		expect(ground.practiceActor).toHaveBeenCalledWith("engine");
+		expect(scene.view).toHaveBeenCalled();
 		expect(ringAround).toHaveBeenCalledWith(button);
 	});
 

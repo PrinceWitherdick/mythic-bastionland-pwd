@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isPractice, practiceFlags, practiceOf } from "../../module/rules/tutorial.js";
+import { FIELD_ROLES, isPractice, practiceFlags, practiceOf } from "../../module/rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../../module/rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
@@ -81,7 +81,7 @@ function actor(data) {
 	const made = document(world.actors, data);
 	return Object.assign(made, {
 		isOwner: true,
-		items: [],
+		items: [...(data.items ?? [])],
 		getTokenDocument: vi.fn(async (spot) => ({ toObject: () => ({ actorId: made.id, ...spot }) })),
 		createEmbeddedDocuments: vi.fn(async (_name, items) => {
 			made.items.push(...items);
@@ -214,7 +214,7 @@ describe("setting out the practice ground", () => {
 		await ground.setOutGround();
 		await ground.setOutGround();
 		expect(createRealmScene).toHaveBeenCalledTimes(1);
-		expect(world.scenes).toHaveLength(2);
+		expect(world.scenes).toHaveLength(3);
 	});
 
 	it("says so, and stops, if the Realm can't be made", async () => {
@@ -301,6 +301,25 @@ describe("somebody's practice Knight", () => {
 		expect(yard.tokens).toHaveLength(6);
 	});
 
+	it("is had blank again where its learner had moved the old one, made there and not moved after", async () => {
+		const yard = ground.practiceScene("yard");
+		const old = ground.practiceActor("knight", "u1");
+		Object.assign(yard.tokens.find((token) => token.actorId === old.id), { x: 1200, y: 700 });
+		const fresh = await ground.blankKnightAgain(game.users.get("u1"));
+		const token = yard.tokens.find((kept) => kept.actorId === fresh.id);
+		expect({ x: token.x, y: token.y }).toEqual({ x: 1200, y: 700 });
+		expect(token.update).not.toHaveBeenCalled();
+	});
+
+	it("has a foe whose Token was taken off the yard stood in their lane again, not a new one", async () => {
+		const yard = ground.practiceScene("yard");
+		const find = () => yard.tokens.find((token) => token.actorId === ground.practiceActor("foe", "u1").id);
+		const { id, x, y } = find();
+		await yard.deleteEmbeddedDocuments("Token", [id]);
+		await ground.makeKit(game.users.get("u1"));
+		expect({ x: find().x, y: find().y }).toEqual({ x, y });
+	});
+
 	it("is asked of the active Referee by a player, who is told when there is none", async () => {
 		game.user = game.users.get("u1");
 		expect(await ground.askForKit("blank")).toBe(true);
@@ -324,6 +343,97 @@ describe("somebody's practice Knight", () => {
 		expect(ground.practiceActor("knight", "u2")).not.toBe(old);
 		// Nobody known asked: nothing is made.
 		expect(await ground.onKitQuery({ what: "kit" }, {})).toBe(false);
+	});
+});
+
+describe("a Referee's practice field", () => {
+	const at = (token) => ({ x: token.x, y: token.y });
+	const tokenOf = (role, userId = "gm") => {
+		const id = ground.practiceActor(role, userId)?.id;
+		return ground.practiceScene("field").tokens.find((token) => token.actorId === id) ?? null;
+	};
+
+	beforeEach(() => ground.setOutGround());
+
+	it("has the Referee's Knight, two Warbands, a gate and a siege engine on it, and nobody else's", () => {
+		const field = ground.practiceScene("field");
+		expect(ground.hasField()).toBe(true);
+		// The lesson is the Referee's: no player is shown the field.
+		expect(field.ownership).toBeUndefined();
+		expect(field.tokens).toHaveLength(FIELD_ROLES.length + 1);
+		expect(tokenOf("knight")).not.toBeNull();
+		for (const role of ["warband", "rival"]) {
+			const { type, system, items } = ground.practiceActor(role);
+			expect([type, system.scale]).toEqual(["npc", "warband"]);
+			expect(items).toHaveLength(1);
+		}
+		const gate = ground.practiceActor("gate");
+		expect([gate.type, gate.system.kind, gate.system.virtues]).toEqual(["structure", "structure", undefined]);
+		const engine = ground.practiceActor("engine");
+		expect([engine.type, engine.system.kind, engine.items[0].system.blast]).toEqual(["structure", "siege", true]);
+		for (const role of FIELD_ROLES) expect(ground.practiceActor(role, "u1"), role).toBeNull();
+		game.user = game.users.get("u1");
+		expect(ground.hasField()).toBe(false);
+	});
+
+	it("stands them all on the map, none on another, with a stretch for each Referee", async () => {
+		const second = user("gm2", "Second", true);
+		game.users.push(second);
+		await ground.makeKit(second);
+		const field = ground.practiceScene("field");
+		const boxes = field.tokens.map((token) => {
+			const { width = 1, height = 1 } = world.actors.get(token.actorId).prototypeToken;
+			return { ...at(token), right: token.x + width * 100, bottom: token.y + height * 100 };
+		});
+		expect(boxes).toHaveLength(10);
+		for (const [index, box] of boxes.entries()) {
+			expect(box.right).toBeLessThanOrEqual(field.width);
+			expect(box.bottom).toBeLessThanOrEqual(field.height);
+			for (const other of boxes.slice(index + 1)) {
+				expect(box.right <= other.x || other.right <= box.x || box.bottom <= other.y || other.bottom <= box.y).toBe(true);
+			}
+		}
+	});
+
+	it("is added to a ground set out before there was one, leaving the rest as it is", async () => {
+		const field = ground.practiceScene("field");
+		for (const role of FIELD_ROLES) world.actors.splice(world.actors.indexOf(ground.practiceActor(role)), 1);
+		world.scenes.splice(world.scenes.indexOf(field), 1);
+		expect(ground.hasField()).toBe(false);
+		const kept = [...world.actors];
+		expect(await ground.askForKit("kit")).toBe(true);
+		expect(ground.hasField()).toBe(true);
+		expect(ground.practiceScene("field").tokens).toHaveLength(5);
+		expect(world.actors.slice(0, kept.length)).toEqual(kept);
+		expect(ground.practiceScene("yard").tokens).toHaveLength(6);
+	});
+
+	it("is had fresh where everything stood, with the Knight left as they are", async () => {
+		const old = Object.fromEntries(FIELD_ROLES.map((role) => [role, { actor: ground.practiceActor(role), at: at(tokenOf(role)) }]));
+		const knight = ground.practiceActor("knight");
+		expect(await ground.freshField()).toBe(true);
+		for (const role of FIELD_ROLES) {
+			expect(world.actors, role).not.toContain(old[role].actor);
+			expect(at(tokenOf(role)), role).toEqual(old[role].at);
+		}
+		expect(ground.practiceActor("knight")).toBe(knight);
+		expect(ground.practiceScene("field").tokens).toHaveLength(5);
+		game.user = game.users.get("u1");
+		expect(await ground.freshField()).toBe(false);
+	});
+
+	it("has a blank Knight where the old one stood, and no Token of the old one", async () => {
+		const where = at(tokenOf("knight"));
+		const fresh = await ground.blankKnightAgain(game.users.get("gm"));
+		expect(ground.practiceActor("knight")).toBe(fresh);
+		expect(at(tokenOf("knight"))).toEqual(where);
+		expect(ground.practiceScene("field").tokens).toHaveLength(5);
+	});
+
+	it("goes when the ground is put away", async () => {
+		await ground.putAwayGround();
+		expect(ground.practiceScene("field")).toBeNull();
+		expect([...world.actors]).toEqual([]);
 	});
 });
 

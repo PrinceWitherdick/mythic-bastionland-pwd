@@ -24,6 +24,7 @@ const MAKE_KNIGHT = "makeKnight";
 const REMEDIES = Object.freeze({
 	ground: (isGM) => [isGM ? "setOut" : "askGround"],
 	kit: () => ["fetchKit"],
+	field: () => ["setOutField"],
 	knight: (_isGM, means) => (means.kit ? [...(means.book ? ["makeKnight"] : []), "readyKnight"] : ["fetchKit"]),
 	book: (_isGM, means) => (means.kit ? ["readyKnight"] : []),
 	referee: () => []
@@ -35,7 +36,8 @@ const REMEDY_ICONS = Object.freeze({
 	askGround: "fa-hand",
 	fetchKit: "fa-chess-knight",
 	makeKnight: "fa-chess-knight",
-	readyKnight: "fa-wand-magic-sparkles"
+	readyKnight: "fa-wand-magic-sparkles",
+	setOutField: "fa-flag"
 });
 
 /** How long the window waits for more news before it draws again. */
@@ -234,7 +236,7 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @this {Tutorial} */
 	static async #onRestart() {
 		const lesson = this.#lesson;
-		if (lesson) await restartLesson(lesson.id);
+		if (lesson) await this.#doing(() => restartLesson(lesson.id));
 	}
 
 	/**
@@ -252,7 +254,8 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 		return this.#doing(async () => {
 			if (remedy === "setOut") await setOutGround();
 			else if (remedy === "askGround") await askForGround();
-			else if (remedy === "fetchKit") await askForKit("kit");
+			// The field is stood with the rest of a Referee's kit, where a ground set out before it had one lacks it.
+			else if (remedy === "fetchKit" || remedy === "setOutField") await askForKit("kit");
 			else if (remedy === "readyKnight") await readyKnight(practiceActor("knight"));
 		});
 	}

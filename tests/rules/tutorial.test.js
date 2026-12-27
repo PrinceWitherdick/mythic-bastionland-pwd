@@ -3,8 +3,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { withBookText } from "../../module/rules/book-text.js";
+import { resolveDamage } from "../../module/rules/damage.js";
+import { goodsActorIcon } from "../../module/rules/goods-icons.js";
+import { harmsStructure, structureHarm } from "../../module/rules/structures.js";
 import {
-	LESSONS, PLAYED_HOOK, PRACTICE_FLAG, SEATS, currentStep, isLessonDone, isPractice, lessonById, lessonLacks, lessonToOpen,
+	ACTOR_ROLES, FIELD_PIECES, FIELD_ROLES, LESSONS, PLAYED_HOOK, PRACTICE_FLAG, READY_KNIGHT, SEATS, currentStep, isLessonDone, isPractice, lessonById, lessonLacks, lessonToOpen,
 	lessonsFor, played, practiceFlags, practiceOf, stepDoneBy, stepsDone, stepsFinishedBy, withLessonRestarted, withStepsDone
 } from "../../module/rules/tutorial.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -182,6 +185,33 @@ describe("the lessons", () => {
 		expect(session.steps.find((step) => step.id === "omen").show.scene).toBe("realm");
 	});
 
+	it("teaches warfare to the Referee after a plain fight, on the field and with a Knight to lead", () => {
+		const warfare = lesson("warfare");
+		const order = LESSONS.map((each) => each.id);
+		expect(order.indexOf("warfare")).toBe(order.indexOf("fight") + 1);
+		expect(warfare.seat).toBe("referee");
+		expect(lessonLacks(warfare, { ground: true })).toBe("knight");
+		// A ground set out before there was a field.
+		expect(lessonLacks(warfare, { ground: true, knight: true })).toBe("field");
+		expect(lessonLacks(warfare, { ground: true, knight: true, field: true })).toBeNull();
+		expect(warfare.steps.map((step) => step.id)).toEqual(["field", "individuals", "lone", "blast", "lead", "harm", "shared", "morale", "siege", "upkeep"]);
+	});
+
+	it("tells a lone Knight's blow at a Warband from a Blast, and a Warband's own from one led from the front", () => {
+		const warfare = lesson("warfare");
+		const by = (signal) => stepsFinishedBy(warfare, {}, { kind: "attack", blast: false, led: false, ...signal });
+		expect(by({ who: "rival", at: "knight", blast: true })).toEqual(["individuals"]);
+		expect(by({ who: "rival", at: "warband" })).toEqual([]);
+		expect(by({ who: "knight", at: "rival" })).toEqual(["lone"]);
+		expect(by({ who: "knight", at: "rival", blast: true })).toEqual(["blast"]);
+		expect(by({ who: "knight", at: "foe" })).toEqual([]);
+		expect(by({ who: "warband", at: "rival" })).toEqual([]);
+		expect(by({ who: "warband", at: "rival", led: true })).toEqual(["lead"]);
+		// The lone Knight's card applied does them no harm, and isn't the blow the step is after.
+		expect(stepsFinishedBy(warfare, {}, { kind: "damage", who: "rival", harmed: false })).toEqual([]);
+		expect(stepsFinishedBy(warfare, {}, { kind: "damage", who: "rival", harmed: true })).toEqual(["harm"]);
+	});
+
 	it("knows which lessons may move the campaign's calendar", () => {
 		expect(LESSONS.filter((each) => each.movesTime).map((each) => each.id)).toEqual(["time", "session"]);
 	});
@@ -236,11 +266,11 @@ describe("where the steps point", () => {
 		for (const each of LESSONS) {
 			for (const { show, id } of each.steps) {
 				if (!show) continue;
-				if (show.open) expect(["knight", "foe", "toolkit", "sparks"], `${each.id}.${id}`).toContain(show.open);
-				if (show.scene) expect(["realm", "yard"], `${each.id}.${id}`).toContain(show.scene);
-				if (show.token) expect(["knight", "foe", "company"], `${each.id}.${id}`).toContain(show.token);
+				if (show.open) expect([...ACTOR_ROLES, "toolkit", "sparks"], `${each.id}.${id}`).toContain(show.open);
+				if (show.scene) expect(["realm", "yard", "field"], `${each.id}.${id}`).toContain(show.scene);
+				if (show.token) expect([...ACTOR_ROLES, "company"], `${each.id}.${id}`).toContain(show.token);
 				// A Token is shown on a practice Scene, which the step goes to first.
-				if (show.token) expect(["realm", "yard"], `${each.id}.${id}`).toContain(show.scene);
+				if (show.token) expect(["realm", "yard", "field"], `${each.id}.${id}`).toContain(show.scene);
 			}
 		}
 	});
@@ -258,5 +288,38 @@ describe("where the steps point", () => {
 				}
 			}
 		}
+	});
+});
+
+describe("what stands on the field", () => {
+	it("has a stat line and words for each, and a picture its name calls for", () => {
+		const pictures = FIELD_ROLES.map((role) => {
+			const { type, armour, weapon } = FIELD_PIECES[role];
+			const said = words(`field.${role}`);
+			expect(said.name, role).toContain("({name})");
+			expect(said.notes, role).toBeTypeOf("string");
+			if (armour) expect(said.armour, role).toBeTypeOf("string");
+			if (weapon) expect(said.weapon, role).toBeTypeOf("string");
+			return goodsActorIcon({ type, name: said.name });
+		});
+		expect(pictures.every(Boolean)).toBe(true);
+		expect(new Set(pictures).size).toBe(FIELD_ROLES.length);
+	});
+
+	it("leaves the Rivals fit to strike back after the hardest blow of a d8, and lets a leader live through theirs", () => {
+		const { rival, warband } = FIELD_PIECES;
+		const struck = resolveDamage({ damage: 8, armour: rival.armour, guard: rival.guard, vigour: rival.virtues.vig });
+		expect(struck.outcome).toBe("wounded");
+		const back = resolveDamage({ damage: 8, armour: warband.armour, guard: warband.guard, vigour: warband.virtues.vig });
+		expect(back.outcome).toBe("wounded");
+		// Their Knight suffers what got past the Warband's Armour, with none of their own taken off.
+		const shared = resolveDamage({ damage: back.dealt, guard: READY_KNIGHT.guard, vigour: READY_KNIGHT.virtues.vig });
+		expect(shared.outcome).toBe("wounded");
+	});
+
+	it("has a gate only the catapult harms, of those there", () => {
+		const engine = structureHarm({ fromSiege: FIELD_PIECES.engine.type === "structure" });
+		expect(harmsStructure(engine)).toBe(true);
+		for (const role of ["warband", "rival"]) expect(harmsStructure(structureHarm({ texts: [words(`field.${role}.weapon`)] })), role).toBe(false);
 	});
 });

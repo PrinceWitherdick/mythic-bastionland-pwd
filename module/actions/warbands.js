@@ -16,6 +16,7 @@ import {
 	warbandStatLine,
 	willNotFollowOrders
 } from "../rules/warbands.js";
+import { played } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { causedBy } from "./ledger.js";
 import { timelineDismissed, timelineMustered } from "./timeline-events.js";
@@ -275,5 +276,6 @@ export async function wearWarbandDown(warband, strain) {
 		}],
 		hint: willNotFollowOrders(spi) ? t("warband.upkeep.broken", { name: warband.name }) : t("warband.upkeep.notDamage")
 	}, { rolls: [roll] });
+	played("upkeep", { actor: warband });
 	return { loss: roll.total, spi };
 }

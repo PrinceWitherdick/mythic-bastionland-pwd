@@ -17,10 +17,48 @@ import { PLACES_ID } from "../window-ids.js";
 
 /**
  * Marks every document the practice ground makes, as `{role, of?}`: a Realm,
- * the yard, a folder, a chat card, somebody's Knight or foe, or a steed,
- * Squire or follower made for a practice Knight.
+ * the yard, the field, a folder, a chat card, somebody's Knight or foe, a
+ * Referee's Warbands, gate and siege engine, or a steed, Squire or follower
+ * made for a practice Knight.
  */
 export const PRACTICE_FLAG = "practice";
+
+/**
+ * What stands on the practice field for each Referee: their Warband and the one
+ * it fights, a gate, and an engine to breach it, as stat lines of the system's
+ * own. The Rivals have Guard and Vigour enough that one blow of the lesson's
+ * seldom routs them before they strike back, and the gate may or may not stand
+ * after one of the engine's.
+ */
+export const FIELD_PIECES = Object.freeze({
+	warband: Object.freeze({
+		type: "npc",
+		scale: "warband",
+		virtues: Object.freeze({ vig: 11, cla: 9, spi: 11 }),
+		guard: 4,
+		armour: 1,
+		weapon: Object.freeze({ damage: "d8" })
+	}),
+	rival: Object.freeze({
+		type: "npc",
+		scale: "warband",
+		virtues: Object.freeze({ vig: 14, cla: 9, spi: 9 }),
+		guard: 6,
+		armour: 1,
+		weapon: Object.freeze({ damage: "d8" })
+	}),
+	gate: Object.freeze({ type: "structure", kind: "structure", guard: 8, armour: 1 }),
+	engine: Object.freeze({ type: "structure", kind: "siege", guard: 6, armour: 0, weapon: Object.freeze({ damage: "d12", blast: true }) })
+});
+
+/** Each of them, as a practice actor's role. */
+export const FIELD_ROLES = Object.freeze(Object.keys(FIELD_PIECES));
+
+/** Everybody a learner has of their own on the practice ground, as a step names them. */
+export const ACTOR_ROLES = Object.freeze(["knight", "foe", ...FIELD_ROLES]);
+
+/** Who on the practice ground is on the players' side: a learner's Knight, whoever is made for them, and what fights beside them. */
+export const FRIENDLY_ROLES = Object.freeze(["knight", "companion", "warband", "engine"]);
 
 /**
  * @param {{flags?: object}|null|undefined} document A document, or its data.
@@ -41,8 +79,8 @@ export function practiceOf(document) {
 export const isPractice = (document) => practiceOf(document) !== null;
 
 /**
- * @param {"realm"|"yard"|"folder"|"card"|"knight"|"foe"|"companion"} role What it's there for.
- * @param {string} [of] The user a Knight or foe is for.
+ * @param {"realm"|"yard"|"field"|"folder"|"card"|"knight"|"foe"|"warband"|"rival"|"gate"|"engine"|"companion"} role What it's there for.
+ * @param {string} [of] The user one of ACTOR_ROLES is for.
  * @returns {object} The flags to make a practice document with.
  */
 export const practiceFlags = (role, of) => ({ [SYSTEM_ID]: { [PRACTICE_FLAG]: of ? { role, of } : { role } } });
@@ -166,14 +204,14 @@ export function withLessonRestarted(progress, lessonId) {
 
 /**
  * @typedef {object} Show Where a step's Show Me looks.
- * @property {"realm"|"yard"} [scene] The practice Scene to go to, before anything is opened: what is opened may
+ * @property {"realm"|"yard"|"field"} [scene] The practice Scene to go to, before anything is opened: what is opened may
  *   read the Scene in view, as the Toolkit's Myths do.
- * @property {"knight"|"foe"|"toolkit"|"sparks"} [open] What to open: a practice sheet, the Toolkit or the Spark Tables.
+ * @property {string} [open]     What to open: the sheet of one of ACTOR_ROLES, "toolkit", or "sparks" for the Spark Tables.
  * @property {string} [tab]      The sheet's or Toolkit's page to turn to.
  * @property {string} [sidebar]  The sidebar tab to bring forward.
  * @property {string} [selector] What to ring: inside the sheet opened, or anywhere on the screen.
  * @property {boolean} [last]    Ring the last thing the selector finds, as the newest chat card is.
- * @property {"knight"|"foe"|"company"} [token] The Token to show on that Scene.
+ * @property {string} [token]    One of ACTOR_ROLES, or "company": the Token to show on that Scene.
  */
 
 /**
@@ -190,7 +228,8 @@ export function withLessonRestarted(progress, lessonId) {
  * @property {string} icon
  * @property {number[]} pages The rulebook pages it teaches.
  * @property {string[]} needs What it can't be played without: "ground", "kit" (a practice Knight, even an empty page),
- *   "knight" (one chosen or made ready), "book" (the rulebook's Knights), "referee" (one connected).
+ *   "knight" (one chosen or made ready), "field" (the practice field with this Referee's Warbands on it), "book" (the
+ *   rulebook's Knights), "referee" (one connected).
  * @property {boolean} [movesTime] Whether playing it may move the calendar on, which is the campaign's own: time it
  *   left moved is offered back as the lesson is finished or the ground put away.
  * @property {Step[]} steps
@@ -203,6 +242,7 @@ const MOVES = ".bastionland-time-banner__moves";
 const TRAVEL_RULES = ".bastionland-travel-rules";
 const RING = "#bastionland-combat-ring";
 const ATTACK_CARD = ".bastionland-card--attack";
+const ATTACK = "[data-action='attack']";
 const PLACES = `#${PLACES_ID}`;
 const HEX_NOTE = `${PLACES} textarea[name='note']`;
 const SPARK_DICE = ".bastionland-spark [data-action='roll']";
@@ -325,6 +365,28 @@ export const LESSONS = Object.freeze([
 		]
 	},
 	{
+		// What a Warband changes about a fight, each shown by a blow made for it. Most cards are only read: the
+		// Knight is wanted on their feet to lead, and the Rivals unbroken to strike back.
+		id: "warfare",
+		seat: "referee",
+		icon: "fa-chess-rook",
+		pages: [11],
+		needs: ["ground", "knight", "field"],
+		steps: [
+			{ id: "field", show: { scene: "field", token: "warband" }, done: { on: "scene", scene: "field" } },
+			{ id: "individuals", show: { scene: "field", open: "rival", selector: ATTACK }, done: { on: "attack", who: "rival", at: "knight", blast: true } },
+			{ id: "lone", show: { scene: "field", open: "knight", selector: ATTACK }, done: { on: "attack", who: "knight", at: "rival", blast: false } },
+			{ id: "blast", show: { scene: "field", open: "knight", selector: ATTACK }, done: { on: "attack", who: "knight", at: "rival", blast: true } },
+			{ id: "lead", show: { scene: "field", open: "warband", selector: ATTACK }, done: { on: "attack", who: "warband", at: "rival", led: true } },
+			// Applying the lone Knight's card first tells of Damage that did them no harm.
+			{ id: "harm", show: { sidebar: "chat", selector: `${ATTACK_CARD} [data-attack-action='apply']`, last: true }, done: { on: "damage", who: "rival", harmed: true } },
+			{ id: "shared", show: { scene: "field", open: "rival", selector: ATTACK }, done: { on: "damage", who: "warband" } },
+			{ id: "morale", show: { open: "rival", selector: "[data-action='rollMorale']" }, done: { on: "save", who: "rival" } },
+			{ id: "siege", show: { scene: "field", open: "engine", selector: ATTACK }, done: { on: "damage", who: "gate", harmed: true } },
+			{ id: "upkeep", show: { open: "warband", selector: "[data-action='upkeep']" }, done: { on: "upkeep", who: "warband" } }
+		]
+	},
+	{
 		id: "toolkit",
 		seat: "referee",
 		icon: "fa-toolbox",
@@ -387,7 +449,7 @@ export const lessonsFor = ({ isGM = false } = {}) => LESSONS.filter((lesson) => 
 /**
  * What a lesson can't be played without, of what is missing just now.
  * @param {Lesson} lesson
- * @param {{ground?: boolean, kit?: boolean, knight?: boolean, book?: boolean, referee?: boolean}} have
+ * @param {{ground?: boolean, kit?: boolean, knight?: boolean, field?: boolean, book?: boolean, referee?: boolean}} have
  * @returns {string|null} The first of its needs not met, or null when it can be played.
  */
 export const lessonLacks = (lesson, have = {}) => lesson.needs.find((need) => !have[need]) ?? null;

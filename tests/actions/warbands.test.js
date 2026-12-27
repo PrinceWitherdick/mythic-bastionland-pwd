@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { withBookText } from "../../module/rules/book-text.js";
+import { PLAYED_HOOK } from "../../module/rules/tutorial.js";
 
 /** What the confirm, choose and muster dialogs answer with. */
 let confirmed;
@@ -176,6 +177,17 @@ describe("wearWarbandDown", () => {
 		const card = lastCard();
 		expect(card.tagline).toBe(lookup("bastionland.warband.upkeep.strains.poorlyFed.label"));
 		expect(card.hint).toBe(lookup("bastionland.warband.upkeep.notDamage"));
+	});
+
+	it("tells the Tutorial it was played", async () => {
+		globalThis.Hooks = { callAll: vi.fn() };
+		try {
+			const warband = fakeWarband();
+			await wearWarbandDown(warband, "illRested");
+			expect(Hooks.callAll).toHaveBeenCalledWith(PLAYED_HOOK, "upkeep", { actor: warband });
+		} finally {
+			delete globalThis.Hooks;
+		}
 	});
 
 	it("says they will not follow orders once the strain takes them to SPI 0", async () => {

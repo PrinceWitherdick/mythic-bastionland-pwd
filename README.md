@@ -10,7 +10,7 @@ An unofficial [Foundry VTT](https://foundryvtt.com) system for playing [Mythic B
 
 It ships none of the book's text, and none of its art beyond the free Blank Realm sheet's map legend. The rules it shows in the book's own words, and everything else from the book, are read from your own copy of the PDF (see [Art and text from your own book](#art-and-text-from-your-own-book)).
 
-**New here?** The [wiki](https://github.com/PrinceWitherdick/mythic-bastionland-pwd/wiki) shows everything the system does, with pictures, including the tricks that are easy to miss. In Foundry, the **Tutorial** macro on everybody's hotbar opens nine short lessons for players and Referees, played with the real sheet, map and Toolkit on a practice ground that touches nothing in your game.
+**New here?** The [wiki](https://github.com/PrinceWitherdick/mythic-bastionland-pwd/wiki) shows everything the system does, with pictures, including the tricks that are easy to miss. In Foundry, the **Tutorial** macro on everybody's hotbar opens ten short lessons for players and Referees, played with the real sheet, map and Toolkit on a practice ground that touches nothing in your game.
 
 ## 🤖 Created in collaboration with AI to facilitate rapid development. Absolutely no image generation was or will be used.
 
@@ -32,7 +32,7 @@ Hover a rule word such as Exposed, Hefty or Gambit, or a heading such as Glory o
 
 The table is the one thing left for the Knight to roll. Until they have, a **Still to do** line under the sheet's header says so on every page, with a button that opens the table, and the table's die on the Property page reads **To roll**. A Knight filled in by hand is asked the same way for who they are, their Ability and their Passion. Once the table is rolled, rolling again asks first, shows what would be lost and tells a player to check with the Referee; a table the book has a Knight roll again, such as each Season, doesn't ask.
 
-Players can make their own Knights. A Referee can also make blank Knights ahead of time and hand each one to a player, who chooses the Knight when they open it. **Take a Squire** and **Take a Steed** add the rest of the retinue. Squires are for a Company of 2 Knights or fewer unless the Referee turns on **Squires in Any Company**. **Knight this Squire** promotes a Squire who has earned it.
+Players can make their own Knights. A Referee can also make blank Knights ahead of time and hand each one to a player, who chooses the Knight when they open it. Where the players rolled their Knights at the table, the Referee sets **Their Knight** on each blank sheet first, and the player only rolls Virtues and Guard and names them. **Take a Squire** and **Take a Steed** add the rest of the retinue. Squires are for a Company of 2 Knights or fewer unless the Referee turns on **Squires in Any Company**. **Knight this Squire** promotes a Squire who has earned it.
 
 #### Heraldry
 

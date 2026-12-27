@@ -7741,7 +7741,7 @@
       "lacks": {
         "ground": {
           "player": "This lesson is played on the practice ground, which the Referee sets out: a Realm, a yard to fight in, and a practice Knight of your own. Nothing in your game is touched.",
-          "referee": "This lesson is played on the practice ground: a small Realm, a yard to fight in, and a practice Knight and a foe for everybody. Nothing in your game is touched, and it all goes when you put it away."
+          "referee": "This lesson is played on the practice ground: a small Realm, a yard to fight in, a practice Knight and a foe for everybody, and a field with two Warbands for you. Nothing in your game is touched, and it all goes when you put it away."
         },
         "kit": {
           "player": "The practice ground is out, but you have no practice Knight on it yet.",
@@ -7750,6 +7750,10 @@
         "knight": {
           "player": "Your practice Knight is still an empty page. Make them yourself in the first lesson, or take one ready-made.",
           "referee": "Your practice Knight is still an empty page. Make them yourself in the first lesson, or take one ready-made."
+        },
+        "field": {
+          "player": "This lesson is played on the practice field, which only a Referee has.",
+          "referee": "This lesson is played on the practice field, with two Warbands, a gate and a siege engine. Your practice ground was set out without one."
         },
         "book": {
           "player": "Choosing a Knight needs the rulebook, which your Referee brings into the world. Until then, the other lessons can be played with a ready-made Knight.",
@@ -7765,7 +7769,8 @@
         "askGround": "Ask the Referee",
         "fetchKit": "Fetch My Practice Knight",
         "makeKnight": "Make Your Knight",
-        "readyKnight": "Take a Ready-Made Knight"
+        "readyKnight": "Take a Ready-Made Knight",
+        "setOutField": "Set Out the Practice Field"
       },
       "blankKnight": {
         "made": "Your practice Knight is already made. To make one from the first, start with a blank Knight.",
@@ -7777,6 +7782,7 @@
         "name": "Practice Ground",
         "realm": "The Practice Realm",
         "yard": "The Practice Yard",
+        "field": "The Practice Field",
         "company": "The Practice Company",
         "building": "Setting out the practice ground. Leave Foundry be until it says it’s done.",
         "setOut": "The practice ground is set out: a Realm to travel, a yard to fight in, and a practice Knight for everybody. Nothing done there touches the game.",
@@ -7786,9 +7792,9 @@
         "notGiven": "The Referee’s Foundry couldn’t set that out. Ask them whether the practice ground is still there.",
         "failed": "The practice ground couldn’t be finished. See the console, then put it away and set it out again.",
         "putAwayButton": "Put Away the Practice Ground",
-        "putAwayHint": "Delete the practice Realm, the yard, everybody’s practice Knight and foe, and the cards played there.",
+        "putAwayHint": "Delete the practice Realm, the yard, the field, everybody’s practice Knight and foe, and the cards played there.",
         "putAwayTitle": "Put Away the Practice Ground",
-        "putAwayConfirm": "The practice Realm, the yard, everybody’s practice Knight and foe, and the chat cards played there are deleted. How far each of you is through the lessons is kept. Put it away?",
+        "putAwayConfirm": "The practice Realm, the yard, the field with its Warbands, everybody’s practice Knight and foe, and the chat cards played there are deleted. How far each of you is through the lessons is kept. Put it away?",
         "putAway": "The practice ground is put away."
       },
       "knight": {
@@ -7813,6 +7819,30 @@
         "weapon": "Blunted sword",
         "armour": "Padded coat",
         "notes": "An old soldier who trains Knights in the yard. Hit them as hard as you like: they’re put away with the practice ground."
+      },
+      "field": {
+        "warband": {
+          "name": "The Yard Soldiers ({name})",
+          "weapon": "Blunted swords",
+          "armour": "Padded coats",
+          "notes": "The soldiers of the practice yard, who fight beside your Knight. They’re put away with the practice ground."
+        },
+        "rival": {
+          "name": "The Rival Pikemen ({name})",
+          "weapon": "Blunted pikes",
+          "armour": "Padded coats",
+          "notes": "A Warband for yours to fight. They’re put away with the practice ground."
+        },
+        "gate": {
+          "name": "The Old Gate ({name})",
+          "armour": "Iron bands",
+          "notes": "Wood, and due to be replaced. Break it if you can."
+        },
+        "engine": {
+          "name": "The Catapult ({name})",
+          "weapon": "Slung stone",
+          "notes": "Built by the practice yard to knock down its own gate."
+        }
       },
       "lessons": {
         "makeKnight": {
@@ -8058,6 +8088,52 @@
             "end": {
               "title": "End the Combat",
               "text": "End the encounter in the Combat tab. You are whispered a card offering everybody still standing their rest: Guard restored, Fatigue gone."
+            }
+          }
+        },
+        "warfare": {
+          "title": "Warfare",
+          "aim": "Put two Warbands and a siege engine through their paces, and see what each changes about a fight. Played with your own practice Knight, on a field the players can’t see.",
+          "steps": {
+            "field": {
+              "title": "Go to the field",
+              "text": "Press Show Me to go to the Practice Field. Your Knight and the Yard Soldiers face the Rival Pikemen, and below them a catapult faces a gate. A Warband is one Token and one sheet for two dozen or so soldiers."
+            },
+            "individuals": {
+              "title": "A Warband attacks one person",
+              "text": "Point at your Knight’s Token and press T to target them, then press Attack on the Rival Pikemen’s sheet. Against individuals is ticked by itself, since your Knight is one person: the roll gains a d12, and is a Blast. Roll it and read the card, but don’t apply it. Your Knight is needed on their feet."
+            },
+            "lone": {
+              "title": "One Knight against many",
+              "text": "Now target the Rival Pikemen and press Attack on your Knight’s sheet. Leave Smite alone and roll. The card strikes the dice through and says the blows can’t harm them: one person’s ordinary Attack does nothing to a Warband."
+            },
+            "blast": {
+              "title": "A Blast gets through",
+              "text": "Attack them with your Knight again, and this time choose Blast under Smite. The card has Damage to deal, because a Blast does harm a Warband. If Smite is greyed out your Knight is Fatigued: press Rest on their sheet first. There is no need to apply this one either."
+            },
+            "lead": {
+              "title": "Lead from the front",
+              "text": "Click your Knight’s Token to select it, keeping the Rival Pikemen as the target. Press Attack on the Yard Soldiers’ sheet, choose your Knight under Led from the front by, and roll. Your Knight’s dice are rolled with the Warband’s, and all of them count, since a Warband’s own Attack is large enough to harm another."
+            },
+            "harm": {
+              "title": "Harm a Warband",
+              "text": "Press Apply Damage on that card. It comes off Armour, Guard and Vigour as anybody’s does, but a Warband takes no Scar. A Mortal Wound routs it, and at VIG 0 it is wiped out."
+            },
+            "shared": {
+              "title": "The price of leading",
+              "text": "Target the Yard Soldiers, press Attack on the Rival Pikemen’s sheet, roll, and press Apply Damage on the card. Whatever got past the Warband’s Armour falls on your Knight too: a window opens for them with the Damage filled in, so press Apply. In a Combat this lasts until the leader’s next turn. Outside one, the × beside Led from the front on the Warband’s sheet ends it."
+            },
+            "morale": {
+              "title": "Morale",
+              "text": "When a Wound brings a Warband to half its VIG or less, its Damage card asks for Morale. You can also ask at any time: press Morale on the Rival Pikemen’s sheet. A Warband led from the front rolls on its leader’s SPI. If the roll fails, the card has buttons to mark them Fled or Surrendered."
+            },
+            "siege": {
+              "title": "Breach the gate",
+              "text": "Soldiers can’t hack through a gate. Only fire, a siege weapon or a very large creature harms a wooden structure, and only a siege weapon harms stone. Target the Old Gate, press Attack on the Catapult’s sheet, roll, and press Apply Damage. A structure has Guard and no Vigour, and at 0 GD it is destroyed."
+            },
+            "upkeep": {
+              "title": "Keep them fed",
+              "text": "A Warband kept short of food or rest, or driven too hard, loses SPI, and at SPI 0 it stops taking orders. Press Upkeep on the Yard Soldiers’ sheet, pick what has worn them down, and roll. In your own game a Warband is raised with Muster a Warband on a Domain’s sheet."
             }
           }
         },
