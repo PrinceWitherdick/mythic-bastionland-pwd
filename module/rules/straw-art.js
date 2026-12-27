@@ -5,6 +5,7 @@
  * without Foundry.
  */
 import { SYSTEM_PATH } from "../system-id.js";
+import { createRandom } from "./random.js";
 
 /** Where the pictures are served from. */
 export const STRAW_ART_ROOT = `${SYSTEM_PATH}/assets/straws`;
@@ -113,11 +114,7 @@ export const STRAW_ART_CREDITS = Object.freeze([
  * @param {string} id The draw's.
  * @returns {string} The picture.
  */
-export function bannerFor(id) {
-	let sum = 0;
-	for (const letter of id) sum = (sum * 31 + letter.codePointAt(0)) >>> 0;
-	return BANNERS.files[sum % BANNERS.files.length];
-}
+export const bannerFor = (id) => createRandom(id).pick(BANNERS.files);
 
 /**
  * @param {number} x How far across the cup's picture, as a share of its width.

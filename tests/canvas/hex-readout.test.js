@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { describeHex, describeHexNotes, foggedSummary, hexLine, readoutPlacement } from "../../module/canvas/hex-readout.js";
+import { describeHexNotes, foggedSummary, readoutLine, readoutPlacement } from "../../module/canvas/hex-readout.js";
 
 const summary = (more = {}) => ({ hex: { col: 5, row: 7 }, terrain: null, holding: null, myth: null, landmark: null, ...more });
 
@@ -23,7 +23,10 @@ describe("describeHexNotes", () => {
 	});
 });
 
-describe("describeHex", () => {
+/** The line as it reads, with the ring in it left out. */
+const describeHex = (...args) => readoutLine(...args).join("");
+
+describe("readoutLine", () => {
 	it("names only what's in the hex unless the column and row are asked for", () => {
 		expect(describeHex(summary())).toBe("");
 		expect(describeHex(summary({ terrain: "forest" }))).toBe("bastionland.realm.terrain.forest");
@@ -54,11 +57,11 @@ describe("describeHex", () => {
 	it("parts the line where the ring stands, right before what was seen from afar", () => {
 		const sighted = { note: "" };
 		const seen = "bastionland.seenFromAfar.readout";
-		expect(hexLine(summary({ terrain: "hills" }), { sighted, visited: true })).toEqual(["bastionland.realm.terrain.hills · ", `${seen} · bastionland.realm.readout.visited`]);
-		expect(hexLine(summary(), { sighted })).toEqual(["", seen]);
-		expect(hexLine(summary(), { sighted, coordinates: true })).toEqual(["bastionland.realm.readout.coordinates(5,7) ", seen]);
-		expect(hexLine(summary(), { sighted, name: "The Weeping Fen" })).toEqual(["The Weeping Fen · ", seen]);
-		expect(hexLine(summary({ terrain: "hills" }), { visited: true })).toEqual(["bastionland.realm.terrain.hills · bastionland.realm.readout.visited", ""]);
+		expect(readoutLine(summary({ terrain: "hills" }), { sighted, visited: true })).toEqual(["bastionland.realm.terrain.hills · ", `${seen} · bastionland.realm.readout.visited`]);
+		expect(readoutLine(summary(), { sighted })).toEqual(["", seen]);
+		expect(readoutLine(summary(), { sighted, coordinates: true })).toEqual(["bastionland.realm.readout.coordinates(5,7) ", seen]);
+		expect(readoutLine(summary(), { sighted, name: "The Weeping Fen" })).toEqual(["The Weeping Fen · ", seen]);
+		expect(readoutLine(summary({ terrain: "hills" }), { visited: true })).toEqual(["bastionland.realm.terrain.hills · bastionland.realm.readout.visited", ""]);
 	});
 
 	it("ends with visited where the Company has been", () => {

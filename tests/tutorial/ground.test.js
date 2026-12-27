@@ -231,11 +231,13 @@ describe("somebody's practice Knight", () => {
 	it("is made for a player who comes later, in a lane of their own, and only once", async () => {
 		const late = user("u3", "Cy");
 		game.users.push(late);
-		const { knight } = await ground.makeKit(late);
+		expect(await ground.makeKit(late)).toBe(true);
+		const knight = ground.practiceActor("knight", "u3");
 		const yard = ground.practiceScene("yard");
 		expect(yard.tokens).toHaveLength(8);
 		expect(new Set(yard.tokens.map((token) => token.y)).size).toBe(4);
-		expect((await ground.makeKit(late)).knight).toBe(knight);
+		await ground.makeKit(late);
+		expect(ground.practiceActor("knight", "u3")).toBe(knight);
 		expect(yard.tokens).toHaveLength(8);
 	});
 
@@ -243,8 +245,7 @@ describe("somebody's practice Knight", () => {
 		const late = user("u3", "Cy");
 		game.users.push(late);
 		const theirs = (role) => world.actors.filter((each) => practiceOf(each)?.role === role && practiceOf(each)?.of === "u3");
-		const [one, other] = await Promise.all([ground.makeKit(late), ground.makeKit(late)]);
-		expect(other.knight).toBe(one.knight);
+		await Promise.all([ground.makeKit(late), ground.makeKit(late)]);
 		expect([theirs("knight").length, theirs("foe").length]).toEqual([1, 1]);
 		await Promise.all([ground.blankKnightAgain(late), ground.blankKnightAgain(late), ground.makeKit(late)]);
 		expect([theirs("knight").length, theirs("foe").length]).toEqual([1, 1]);

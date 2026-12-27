@@ -264,22 +264,21 @@ const inTurn = serialWrites();
  * @param {User[]} users
  * @param {Map<string, {x: number, y: number}>} [spots] By Scene, where a Knight made anew is to stand, if not at the head of
  *   their lane. For one user at a time.
- * @returns {Promise<{knight: Actor, foe: Actor}[]|null>} In the users' order, or null where the ground isn't set out.
+ * @returns {Promise<boolean>} False where the ground isn't set out.
  */
 async function standKits(users, spots = new Map()) {
 	const yard = practiceScene("yard");
-	if (!game.user.isGM || !yard) return null;
+	if (!game.user.isGM || !yard) return false;
 	const referees = users.filter((user) => user.isGM);
 	const field = referees.length ? practiceScene("field") ?? await makeField(practiceFolder("Scene")) : null;
 	const folder = practiceFolder("Actor");
 	const missing = users.flatMap((user) => missingFrom(user, folder));
 	if (missing.length) await Actor.implementation.createDocuments(missing);
-	const kits = users.map((user) => ({ knight: practiceActor("knight", user.id), foe: practiceActor("foe", user.id) }));
 	await Promise.all([
 		standOn(yard, YARD, users, spots.get(yard.id)),
 		field && standOn(field, FIELD, referees, spots.get(field.id))
 	]);
-	return kits;
+	return true;
 }
 
 /** @type {typeof standKits} */
@@ -289,9 +288,9 @@ const makeKits = (users) => inTurn(() => standKits(users));
  * Make somebody their practice Knight and foe, and a Referee what they have on the field, or whichever they're
  * without. GMs only.
  * @param {User} user
- * @returns {Promise<{knight: Actor, foe: Actor}|null>} Null where the ground isn't set out.
+ * @returns {Promise<boolean>} False where the ground isn't set out.
  */
-export const makeKit = async (user) => (user ? (await makeKits([user]))?.[0] ?? null : null);
+export const makeKit = async (user) => Boolean(user) && makeKits([user]);
 
 /**
  * The actor data of somebody or something to fight, of the system's own
@@ -374,7 +373,7 @@ export const freshField = () => inTurn(async () => {
 	const worn = FIELD_ROLES.map((role) => practiceActor(role)?.id).filter(Boolean);
 	await clearFrom(field, worn);
 	if (worn.length) await foundry.utils.getDocumentClass("Actor").deleteDocuments(worn);
-	return Boolean(await standKits([game.user]));
+	return standKits([game.user]);
 });
 
 /* -------------------------------------------- */
@@ -445,7 +444,7 @@ export const blankKnightAgain = (user) => inTurn(async () => {
 	const gone = old ? [...madeFor(old), old].map((actor) => actor.id) : [];
 	await Promise.all(scenes.map((scene) => clearFrom(scene, gone)));
 	if (gone.length) await foundry.utils.getDocumentClass("Actor").deleteDocuments(gone);
-	return (await standKits([user], spots))?.[0]?.knight ?? null;
+	return (await standKits([user], spots)) ? practiceActor("knight", user.id) : null;
 });
 
 /**
