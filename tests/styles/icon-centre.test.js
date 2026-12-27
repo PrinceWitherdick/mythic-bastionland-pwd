@@ -910,6 +910,30 @@ describe("centring the letters", () => {
 	});
 
 	/*
+	 * A Site's pictures, in its key and under the players' map, are a hex's tiles again: the same line under each
+	 * of the Referee's, the same cross, and Add a Picture as the dashed bar that ends a list. A headless render of
+	 * the Site's window, as a Referee and as a player, measured 0 off the middle for each line and 0.5 for the bar
+	 * at 1x, 1.25x and 1.5x, with the icon buttons' glyphs dead centre on their 24px discs, and flagged the lines
+	 * at 4 and the bar at 3.5 once they were put out (2026-12-26). The Site's own rules may move none of them.
+	 */
+	it("draws a Site's pictures with a hex's tiles, lines and cross, and adds one with the list's dashed bar", () => {
+		const key = readFileSync(join(root, "templates/apps/site-key.hbs"), "utf8");
+		// The very tiles a hex has, whose lines and cross are held to the note's above.
+		expect(key.match(/\{\{> "bastionland\.picture-tiles" pictures listClass="bastionland-site__pictures" /g)).toHaveLength(2);
+		expect(key).toMatch(/<button type="button" class="bastionland-button bastionland-button--add" data-action="addPicture" [^>]*><i class="fa-solid fa-image" inert><\/i> /);
+		// A point's own is the shared icon button, beside the eye, in a row of their own.
+		expect(key).toMatch(/<span class="bastionland-site__entry-tools">\s*\{\{#unless pictures\.full\}\}\s*<button type="button" class="bastionland-icon" data-action="addPicture" data-point="\{\{key\}\}"/);
+		const players = readFileSync(join(root, "templates/apps/site-map.hbs"), "utf8");
+		expect(players).toContain('{{> "bastionland.shown-pictures" pictures=pictures}}');
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-site__(pictures|entry-tools|shown)/.test(selector)));
+		expect(own.length).toBe(3);
+		// None reaches into the tiles, the lines or the buttons it borrows.
+		expect(own.flatMap(({ selectors }) => selectors).filter((selector) => /[ >+~]/.test(selector.trim()))).toEqual([]);
+		const moved = own.filter(({ body }) => /(^|;|\s)(height|min-height|line-height|font-size|font-family|padding|padding-(top|bottom|block)|vertical-align|top|transform):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
 	 * Draw Straws and Seerbones build their cards in script, from the same parts (module/apps/table-card.js), so
 	 * no template shows what they draw: each name is a pill, a hand's, the killer's mark or a Knight's, and
 	 * everything to press in words is the shared button. A headless render measured 0 off the middle for every

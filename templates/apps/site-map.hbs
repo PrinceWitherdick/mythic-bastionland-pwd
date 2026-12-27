@@ -122,5 +122,12 @@
 		<li>{{{glyph}}}<span>{{label}}</span></li>
 		{{/each}}
 	</ul>
+	{{!-- What the Referee showed them of the Site. --}}
+	{{#if pictures.length}}
+	<section class="bastionland-site__shown">
+		<h3 class="bastionland-heading bastionland-heading--small">{{localize "bastionland.pictures.heading"}}</h3>
+		{{> "bastionland.shown-pictures" pictures=pictures}}
+	</section>
+	{{/if}}
 	{{/if}}
 </section>

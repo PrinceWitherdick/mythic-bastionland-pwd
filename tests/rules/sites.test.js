@@ -178,7 +178,7 @@ describe("drawing", () => {
 	it("erases a point with its routes, entrance and words, and closes the gap in the numbers", () => {
 		const before = applySiteForm(blackmoss(), { points: { centre: { text: "A concealed harbour", entranceText: "Locals know of it" } } });
 		const after = markPoint(before, "centre", null);
-		expect(after.points.centre).toEqual({ kind: null, number: null, text: "", entrance: null, entranceText: "", found: false, entranceFound: false });
+		expect(after.points.centre).toEqual({ kind: null, number: null, text: "", entrance: null, entranceText: "", found: false, entranceFound: false, pictures: [] });
 		expect(SITE_EDGES.filter(({ ends }) => ends.includes("centre")).every(({ key }) => after.routes[key].kind === null)).toBe(true);
 		expect(routeCounts(after)).toEqual({ open: 1, closed: 1, hidden: 0 });
 		expect(numberedPoints(after)).toEqual(["upperLeft", "lowerLeft", "bottom", "lowerRight", "upperRight"]);

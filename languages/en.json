@@ -4399,6 +4399,21 @@
         }
       }
     },
+    "sitePictures": {
+      "hint": "The players’ map shows them none of these until you show them. A picture shown is theirs to open again under their map of the Site.",
+      "addHint": "Choose or upload a picture to keep with this Site.",
+      "addToPoint": "Add a picture of point {number}",
+      "removeHint": "Take this picture away from the Site, and from the players if they have it. The file stays where it is.",
+      "showHint": "Open it on the screen of everyone signed in, and keep it for them under their map of this Site.",
+      "untitled": "A Picture",
+      "shown": "Showed the players a picture of {site}.",
+      "shownNotShared": "Showed the players a picture. They can’t open {site} to look again until you share it with Show Players.",
+      "keptForLater": "No one else is signed in. The picture is under the players’ map of {site} for when they are.",
+      "keptNotShared": "No one else is signed in, and the players can’t open {site} yet. The picture is under their map of it once you share it with Show Players.",
+      "already": "That picture is here already.",
+      "full": "A Site keeps {max} pictures of its own. Take one away to add another.",
+      "fullPoint": "A point keeps {max} pictures. Take one away to add another."
+    },
     "sites": {
       "newSite": "New Site",
       "defaultName": "New Site",
@@ -4422,7 +4437,7 @@
       "rollRestHint": "Follow the book’s steps for whatever isn’t done yet, keeping everything already drawn.",
       "clear": "Clear",
       "clearTitle": "Clear {name}",
-      "clearConfirm": "Erase every point, route and entrance, and what’s written about them? The rules and the notes on the Site stay.",
+      "clearConfirm": "Erase every point, route and entrance, with what’s written about them and the points’ pictures? The rules, the notes on the Site and its own pictures stay.",
       "revealAll": "Reveal all",
       "hideAll": "Hide all",
       "showPlayers": "Show Players",

@@ -48,7 +48,7 @@ A roll never places the hidden entrance, since the book makes it optional: place
 
 The counts of points, routes and entrances are the book's to start with. Change any number to suit the Site, or **Start from** a different set: **The book** or **A sealed tomb**.
 
-**Clear** erases every point, route and entrance, and what's written about them, after asking. The rules and the Site's own notes stay.
+**Clear** erases every point, route and entrance, with what's written about them and the points' pictures, after asking. The rules, the Site's own notes and its own pictures stay.
 
 ### Undo and Redo
 
@@ -62,6 +62,24 @@ Players see a Site only through what has been revealed: the points they've found
 - In the key, each entry has a marker saying whether players have found it. **Click it** to reveal or hide that one.
 - **Reveal all** and **Hide all** do the whole Site at once.
 - **Show Players** opens Foundry's own Show to Players window for the Site's entry. Players who open it see the map as they know it: only what they've found, and routes leading off to places not yet explored.
+
+## Pictures
+
+A Site can keep pictures to show the players when you're ready: the gate from outside, the hoard in its treasure room. The players see none of them until you show one.
+
+- Under the Site's notes in the key, **Pictures** keeps pictures of the Site as a whole. **Add a Picture** opens the file browser, where you choose a picture or upload one. A Site keeps up to 12 of its own.
+- Each point's entry in the key has a **picture button** beside its eye, which adds a picture of that point. A point keeps up to 6.
+- Each picture has a box under it for a **caption**, if you want one. It saves as you leave the box, and players read it under the picture.
+- The line under each picture says **Not shown** or **Shown**. **Show the players** opens the picture on the screen of everyone signed in, with its caption, and keeps it for them: from then on it is under **Pictures** beneath their map of the Site. With no one signed in it is kept for them all the same.
+- **Hide again** takes a picture back from the players. You keep it.
+- Click a picture to open it larger. **Show Players** in that window's title bar shows it, or shows it again.
+- The **cross** in a picture's corner, which appears as you point at it, takes the picture away from the Site, and from the players if they have it. The file stays where it is.
+
+A picture is shown on its own, whenever you choose: a point's picture can be shown before the point is found, and revealing a point, or **Reveal all**, shows no pictures. Erasing a point takes its pictures with it. **Undo** and **Redo** cover pictures like everything else on the Site, though Undo can't close a picture already opened on the players' screens.
+
+Showing a picture never shares the Site. If the players can't open the Site yet, the picture still opens on their screens, under the title **A Picture** rather than the Site's name, and waits under their map until you share the Site with **Show Players**.
+
+Like a point not yet found, a hidden picture is kept out of everything the players' map shows, but it travels with the Site's Journal entry once that is shared. Don't rely on it against a player who goes looking in the browser's console.
 
 ## Site journals
 

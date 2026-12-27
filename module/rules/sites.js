@@ -9,6 +9,7 @@
  * new Site and leaves the one it was given alone, so a window can keep the old
  * one for Undo. Pure, so all of it can be tested without Foundry.
  */
+import { cleanCaption, drawnPicture, normalisePicture, normalisePictures, picturesWith, picturesWithout } from "./pictures.js";
 
 export const SITE_VERSION = 1;
 
@@ -112,6 +113,20 @@ export const SITE_PRESETS = Object.freeze([
 	})
 ]);
 
+/** How many pictures a Site keeps of itself as a whole. The entry rides to every client on each change, so the list has an end. */
+export const MAX_SITE_PICTURES = 12;
+
+/** How many pictures one point of a Site keeps. */
+export const MAX_POINT_PICTURES = 6;
+
+/**
+ * @typedef {object} SitePicture A picture the Referee keeps with a Site or one of its points, to show the players when they choose.
+ * @property {string} id      So one can be shown, captioned or taken away without disturbing the rest.
+ * @property {string} src     Its path, as the FilePicker gave it.
+ * @property {string} caption A line the Referee wrote for it, or none.
+ * @property {boolean} shown  The Referee has shown it to the players, who can look again under their map.
+ */
+
 /**
  * @typedef {object} SitePoint
  * @property {string|null} kind      One of POINT_KINDS, or null for a point not marked, which the book erases.
@@ -121,6 +136,7 @@ export const SITE_PRESETS = Object.freeze([
  * @property {string} entranceText   What that entrance is like.
  * @property {boolean} found         Players have found the point.
  * @property {boolean} entranceFound Players know of the entrance.
+ * @property {SitePicture[]} pictures The Referee's pictures of it, oldest first. An unmarked point has none.
  */
 
 /**
@@ -137,6 +153,7 @@ export const SITE_PRESETS = Object.freeze([
  * @property {SiteRules} rules
  * @property {Record<string, SitePoint>} points By position.
  * @property {Record<string, SiteRoute>} routes By SITE_EDGES' keys.
+ * @property {SitePicture[]} pictures           The Referee's pictures of the Site as a whole, oldest first.
  */
 
 /**
@@ -168,6 +185,23 @@ export function normaliseRules(rules, fallback = BOOK_RULES) {
 const textOf = (value) => (typeof value === "string" ? value : "");
 
 /**
+ * @param {unknown} raw
+ * @param {number} index
+ * @returns {SitePicture|null} One picture as a Site keeps it, with every field there, so two readings of it compare alike.
+ */
+function readPicture(raw, index) {
+	const picture = normalisePicture(raw, index);
+	return picture && { id: picture.id, src: picture.src, caption: picture.caption ?? "", shown: raw.shown === true };
+}
+
+/**
+ * @param {unknown} raw
+ * @param {number} max
+ * @returns {SitePicture[]}
+ */
+const readPictures = (raw, max) => normalisePictures(raw, readPicture, max);
+
+/**
  * Read a Site as stored, whatever state it's in. Every position and edge is
  * present, a route runs only between two marked points, and the marked points
  * are numbered from 1 without gaps, keeping the order they had.
@@ -186,7 +220,8 @@ export function normaliseSite(data) {
 			entrance,
 			entranceText: textOf(point?.entranceText),
 			found: Boolean(kind) && point?.found === true,
-			entranceFound: Boolean(entrance) && point?.entranceFound === true
+			entranceFound: Boolean(entrance) && point?.entranceFound === true,
+			pictures: kind ? readPictures(point?.pictures, MAX_POINT_PICTURES) : []
 		}];
 	}));
 
@@ -202,7 +237,14 @@ export function normaliseSite(data) {
 		return [key, { kind, text: textOf(route?.text), found: kind === "hidden" && route?.found === true }];
 	}));
 
-	return { version: SITE_VERSION, notes: textOf(data?.notes), rules: normaliseRules(data?.rules), points, routes };
+	return {
+		version: SITE_VERSION,
+		notes: textOf(data?.notes),
+		rules: normaliseRules(data?.rules),
+		points,
+		routes,
+		pictures: readPictures(data?.pictures, MAX_SITE_PICTURES)
+	};
 }
 
 /**
@@ -424,9 +466,15 @@ export function playerView(site) {
 
 /**
  * @param {Site} site
- * @returns {boolean} Whether nothing has been drawn or written on the Site. Its rules don't count.
+ * @returns {boolean} Whether nothing has been drawn or written on the Site, and no picture kept with it. Its rules don't count.
  */
-export function isBlankSite(site) {
+export const isBlankSite = (site) => !site.pictures.length && isUnwrittenSite(site);
+
+/**
+ * @param {Site} site
+ * @returns {boolean} Whether nothing has been drawn or written on the Site, so a journal of it would have nothing to tell.
+ */
+export function isUnwrittenSite(site) {
 	const written = (text) => Boolean(text.trim());
 	return !written(site.notes)
 		&& POSITION_KEYS.every((key) => {
@@ -439,7 +487,8 @@ export function isBlankSite(site) {
 /**
  * The values that differ between two Sites, by their dotted path below the
  * Site, so a write touches only what changed and leaves anyone else's edits
- * to other parts alone.
+ * to other parts alone. A list, such as a point's pictures, is one value:
+ * it's written whole when anything in it changed.
  *
  * Both Sites must already be normalised, as one read with `readSite` or
  * returned by any of the drawing functions below is.
@@ -453,7 +502,9 @@ export function siteChanges(before, after) {
 	const walk = (was, now, path) => {
 		for (const [key, value] of Object.entries(now)) {
 			const at = path ? `${path}.${key}` : key;
-			if (value !== null && typeof value === "object") walk(was?.[key], value, at);
+			if (Array.isArray(value)) {
+				if (JSON.stringify(was?.[key]) !== JSON.stringify(value)) changes[at] = value;
+			} else if (value !== null && typeof value === "object") walk(was?.[key], value, at);
 			else if (was?.[key] !== value) changes[at] = value;
 		}
 	};
@@ -467,8 +518,8 @@ export function siteChanges(before, after) {
 
 /**
  * Mark a point as one of POINT_KINDS, or erase it. A newly marked point takes
- * the next number. Erasing a point also erases its routes and entrance and
- * what's written about them, and closes the gap in the numbers.
+ * the next number. Erasing a point also erases its routes and entrance, what's
+ * written about them and its pictures, and closes the gap in the numbers.
  * @param {Site} site
  * @param {string} key      A position.
  * @param {string|null} kind
@@ -484,7 +535,7 @@ export function markPoint(site, key, kind) {
 		for (const other of Object.values(next.points)) {
 			if (other.number > point.number) other.number -= 1;
 		}
-		next.points[key] = { kind: null, number: null, text: "", entrance: null, entranceText: "", found: false, entranceFound: false };
+		next.points[key] = { kind: null, number: null, text: "", entrance: null, entranceText: "", found: false, entranceFound: false, pictures: [] };
 		for (const { key: edge, ends } of SITE_EDGES) {
 			if (ends.includes(key)) next.routes[edge] = { kind: null, text: "", found: false };
 		}
@@ -558,21 +609,23 @@ export function setRules(site, rules) {
 }
 
 /**
- * Erase every point, route and entrance, keeping the rules and the notes.
+ * Erase every point, route and entrance, keeping the rules, the notes and the
+ * pictures of the Site as a whole. A point's pictures go with the point.
  * @param {Site} site
  * @returns {Site}
  */
 export function clearSite(site) {
-	const { rules, notes } = normaliseSite(site);
-	return normaliseSite({ rules, notes });
+	const { rules, notes, pictures } = normaliseSite(site);
+	return normaliseSite({ rules, notes, pictures });
 }
 
 /**
- * Take what the Site's form holds: the notes, the rules, and what's written
- * about each point, entrance and route. Fields the form didn't send are left
- * as they were.
+ * Take what the Site's form holds: the notes, the rules, what's written about
+ * each point, entrance and route, and the captions of its pictures. Fields the
+ * form didn't send are left as they were.
  * @param {Site} site
- * @param {object} data Expanded form data, such as `{points: {top: {text: "A cove"}}}`.
+ * @param {object} data Expanded form data, such as `{points: {top: {text: "A cove"}}}`. Captions come by
+ *   their picture's id, as `{captions: {[id]: "The gate"}}`.
  * @returns {Site}
  */
 export function applySiteForm(site, data) {
@@ -589,8 +642,92 @@ export function applySiteForm(site, data) {
 		const value = data?.routes?.[key]?.text;
 		if (typeof value === "string") next.routes[key].text = value;
 	}
+	for (const picture of everyPicture(next)) {
+		const value = data?.captions?.[picture.id];
+		if (typeof value === "string") picture.caption = cleanCaption(value);
+	}
 	return normaliseSite(next);
 }
+
+/* -------------------------------------------- */
+/*  A Site's pictures                           */
+/* -------------------------------------------- */
+
+/**
+ * @param {Site} site
+ * @returns {SitePicture[]} Every picture kept with the Site: its own first, then each point's, lowest number first.
+ */
+const everyPicture = (site) => [...site.pictures, ...numberedPoints(site).flatMap((key) => site.points[key].pictures)];
+
+/**
+ * @param {Site} site
+ * @param {string} id A picture's.
+ * @returns {SitePicture|null}
+ */
+export const findSitePicture = (site, id) => everyPicture(site).find((picture) => picture.id === id) ?? null;
+
+/**
+ * @param {Site} site
+ * @param {string|null} at A position, or null for the Site as a whole.
+ * @returns {{list: SitePicture[], max: number}|null} The pictures kept there and how many may be, or null where none can be.
+ */
+export function sitePicturesAt(site, at) {
+	if (!at) return { list: site.pictures, max: MAX_SITE_PICTURES };
+	return site.points[at]?.kind ? { list: site.points[at].pictures, max: MAX_POINT_PICTURES } : null;
+}
+
+/**
+ * Keep a picture with the Site, or with one of its marked points. It's the
+ * Referee's alone until it's shown.
+ * @param {Site} site
+ * @param {string|null} at A position, or null for the Site as a whole.
+ * @param {{id: string, src: string, caption?: string}} picture
+ * @returns {Site} As it was where the list is full, already has that picture, or the point isn't marked.
+ */
+export function addSitePicture(site, at, picture) {
+	const next = normaliseSite(site);
+	const there = sitePicturesAt(next, at);
+	const added = readPicture({ ...picture, shown: false }, 0);
+	// No id twice in the whole Site, as a picture is found by its id alone.
+	if (!there || !added || findSitePicture(next, added.id)) return next;
+	const holder = at ? next.points[at] : next;
+	holder.pictures = picturesWith(there.list, added, there.max);
+	return next;
+}
+
+/**
+ * Take a picture away from the Site, and so from the players where they were shown it.
+ * @param {Site} site
+ * @param {string} id The picture's.
+ * @returns {Site}
+ */
+export function removeSitePicture(site, id) {
+	const next = normaliseSite(site);
+	for (const holder of [next, ...Object.values(next.points)]) holder.pictures = picturesWithout(holder.pictures, id);
+	return next;
+}
+
+/**
+ * Show the players a picture, or take it back from them.
+ * @param {Site} site
+ * @param {string} id The picture's.
+ * @param {boolean} shown
+ * @returns {Site}
+ */
+export function showSitePicture(site, id, shown) {
+	const next = normaliseSite(site);
+	const picture = findSitePicture(next, id);
+	if (picture) picture.shown = Boolean(shown);
+	return next;
+}
+
+/**
+ * What players who can see the Site are shown of its pictures: those the
+ * Referee showed them, whether or not they've found the point one is of.
+ * @param {Site} site
+ * @returns {{id: string, src: string, caption: string}[]} The Site's own first, then each point's, lowest number first.
+ */
+export const shownSitePictures = (site) => everyPicture(site).filter(({ shown }) => shown).map((picture) => drawnPicture(picture));
 
 /* -------------------------------------------- */
 /*  Revealing a Site                            */
@@ -635,7 +772,7 @@ export function revealRoute(site, key, found) {
 /**
  * @param {Site} site
  * @param {boolean} found
- * @returns {Site} With players having found everything, or nothing.
+ * @returns {Site} With players having found everything, or nothing. Pictures are left as they are: each is shown on its own.
  */
 export function revealEverything(site, found) {
 	const next = normaliseSite(site);

@@ -4870,6 +4870,29 @@ a.button:focus:not(:focus-visible) {
 	font-style: normal;
 }
 
+/* A Site's pictures, drawn with a hex's tiles (bastionland-hex-pictures): the Referee's in the key, under the
+   notes and under each point, and those shown to the players under their map. */
+
+/* The Referee's tiles are wider, for the line under each that says whether it's shown. */
+.bastionland-site__pictures {
+	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+
+/* Add a picture of this point, beside the eye that says whether it's found. */
+.bastionland-site__entry-tools {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.bastionland-site__shown {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
 /* ---------------------------------------------------------------- */
 /* Knight chooser: steps, a d6 page of Knights, and the chosen one  */
 /* ---------------------------------------------------------------- */

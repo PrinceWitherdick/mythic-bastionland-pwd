@@ -1,6 +1,9 @@
 import { hasSiteJournal, openSiteJournal } from "../actions/site-journals.js";
+import { choosePicture } from "../actions/choose-picture.js";
+import { announceSitePicture, openSitePicture } from "../actions/site-pictures.js";
 import { readSite, siteUpdate } from "../actions/sites.js";
 import { t } from "../chat/cards.js";
+import { picturesContext } from "../rules/pictures.js";
 import { emptyHistory, recordChange, stepHistory } from "../rules/history.js";
 import { serialWrites } from "../rules/queue.js";
 import { createRandom, randomSeed } from "../rules/random.js";
@@ -16,8 +19,10 @@ import {
 	SITE_PRESETS,
 	STEP_CAN_ROLL,
 	STEP_ROLLS,
+	addSitePicture,
 	applySiteForm,
 	clearSite,
+	findSitePicture,
 	isBlankSite,
 	markPoint,
 	markedPoints,
@@ -25,6 +30,7 @@ import {
 	numberedPoints,
 	playerView,
 	pointCounts,
+	removeSitePicture,
 	revealEntrance,
 	revealEverything,
 	revealPoint,
@@ -35,14 +41,18 @@ import {
 	setEntrance,
 	setRoute,
 	setRules,
+	shownSitePictures,
+	showSitePicture,
 	siteEdge,
+	sitePicturesAt,
 	siteSteps
 } from "../rules/sites.js";
 import { escapeHTML } from "../rules/text.js";
 import { HeaderMenuMixin } from "../sheets/header-menu.js";
+import { ViewableMixin } from "../sheets/viewable.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { KeepDraftMixin } from "./keep-draft.js";
-import { confirmDialog, undoRedoKey } from "./ui.js";
+import { confirmDialog, pictureOf, undoRedoKey } from "./ui.js";
 
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -70,9 +80,12 @@ const STATE_ICONS = Object.freeze({
  * Referees draw the Site, or roll whatever part of it isn't done, and reveal
  * it as it's explored. Players who can see the entry get the map alone,
  * showing only what they've found, and it follows the Referee's changes
- * because Foundry redraws a sheet whenever its document changes.
+ * because Foundry redraws a sheet whenever its document changes. Under it are
+ * the pictures the Referee has shown them, each opening larger: Foundry
+ * disables every control for someone who can't change the Site, so those are
+ * marked `data-viewable`.
  */
-export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2))) {
+export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2)))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "bastionland", "bastionland-site-window"],
 		position: { width: 1040, height: 800 },
@@ -100,7 +113,12 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderM
 			undo: SiteSheet.#onUndo,
 			redo: SiteSheet.#onRedo,
 			showPlayers: SiteSheet.#onShowPlayers,
-			journal: SiteSheet.#onJournal
+			journal: SiteSheet.#onJournal,
+			addPicture: SiteSheet.#onAddPicture,
+			openPicture: SiteSheet.#onOpenPicture,
+			showPicture: SiteSheet.#onShowPicture,
+			hidePicture: SiteSheet.#onHidePicture,
+			removePicture: SiteSheet.#onRemovePicture
 		}
 	};
 
@@ -235,6 +253,7 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderM
 			})),
 			name: this.document.name,
 			notes: site.notes,
+			pictures: this.#pictures(site, null),
 			journal: hasSiteJournal(this.document, site),
 			entrances: ENTRANCE_KINDS.flatMap((kind) => numberedPoints(site)
 				.filter((key) => site.points[key].entrance === kind)
@@ -267,6 +286,8 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderM
 					placeholder: t(`sites.points.${kind}.placeholder`),
 					fieldLabel: t("sites.map.point", { number, kind: label }),
 					found: this.#foundToggle(found),
+					pictures: this.#pictures(site, key),
+					addPicture: t("sitePictures.addToPoint", { number }),
 					routes: routesFrom(site, key).map(({ to, kind: route, text: note }) => ({
 						glyph: kindGlyph("routes", route),
 						label: t(`sites.routes.${route}.to`, { number: to }),
@@ -275,6 +296,17 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderM
 				};
 			})
 		};
+	}
+
+	/**
+	 * @param {Site} site
+	 * @param {string|null} at A position, or null for the Site as a whole.
+	 * @returns {{list: import("../rules/sites.js").SitePicture[], full: boolean, max: number, maxCaption: number}}
+	 *   The Referee's pictures kept there, and whether there's room for another.
+	 */
+	#pictures(site, at) {
+		const { list, max } = sitePicturesAt(site, at);
+		return picturesContext(list, max);
 	}
 
 	/**
@@ -397,6 +429,7 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderM
 		const legend = (group, kinds) => kinds.map((kind) => ({ glyph: kindGlyph(group, kind), label: t(`sites.${group}.${kind}.label`) }));
 		return {
 			empty: !view.points.length && !view.glimpsed.length && !view.routes.length && !view.entrances.length,
+			pictures: shownSitePictures(site),
 			legend: [...legend("points", POINT_KINDS), ...legend("routes", ROUTE_KINDS), ...legend("entrances", ENTRANCE_KINDS)]
 		};
 	}
@@ -750,5 +783,63 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderM
 	 */
 	static #onJournal() {
 		return openSiteJournal(this.document);
+	}
+
+	/**
+	 * Show the players a picture: it's theirs under their map from then, and
+	 * opens on the screen of everyone signed in. A caption typed just before
+	 * the click is written first, as each change waits for the one before.
+	 * @param {string} id The picture's.
+	 * @returns {Promise<void>}
+	 */
+	async #showPicture(id) {
+		await this.#write((site) => showSitePicture(site, id, true));
+		const picture = findSitePicture(readSite(this.document), id);
+		// A write that didn't land shows nothing: the players couldn't find it again.
+		if (picture?.shown) announceSitePicture(this.document, picture);
+	}
+
+	/**
+	 * Add a Picture, for the Site or for one of its points: choose one, and keep it.
+	 * @this {SiteSheet}
+	 */
+	static #onAddPicture(_event, target) {
+		if (!this.isEditable) return;
+		const at = target.dataset.point || null;
+		return choosePicture({
+			read: () => sitePicturesAt(readSite(this.document), at),
+			full: at ? "sitePictures.fullPoint" : "sitePictures.full",
+			already: "sitePictures.already",
+			keep: (picture) => this.#write((site) => addSitePicture(site, at, picture))
+		});
+	}
+
+	/**
+	 * A picture's tile: open it larger. Players have this too, for what they were shown.
+	 * @this {SiteSheet}
+	 */
+	static #onOpenPicture(_event, target) {
+		const id = pictureOf(target);
+		return openSitePicture(this.document, id, { share: () => this.#showPicture(id) });
+	}
+
+	/** @this {SiteSheet} */
+	static #onShowPicture(_event, target) {
+		return this.#showPicture(pictureOf(target));
+	}
+
+	/** @this {SiteSheet} */
+	static #onHidePicture(_event, target) {
+		const id = pictureOf(target);
+		return this.#write((site) => showSitePicture(site, id, false));
+	}
+
+	/**
+	 * The cross over a picture: take it away from the Site, and from the players. The file stays where it is.
+	 * @this {SiteSheet}
+	 */
+	static #onRemovePicture(_event, target) {
+		const id = pictureOf(target);
+		return this.#write((site) => removeSitePicture(site, id));
 	}
 }

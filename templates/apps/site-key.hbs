@@ -9,6 +9,17 @@
 	</div>
 
 	<section class="bastionland-site__section">
+		<h3 class="bastionland-heading bastionland-heading--small">{{localize "bastionland.pictures.heading"}}</h3>
+		<p class="bastionland-hint">{{localize "bastionland.sitePictures.hint"}}</p>
+		{{> "bastionland.picture-tiles" pictures listClass="bastionland-site__pictures" showHint="bastionland.sitePictures.showHint" removeHint="bastionland.sitePictures.removeHint"}}
+		{{#if pictures.full}}
+		<p class="bastionland-hint">{{localize "bastionland.sitePictures.full" max=pictures.max}}</p>
+		{{else}}
+		<button type="button" class="bastionland-button bastionland-button--add" data-action="addPicture" data-tooltip="{{localize "bastionland.sitePictures.addHint"}}"><i class="fa-solid fa-image" inert></i> {{localize "bastionland.pictures.add"}}</button>
+		{{/if}}
+	</section>
+
+	<section class="bastionland-site__section">
 		<h3 class="bastionland-heading bastionland-heading--small">{{localize "bastionland.sites.entrances.heading"}}</h3>
 		{{#if entrances.length}}
 		<ul class="bastionland-site__entries">
@@ -41,11 +52,19 @@
 					<button type="button" class="bastionland-site__entry-name" data-action="pickPoint" data-point="{{key}}">
 						<span class="bastionland-site__number">{{number}}</span>{{{glyph}}}<span>{{label}}</span>
 					</button>
-					<button type="button" class="bastionland-icon bastionland-site__found" data-action="found" data-point="{{key}}" data-tooltip="{{found.label}}" aria-label="{{found.label}}" aria-pressed="{{#if found.pressed}}true{{else}}false{{/if}}">
-						<i class="{{found.icon}}" inert></i>
-					</button>
+					<span class="bastionland-site__entry-tools">
+						{{#unless pictures.full}}
+						<button type="button" class="bastionland-icon" data-action="addPicture" data-point="{{key}}" data-tooltip="{{addPicture}}" aria-label="{{addPicture}}">
+							<i class="fa-solid fa-image" inert></i>
+						</button>
+						{{/unless}}
+						<button type="button" class="bastionland-icon bastionland-site__found" data-action="found" data-point="{{key}}" data-tooltip="{{found.label}}" aria-label="{{found.label}}" aria-pressed="{{#if found.pressed}}true{{else}}false{{/if}}">
+							<i class="{{found.icon}}" inert></i>
+						</button>
+					</span>
 				</div>
 				<textarea name="{{name}}" rows="2" placeholder="{{placeholder}}" aria-label="{{fieldLabel}}">{{text}}</textarea>
+				{{> "bastionland.picture-tiles" pictures listClass="bastionland-site__pictures" showHint="bastionland.sitePictures.showHint" removeHint="bastionland.sitePictures.removeHint"}}
 				{{#if routes.length}}
 				<ul class="bastionland-site__ways">
 					{{#each routes}}
