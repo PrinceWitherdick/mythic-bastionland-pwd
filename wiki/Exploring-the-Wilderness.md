@@ -170,7 +170,7 @@ Spends a Phase searching. Choose what it is spent on:
 
 The Company takes in this hex and a rough idea of the land around: the neighbours' terrain and the Barriers between. Myths and Landmarks out there keep their secrets.
 
-Where something stands in a hex around, the **Seen from Afar** window lists it. Tick each one to mark, add a few words of what they see if you like, and press **Mark Their Map**. Each gets an unnamed mark on the players' map, and the readout says **Something stands here**, until the Company gets there.
+Where something stands in a hex around, the **Seen from Afar** window lists it. Tick each one to mark, add a few words of what they see if you like, and press **Mark Their Map**. Each gets an unnamed mark on the players' map, a question mark in a ring, and the readout says **Something stands here** beside the same ring, until the Company gets there.
 
 ### Mark it on the players' map
 

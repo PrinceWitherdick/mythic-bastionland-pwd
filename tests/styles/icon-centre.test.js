@@ -28,6 +28,8 @@ const BADGES = [
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-page .bastionland-knighthood-help" },
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-page .bastionland-heraldry-painter__arms-counterchange" },
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-site__step-number" },
+	// The seen-from-afar ring in the hex readout.
+	{ sheet: "mythic-bastionland.css", selector: ".bastionland-hex-readout__ring" },
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-page :is(.bastionland-chooser__group, .bastionland-knight-chooser__search-toggle)", font: ".bastionland-page .bastionland-chooser__group" },
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-page .bastionland-welcome__read", box: ["height"] },
 	{ sheet: "chat.css", selector: ".bastionland-save__die" },

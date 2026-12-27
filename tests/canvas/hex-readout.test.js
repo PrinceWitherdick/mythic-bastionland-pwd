@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { describeHex, describeHexNotes, foggedSummary, readoutPlacement } from "../../module/canvas/hex-readout.js";
+import { describeHex, describeHexNotes, foggedSummary, hexLine, readoutPlacement } from "../../module/canvas/hex-readout.js";
 
 const summary = (more = {}) => ({ hex: { col: 5, row: 7 }, terrain: null, holding: null, myth: null, landmark: null, ...more });
 
@@ -49,6 +49,16 @@ describe("describeHex", () => {
 	it("says something stands where it was seen from afar, in the Referee's words if they wrote any", () => {
 		expect(describeHex(summary({ terrain: "hills" }), { sighted: { note: "" } })).toBe("bastionland.realm.terrain.hills · bastionland.seenFromAfar.readout");
 		expect(describeHex(summary(), { sighted: { note: "a structure, smoke rising" } })).toBe("bastionland.seenFromAfar.readoutNote(a structure, smoke rising)");
+	});
+
+	it("parts the line where the ring stands, right before what was seen from afar", () => {
+		const sighted = { note: "" };
+		const seen = "bastionland.seenFromAfar.readout";
+		expect(hexLine(summary({ terrain: "hills" }), { sighted, visited: true })).toEqual(["bastionland.realm.terrain.hills · ", `${seen} · bastionland.realm.readout.visited`]);
+		expect(hexLine(summary(), { sighted })).toEqual(["", seen]);
+		expect(hexLine(summary(), { sighted, coordinates: true })).toEqual(["bastionland.realm.readout.coordinates(5,7) ", seen]);
+		expect(hexLine(summary(), { sighted, name: "The Weeping Fen" })).toEqual(["The Weeping Fen · ", seen]);
+		expect(hexLine(summary({ terrain: "hills" }), { visited: true })).toEqual(["bastionland.realm.terrain.hills · bastionland.realm.readout.visited", ""]);
 	});
 
 	it("ends with visited where the Company has been", () => {

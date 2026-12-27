@@ -5439,6 +5439,23 @@ a.button:focus:not(:focus-visible) {
 	display: block;
 }
 
+/* The ring that marks the hex on the map (canvas/sighted-marks.js), before the
+   words for what was seen there from afar. It stands on the line's own baseline,
+   which puts its question level with the words. */
+.bastionland-hex-readout__ring {
+	display: inline-block;
+	box-sizing: border-box;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin-inline-end: 0.35rem;
+	border: 1px solid currentcolor;
+	border-radius: 50%;
+	font-size: 0.875rem;
+	font-weight: bold;
+	line-height: 1.125rem;
+	text-align: center;
+}
+
 .bastionland-hex-readout__notes {
 	color: var(--bastionland-ink-soft);
 	font-style: italic;
