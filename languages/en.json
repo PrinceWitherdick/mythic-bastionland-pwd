@@ -7761,6 +7761,7 @@
       "title": "Tutorial",
       "lessonsLabel": "Lessons",
       "open": "Open the Tutorial",
+      "notReady": "The Tutorial isn’t finished yet.",
       "macro": {
         "name": "Tutorial"
       },

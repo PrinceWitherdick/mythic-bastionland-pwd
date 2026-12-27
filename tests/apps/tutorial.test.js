@@ -30,6 +30,7 @@ vi.mock("../../module/tutorial/ground.js", () => ({
 	readyKnight: vi.fn(async () => true),
 	setOutGround: vi.fn(async () => true)
 }));
+vi.mock("../../module/tutorial/preview.js", () => ({ tutorialOn: vi.fn(() => true) }));
 vi.mock("../../module/apps/ui.js", () => ({
 	confirmDialog: vi.fn(async () => true),
 	singletonOpener: (AppClass) => () => {
@@ -42,6 +43,7 @@ vi.mock("../../module/apps/ui.js", () => ({
 const play = await import("../../module/actions/tutorial.js");
 const ground = await import("../../module/tutorial/ground.js");
 const { confirmDialog } = await import("../../module/apps/ui.js");
+const { tutorialOn } = await import("../../module/tutorial/preview.js");
 
 let Tutorial;
 let openTutorial;
@@ -297,6 +299,39 @@ describe("the Tutorial's buttons", () => {
 });
 
 describe("the Tutorial open and shut", () => {
+	it("doesn't open in a world without it, and says why", () => {
+		tutorialOn.mockReturnValueOnce(false);
+		const info = vi.fn();
+		vi.stubGlobal("ui", { notifications: { info } });
+		expect(openTutorial()).toBeNull();
+		expect(info).toHaveBeenCalledWith("tutorial.notReady");
+		// A practice ground left out is the Referee's to put away.
+		expect(confirmDialog).not.toHaveBeenCalled();
+		vi.unstubAllGlobals();
+	});
+
+	it("offers a Referee to put away a practice ground left out in a world without it, and asks first", async () => {
+		vi.stubGlobal("ui", { notifications: { info: vi.fn() } });
+		game.user.isGM = true;
+		tutorialOn.mockReturnValue(false);
+		try {
+			confirmDialog.mockResolvedValueOnce(false);
+			expect(openTutorial()).toBeNull();
+			await new Promise((resolve) => { setTimeout(resolve); });
+			expect(confirmDialog).toHaveBeenCalledTimes(1);
+			expect(ground.putAwayGround).not.toHaveBeenCalled();
+			openTutorial();
+			await vi.waitFor(() => expect(ground.putAwayGround).toHaveBeenCalledTimes(1));
+			// With no ground out there's nothing to ask.
+			ground.hasGround.mockReturnValueOnce(false);
+			openTutorial();
+			expect(confirmDialog).toHaveBeenCalledTimes(2);
+		} finally {
+			tutorialOn.mockReturnValue(true);
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it("redraws once for a run of news, of progress or the book brought in, and stops when shut", async () => {
 		vi.useFakeTimers();
 		const app = openTutorial();

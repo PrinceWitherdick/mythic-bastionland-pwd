@@ -6,6 +6,7 @@ import { ART_INDEX_HOOK } from "../book-art/art-index.js";
 import { SEATS, currentStep, isLessonDone, lessonById, lessonLacks, lessonToOpen, lessonsFor, stepsDone } from "../rules/tutorial.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { askForGround, askForKit, hasGround, isBlankKnight, practiceActor, putAwayGround, readyKnight, setOutGround } from "../tutorial/ground.js";
+import { tutorialOn } from "../tutorial/preview.js";
 import { confirmDialog, singletonOpener } from "./ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -281,12 +282,7 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** @this {Tutorial} */
 	static async #onPutAway() {
-		const sure = await confirmDialog({
-			title: t("tutorial.ground.putAwayTitle"),
-			icon: "fa-solid fa-flag",
-			message: t("tutorial.ground.putAwayConfirm")
-		});
-		if (!sure) return;
+		if (!(await confirmPutAway())) return;
 		await this.#doing(async () => {
 			await offerLessonUndo();
 			await putAwayGround();
@@ -294,10 +290,29 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 }
 
+/** @returns {Promise<boolean>} Whether the Referee is sure the practice ground is to be deleted. */
+const confirmPutAway = () => confirmDialog({
+	title: t("tutorial.ground.putAwayTitle"),
+	icon: "fa-solid fa-flag",
+	message: t("tutorial.ground.putAwayConfirm")
+});
+
+/** Offer a Referee the one thing still to do with a practice ground left out in a world without the Tutorial. */
+async function offerPutAway() {
+	if (await confirmPutAway()) await putAwayGround();
+}
+
 const openOnce = singletonOpener(Tutorial);
 
 /**
- * Open the Tutorial, or bring it forward.
- * @returns {Tutorial}
+ * Open the Tutorial, or bring it forward. Every way in comes through here, so a
+ * macro or card left from when the world had the Tutorial says that it hasn't now,
+ * and offers its Referee to put away a practice ground left out since.
+ * @returns {Tutorial|null}
  */
-export const openTutorial = () => openOnce();
+export function openTutorial() {
+	if (tutorialOn()) return openOnce();
+	ui.notifications.info(t("tutorial.notReady"));
+	if (game.user.isGM && hasGround()) offerPutAway();
+	return null;
+}

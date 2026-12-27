@@ -73,7 +73,7 @@ Morale only touches those the players don't play: NPCs, and Knights you play you
 
 ## Warbands in combat
 
-An NPC set to the **Warband** scale on its sheet fights as a unit. Mustering one for a Domain is on [Domains and Courts](Domains-and-Courts). To try all of this on a practice field first, play the Tutorial's [Warfare](The-Tutorial#warfare) lesson.
+An NPC set to the **Warband** scale on its sheet fights as a unit. Mustering one for a Domain is on [Domains and Courts](Domains-and-Courts).
 
 - **Against individuals.** A Warband's Attack dialog has an **Against individuals** box that adds +d12 and makes the Attack a Blast. It ticks itself when everyone targeted is a single person or beast, and unticks when a Warband, swarm or structure is among them. Hover it to see why.
 - **Led from the front.** Pick a leader under **Led from the front by** and the dice of the weapons they would wield join the Warband's roll, or a single d4 if they're Impaired or unarmed. Select the leader's Token first to have them listed. A Slain or dying Knight can't lead, and nobody leads two Warbands at once. Until their next turn they take whatever Damage gets past the Warband's Armour: on their own if you own them, otherwise a note in chat tells their player to apply it. The leader is let go at the start of their next turn, when the Combat ends, or with the × beside their name on the Warband's sheet. A leader who goes down stops taking the Warband's Damage.

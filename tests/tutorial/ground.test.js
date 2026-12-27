@@ -575,6 +575,22 @@ describe("a card of the practice ground", () => {
 		expect(message.updateSource).toHaveBeenCalledWith({ flags: practiceFlags("card") });
 	});
 
+	it("isn't set out from a card left behind once the world has no Tutorial, which says so instead", async () => {
+		const openTutorial = vi.fn();
+		registerCardButtons.mockClear();
+		ground.registerPracticeGround(openTutorial);
+		const { handler } = registerCardButtons.mock.calls.map(([button]) => button).find((button) => button.gmOnly);
+		await ground.putAwayGround();
+		game.settings = { get: () => false };
+		await handler();
+		expect(openTutorial).toHaveBeenCalledTimes(1);
+		expect(ground.practiceScene("yard")).toBeNull();
+		game.settings = { get: () => true };
+		await handler();
+		expect(openTutorial).toHaveBeenCalledTimes(1);
+		expect(ground.practiceScene("yard")).not.toBeNull();
+	});
+
 	it("asks the Referee for the ground with a whisper carrying the button, when there is a Referee", async () => {
 		await ground.askForGround();
 		const [, , context, options] = postCard.mock.calls.at(-1);
@@ -588,6 +604,7 @@ describe("a card of the practice ground", () => {
 	it("gives a player who signs in later their Knight, from the active Referee's client", async () => {
 		ground.registerPracticeGround(vi.fn());
 		game.users.activeGM.isSelf = true;
+		game.settings = { get: () => true };
 		const late = user("u9", "Di");
 		hooks.userConnected(late, true);
 		await vi.waitFor(() => expect(ground.practiceActor("knight", "u9")).not.toBeNull());
@@ -596,5 +613,16 @@ describe("a card of the practice ground", () => {
 		hooks.userConnected(late, true);
 		await Promise.resolve();
 		expect(world.actors).toHaveLength(made);
+	});
+
+	it("gives nobody who signs in a Knight on a ground left out in a world without the Tutorial", async () => {
+		ground.registerPracticeGround(vi.fn());
+		game.users.activeGM.isSelf = true;
+		game.settings = { get: () => false };
+		const made = world.actors.length;
+		hooks.userConnected(user("u10", "Eli"), true);
+		await new Promise((resolve) => { setTimeout(resolve); });
+		expect(world.actors).toHaveLength(made);
+		expect(ground.practiceActor("knight", "u10")).toBeNull();
 	});
 });

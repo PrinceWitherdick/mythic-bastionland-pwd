@@ -25,6 +25,7 @@ import { ACTOR_ROLES, FIELD_PIECES, FIELD_ROLES, FRIENDLY_ROLES, PRACTICE_FLAG, 
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { VIRTUES, track } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { tutorialOn } from "./preview.js";
 
 /** The seed the practice Realm is rolled from, so every table walks the same map. */
 export const PRACTICE_SEED = "practice-ground";
@@ -562,8 +563,9 @@ export function askForGround() {
  * Called during init, on every client: cards of the practice ground are
  * marked as they're posted, and so is anybody made in its folder, as a practice
  * Knight's steed and Squire are, to go when it's put away. The Referee answers a player asking for their
- * kit, and a player who signs in to a ground already set out is given theirs.
- * @param {() => unknown} openTutorial What the card's Open the Tutorial button does.
+ * kit, and a player who signs in to a ground already set out is given theirs, in a world that has the Tutorial.
+ * @param {() => unknown} openTutorial What the card's Open the Tutorial button does, and its Referee's one in a world
+ *   without the Tutorial, where it says so.
  */
 export function registerPracticeGround(openTutorial) {
 	Hooks.on("preCreateChatMessage", (message, _data, _options, userId) => {
@@ -575,10 +577,10 @@ export function registerPracticeGround(openTutorial) {
 		if (isPractice(game.folders?.get(actor._source?.folder))) actor.updateSource({ flags: practiceFlags("companion") });
 	});
 	registerQuery(KIT_QUERY, onKitQuery);
-	registerCardButtons({ selector: SET_OUT_SELECTOR, gmOnly: true, fromPlayers: true, handler: () => setOutGround() });
+	registerCardButtons({ selector: SET_OUT_SELECTOR, gmOnly: true, fromPlayers: true, handler: () => (tutorialOn() ? setOutGround() : openTutorial()) });
 	registerCardButtons({ selector: OPEN_SELECTOR, handler: () => openTutorial() });
 	Hooks.on("userConnected", (user, connected) => {
-		if (!connected || !game.users.activeGM?.isSelf || !hasGround() || practiceActor("knight", user.id)) return;
+		if (!connected || !tutorialOn() || !game.users.activeGM?.isSelf || !hasGround() || practiceActor("knight", user.id)) return;
 		makeKit(user).catch((error) => console.error(`${SYSTEM_ID} | Couldn't make a practice Knight for ${user.name}`, error));
 	});
 }

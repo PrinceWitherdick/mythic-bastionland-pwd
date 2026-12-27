@@ -15,10 +15,9 @@ The window has two columns.
 | **Your Rulebook** | Bring in your own PDF of the book. See below. |
 | **The Company** | How many Knights have followed the call, and **Knight Those Subjects** to make them. |
 | **Solo Mode** | Tick it if you are playing alone. See [Solo Play](Solo-Play). |
-| **Where Things Are** | A short list of where Knights, Realms, Sites, the Referee's tables and the Tutorial are. |
+| **Where Things Are** | A short list of where Knights, Realms, Sites and the Referee's tables are. |
 | **Skip the Tours** | Stops the two Realm Tours starting by themselves. |
 | **Make Your First Realm** | Shown while the world has no Realm yet. Closes the Welcome and starts New Realm. |
-| **Open the Tutorial** | Opens the lessons beside the Welcome. See [The Tutorial](The-Tutorial). |
 | **Done** | Closes the window. |
 
 ## Bring in your rulebook
@@ -105,4 +104,3 @@ The **6** key opens the Spark Tables for a Referee. In a solo world the Referee 
 - [The Referee Toolkit](The-Referee-Toolkit): your own sheet, with the Myths, Places and Time pages.
 - [Exploring the Wilderness](Exploring-the-Wilderness): what happens as the Company moves.
 - [Ending a Session](Ending-a-Session): the window in slot 0.
-- [The Tutorial](The-Tutorial#running-a-session): its **Running a Session** lesson plays a stretch of a session through on a practice Realm, in the order you will run one.

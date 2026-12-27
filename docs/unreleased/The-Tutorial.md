@@ -1,3 +1,25 @@
+<!--
+Held back with the Tutorial itself (module/tutorial/preview.js). When it's ready for everybody, take the
+setting out, move this page back to wiki/The-Tutorial.md without this note, and put back what else was written of it:
+
+README.md, at the end of "New here?":
+In Foundry, the **Tutorial** macro on everybody's hotbar opens ten short lessons for players and Referees, played with the real sheet, map and Toolkit on a practice ground that touches nothing in your game.
+
+wiki/_Sidebar.md, under Start here, after Bringing In Your Rulebook:
+- [The Tutorial](The-Tutorial)
+
+wiki/Your-First-Session.md: "and the Tutorial" in the Where Things Are row, then a row before Done and a line at the end:
+| **Open the Tutorial** | Opens the lessons beside the Welcome. See [The Tutorial](The-Tutorial). |
+- [The Tutorial](The-Tutorial#running-a-session): its **Running a Session** lesson plays a stretch of a session through on a practice Realm, in the order you will run one.
+
+wiki/Running-Combat.md, at the end of the Warband paragraph:
+To try all of this on a practice field first, play the Tutorial's [Warfare](The-Tutorial#warfare) lesson.
+
+wiki/Macros-and-Hotkeys.md: a row in both hotbar tables, one in the API table, and "Tutorial" among the macros players can run:
+| First free | **Tutorial** | Opens the lessons. See [The Tutorial](The-Tutorial). |
+| `openTutorial()` | Opens the Tutorial's lessons. See [The Tutorial](The-Tutorial). |
+-->
+
 # The Tutorial
 
 Ten short lessons, played with the real sheet, map and Toolkit. A step says what to press; when you have pressed it, the step ticks itself and the next one opens. Nothing is watched or read: you learn the Knight's sheet by rolling on it, and a fight by having one.
