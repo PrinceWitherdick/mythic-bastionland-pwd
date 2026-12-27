@@ -6,7 +6,12 @@ import { COMPANY_FLAG, NO_COMPANY_FLAG, companyTokenHex, findCompanyToken } from
 import { crisisRoll, worldDomains } from "../actions/dominion.js";
 import { editThread, leaveOpen, openThreads, settleThread, threadView } from "../actions/threads.js";
 import { threadsUnderWay } from "../actions/holding-threads.js";
-import { inCompany, worldKnights } from "../actions/knights.js";
+import { COMPANION_FLAG } from "../actions/belonging.js";
+import { companionsOf, worldCompanions } from "../actions/fallen.js";
+import { COMPANY_KNIGHT_FLAG, inCompany, playersOf, worldKnights } from "../actions/knights.js";
+import { raiderStanding } from "../actions/raiders.js";
+import { steedNameShown } from "../actions/squires.js";
+import { steedOf } from "../actions/steeds.js";
 import { getHexLore, sparkWhen } from "../actions/hex-lore.js";
 import { hexLabel, hexName } from "../actions/hex-names.js";
 import { getHexShared } from "../actions/hex-shared.js";
@@ -39,6 +44,7 @@ import { startCompanyPlacement } from "../canvas/company-placement.js";
 import { pickHexAside } from "../canvas/hex-pick.js";
 import { ringHoveredHex } from "../canvas/shown-hex.js";
 import { postCard, statLabels, t, warn } from "../chat/cards.js";
+import { changesFlag } from "../compat.js";
 import { scrollBehavior } from "../client-settings.js";
 import { openRulebookOrSetup } from "../rulebook/BookReader.js";
 import { RULEBOOK_HOOK, hasRulebook } from "../rulebook/store.js";
@@ -46,7 +52,11 @@ import { MYTH_VERSE_VERSION } from "../rules/book-art.js";
 import { isSeerRecord } from "../rules/knight-refs.js";
 import { CITY_OMEN_COUNT, CITY_QUEST_END, CITY_QUEST_WORTHINESS, cityQuestOver, worthyOfCityQuest } from "../rules/city-quest.js";
 import { PLACE_ORDERS, REALM_TABS, TOOLKIT_TABS, askedColumns, omenParts, omenRows, omenStage, pointsOpposite, realmPlaces, resolvedMyths, tableView } from "../rules/gm-toolkit.js";
+import { changesRoster, companyRoster } from "../rules/company-roster.js";
 import { rulingKnightOf } from "../rules/dominion.js";
+import { squireOf } from "../rules/fallen.js";
+import { isKnight } from "../rules/knight-types.js";
+import { changesGlance } from "../rules/squires.js";
 import { taskCount } from "../rules/council-tasks.js";
 import { CAST_FLAG, castBlock, gatherCast } from "../rules/myth-cast.js";
 import { mythGloryFor, mythNoteFor, mythRoll } from "../rules/myth-notes.js";
@@ -61,8 +71,11 @@ import { mythSlots } from "../rules/realm-myths.js";
 import { latestWilderness } from "../rules/hex-lore.js";
 import { isTracked, trackedInOrder } from "../rules/hex-tracked.js";
 import { searchable } from "../rules/text.js";
+import { RAIDER_FLAG } from "../rules/raiders.js";
+import { BREED_FLAG } from "../rules/steeds.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { mythKeptFromMe, realmKnown, secretsKeptOn } from "../actions/solo.js";
+import { SOLO_CHANGED_HOOK, isSolo, mythKeptFromMe, realmKnown, secretsKeptOn } from "../actions/solo.js";
+import { armsHeld, glanceView, ponyKind, steedBreed, styledKnightName, trampleOf } from "./glance.js";
 import { HeaderMenuMixin } from "./header-menu.js";
 import { SETTINGS_TAB_ENTRY, SettingsTabMixin } from "./settings-tab.js";
 import { TabRailMixin } from "./tab-rail.js";
@@ -77,6 +90,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 
 /** Each page's icon on the tab rail. */
 const TAB_ICONS = Object.freeze({
+	company: "fa-solid fa-people-group",
 	myths: "fa-solid fa-dragon",
 	places: "fa-solid fa-map-location-dot",
 	time: "fa-solid fa-hourglass-half",
@@ -90,8 +104,14 @@ const TAB_ICONS = Object.freeze({
  */
 const REALM_PARTS = Object.freeze(["header", ...REALM_TABS, "time"]);
 
-/** Pages drawn from the Realm that, while another page is open, wait to be drawn again until they're opened. */
-const DEFERRED_PARTS = new Set([...REALM_TABS, "time"]);
+/** Pages that, while another page is open, wait to be drawn again until they're opened: those drawn from the Realm, and the Company. */
+const DEFERRED_PARTS = new Set([...REALM_TABS, "time", "company"]);
+
+/**
+ * The flags on an actor the Company page reads: whom a follower follows; played alone, who rides with the Company; what
+ * book steed a steed was; and whether a Knight is a Raider.
+ */
+const COMPANY_FLAGS = Object.freeze([COMPANION_FLAG, COMPANY_KNIGHT_FLAG, BREED_FLAG, RAIDER_FLAG]);
 
 /** The one part that shows each of the Toolkit's own fields, so a change to those alone redraws only them. */
 const SYSTEM_PARTS = Object.freeze({ seasons: "time", threads: "time", notes: "notes" });
@@ -155,7 +175,7 @@ function cityWorthyContext() {
 }
 
 /**
- * The GM Toolkit's sheet: a Realm's Myths and their Omens, the places of the
+ * The GM Toolkit's sheet: the Company at a glance, a Realm's Myths and their Omens, the places of the
  * Realm and the hexes the Company has been to, with what the GM wrote and the
  * Spark Tables rolled for each, the campaign's Timeline, and the GM's own notes. Its pages
  * hang off a tab rail, as the Knight sheet's do. Only GMs ever open it.
@@ -193,6 +213,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			editOwnMyth: GmToolkitSheet.#onEditOwnMyth,
 			makeCastMember: GmToolkitSheet.#onMakeCastMember,
 			openCastActor: GmToolkitSheet.#onOpenDocument,
+			openCompanyActor: GmToolkitSheet.#onOpenDocument,
 			dropFromCast: GmToolkitSheet.#onDropFromCast,
 			bringCastActor: GmToolkitSheet.#onBringCastActor,
 			...TIME_ACTIONS,
@@ -217,6 +238,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 
 	static PARTS = {
 		header: { template: templatePath("actor/gm-toolkit/header.hbs") },
+		company: { template: templatePath("actor/gm-toolkit/company.hbs"), scrollable: [""] },
 		myths: { template: templatePath("actor/gm-toolkit/myths.hbs"), scrollable: [""] },
 		places: { template: templatePath("actor/gm-toolkit/places.hbs"), scrollable: [""] },
 		time: { template: templatePath("actor/gm-toolkit/time.hbs"), scrollable: [""] },
@@ -283,6 +305,9 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 
 	/** Whether the GM is choosing a hex to put on the Custom list, so a second click waits for it. */
 	#tracking = false;
+
+	/** @type {Set<string>} Everybody the Company page last drew, by uuid, so a change to one of them draws it again. */
+	#companyShown = new Set();
 
 	/**
 	 * The Timeline page, every thread side by side as the Timeline window shows
@@ -426,12 +451,84 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 		const data = context.realmData;
 		switch (partId) {
 			case "header": return Object.assign(part, this.#headerContext(data));
+			case "company": return Object.assign(part, this.#companyContext());
 			case "myths": return Object.assign(part, this.#mythsContext(data));
 			case "places": return Object.assign(part, this.#placesContext(data));
 			case "time": return Object.assign(part, this.#timeContext(data));
 			case "notes": return Object.assign(part, await this.#notesContext());
 			default: return part;
 		}
+	}
+
+	/**
+	 * The Company at a glance: a band for each living Knight who rides with it,
+	 * with the steed they ride, their Squire and the steed that Squire rides, and
+	 * one for any Squire of the Company with no Knight among those. To read only:
+	 * their own sheets change it.
+	 * @returns {{bands: {columns: object[], short: boolean}[], empty: string}}
+	 */
+	#companyContext() {
+		this.#companyShown.clear();
+		// Read once for the whole page: every Knight's followers are found among the same actors.
+		const companions = worldCompanions({ players: false });
+		// A Knight's Squire is theirs whoever plays them, so one the Referee plays stands in their band too.
+		const theirSquire = (knight) => squireOf({ uuid: knight.uuid, squire: knight.system.squire }, companions, { living: false })?.actor ?? null;
+		const bands = companyRoster(worldKnights(inCompany), theirSquire).map(({ lead, squire }) => ({
+			columns: [
+				this.#companyRider(lead, companions),
+				this.#companySteed(lead, steedBreed),
+				...(squire ? [this.#companyRider(squire, companions), this.#companySteed(squire, ponyKind)] : [{}, {}])
+			],
+			// With no Squire, half the band is bare, and a narrow page folds it away.
+			short: !squire
+		}));
+		return { bands, empty: t(isSolo() ? "gmToolkit.company.emptySolo" : "gmToolkit.company.empty") };
+	}
+
+	/**
+	 * @param {Actor} actor Somebody the Company page shows.
+	 * @param {object} more What it says of them besides their scores.
+	 * @returns {object} One column of a band, with nothing on it to roll or change.
+	 */
+	#companyPart(actor, more) {
+		this.#companyShown.add(actor.uuid);
+		return { img: actor.img, slain: Boolean(actor.system.slain), ...glanceView(actor), ...more, tags: more.tags.filter(Boolean) };
+	}
+
+	/**
+	 * A Knight or a Squire on the Company page: a Knight by their title, with
+	 * who plays them and how they stand, a Squire as a Squire; what they hold;
+	 * and a Knight's followers, each by name.
+	 * @param {Actor} actor
+	 * @param {object[]} companions worldCompanions, gathered once for the page.
+	 * @returns {object}
+	 */
+	#companyRider(actor, companions) {
+		const { system } = actor;
+		const players = playersOf(actor).map((id) => game.users.get(id)?.name).filter(Boolean).join(", ");
+		if (system.isSquire) return this.#companyPart(actor, { name: actor.name, tags: [t("squire.label"), players], arms: armsHeld(actor) });
+		// A Raider counts Gold where a Knight counts Glory, and stands among Raiders by it.
+		const raider = raiderStanding(actor);
+		const standing = raider ? raider.ranks.find((rank) => rank.active)?.label : system.rank && t(`rank.${system.rank}`);
+		const followers = companionsOf(actor, { companions }).filter((follower) => follower.uuid !== system.steed);
+		for (const follower of followers) this.#companyShown.add(follower.uuid);
+		return this.#companyPart(actor, {
+			name: styledKnightName(actor) || actor.name,
+			tags: [players, standing, t(raider ? "gmToolkit.company.gold" : "gmToolkit.company.glory", { count: system.glory })],
+			arms: armsHeld(actor),
+			followers: followers.map((follower) => ({ uuid: follower.uuid, name: follower.name }))
+		});
+	}
+
+	/**
+	 * @param {Actor} rider A Knight or a Squire on the Company page.
+	 * @param {(steed: Actor) => string} kind What to call the steed, where its name doesn't say.
+	 * @returns {object} The steed they ride, as a column of their band, or nothing to draw.
+	 */
+	#companySteed(rider, kind) {
+		const steed = steedOf(rider);
+		if (!steed) return {};
+		return this.#companyPart(steed, { name: steedNameShown(rider, steed), tags: [kind(steed), trampleOf(steed)] });
 	}
 
 	/**
@@ -1037,12 +1134,24 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 		const onCast = (actor) => couldJoinCast(actor) && this.#redraw("myths");
 		// Only the Cast flag itself, since the system writes plenty of others on an
 		// actor -- goods pictures, a breed, a hex's lore -- that the Myths page can't see.
-		const onCastChange = (actor, changes) => (["name", "img"].some((key) => key in changes) || CAST_FLAG in (changes.flags?.[SYSTEM_ID] ?? {})) && onCast(actor);
+		const onCastChange = (actor, changes) => (["name", "img"].some((key) => key in changes) || changesFlag(changes, CAST_FLAG)) && onCast(actor);
 		// Only a Crisis Roll or a new name changes the Time page's list of Domains.
 		// Its Crises and Council tasks are among what the page lists as still open.
 		const onDomainChange = (actor, changes) => ("name" in changes || ["crisisRolled", "crises", "tasks"].some((key) => changes.system?.[key] !== undefined)) && onDomain(actor);
 		// A Knight's Glory or death can change what the Myths page says of the Company's worth for the City Quest.
 		const onWorthyChange = (actor, changes) => (changes.system?.glory !== undefined || changes.system?.slain !== undefined) && inCompany(actor) && this.#redraw("myths");
+		// The Company page shows whoever it last drew, and any Knight may join or leave them.
+		const onCompanyActor = (actor) => (isKnight(actor) || this.#companyShown.has(actor.uuid)) && this.#redraw("company");
+		// Scores are drawn only for those on the page. A Knight who isn't on it joins by what the roster reads, and
+		// of anybody else, only being made somebody's follower, or let go, puts them on the page or takes them off.
+		const onCompanyActorChange = (actor, changes) => {
+			const shown = this.#companyShown.has(actor.uuid);
+			const told = (shown && changesGlance(changes))
+				|| (shown || isKnight(actor) ? changesRoster(changes, COMPANY_FLAGS) : changesFlag(changes, COMPANION_FLAG));
+			if (told) this.#redraw("company");
+		};
+		// What they hold, the Armour they wear and what a steed tramples with are all things they carry.
+		const onCompanyItem = (item) => this.#companyShown.has(item.parent?.uuid) && this.#redraw("company");
 		const listen = (names, fn) => names.map((name) => [name, Hooks.on(name, fn)]);
 		this.#hooks = [
 			...listen(["createTile", "updateTile", "deleteTile"], onRealmDocument),
@@ -1057,12 +1166,18 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			...listen(["createActor", "deleteActor"], (actor) => {
 				onDomain(actor);
 				onCast(actor);
+				onCompanyActor(actor);
 			}),
 			...listen(["updateActor"], (actor, changes) => {
 				onDomainChange(actor, changes);
 				onCastChange(actor, changes);
 				onWorthyChange(actor, changes);
+				onCompanyActorChange(actor, changes);
 			}),
+			...listen(["createItem", "updateItem", "deleteItem"], onCompanyItem),
+			// A player renamed is named anew under their Knight, and turning Solo Play on or off changes who rides with the Company.
+			...listen(["updateUser"], (_user, changes) => "name" in changes && this.#redraw("company")),
+			...listen([SOLO_CHANGED_HOOK], () => this.#redraw("company")),
 			...listen(["canvasReady"], onCanvas),
 			...listen([CALENDAR_HOOK], () => this.#redraw("header", "time")),
 			...listen([WEATHER_HOOK], () => this.#redraw("header")),

@@ -70,7 +70,7 @@ export const isRaider = (actor) => Boolean(ruleFlag(RAIDER_MODE_SETTING, actor, 
  * The way back from it stays while it's off. Called during init.
  */
 export function registerRaiders() {
-	registerBlogRule(RAIDER_MODE_SETTING, "raiders.setting", { windows: ["bastionland-sheet"] });
+	registerBlogRule(RAIDER_MODE_SETTING, "raiders.setting", { windows: ["bastionland-gm-toolkit", "bastionland-sheet"] });
 	addRefereeRoll({ key: "raiderTools", name: "raiders.tools.button", detail: "raiders.tools.hint", icon: RAIDER_ICON, listed: false, at: { timePage: 2 }, shown: raiderModeOn, run: raiderTools });
 	registerCardButtons({ selector: FIGHT_SELECTOR, handler: (button) => fightAlike(fromUuidSync(button.dataset.actActor)) });
 	registerCardButtons({

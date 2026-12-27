@@ -15,7 +15,6 @@ import { makeSeer } from "../actions/seers.js";
 import { claimSquire, companySizeNow, dismissSquire, isChoosingKnight, knightSquire, steedNameShown, takeSquire } from "../actions/squires.js";
 import { COMPANION_FLAG, armsOf, linkedActor, servingSquire } from "../actions/belonging.js";
 import { companionsOf } from "../actions/fallen.js";
-import { itemTags } from "../actions/items.js";
 import { dismissSteed, dropCompanion, renameSteed, takeSteed } from "../actions/steeds.js";
 import { chooseSuccessor, heirOf, nameSuccessor } from "../actions/succession.js";
 import { rollLuck } from "../actions/referee-rolls.js";
@@ -30,28 +29,28 @@ import { openLedger } from "../apps/LedgerWindow.js";
 import { ART_INDEX_HOOK } from "../book-art/art-index.js";
 import { pickImageInto } from "../book-art/files.js";
 import { t } from "../chat/cards.js";
+import { changesFlag } from "../compat.js";
 import { AGES, GAMBITS, LINKED_ACTORS, PROPERTY_TYPES } from "../config.js";
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy, titleKnightType } from "../rules/creation.js";
-import { hasAttackDice } from "../rules/attack.js";
 import { canHoldPost } from "../rules/dominion.js";
 import { RANKS } from "../rules/glory.js";
 import { hasTable, knightRenewal, knightTableItemId, knightVerse, namePartsWithoutSeeBelow, clauseMidSentence, splitAtRenewal, tableResults, tableUnrolled } from "../rules/knight-tables.js";
 import { knightToDo } from "../rules/knight-todo.js";
-import { CARRIER_ICONS, comparePropertyPlace, propertyTabIcon } from "../rules/property-tab.js";
+import { CARRIER_ICONS, propertyTabIcon } from "../rules/property-tab.js";
 import { portraitStyle } from "../rules/portrait-frame.js";
 import { isDoomed, isScarPending, scarForRoll } from "../rules/scars.js";
-import { isAtHand } from "../rules/restock.js";
-import { changesGlance, companyBarsSquire, glance, isPonyName, squireTabs } from "../rules/squires.js";
+import { changesGlance, changesNaming, companyBarsSquire, squireTabs } from "../rules/squires.js";
 import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
 import { travelsListContext } from "../actions/travels.js";
 import { openTravelsRow, showTravelsRow, travelsState, wireTravelsList } from "../apps/TravelsPlaces.js";
 import { renderWhenIdle } from "../apps/ui.js";
-import { BREED_FLAG, steedBreedShown } from "../rules/steeds.js";
+import { BREED_FLAG } from "../rules/steeds.js";
 import { listed } from "../rules/text.js";
 import { compareCalendars } from "../rules/time.js";
 import { SCORES } from "../rules/virtues.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { BastionlandActorSheet } from "./BastionlandActorSheet.js";
+import { armsHeld, glanceView, ponyKind, steedBreed, styledKnightName, trampleOf } from "./glance.js";
 import { SETTINGS_TAB_ENTRY, SettingsTabMixin, isOwnCharacter } from "./settings-tab.js";
 import { TabRailMixin } from "./tab-rail.js";
 import { TimelineTabMixin } from "./timeline-tab.js";
@@ -63,19 +62,7 @@ import { isKnight, isNpcKnight } from "../rules/knight-types.js";
  *   picture, a steed's breed, and whether this user may rename it.
  */
 function shownOfLinked(changes) {
-	if (["name", "img", "ownership"].some((key) => key in changes)) return true;
-	return Object.keys(changes.flags?.[SYSTEM_ID] ?? {}).some((key) => key.replace(/^-=/, "") === BREED_FLAG);
-}
-
-/**
- * @param {Actor} steed
- * @returns {string} What it tramples with, each with its die, as "Trample d6".
- */
-function trampleOf(steed) {
-	return steed.items
-		.filter((item) => item.type === "weapon" && item.system.trample)
-		.map((item) => `${item.name} ${item.system.damage}`)
-		.join(", ");
+	return changesNaming(changes) || changesFlag(changes, BREED_FLAG);
 }
 
 /**
@@ -184,8 +171,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	 */
 	get title() {
 		if (this.actor.system.isSquire) return t("sheet.squireTitle", { name: this.actor.name });
-		const type = titleKnightType(this.actor.system);
-		return type ? t("sheet.knightTitle", { name: this.actor.name, type }) : super.title;
+		return styledKnightName(this.actor) || super.title;
 	}
 
 	/**
@@ -291,7 +277,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 				// A Squire's pony still under the name it was made with is told by the name its rider has now.
 				name: steedNameShown(this.actor, steed),
 				img: steed.img,
-				breed: steedBreedShown(steed.name, steed.getFlag(SYSTEM_ID, BREED_FLAG)),
+				breed: steedBreed(steed),
 				renamable: steed.isOwner,
 				trample: trampleOf(steed),
 				// Its scores, and what's on it, under its row.
@@ -729,8 +715,6 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		// Only what the page shows of them: a Squire's Ledger written, or a successor's GD falling in a fight, changes nothing here.
 		// A follower made theirs, let go, renamed, Slain or gone shows here too.
 		const follows = (actor) => actor.getFlag?.(SYSTEM_ID, COMPANION_FLAG) === this.actor.id;
-		// A follower made theirs now carries the flag; one let go no longer does, but was shown here.
-		const followFlagChanged = (changes) => Object.keys(changes.flags?.[SYSTEM_ID] ?? {}).some((key) => key.replace(/^-=/, "") === COMPANION_FLAG);
 		// Whoever the page shows the scores of: the steed they ride, and on a Knight's page their Squire, shown
 		// as a card, and the steed that Squire rides.
 		const glanced = (actor) => {
@@ -740,7 +724,8 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		this._watchHooks(["updateActor"], (actor, changes) => {
 			// A Squire's shield shows their Knight's arms till they paint their own, so it follows the Knight's painting too.
 			const shown = shownOfLinked(changes) || ["slain", "heraldry"].some((key) => key in (changes.system ?? {}));
-			const followChanged = followFlagChanged(changes) && (follows(actor) || this.#shownCompanions.has(actor.uuid));
+			// A follower made theirs now carries the flag; one let go no longer does, but was shown here.
+			const followChanged = changesFlag(changes, COMPANION_FLAG) && (follows(actor) || this.#shownCompanions.has(actor.uuid));
 			// A card shows more of whoever it's of: the scores, the Armour and what's on them.
 			const onCard = (shown || changesGlance(changes)) && glanced(actor);
 			if (followChanged || onCard || (shown && (linked(actor) || follows(actor)))) renderWhenIdle(this);
@@ -814,22 +799,14 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			img: squire.img,
 			slain: squire.system.slain,
 			...shown,
-			// What they hold, biggest die first, as their own Property lists it.
-			arms: squire.items.filter((item) => item.type === "weapon" && item.system.equipped).sort(comparePropertyPlace).map((item) => ({
-				id: item.id,
-				name: item.name,
-				tags: itemTags(item).join(", "),
-				unusable: !isAtHand(item.system),
-				// Clicked to attack with it, by whoever plays them.
-				attack: shown.acts && isAtHand(item.system) && hasAttackDice(item.system) ? t("squire.attackWith", { weapon: item.name }) : ""
-			})),
+			// What they hold, biggest die first, as their own Property lists it: clicked to attack with it, by whoever plays them.
+			arms: armsHeld(squire, shown),
 			steed: steed && {
 				// Its own name once it has one; till then whose pony it is: the Squire's by the name they have now, or their Knight's Squire's.
 				name: steedNameShown(squire, steed),
 				img: steed.img,
-				// The book steed it was, where its name doesn't say. One named by hand that was no book steed is their steed;
-				// one still called their pony has said so already.
-				kind: steedBreedShown(steed.name, steed.getFlag(SYSTEM_ID, BREED_FLAG)) || (isPonyName(steed.name, t("squire.pony")) ? "" : t("steed.label")),
+				// The book steed it was, where its name doesn't say.
+				kind: ponyKind(steed),
 				trample: trampleOf(steed),
 				...this.#glance(steed)
 			}
@@ -843,22 +820,8 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	 *   their Saves and take their Damage from here.
 	 */
 	#glance(actor) {
-		const { scores, armour, conditions } = glance(actor.system);
 		const acts = this.isEditable && actor.isOwner && !actor.system.slain;
-		return {
-			uuid: actor.uuid,
-			acts,
-			harmLabel: t("squire.takeDamage", { name: actor.name }),
-			scores: scores.map((score) => {
-				// Guard has lettering of its own on the front page, and no Save. A Virtue is named as it is there, VIG then "our".
-				if (score.key === "guard") return score;
-				const virtue = `virtues.${score.key}`;
-				const save = acts ? { hint: t(`${virtue}.hint`), label: t("squire.rollSave", { virtue: t(`${virtue}.label`), name: actor.name }) } : null;
-				return { ...score, save, abbr: t(`${virtue}.abbr`), tail: t(`${virtue}.tail`) };
-			}),
-			armour,
-			conditions: conditions.map((key) => ({ key, label: t(`conditions.${key}.label`), hint: t(`conditions.${key}.hint`) }))
-		};
+		return glanceView(actor, { acts });
 	}
 
 	/** @returns {Actor|null} The steed this Knight rides, if it still exists. */

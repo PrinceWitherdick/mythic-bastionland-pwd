@@ -33,6 +33,12 @@ describe("squireOf", () => {
 		expect(squireOf({ ...knight, squire: "" }, world)).toBe(squire);
 	});
 
+	it("finds one Slain beside them only where the dead are wanted too", () => {
+		const dead = [{ ...squire, slain: true }];
+		expect(squireOf(knight, dead)).toBeNull();
+		expect(squireOf(knight, dead, { living: false })).toBe(dead[0]);
+	});
+
 	it("finds nobody for a Knight who rode alone", () => {
 		expect(squireOf({ uuid: "Actor.k9", id: "k9" }, world)).toBeNull();
 		expect(squireOf(null, world)).toBeNull();

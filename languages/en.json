@@ -4185,11 +4185,19 @@
       "onlyOne": "This world already has a Referee Toolkit.",
       "keep": "The Referee Toolkit holds your notes, so the world’s last one can’t be deleted.",
       "tabs": {
+        "company": "The Company",
         "myths": "Myths and Omens",
         "places": "Places",
         "time": "Time",
         "timeline": "Timeline",
         "notes": "Notes"
+      },
+      "company": {
+        "hint": "The Company as they stand now: each Knight with the steed they ride, their Squire, and the steed that Squire rides. Click a name or a picture to open their sheet, where everything here is changed.",
+        "empty": "No Knight rides with the Company yet. A Knight is listed here once a player owns them.",
+        "emptySolo": "No Knight rides with the Company yet.",
+        "glory": "Glory {count}",
+        "gold": "Gold {count}"
       },
       "myths": {
         "hint": "The Realm’s Myths, each with the Omen playing out and the one to come. Omens are met in order (p18). The Lay of the Land and the Wilderness Roll count the same Omens. For your eyes only.",

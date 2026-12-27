@@ -3586,8 +3586,10 @@ a.button:focus:not(:focus-visible) {
 	border-left-color: var(--bastionland-rule);
 }
 
-/* A Slain Squire's picture on their Knight's page greys as a broken Warband's does. Their steed's keeps its colour. */
+/* The picture of somebody Slain, a Squire on their Knight's page or anyone on the Toolkit's Company page, greys as a
+   broken Warband's does. A Slain Squire's steed keeps its colour. */
 .bastionland-warband.is-spent .bastionland-warband__img,
+.bastionland-gm-toolkit__band-part.is-slain .bastionland-steed__img,
 .bastionland-squire-card.is-slain > :first-child .bastionland-steed__img {
 	filter: grayscale(1);
 	opacity: 0.6;

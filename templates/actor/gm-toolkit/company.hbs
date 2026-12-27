@@ -1,0 +1,47 @@
+{{!-- The Company at a glance: a band for each Knight, with the steed they ride, their Squire, and the steed that Squire
+      rides, side by side. Each has their scores as their own sheet's front page draws them, their Armour, what's on them
+      and what they hold. To read only: a name or a picture opens that sheet, where everything is changed. --}}
+<section class="tab bastionland-page bastionland-gm-toolkit__page {{tab.cssClass}}" data-group="primary" data-tab="company">
+	<p class="bastionland-hint">{{localize "bastionland.gmToolkit.company.hint"}}</p>
+
+	{{#if bands.length}}
+	<div class="bastionland-gm-toolkit__company">
+		{{#each bands}}
+		<article class="bastionland-gm-toolkit__band{{#if short}} is-short{{/if}}">
+			{{#each columns}}
+			{{#if uuid}}
+			<div class="bastionland-gm-toolkit__band-part{{#if slain}} is-slain{{/if}}">
+				<div class="bastionland-steed">
+					<img class="bastionland-steed__img" src="{{img}}" alt="" data-action="openCompanyActor" data-uuid="{{uuid}}">
+					<div class="bastionland-steed__text">
+						<span class="bastionland-steed__title">
+							<button type="button" class="bastionland-item__name" data-action="openCompanyActor" data-uuid="{{uuid}}">{{name}}</button>
+						</span>
+						{{#if tags.length}}
+						<span class="bastionland-item__tags">{{#each tags}}<span>{{this}}</span>{{/each}}</span>
+						{{/if}}
+					</div>
+				</div>
+				{{> "bastionland.glance-scores" this}}
+				{{#if (or arms.length followers.length)}}
+				<div class="bastionland-gm-toolkit__band-held">
+					{{#if arms.length}}
+					<p class="bastionland-squire-card__arms">{{#each arms}}<span{{#if unusable}} class="is-unusable"{{/if}}>{{name}} <span class="bastionland-item__tags">{{tags}}</span></span> {{/each}}</p>
+					{{/if}}
+					{{#if followers.length}}
+					<p class="bastionland-squire-card__arms bastionland-gm-toolkit__followers"><em>{{localize "bastionland.companions.label"}}</em> {{#each followers}}<span><button type="button" class="bastionland-item__name" data-action="openCompanyActor" data-uuid="{{uuid}}">{{name}}</button></span> {{/each}}</p>
+					{{/if}}
+				</div>
+				{{/if}}
+			</div>
+			{{else}}
+			<div class="bastionland-gm-toolkit__band-part is-empty" aria-hidden="true"></div>
+			{{/if}}
+			{{/each}}
+		</article>
+		{{/each}}
+	</div>
+	{{else}}
+	<p class="bastionland-empty">{{empty}}</p>
+	{{/if}}
+</section>

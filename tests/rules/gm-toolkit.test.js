@@ -94,8 +94,10 @@ describe("realmPlaces", () => {
 		expect(realmPlaces(null, null)).toEqual({ holdings: [], landmarks: [], others: [], visited: [], unvisited: [], recent: [] });
 	});
 
-	it("keeps its pages in the rail's order, the Realm's own before the notes", () => {
-		expect(TOOLKIT_TABS[0]).toBe("myths");
+	it("keeps its pages in the rail's order, the Company first and the Realm's own before the notes", () => {
+		expect(TOOLKIT_TABS[0]).toBe("company");
+		expect(TOOLKIT_TABS.indexOf("myths")).toBeLessThan(TOOLKIT_TABS.indexOf("places"));
+		expect(TOOLKIT_TABS.indexOf("places")).toBeLessThan(TOOLKIT_TABS.indexOf("notes"));
 		expect(REALM_TABS.every((tab) => TOOLKIT_TABS.includes(tab))).toBe(true);
 		expect(TOOLKIT_TABS).toContain("notes");
 		expect(REALM_TABS).not.toContain("notes");

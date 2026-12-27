@@ -1,6 +1,6 @@
 # The Referee Toolkit
 
-The Referee Toolkit is the Referee's own sheet: the Realm's Myths and their Omens, an index of every place in the Realm and where the Company has been, the calendar and what moves it, the campaign's Timeline, and your own notes. Players never see it.
+The Referee Toolkit is the Referee's own sheet: the Company at a glance, the Realm's Myths and their Omens, an index of every place in the Realm and where the Company has been, the calendar and what moves it, the campaign's Timeline, and your own notes. Players never see it.
 
 ![The Referee Toolkit open on its Places page, the banner across the top with the Realm's name, where the Company is, the book icon and the calendar, the By Visit, By Kind and Tracking pills, and a list of one-line place rows with hex, terrai](images/the-referee-toolkit-places.webp)
 
@@ -18,7 +18,8 @@ The pages hang off the window's edge as a column of icon tabs. Hover an icon for
 
 | Tab | What it is for |
 | --- | --- |
-| **Myths and Omens** | Each of the Realm's six Myths, the Omen playing out and the one to come, their tables and Casts, then the City Quest. The sheet opens here. |
+| **The Company** | Every Knight of the Company with their steed, their Squire and the Squire's steed, each with their scores. The sheet opens here. |
+| **Myths and Omens** | Each of the Realm's six Myths, the Omen playing out and the one to come, their tables and Casts, then the City Quest. |
 | **Places** | Every place in the Realm, each hex once, with where the Company has been, your tracked places and the Sites. |
 | **Time** | This Season and its events, the buttons that move time on, Crisis Rolls due, Myths to replace, Glory, and the record of past Seasons. |
 | **Timeline** | The campaign's Timeline, every thread side by side. |
@@ -70,6 +71,27 @@ When the Company has to settle who is stuck with something, such as the night wa
 > **Did you know?**
 > - Every Knight has the same chance. No straw is short until it is pulled: each pull is short one time in as many as there are straws left. That works out the same as hiding one short straw among them, and it leaves nothing for anyone to peek at.
 > - The cup is a wooden noggin painted by Wilbur M Rice around 1941, and the straws are an ear of wheat from a botanical plate of the early 1800s. Both are free of copyright.
+
+## The Company
+
+The Company at a glance, so you needn't open a sheet to see how somebody stands. Each Knight is a band across the page: the Knight, the steed they ride, their Squire, and the steed that Squire rides, side by side. Each of them has:
+
+- their picture and name. **Click either** to open their sheet.
+- their Virtues and Guard as their own sheet draws them, what each stands at in the solid box and its full in the dotted one, with their Armour.
+- the conditions on them, such as Fatigued or Wounded.
+- the weapons they have in hand, with their dice. One that is broken or used up is greyed.
+
+Under a Knight's name are who plays them, their rank and their Glory. Their followers, such as a hawk or a hound, are named at the foot of their column; click a name to open that sheet.
+
+The page is for reading only. Nothing on it rolls, and every score is changed on that character's own sheet; the page follows as soon as it is.
+
+- **Who is listed.** The Knights a player owns, in name order. A Slain Knight is left off. A Slain Squire stays beside their Knight, greyed, until they are let go. A Squire a player plays who has no Knight on the page gets a band of their own, after the Knights. NPC Knights are never listed.
+- **Each kind keeps its column**, so you can run your eye down the Knights, or down the steeds. A Knight with no steed or no Squire leaves that place bare.
+- In a narrow window a band folds to two by two: the Knight and their steed, with the Squire and theirs under them.
+
+> **Did you know?**
+> - With [Solo Play](Solo-Play) on, every Knight of yours rides with the Company unless you made them an NPC Knight, so all of them are listed.
+> - A Raider shows their Gold and their standing among Raiders in place of Glory and rank.
 
 ## Myths and Omens
 

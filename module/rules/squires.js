@@ -218,6 +218,13 @@ const GLANCED = Object.freeze(["virtues", "guard", "armour", "steed", ...MARKED_
 export const changesGlance = (changes) => GLANCED.some((key) => key in (changes?.system ?? {}));
 
 /**
+ * @param {object} changes From `updateActor`.
+ * @returns {boolean} Whether it changed what's shown wherever somebody is only named: their name, their picture,
+ *   and who may open or change them.
+ */
+export const changesNaming = (changes) => ["name", "img", "ownership"].some((key) => key in changes);
+
+/**
  * The arms someone's shield shows. Their own, once painted; till then a Squire
  * shows the arms of the Knight they serve, as a retainer wore their lord's
  * livery, and follows them as that Knight repaints. A Knighted Squire shows

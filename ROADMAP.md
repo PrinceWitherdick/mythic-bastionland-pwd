@@ -417,6 +417,9 @@ Lessons played with the real buttons, on a practice ground. Nothing here has bee
 
 ---
 
+### The Company page 2026-12-26
+- [ ] **T-352** **The Company**, the Referee Toolkit's first page and the one it opens on (press C): a band for each living Knight a player owns, with their steed, their Squire and the Squire's steed side by side, each with score boxes, Armour, the conditions on them and weapons in hand. Under a Knight's name stand their player, rank and Glory, and their followers come last in their column. A name or a picture opens that sheet; nothing on the page rolls or changes anything. Change a score, mark a condition, equip a weapon or take a steed on a sheet and the page follows while it's open; give a Knight to a player and they gain a band; a Slain Knight loses theirs and their Squire gets one of their own. At the default width a band runs four across with Armour under Guard; drag the window narrower and it folds to two by two, wider than about 1120px and Armour moves beside VIG. Check the rail's dark theme and that Myths and Omens still opens from **Open in the Toolkit**. Untested live.
+
 ## 2. Next up 🔜
 
 These rules are stated outright in the book, but the system still leaves them to the Referee to remember.

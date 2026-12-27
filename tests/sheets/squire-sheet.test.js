@@ -6,6 +6,8 @@ const root = join(import.meta.dirname, "..", "..");
 const squire = readFileSync(join(root, "templates/actor/squire-sheet.hbs"), "utf8");
 const knight = readFileSync(join(root, "templates/actor/knight-sheet.hbs"), "utf8");
 const sheet = readFileSync(join(root, "module/sheets/KnightSheet.js"), "utf8");
+// What a glance at somebody shows, shared with the Referee Toolkit's Company page.
+const glanceModule = readFileSync(join(root, "module/sheets/glance.js"), "utf8");
 // What the Squire's sheet draws from partials rather than markup of its own,
 // every one of them shared with the Knight's page.
 const scores = readFileSync(join(root, "templates/actor/parts/virtue-scores.hbs"), "utf8");
@@ -117,7 +119,7 @@ describe("the Knight's page", () => {
 			expect(glance).toContain('<span class="bastionland-score__abbr">{{abbr}}</span><span class="bastionland-score__tail">{{tail}}</span>');
 			expect(glance).toMatch(/<span class="bastionland-box">\{\{value\}\}<\/span>\s*<span class="bastionland-box bastionland-box--max">\{\{max\}\}<\/span>/);
 			expect(glance).toMatch(/\{\{#if armour\}\}\s*<span class="bastionland-armour bastionland-armour--score"[^>]*><i class="fa-solid fa-shield-halved" inert><\/i> A\{\{armour\}\}<\/span>\s*\{\{\/if\}\}/);
-			expect(sheet).toContain('if (score.key === "guard") return score;');
+			expect(glanceModule).toContain('if (score.key === "guard") return score;');
 			// The user's call: it follows the boxes after a little space, not out at the far edge.
 			expect(css).toMatch(/\.bastionland-scores--card \.bastionland-armour--score \{\s*justify-self: start;\s*padding: 0\.3125rem 0 0 0\.75rem;/);
 			// Guard is lettered as the front page letters it.
@@ -144,7 +146,9 @@ describe("the Knight's page", () => {
 
 		it("says what the steed is, where its name doesn't", () => {
 			expect(card).toContain("{{#if squire.steed.kind}}<span>{{squire.steed.kind}}</span>{{/if}}");
-			expect(sheet).toContain('kind: steedBreedShown(steed.name, steed.getFlag(SYSTEM_ID, BREED_FLAG)) || (isPonyName(steed.name, t("squire.pony")) ? "" : t("steed.label")),');
+			expect(sheet).toContain("kind: ponyKind(steed),");
+			expect(glanceModule).toContain('export const ponyKind = (steed) => steedBreed(steed) || (isPonyName(steed.name, t("squire.pony")) ? "" : t("steed.label"));');
+			expect(glanceModule).toContain("export const steedBreed = (steed) => steedBreedShown(steed.name, steed.getFlag(SYSTEM_ID, BREED_FLAG));");
 		});
 
 		// The user's call: a pony nobody has named is the Squire's pony by the Squire's name now, never the one they were made under.
@@ -197,8 +201,14 @@ describe("the Knight's page", () => {
 
 		it("gives those controls only to whoever plays them, while they live", () => {
 			expect(sheet).toContain("const acts = this.isEditable && actor.isOwner && !actor.system.slain;");
-			expect(sheet).toContain("const save = acts ? {");
-			expect(sheet).toContain("attack: shown.acts && isAtHand(item.system) && ");
+			expect(sheet).toContain("return glanceView(actor, { acts });");
+			expect(glanceModule).toContain("const save = acts ? {");
+			// The weapons take the same word from what the glance said.
+			expect(sheet).toContain("arms: armsHeld(squire, shown),");
+			expect(glanceModule).toContain("attack: acts && isAtHand(item.system) && ");
+			// Asked without it, as the Toolkit asks, nobody's controls are drawn.
+			expect(glanceModule).toContain("export function glanceView(actor, { acts = false } = {}) {");
+			expect(glanceModule).toContain("export function armsHeld(actor, { acts = false } = {}) {");
 			expect(sheet).toContain("return actor?.isOwner ? actor : null;");
 		});
 

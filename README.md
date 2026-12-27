@@ -60,6 +60,7 @@ Weapons, armour and gear sort themselves by die and by armour piece. Worn armour
 
 Every world gets one **Referee Toolkit**, the Referee's own sheet. Press **C** to open it, or use the first slot on the hotbar.
 
+- **The Company:** the page the Toolkit opens on. Every Knight of the Company side by side with their steed, their Squire and the Squire's steed, each with their Virtues, Guard, Armour, conditions and weapons in hand. Click a name or a picture to open that sheet.
 - **Myths and Omens:** each Myth of the Realm on one row, with Omens counted as they're met, its Cast ready to drop into the world, and its d6 table with a roll button. **Myth Resolved** awards the Glory and rolls the Myth that replaces it. The City Quest is kept here too.
 - **Places:** every hex the Company has visited and every place in the Realm, one row each with what stands there, its visits and the wilderness last rolled, plus the Sites you've made. Click a row to open the hex in the Places window, where its notes and rolls are kept. You can search them, notes and rolls included. List them by visit, by kind, or as **Tracking**: your own list of hexes to keep an eye on, added by clicking them on the map or with the pin on any row.
 - **Time:** the current Season, its events, the Crisis Rolls owed, Glory, and a log of past Seasons.

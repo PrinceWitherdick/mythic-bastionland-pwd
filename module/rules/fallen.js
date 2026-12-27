@@ -41,13 +41,14 @@ export const FALLEN_PATHS = Object.freeze(["rises", "newKnight", "successor", "s
 /**
  * @param {FallenKnight} knight
  * @param {Companion[]} actors Every actor in the world.
+ * @param {object} [options] As stillServes takes them.
  * @returns {Companion|null} Their living Squire, by the sheet's own link or by who they serve. One Knighted since,
- *   now serving another Knight, or Slain beside them is nobody to take up.
+ *   now serving another Knight, or, unless the dead are wanted too, Slain beside them is nobody to take up.
  */
-export function squireOf(knight, actors) {
+export function squireOf(knight, actors, options) {
 	if (!knight) return null;
-	return actors.find((actor) => actor.uuid && actor.uuid === knight.squire && stillServes(actor, knight.uuid))
-		?? actors.find((actor) => actor.serves === knight.uuid && stillServes(actor, knight.uuid))
+	return actors.find((actor) => actor.uuid && actor.uuid === knight.squire && stillServes(actor, knight.uuid, options))
+		?? actors.find((actor) => actor.serves === knight.uuid && stillServes(actor, knight.uuid, options))
 		?? null;
 }
 
