@@ -366,6 +366,7 @@ What trying the blog's rules live turned up, fixed the same day. The Focus butto
 - [ ] **T-348** **A Raider Galloping on foot** (Raider Mode): the Gallop card says the Raider loses the VIG, and at 0 that they are Exhausted themselves, with no steed named. Gallop again at VIG 0: the notice says the Raider is Exhausted. A Knight's steed is told of as before.
 - [ ] **T-349** **A Curse's Toll in an open Places page**: open Places on a Curse's hex and turn The Knightly Grind off, then on. The button goes and comes back without reopening the page.
 - [ ] **T-350** With the browser's console open, change target just as the Attack window closes: no error is logged. Changing target while it stands open still updates who the blow is at.
+- [ ] **T-351** **The Night Ends window**: under **As Morning Comes**, the names are headed **Company** and have no tick beside them, only **No sleep** and **Deprived** in their columns, whose headings say on hover what each costs, every other row is shaded, and everybody listed pays for a Night's travel, whose cost is said under **How did the Company spend the Night?**. The rules inside every group are upright, and only the line saying where the Company stands is italic. A Squire is set in under their Knight, below the Knight's steed, with their own pony a step further in.
 
 ### Knight pages audit 2026-12-24
 

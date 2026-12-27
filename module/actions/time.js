@@ -535,7 +535,7 @@ async function phaseEnds(ending, answers, known) {
 	const afflicted = calendar.phase === "morning" ? await sufferMorningAfflictions() : null;
 	// What the Night cost and the Morning's afflictions go on the new Phase's own card, not cards of their own.
 	const befell = [answers.members.length ? await takeMorningLosses(answers, ending) : null, afflicted?.section ? afflicted : null].filter(Boolean);
-	// A Night with nobody of the Company ticked leaves nobody Deprived for the next.
+	// A Night with nobody of the Company to ask about leaves nobody Deprived for the next.
 	if (ending.phase === "night" && !answers.members.length) await forgetDeprived();
 	await announcePhase(calendar, { sections: befell.map(({ section }) => section), rolls: befell.flatMap(({ rolls }) => rolls) });
 	// What a daily affliction burns as Damage comes after, on Damage cards of its own.

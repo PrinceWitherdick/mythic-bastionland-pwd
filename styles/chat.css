@@ -837,6 +837,12 @@
 	flex: none;
 }
 
+/* Its groups are mostly rules to read, and a run of italic is hard to: they stand upright.
+   The line that opens the window, where the Company stands, is a hint as any other. */
+.bastionland-phase-end fieldset .hint {
+	font-style: normal;
+}
+
 /* New Realm's three ways of making it stay on one row, each as wide as its label. */
 .realm-making-dialog .form-footer {
 	flex-wrap: nowrap;
@@ -897,23 +903,51 @@
 .bastionland-phase-end__members {
 	display: grid;
 	grid-template-columns: 1fr auto auto;
-	align-items: center;
-	gap: 0.3rem 0.8rem;
+	column-gap: 0.8rem;
 	margin-top: 0.3rem;
 }
 
-.bastionland-phase-end__members > input[type="checkbox"] {
+/* Striped as a stock list is, the first name under the headings washed. */
+.bastionland-phase-end__row {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	align-items: center;
+	padding: 0.2rem 0.35rem;
+	border-radius: 2px;
+}
+
+.bastionland-phase-end__row:nth-child(even) {
+	background: color-mix(in srgb, var(--bastionland-ink) 6%, transparent);
+}
+
+/* Sized to its glyph with a .bastionland-check's, below. */
+.bastionland-phase-end__row > input[type="checkbox"] {
 	justify-self: center;
 }
 
-/* A Knight's steed and followers sit under the Knight, set in a step. */
-.bastionland-phase-end__companion {
+/* A Knight's steed, Squire and followers sit under the Knight, set in a step, and the Squire's steed a step further. */
+.bastionland-phase-end__step-1 {
 	padding-left: 1.4rem;
+}
+
+.bastionland-phase-end__step-2 {
+	padding-left: 2.8rem;
 }
 
 .bastionland-phase-end__head {
 	font-size: var(--bastionland-font-text);
+	font-weight: bold;
 	text-align: center;
+}
+
+.bastionland-phase-end__head[data-tooltip] {
+	cursor: help;
+}
+
+/* Over the names, which start at the left. */
+.bastionland-phase-end__head:first-child {
+	text-align: start;
 }
 
 /*
@@ -1627,7 +1661,7 @@
  * at the browser's small default box and margins, so the glyph hangs below
  * the label. Size the input to its glyph so the two centre together.
  */
-.bastionland-check > input:is([type="checkbox"], [type="radio"]) {
+:is(.bastionland-check, .bastionland-phase-end__row) > input:is([type="checkbox"], [type="radio"]) {
 	flex: none;
 	width: var(--checkbox-size);
 	height: var(--checkbox-size);

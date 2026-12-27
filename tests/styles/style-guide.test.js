@@ -89,6 +89,14 @@ describe("the style guide", () => {
 		}
 	});
 
+	/** The Phase's end is mostly rules in groups, so those stand upright too; the line saying where the Company stands slants. */
+	it("stands the rules in the Phase's end's groups upright, and leaves its opening line a hint", () => {
+		const upright = rules().find(({ selector }) => selector === ".bastionland-phase-end fieldset .hint");
+		expect(upright?.body).toMatch(/font-style:\s*normal/);
+		const window = readFileSync(join(root, "templates/dialogs/phase-end.hbs"), "utf8");
+		expect(window.slice(0, window.indexOf("<fieldset>"))).toContain('<p class="hint">{{where}}</p>');
+	});
+
 	/**
 	 * An item's window draws its fieldsets as a dialog does, and its gaps alone part
 	 * its groups: chat.css comes later, so the window's own gap must outweigh the

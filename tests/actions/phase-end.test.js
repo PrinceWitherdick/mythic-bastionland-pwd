@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyRealm } from "../../module/rules/realm.js";
 import { hexCentre, realmGeometry } from "../../module/rules/realm-geometry.js";
@@ -286,10 +287,12 @@ describe("as Morning comes", () => {
 	it("expects camping, and costs nothing to a Company that slept", async () => {
 		standAt(hex(6, 6));
 		game.actors = [knight("Alys")];
-		answer = (options) => ({ mode: options.context.modes.find((mode) => mode.checked).key, "include-0": true });
+		answer = (options) => ({ mode: options.context.modes.find((mode) => mode.checked).key });
 		await advancePhase();
 		expect(asked[0].context.modes.find(({ checked }) => checked).key).toBe("camp");
-		expect(asked[0].context.morning.members).toEqual([{ index: 0, name: "Alys", included: true, companion: false, needless: false, deprived: false }]);
+		// What travelling costs is said where it's chosen, not among the Morning's ticks.
+		expect(readFileSync("templates/dialogs/phase-end.hbs", "utf8")).toMatch(/\{\{#if morning\}\}\s*<p class="hint">\{\{localize "bastionland\.phaseEnd\.spentNight"\}\}/);
+		expect(asked[0].context.morning.members).toEqual([{ index: 0, name: "Alys", companion: false, step: 0, needless: false, deprived: false }]);
 		expect(cardsOf("report").filter(([, , context]) => context.title === "phaseEnd.morning.title")).toHaveLength(0);
 		expect(calendar.phase).toBe("morning");
 	});
@@ -297,7 +300,7 @@ describe("as Morning comes", () => {
 	it("notes the Morning as settled, so the rules beside the map don't call for its losses again", async () => {
 		standAt(hex(6, 6));
 		game.actors = [knight("Alys")];
-		answer = { mode: "camp", "include-0": true };
+		answer = { mode: "camp" };
 		expect(morningSettled(calendar)).toBe(false);
 		await advancePhase();
 		expect(morningSettled(calendar)).toBe(true);
@@ -307,8 +310,7 @@ describe("as Morning comes", () => {
 
 	it("leaves the Morning unsettled when nobody of the Company was asked about", async () => {
 		standAt(hex(6, 6));
-		game.actors = [knight("Alys")];
-		answer = { mode: "camp", "include-0": false };
+		answer = { mode: "camp" };
 		await advancePhase();
 		expect(morningSettled(calendar)).toBe(false);
 	});
@@ -318,7 +320,7 @@ describe("as Morning comes", () => {
 		calendar.season = "winter";
 		const alys = knight("Alys");
 		game.actors = [alys];
-		answer = { mode: "travel", "include-0": true };
+		answer = { mode: "travel" };
 		await advancePhase();
 		expect(alys.system.virtues).toEqual({ vig: { value: 5 }, cla: { value: 5 }, spi: { value: 5 } });
 		expect(cardsOf("report").filter(([, , context]) => context.title === "phaseEnd.morning.title")).toEqual([]);
@@ -334,7 +336,7 @@ describe("as Morning comes", () => {
 		const alys = knight("Alys");
 		const bors = knight("Bors");
 		game.actors = [alys, bors];
-		answer = { mode: "indoors", "include-0": true, "nosleep-0": true, "include-1": true, "deprived-1": true };
+		answer = { mode: "indoors", "nosleep-0": true, "deprived-1": true };
 		await advancePhase();
 		expect(alys.system.virtues.cla.value).toBe(5);
 		expect(bors.system.virtues.vig.value).toBe(5);
@@ -353,7 +355,7 @@ describe("as Morning comes", () => {
 		const alys = knight("Alys");
 		alys.items = { contents: [{ type: "ability", system: { needsNothing: true } }] };
 		game.actors = [alys, knight("Bors")];
-		answer = { mode: "travel", "include-0": true, "deprived-0": true, "include-1": true };
+		answer = { mode: "travel", "deprived-0": true };
 		await advancePhase();
 		expect(asked[0].context.morning.members.map(({ needless }) => needless)).toEqual([true, false]);
 		expect(asked[0].context.morning.rules.at(-1)).toContain('"names":"Alys"');
@@ -372,11 +374,11 @@ describe("as Morning comes", () => {
 		game.actors = [alys];
 		answer = (options) => {
 			expect(options.context.morning.members).toEqual([
-				{ index: 0, name: "Alys", included: true, companion: false, needless: false, deprived: false },
-				{ index: 1, name: "Steed", included: true, companion: true, needless: false, deprived: false }
+				{ index: 0, name: "Alys", companion: false, step: 0, needless: false, deprived: false },
+				{ index: 1, name: "Steed", companion: true, step: 1, needless: false, deprived: false }
 			]);
 			expect(options.context.morning.rules).toContain("phaseEnd.morning.rules.companions");
-			return { mode: "travel", "include-0": true, "include-1": true, "deprived-1": true };
+			return { mode: "travel", "deprived-1": true };
 		};
 		await advancePhase();
 		expect(alys.system.virtues).toEqual({ vig: { value: 5 }, cla: { value: 5 }, spi: { value: 5 } });
@@ -384,12 +386,67 @@ describe("as Morning comes", () => {
 		expect(settings.get("deprived")).toEqual([]);
 	});
 
-	it("leaves those not with the Company alone", async () => {
-		const alys = knight("Alys");
-		game.actors = [alys];
-		answer = { mode: "travel", "include-0": false };
+	it("sets a Squire in under their Knight's steed, with their own pony a step further, and takes all a Knight loses from them", async () => {
+		const placed = (name, system = {}) => {
+			const actor = knight(name);
+			Object.assign(actor, { uuid: `Actor.${name}` });
+			Object.assign(actor.system, system);
+			return actor;
+		};
+		const thurstan = placed("Thurstan", { steed: "Actor.Steed", squire: "Actor.Noel" });
+		// Served by who the Knight's own sheet names, and by who the Squire's does.
+		const noel = placed("Noel", { isSquire: true, serves: "", steed: "Actor.Pony" });
+		const second = placed("Second", { isSquire: true, serves: "Actor.Thurstan" });
+		const stray = placed("Stray", { isSquire: true, serves: "Actor.Elsewhere" });
+		// A second Squire is among the Knight's followers too, and is still listed once, as a Squire.
+		companions.set("Thurstan", [placed("Steed"), second, placed("Hound")]);
+		companions.set("Noel", [placed("Pony")]);
+		game.actors = [noel, second, stray, thurstan];
+		answer = { mode: "indoors", "deprived-2": true };
 		await advancePhase();
-		expect(alys.update).not.toHaveBeenCalled();
+		expect(asked[0].context.morning.members.map(({ name, step, companion }) => [name, step, companion])).toEqual([
+			["Stray", 0, false],
+			["Thurstan", 0, false],
+			["Steed", 1, true],
+			["Noel", 1, false],
+			["Pony", 2, true],
+			["Second", 1, false],
+			["Hound", 1, true]
+		]);
+		expect(settings.get("deprived")).toEqual([]);
+		calendar.phase = "night";
+		answer = { mode: "indoors", "deprived-3": true };
+		await advancePhase();
+		expect(noel.system.virtues.vig.value).toBe(5);
+		expect(settings.get("deprived")).toEqual(["Noel"]);
+	});
+
+	it("lists only the Company's living Knights and whoever serves them, or everybody while no Knight has a player", async () => {
+		const placed = (name, hasPlayerOwner, system = {}) => {
+			const actor = Object.assign(knight(name), { uuid: `Actor.${name}`, hasPlayerOwner });
+			Object.assign(actor.system, system);
+			return actor;
+		};
+		const names = async () => {
+			asked = [];
+			answer = null;
+			await advancePhase();
+			return asked[0].context.morning.members.map(({ name }) => name);
+		};
+		const alys = placed("Alys", true);
+		const squire = placed("Squire", false, { isSquire: true, serves: "Actor.Alys" });
+		game.actors = [alys, squire, placed("Spare", false), placed("Fallen", true, { slain: true })];
+		expect(await names()).toEqual(["Alys", "Squire"]);
+		alys.hasPlayerOwner = false;
+		expect(await names()).toEqual(["Alys", "Squire", "Spare"]);
+	});
+
+	it("leaves those not with the Company alone", async () => {
+		const spare = { ...knight("Spare"), hasPlayerOwner: false };
+		game.actors = [knight("Alys"), spare];
+		answer = { mode: "travel" };
+		await advancePhase();
+		expect(spare.update).not.toHaveBeenCalled();
 	});
 
 	it("lets a hostile Omen met camping keep everybody from sleep, as the Referee says (p18)", async () => {
@@ -397,7 +454,7 @@ describe("as Morning comes", () => {
 		const alys = knight("Alys");
 		game.actors = [alys];
 		vi.mocked(chooseDialog).mockResolvedValueOnce("hostile");
-		answer = { mode: "camp", wilderness: true, "include-0": true };
+		answer = { mode: "camp", wilderness: true };
 		await advancePhase();
 		expect(vi.mocked(chooseDialog).mock.calls.at(-1)[0].title).toBe("phaseEnd.hostileOmen.title");
 		expect(alys.system.virtues.cla.value).toBe(5);
@@ -410,7 +467,7 @@ describe("as Morning comes", () => {
 		await wildernessRoll({ scene, mode: "camp" });
 		vi.mocked(chooseDialog).mockClear();
 		vi.mocked(chooseDialog).mockResolvedValueOnce("hostile");
-		answer = { mode: "camp", wilderness: false, "include-0": true };
+		answer = { mode: "camp", wilderness: false };
 		await advancePhase();
 		expect(vi.mocked(chooseDialog).mock.calls.at(-1)[0].title).toBe("phaseEnd.hostileOmen.title");
 		expect(alys.system.virtues.cla.value).toBe(5);
@@ -443,12 +500,12 @@ describe("as Morning comes", () => {
 		const alys = knight("Alys");
 		game.actors = [alys];
 		vi.mocked(chooseDialog).mockClear();
-		answer = { mode: "camp", rollFirst: true, "include-0": true };
+		answer = { mode: "camp", rollFirst: true };
 		await advancePhase();
 		expect(chooseDialog).not.toHaveBeenCalled();
 		expect(alys.update).not.toHaveBeenCalled();
 		vi.mocked(chooseDialog).mockResolvedValueOnce("hostile");
-		answer = { mode: "camp", wilderness: false, "include-0": true };
+		answer = { mode: "camp", wilderness: false };
 		await advancePhase();
 		expect(asked[1].context.wilderness.when).toContain("phaseEnd.wilderness.omenMade ");
 		expect(alys.system.virtues.cla.value).toBe(5);
@@ -458,13 +515,13 @@ describe("as Morning comes", () => {
 		standAt(hex(8, 6));
 		const alys = knight("Alys");
 		game.actors = [alys];
-		answer = { mode: "camp", rollFirst: true, "include-0": true };
+		answer = { mode: "camp", rollFirst: true };
 		await advancePhase();
 		// Nothing left to show: the second roll's 5 is clear.
 		realm.myths = [];
 		vi.mocked(chooseDialog).mockClear();
 		vi.mocked(chooseDialog).mockResolvedValueOnce("hostile");
-		answer = { mode: "camp", wilderness: true, "include-0": true };
+		answer = { mode: "camp", wilderness: true };
 		await advancePhase();
 		expect(cardsOf("wilderness")).toHaveLength(2);
 		expect(vi.mocked(chooseDialog).mock.calls.at(-1)?.[0].title).toBe("phaseEnd.hostileOmen.title");
@@ -483,7 +540,7 @@ describe("as Morning comes", () => {
 		const alys = knight("Alys");
 		game.actors = [alys];
 		vi.mocked(chooseDialog).mockClear();
-		answer = { mode: "camp", wilderness: true, "include-0": true };
+		answer = { mode: "camp", wilderness: true };
 		await advancePhase();
 		expect(chooseDialog).toHaveBeenCalledTimes(1);
 		expect(alys.update).not.toHaveBeenCalled();
@@ -494,7 +551,7 @@ describe("as Morning comes", () => {
 		weather = "dire";
 		const alys = knight("Alys");
 		game.actors = [alys];
-		answer = { mode: "camp", "include-0": true };
+		answer = { mode: "camp" };
 		await advancePhase();
 		expect(asked[0].context.morning.rules).toContain("phaseEnd.morning.rules.dire");
 		expect(alys.system.virtues.cla.value).toBe(5);

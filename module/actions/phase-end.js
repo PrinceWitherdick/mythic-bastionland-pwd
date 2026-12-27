@@ -4,6 +4,7 @@ import { keyChoices, postCard, t } from "../chat/cards.js";
 import { sparedBySquire } from "./blog-tables.js";
 import { isNeedless } from "../rules/ability-uses.js";
 import { likelyPhaseMode, morningHardships, PHASE_END_MODES, wildernessDue, wildernessTicked } from "../rules/phase-end.js";
+import { servesKnight, squiresUnderKnights } from "../rules/squires.js";
 import { HARDSHIPS, NEED_HARDSHIPS, nextPhase, sameDay } from "../rules/time.js";
 import { isPractice, practiceOf } from "../rules/tutorial.js";
 import { isDying, slainUpdate } from "../rules/virtues.js";
@@ -159,7 +160,6 @@ export function sparedLines(actors, keys = HARDSHIPS.map(({ key }) => key)) {
  */
 function morningRules({ winter, dire, companions = false, actors = [] }) {
 	return [
-		t("phaseEnd.morning.rules.travel"),
 		...(winter ? [t("phaseEnd.morning.rules.winter")] : []),
 		...(dire ? [t("phaseEnd.morning.rules.dire")] : []),
 		...(companions ? [t("phaseEnd.morning.rules.companions")] : []),
@@ -212,6 +212,47 @@ function wireRollFirst(_event, dialog) {
 }
 
 /**
+ * The living Knights and Squires a Night is asked about: those who ride with
+ * the Company, and a Squire or Knight riding with one of them. Where no Knight
+ * has a player yet, it's all of them, rather than nobody.
+ * @returns {Actor[]}
+ */
+function nightCompany() {
+	const living = companyKnights().filter((actor) => !actor.system.slain);
+	const riding = living.filter(inCompany);
+	if (!riding.length) return living;
+	return living.filter((actor) => riding.includes(actor) || riding.some((other) => servesKnight(actor, other) || servesKnight(other, actor)));
+}
+
+/**
+ * Everybody Morning comes to, in the order the window lists them: each Knight,
+ * then set in a step under them their steed, their Squire with the Squire's own
+ * steed a step further in, and their followers. A Squire whose Knight isn't
+ * among these has a row at the edge, as a Knight does.
+ * @param {Actor[]} knights From nightCompany.
+ * @returns {{actor: Actor, companion: boolean, step: number}[]} `companion` marks a steed or follower, never a
+ *   Squire, who suffers all a Knight does.
+ */
+function morningRows(knights) {
+	const world = worldCompanions({ players: false });
+	const asked = new Set(knights);
+	const rowsOf = (actor, step, squires = []) => {
+		// A second Squire of theirs counts among their followers, but has a Squire's row all the same.
+		const companions = companionsOf(actor, { companions: world }).filter((companion) => !asked.has(companion))
+			.map((companion) => ({ actor: companion, companion: true, step: step + 1 }));
+		const isSteed = (row) => row.actor.uuid === actor.system.steed;
+		return [
+			{ actor, companion: false, step },
+			...companions.filter(isSteed),
+			...squires.flatMap((squire) => rowsOf(squire.actor, step + 1)),
+			...companions.filter((row) => !isSteed(row))
+		];
+	};
+	return squiresUnderKnights(knights.map((actor) => ({ actor }))).flatMap(({ rider, squires }) => rowsOf(rider.actor, 0, squires))
+		.filter(({ actor }, index, all) => all.findIndex((row) => row.actor === actor) === index);
+}
+
+/**
  * @returns {Scene|null} The Tutorial's practice Realm while it's the one on the canvas, so a Phase ended there is
  *   its Company's, whose lessons play it. From anywhere else it's the campaign's (companyRealm).
  */
@@ -247,14 +288,9 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 	const likely = [mode, rolled?.mode].find((known) => PHASE_END_MODES.includes(known)) ?? likelyPhaseMode({ phase: ending.phase, holding, atBarrier, movedTonight });
 	const dire = nightEnds && weatherIn(ending) === "dire";
 	const winter = ending.season === "winter";
-	// Each Knight on a row, their steed and followers under them: Winter and lost sleep reach them too (p18).
-	const world = nightEnds ? worldCompanions({ players: false }) : [];
-	const rows = (nightEnds ? companyKnights() : []).flatMap((actor) => {
-		const included = inCompany(actor);
-		return [{ actor, included, companion: false }, ...companionsOf(actor, { companions: world }).map((companion) => ({ actor: companion, included, companion: true }))];
-	}).filter(({ actor }, index, all) => all.findIndex((row) => row.actor === actor) === index)
-		.map((row) => ({ ...row, spared: hardshipsSpared(row.actor) }));
 	const deprived = new Set(game.settings.get(SYSTEM_ID, DEPRIVED_SETTING) ?? []);
+	// Steeds and followers are listed too: Winter and lost sleep reach them as well (p18).
+	const rows = (nightEnds ? morningRows(nightCompany()) : []).map((row) => ({ ...row, spared: hardshipsSpared(row.actor) }));
 	const phase = t(`time.phases.${ending.phase}`);
 	const next = t(`time.phases.${nextPhase(ending).phase}`);
 	const shownCalls = calls ? soloCalls(calls, standing.situation) : null;
@@ -291,7 +327,7 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 			morning: nightEnds
 				? {
 					rules: morningRules({ winter, dire, companions: rows.some(({ companion }) => companion), actors: rows.map(({ actor }) => actor) }),
-					members: rows.map(({ actor, included, companion }, index) => ({ index, name: actor.name, included, companion, needless: isNeedless(actor), deprived: !companion && deprived.has(actor.id) }))
+					members: rows.map(({ actor, companion, step }, index) => ({ index, name: actor.name, companion, step, needless: isNeedless(actor), deprived: !companion && deprived.has(actor.id) }))
 				}
 				: null,
 			thread: Boolean(thread),
@@ -319,9 +355,9 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 		thread: data.thread ? thread : null,
 		dire,
 		sky: data.sky ? sky : null,
-		members: rows.flatMap(({ actor, companion, spared }, index) =>
-			data[`include-${index}`] ? [{ actor, companion, spared, noSleep: Boolean(data[`nosleep-${index}`]), deprived: !companion && Boolean(data[`deprived-${index}`]) }] : []
-		),
+		members: rows.map(({ actor, companion, spared }, index) => ({
+			actor, companion, spared, noSleep: Boolean(data[`nosleep-${index}`]), deprived: !companion && Boolean(data[`deprived-${index}`])
+		})),
 		dying: wounded.filter((_actor, index) => data[`dying-${index}`])
 	};
 }

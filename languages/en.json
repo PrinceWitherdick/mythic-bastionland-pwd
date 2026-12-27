@@ -2585,6 +2585,7 @@
       "where": "The Company stands at {hex}.",
       "nowhere": "No Realm shows where the Company stands, so no Wilderness Roll is made.",
       "spent": "How did the Company spend the {phase}?",
+      "spentNight": "Travelling or exploring through the Night costs d6 SPI each, and leaves no time for proper sleep.",
       "ok": "Move On to the {next}",
       "rollFirst": {
         "roll": "Roll and Stay in the {phase}",
@@ -2627,13 +2628,15 @@
         "legend": "As Morning Comes",
         "title": "What the Night Cost",
         "line": "{kind}: {lost}",
+        "company": "Company",
         "noSleep": "No sleep",
+        "noSleepHint": "Tick whoever was kept from proper sleep, such as by a hostile Omen. They lose d6 CLA. A Night spent travelling or exploring already costs everybody this, and nobody loses it twice.",
         "deprived": "Deprived",
+        "deprivedHint": "Tick whoever comes to the Morning without essential needs: food, water or fire. They lose d6 VIG.",
         "rules": {
-          "travel": "Travelling or exploring through the Night costs d6 SPI each, and leaves no time for proper sleep.",
           "winter": "Winter: d6 VIG from each who camped out or travelled by night.",
           "dire": "Dire weather held through the Night, so nobody outdoors got proper sleep.",
-          "companions": "Steeds and followers, listed under their Knight, lose only what Winter's cold and lost sleep cost.",
+          "companions": "Steeds and followers lose only what Winter's cold and lost sleep cost.",
           "each": "Tick who else went without proper sleep, such as for a hostile Omen (d6 CLA), and who was deprived of essential needs (d6 VIG).",
           "needless": "By their Ability, these lose nothing for lost sleep or being deprived of essential needs: {names}."
         }
