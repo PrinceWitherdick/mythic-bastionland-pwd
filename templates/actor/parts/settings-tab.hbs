@@ -5,8 +5,10 @@
 	<p class="bastionland-hint">{{localize "bastionland.settingsTab.intro"}}</p>
 
 	{{#each settingGroups}}
-	<section class="bastionland-settings__group" data-settings-group="{{id}}">
-		<h2 class="bastionland-heading">{{localize title}}</h2>
+	{{!-- Each group folds under its heading: Reading starts open and the rest shut, and each is then kept as its reader leaves it. --}}
+	<details class="bastionland-settings__group" data-settings-group="{{id}}" {{#if open}}open{{/if}}>
+		<summary class="bastionland-settings__head"><h2 class="bastionland-heading">{{localize title}}<i class="fa-solid fa-chevron-down" inert></i></h2></summary>
+		<div class="bastionland-settings__body">
 		{{#if note}}<p class="bastionland-hint">{{localize note}}</p>{{/if}}
 		{{!-- Every box in the group ticked or cleared at once, with how many are ticked now. --}}
 		{{#if all}}
@@ -83,7 +85,8 @@
 			{{#if hint}}<p class="bastionland-hint">{{localize hint}}</p>{{/if}}
 		</div>
 		{{/each}}
-	</section>
+		</div>
+	</details>
 	{{/each}}
 
 	{{!-- Everything else, the world's options and whatever modules add, is in Foundry's own window. --}}

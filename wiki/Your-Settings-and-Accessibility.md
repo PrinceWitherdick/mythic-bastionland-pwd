@@ -8,6 +8,8 @@ Each person at the table can change how the system's sheets, windows and chat ca
 - **The Settings tab on the Referee Toolkit**, for the Referee. It has the same settings, plus groups for the Referee. See [The Referee Toolkit](The-Referee-Toolkit).
 - **Foundry's Configure Settings window**, under the Mythic Bastionland section. It holds the same settings, so a change in one place shows in the other at once.
 
+Each group of settings folds under its heading. **Reading** starts open and the rest folded shut. Click a heading to open its group, and again to fold it away. Any number can be open at once. Your browser remembers which you left open, on your Knight and on the Referee Toolkit alike, the next time you play.
+
 Changes take effect straight away; nothing needs a reload except the Campaign Timeline setting. **All Settings…** at the foot of the tab opens Foundry's Configure Settings window on the system's section, for anything not on the tab.
 
 ## Reading
@@ -60,7 +62,7 @@ Every setting in these two groups changes only your browser. Hiding the Phase ba
 
 ## For the Referee
 
-The Toolkit's Settings tab has two more groups, shown to the Referee alone. Most of their settings change the game for everyone, and each such row says **For the whole table.** Their full descriptions are in the [World Settings Reference](World-Settings-Reference).
+The Toolkit's Settings tab has three more groups, shown to the Referee alone. Most of their settings change the game for everyone, and each such row says **For the whole table.** Their full descriptions are in the [World Settings Reference](World-Settings-Reference).
 
 **For the Referee**
 
@@ -74,3 +76,7 @@ The Toolkit's Settings tab has two more groups, shown to the Referee alone. Most
 - **Show the Weather Button** (yours alone): the weather button in the Toolkit's banner.
 - **Weather on the Map**: whether the weather is drawn on the players' Scene at all.
 - **Types of Weather**: one drop-down of tick boxes for Clouds, Fog, Rain, Hail, Snow, Blizzard Snow and Storm Light. Shut, it reads how many are on, such as **All 7 on** or **5 of 7 on**. Hover a type to see what it draws. It shuts on a click elsewhere on the sheet, or on `Esc`.
+
+**From the Author's Blog**, last on the page
+
+- The optional rules from Chris McDowall's blog, each with its own tick and each off until you turn it on. **Turn All On** and **Turn All Off** change the lot, and the line beside them says how many are on. See [World Settings Reference](World-Settings-Reference#from-the-authors-blog).

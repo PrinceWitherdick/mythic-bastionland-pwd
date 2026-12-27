@@ -179,6 +179,19 @@ describe("openSystemSettings", () => {
 	});
 });
 
+describe("registerSettingsTabHooks", () => {
+	it("keeps which groups are open in the reader's browser, in no settings window", () => {
+		game.settings.register = vi.fn();
+		globalThis.Hooks = { on: vi.fn() };
+		try {
+			tab.registerSettingsTabHooks();
+			expect(game.settings.register).toHaveBeenCalledWith(SYSTEM_ID, "settingsFolds", { scope: "client", config: false, type: Object, default: {} });
+		} finally {
+			delete globalThis.Hooks;
+		}
+	});
+});
+
 describe("SettingsTabMixin", () => {
 	/** Just enough of ApplicationV2's tabs and form for the mixin. */
 	class Base {
@@ -282,6 +295,84 @@ describe("SettingsTabMixin", () => {
 		expect(game.settings.set).not.toHaveBeenCalled();
 	});
 
+	describe("its folding groups", () => {
+		/** A sheet with a frame to listen on, and the listeners it was given. */
+		const framed = () => {
+			const listeners = [];
+			const FramedSheet = class extends tab.SettingsTabMixin(class extends Base {
+				_attachFrameListeners() {}
+			}) {
+				_showsSettingsTab() {
+					return true;
+				}
+			};
+			const sheet = new FramedSheet();
+			sheet.document = knight({ player: 3 });
+			sheet.element = { addEventListener: (type, listener, capture) => listeners.push({ type, listener, capture }), querySelectorAll: () => [] };
+			sheet._attachFrameListeners();
+			const toggle = (dataset, open) => listeners.filter(({ type }) => type === "toggle").forEach(({ listener }) => listener({ target: { dataset, open } }));
+			const open = async () => (await sheet._prepareContext()).settingGroups.filter((group) => group.open).map((group) => group.id);
+			return { sheet, listeners, toggle, open };
+		};
+
+		it("draws Reading open and every other group shut, for one who has touched none", async () => {
+			game.user.isGM = true;
+			const { sheet, open } = framed();
+			expect((await sheet._prepareContext()).settingGroups.map((group) => group.id)).toEqual(["reading", "referee"]);
+			expect(await open()).toEqual(["reading"]);
+		});
+
+		it("keeps a group as it was left, in the reader's browser", async () => {
+			game.user.isGM = true;
+			const { toggle, open } = framed();
+			toggle({ settingsGroup: "referee" }, true);
+			expect(game.settings.set).toHaveBeenLastCalledWith(SYSTEM_ID, "settingsFolds", { referee: true });
+			toggle({ settingsGroup: "reading" }, false);
+			expect(game.settings.set).toHaveBeenLastCalledWith(SYSTEM_ID, "settingsFolds", { referee: true, reading: false });
+			expect(await open()).toEqual(["referee"]);
+		});
+
+		it("draws them so on another sheet, and in a later session", async () => {
+			values.settingsFolds = { reading: false, referee: true };
+			game.user.isGM = true;
+			expect(await framed().open()).toEqual(["referee"]);
+		});
+
+		it("keeps nothing for a group drawn as it already stands", () => {
+			const { toggle } = framed();
+			// A fold drawn open says it was toggled, as one opened by hand does.
+			toggle({ settingsGroup: "reading" }, true);
+			toggle({ settingsGroup: "referee" }, false);
+			expect(game.settings.set).not.toHaveBeenCalled();
+		});
+
+		it("hears a fold on its way down, since a toggle doesn't bubble", () => {
+			expect(framed().listeners.find(({ type }) => type === "toggle").capture).toBe(true);
+		});
+
+		it("takes a drop-down of tick boxes opening for no group's", () => {
+			framed().toggle({ settingsPick: "weatherParts" }, true);
+			expect(game.settings.set).not.toHaveBeenCalled();
+		});
+
+		it("folds the same group on every other Settings page that's open", async () => {
+			const here = { dataset: { settingsGroup: "reading" }, open: false };
+			const there = { dataset: { settingsGroup: "reading" }, open: true };
+			globalThis.CSS = { escape: (text) => text };
+			globalThis.document = { querySelectorAll: vi.fn(() => [here, there]) };
+			try {
+				expect(await tab.keepFold(here)).toBe(true);
+				expect(document.querySelectorAll).toHaveBeenCalledWith('.bastionland-settings [data-settings-group="reading"]');
+				expect(there.open).toBe(false);
+				// The other page then says it was toggled, which is no longer news.
+				expect(await tab.keepFold(there)).toBe(false);
+			} finally {
+				delete globalThis.CSS;
+				delete globalThis.document;
+			}
+		});
+	});
+
 	it("opens the system's settings windows and Foundry's", () => {
 		expect(Object.keys(tab.SettingsTabMixin(Base).DEFAULT_OPTIONS.actions)).toEqual(["openSettingsMenu", "openAllSettings", "settingsGroupAll"]);
 	});
@@ -306,6 +397,16 @@ describe("the Settings page's template", () => {
 
 	it("stays live on a sheet the reader can only view", () => {
 		expect(partial).toMatch(/<div class="bastionland-settings" data-viewable>/);
+	});
+
+	it("folds each group under its heading, open only where the sheet says so", () => {
+		expect(partial).toContain('<details class="bastionland-settings__group" data-settings-group="{{id}}" {{#if open}}open{{/if}}>');
+		expect(partial).toMatch(/<summary class="bastionland-settings__head"><h2 class="bastionland-heading">\{\{localize title\}\}/);
+		// The groups carry no name of their own, so opening one leaves the others as they are.
+		expect(partial).not.toMatch(/<details[^>]*\sname=/);
+		// Everything a group holds is under its fold, and the way to Foundry's own settings is outside them all.
+		expect(partial.indexOf("</details>\n\t{{/each}}")).toBeGreaterThan(partial.lastIndexOf('data-action="{{action}}"'));
+		expect(partial.indexOf('data-action="openAllSettings"')).toBeGreaterThan(partial.lastIndexOf("</details>"));
 	});
 
 	it("is drawn by both sheets that list the page", () => {

@@ -15,6 +15,9 @@
 /** The page's id, on the rail and in the sheet's tab group. */
 export const SETTINGS_TAB = "settings";
 
+/** The hidden setting that keeps which groups a person has open, in their browser. */
+export const SETTINGS_FOLDS = "settingsFolds";
+
 /**
  * The groups, in the order the page draws them.
  *
@@ -24,13 +27,18 @@ export const SETTINGS_TAB = "settings";
  * doesn't fill the page. `menus` are registered settings windows, offered as
  * buttons under the rest. A `note` is a line under the heading. A group marked
  * `all` holds tick boxes only, and can be turned on or off as a whole.
+ *
+ * Each group folds under its heading. One marked `open` is drawn open until
+ * its reader folds it, and the rest shut until opened; see groupOpen.
  */
 export const SETTING_GROUPS = Object.freeze([
 	{
 		id: "reading",
 		title: "bastionland.settingsTab.groups.reading",
 		// Text size first: it's the one most often looked for.
-		keys: ["textSize", "colourScheme", "contrast", "typeface", "noItalics", "reduceMotion", "keywordTips"]
+		keys: ["textSize", "colourScheme", "contrast", "typeface", "noItalics", "reduceMotion", "keywordTips"],
+		// What most come to the page for, and the one group everybody has.
+		open: true
 	},
 	{
 		id: "windows",
@@ -46,15 +54,6 @@ export const SETTING_GROUPS = Object.freeze([
 		gmOnly: true
 	},
 	{
-		// The rules from the author's blog, none of them the book's: every "(Blog)" setting, and no other.
-		id: "blog",
-		title: "bastionland.settingsTab.groups.blog",
-		note: "bastionland.settingsTab.blogNote",
-		keys: ["oneSessionRealms", "blogLandmarks", "mythicRivers", "holdingThreads", "feastPursuits", "monthNames", "betweenEvents", "howTheyDied", "seerbones", "squireDetails", "strangeKnights", "raiderMode", "sceptres", "knightlyGrind", "rookieKnights", "noGambitStacking", "naturalWeaponsResist", "uncertainInitiative"],
-		all: true,
-		gmOnly: true
-	},
-	{
 		id: "weather",
 		title: "bastionland.settingsTab.groups.weather",
 		// FXMaster's weather: the banner's button, the whole of it, then each part in one drop-down.
@@ -66,6 +65,16 @@ export const SETTING_GROUPS = Object.freeze([
 			keys: ["weatherFxClouds", "weatherFxFog", "weatherFxRain", "weatherFxHail", "weatherFxSnow", "weatherFxSnowstorm", "weatherFxStormTint"]
 		}],
 		gmOnly: true
+	},
+	{
+		// The rules from the author's blog, none of them the book's: every "(Blog)" setting, and no other.
+		// Last on the page, after everything that is the book's or the system's own.
+		id: "blog",
+		title: "bastionland.settingsTab.groups.blog",
+		note: "bastionland.settingsTab.blogNote",
+		keys: ["oneSessionRealms", "blogLandmarks", "mythicRivers", "holdingThreads", "feastPursuits", "monthNames", "betweenEvents", "howTheyDied", "seerbones", "squireDetails", "strangeKnights", "raiderMode", "sceptres", "knightlyGrind", "rookieKnights", "noGambitStacking", "naturalWeaponsResist", "uncertainInitiative"],
+		all: true,
+		gmOnly: true
 	}
 ]);
 
@@ -74,6 +83,31 @@ export const SETTING_GROUPS = Object.freeze([
  * @returns {typeof SETTING_GROUPS[number][]} The groups this person is offered.
  */
 export const groupsFor = (isGM) => SETTING_GROUPS.filter((group) => isGM || !group.gmOnly);
+
+/**
+ * Whether a group is drawn open: as its reader left it, or as the group starts
+ * for one who has never folded or opened it.
+ * @param {{id: string, open?: boolean}} group
+ * @param {Record<string, boolean>|null|undefined} kept What's kept under SETTINGS_FOLDS, by group id.
+ * @returns {boolean}
+ */
+export const groupOpen = (group, kept) => (typeof kept?.[group.id] === "boolean" ? kept[group.id] : Boolean(group.open));
+
+/**
+ * What to keep once a group is folded or opened by hand, or null where that
+ * is how it already stands, or it is no group of the page's.
+ * @param {string} id
+ * @param {boolean} open
+ * @param {Record<string, boolean>|null|undefined} kept
+ * @returns {Record<string, boolean>|null}
+ */
+export function foldsAfter(id, open, kept) {
+	const group = SETTING_GROUPS.find((each) => each.id === id);
+	if (!group || groupOpen(group, kept) === Boolean(open)) return null;
+	// Only the page's own groups are carried on, so one since removed is dropped.
+	const known = Object.fromEntries(SETTING_GROUPS.filter((each) => typeof kept?.[each.id] === "boolean").map((each) => [each.id, kept[each.id]]));
+	return { ...known, [id]: Boolean(open) };
+}
 
 /**
  * @param {typeof SETTING_GROUPS[number]} group

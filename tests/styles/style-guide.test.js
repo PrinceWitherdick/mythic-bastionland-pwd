@@ -89,6 +89,21 @@ describe("the style guide", () => {
 		}
 	});
 
+	/**
+	 * A Settings group is mostly descriptions, and a run of italic is hard to read.
+	 * The line that opens the page is outside every group, and slants as any page's hint does.
+	 */
+	it("stands a Settings group's descriptions upright, and leaves the page's opening line a hint", () => {
+		const upright = rules().find(({ path, selector }) => path.endsWith("settings.css") && selector === ".bastionland-settings__group .bastionland-hint");
+		expect(upright, "a Settings group's rule for a hint").toBeDefined();
+		expect(upright.body).toMatch(/font-style:\s*normal/);
+		for (const { path, selector, body } of rules()) {
+			if (path.endsWith("settings.css") && selector !== upright.selector && /\.bastionland-hint$/.test(selector)) expect(body, selector).not.toMatch(/font-style/);
+		}
+		const page = readFileSync(join(root, "templates/actor/parts/settings-tab.hbs"), "utf8");
+		expect(page).toMatch(/<div class="bastionland-settings" data-viewable>\s*<p class="bastionland-hint">\{\{localize "bastionland\.settingsTab\.intro"\}\}<\/p>/);
+	});
+
 	/** The Phase's end is mostly rules in groups, so those stand upright too; the line saying where the Company stands slants. */
 	it("stands the rules in the Phase's end's groups upright, and leaves its opening line a hint", () => {
 		const upright = rules().find(({ selector }) => selector === ".bastionland-phase-end fieldset .hint");

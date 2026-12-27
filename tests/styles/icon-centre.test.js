@@ -6,7 +6,7 @@ import { split } from "../mocks/css.js";
 
 const root = join(import.meta.dirname, "..", "..");
 const sheets = Object.fromEntries(
-	["mythic-bastionland.css", "chat.css", "gm-toolkit.css", "timeline.css", "core-windows.css", "straws.css", "tutorial.css"].map((name) => [
+	["mythic-bastionland.css", "chat.css", "gm-toolkit.css", "timeline.css", "core-windows.css", "straws.css", "tutorial.css", "settings.css"].map((name) => [
 		name,
 		readFileSync(join(root, "styles", name), "utf8")
 	])
@@ -274,6 +274,21 @@ describe("centring the letters", () => {
 			.toBe(rule("mythic-bastionland.css", ".bastionland-travels__corner")["min-height"]);
 		const list = readFileSync(join(root, "templates/apps/parts/travels-list.hbs"), "utf8");
 		expect(list).toContain('<i class="fa-solid fa-chevron-right" inert></i>\n\t\t<span>{{heading}}</span>\n\t\t{{#if count}}<span class="bastionland-travels__count">{{count}}</span>{{/if}}');
+	});
+
+	/*
+	 * A Settings page's groups fold under their headings, each with a chevron
+	 * after its hairline at the far right. The heading is all capitals, so the
+	 * chevron rises to their middle as the hairline does, by the Places heads'
+	 * own measure. Measured offline with the text-centring skill's audit at 1×,
+	 * 1.25× and 1.5× (2026-12-26): 0.1px; with no rise, the chevron sat 3.3px low.
+	 */
+	it("raises a Settings group's chevron to its heading's capitals", () => {
+		expect(rule("settings.css", ".bastionland-settings__head > .bastionland-heading > i")).toMatchObject({ position: "relative", top: "-0.21rem", order: "1", "font-size": "0.75rem" });
+		// Turned over where it stands once open, so it keeps its middle.
+		expect(rule("settings.css", ".bastionland-settings__group[open] > .bastionland-settings__head > .bastionland-heading > i")).toEqual({ rotate: "180deg" });
+		const page = readFileSync(join(root, "templates/actor/parts/settings-tab.hbs"), "utf8");
+		expect(page).toContain('<summary class="bastionland-settings__head"><h2 class="bastionland-heading">{{localize title}}<i class="fa-solid fa-chevron-down" inert></i></h2></summary>');
 	});
 
 	/*

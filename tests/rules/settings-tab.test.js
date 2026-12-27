@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SETTING_GROUPS, formatRange, groupKeys, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../../module/rules/settings-tab.js";
+import { SETTING_GROUPS, foldsAfter, formatRange, groupKeys, groupOpen, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../../module/rules/settings-tab.js";
 import { WEATHER_PARTS } from "../../module/rules/weather.js";
 
 describe("the Settings page's groups", () => {
 	it("shows a player their own settings, and the Referee's to GMs alone", () => {
 		expect(groupsFor(false).map((group) => group.id)).toEqual(["reading", "windows"]);
-		expect(groupsFor(true).map((group) => group.id)).toEqual(["reading", "windows", "referee", "blog", "weather"]);
+		expect(groupsFor(true).map((group) => group.id)).toEqual(["reading", "windows", "referee", "weather", "blog"]);
 	});
 
 	it("offers each setting once", () => {
@@ -43,6 +43,42 @@ describe("the Settings page's groups", () => {
 		expect(offersMenu("welcome", false)).toBe(false);
 		expect(offersMenu("welcome", true)).toBe(true);
 		expect(offersMenu("realmAppearance", true)).toBe(true);
+	});
+});
+
+describe("which groups are open", () => {
+	const group = (id) => SETTING_GROUPS.find((each) => each.id === id);
+
+	it("starts with Reading open and the rest shut", () => {
+		expect(SETTING_GROUPS.filter((each) => groupOpen(each, {})).map((each) => each.id)).toEqual(["reading"]);
+		expect(SETTING_GROUPS.filter((each) => groupOpen(each, null)).map((each) => each.id)).toEqual(["reading"]);
+	});
+
+	it("draws each as its reader left it", () => {
+		const kept = { reading: false, blog: true };
+		expect(SETTING_GROUPS.filter((each) => groupOpen(each, kept)).map((each) => each.id)).toEqual(["blog"]);
+		// Anything kept that is no yes or no counts for nothing.
+		expect(groupOpen(group("reading"), { reading: "no" })).toBe(true);
+		expect(groupOpen(group("windows"), { windows: 1 })).toBe(false);
+	});
+
+	it("keeps a group folded or opened by hand, beside what was kept before", () => {
+		expect(foldsAfter("reading", false, {})).toEqual({ reading: false });
+		expect(foldsAfter("blog", true, { reading: false })).toEqual({ reading: false, blog: true });
+		// Opened again, Reading is kept open rather than forgotten, so a later change of how it starts moves nobody's.
+		expect(foldsAfter("reading", true, { reading: false })).toEqual({ reading: true });
+	});
+
+	it("keeps nothing where a group already stands so, or is none of the page's", () => {
+		expect(foldsAfter("reading", true, {})).toBeNull();
+		expect(foldsAfter("windows", false, undefined)).toBeNull();
+		expect(foldsAfter("blog", true, { blog: true })).toBeNull();
+		expect(foldsAfter("weatherParts", true, {})).toBeNull();
+		expect(foldsAfter(undefined, true, {})).toBeNull();
+	});
+
+	it("drops a group the page no longer has", () => {
+		expect(foldsAfter("windows", true, { gone: true, reading: false })).toEqual({ reading: false, windows: true });
 	});
 });
 

@@ -13,24 +13,87 @@
 .bastionland-settings {
 	display: flex;
 	flex-direction: column;
-	gap: 1.1rem;
+	gap: 0.75rem;
 }
 
+/* The line that opens the page is a hint like any other page's, and slants as they do. */
 .bastionland-settings > .bastionland-hint {
 	margin: 0;
 }
 
-.bastionland-settings__group {
+/*
+ * Every setting has a description, so an open group is mostly hints: a run of
+ * slanted lines is hard going, and there they stand upright. Soft ink and the
+ * note size still part a description from the name over it.
+ */
+.bastionland-settings__group .bastionland-hint {
+	font-style: normal;
+}
+
+/*
+ * Each group folds under its heading and is shut until opened, so the page
+ * opens as a short list of headings. The heading is the fold's whole handle:
+ * its words, its hairline, and a chevron at the far right, as the Referee
+ * Toolkit's folds have theirs.
+ */
+.bastionland-settings__head {
+	display: block;
+	border-radius: 3px;
+	list-style: none;
+	cursor: pointer;
+}
+
+.bastionland-settings__head::-webkit-details-marker {
+	display: none;
+}
+
+.bastionland-settings__head:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.bastionland-settings__head:focus-visible {
+	outline: 2px solid var(--bastionland-verdigris);
+	outline-offset: 2px;
+}
+
+.bastionland-settings__head > .bastionland-heading {
+	margin: 0;
+}
+
+/*
+ * The chevron follows the hairline, which is the heading's last box, and
+ * rises with it to the middle of the capitals: a heading is all capitals,
+ * which stand above the middle of the Caps face's line box. The rise is the
+ * Places heads' own; measured offline against the capitals at 1×, 1.25× and
+ * 1.5× (2026-12-26): 0.1px.
+ */
+.bastionland-settings__head > .bastionland-heading > i {
+	position: relative;
+	top: -0.21rem;
+	order: 1;
+	flex: none;
+	width: 0.75rem;
+	color: var(--bastionland-ink-soft);
+	font-size: 0.75rem;
+	text-align: center;
+}
+
+.bastionland-settings__group[open] > .bastionland-settings__head > .bastionland-heading > i {
+	rotate: 180deg;
+}
+
+.bastionland-settings__head:hover > .bastionland-heading > i {
+	color: var(--bastionland-ink);
+}
+
+.bastionland-settings__body {
 	display: flex;
 	flex-direction: column;
 	gap: 0.75rem;
+	padding: 0.6rem 0 0.5rem;
 }
 
-.bastionland-settings__group > .bastionland-heading {
-	margin-bottom: 0;
-}
-
-.bastionland-settings__group > .bastionland-hint {
+.bastionland-settings__body > .bastionland-hint {
 	margin: 0;
 	max-width: 44rem;
 }
