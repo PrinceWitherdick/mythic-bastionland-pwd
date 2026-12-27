@@ -10,6 +10,7 @@
 import { visitedNewestFirst, visitsAt } from "./journey.js";
 import { hexLabelText, hexNameAt } from "./hex-names.js";
 import { sharedAt } from "./hex-shared.js";
+import { drawnPicture } from "./pictures.js";
 import { barriersAround, edgeSide, hexSummary, holdingName, landmarkVariantOf } from "./realm.js";
 import { hexKey, parseHexKey, sameHex } from "./realm-geometry.js";
 import { compareCalendars, normalizeCalendar, PHASES, seasonKey } from "./time.js";
@@ -69,6 +70,7 @@ export function openableHex({ journey, shared, marks }, hex) {
  *   The hidden Barriers the Company found by running into them from here, the latest first.
  * @property {{id: string, note: string, when: object|null}[]} told Newest first.
  * @property {{text: string, byName: string, when: object|null, at: number}|null} party
+ * @property {{id: string, src: string, caption: string}[]} pictures The pictures of it the Referee showed them, the latest shown first.
  * @property {boolean} here     Whether the Company stands there now.
  * @property {boolean} openable
  */
@@ -117,6 +119,7 @@ export function hexViewOf(sources, hex, { visits, record, mark, name }) {
 		// Kept oldest first; the players read the latest telling first.
 		told: [...(record?.told ?? [])].reverse().map(({ id, note, when }) => ({ id, note, when })),
 		party: record?.party ? { text: record.party.text, byName: record.party.byName, when: record.party.when, at: record.party.at } : null,
+		pictures: [...(record?.pictures ?? [])].reverse().map((picture) => drawnPicture(picture)),
 		here: sameHex(companyHex, hex),
 		openable,
 		// How the Realm's hexes are numbered, once its map has grown (hex-numbers.js).

@@ -1,3 +1,4 @@
+import { sendPicture } from "../actions/send-picture.js";
 import { canBrowseFiles, pickImageInto } from "../book-art/files.js";
 import { t } from "../chat/cards.js";
 import { FrameButtonsMixin } from "../compat.js";
@@ -30,25 +31,24 @@ export class ArtPopout extends FrameButtonsMixin(ImagePopout) {
 
 	/** @this {ArtPopout} */
 	static #onShowPlayers() {
-		if (!game.users.some((user) => user.active && !user.isSelf)) {
-			ui.notifications.info(t("artPopout.nobodyToShow"));
-			return;
-		}
-		// Sent directly rather than through shareImage, whose own notice would say the same again.
-		game.socket.emit("shareImage", { image: this.options.src, title: this.title, caption: this.options.caption, showTitle: true });
-		ui.notifications.info(t("artPopout.shown", { name: this.title }));
+		// A picture with its own way of being shown, such as a hex's, which is kept for the players as well.
+		if (typeof this.options.share === "function") return this.options.share();
+		const sent = sendPicture({ src: this.options.src, title: this.title, caption: this.options.caption });
+		ui.notifications.info(sent ? t("artPopout.shown", { name: this.title }) : t("artPopout.nobodyToShow"));
 	}
 }
 
 /**
  * Open a picture larger, or bring it forward if it's open already.
- * @param {{src: string, title: string, caption?: string, icon?: string}} art
- *   `caption` is printed under the picture, each line of it on its own.
+ * @param {{src: string, title: string, caption?: string, icon?: string, key?: string, share?: (() => unknown)|null}} art
+ *   `caption` is printed under the picture, each line of it on its own. `key` tells
+ *   apart two windows of one picture; without it a picture has one window. `share` is
+ *   what Show Players does, in place of sending the picture as it is.
  * @returns {ArtPopout}
  */
-export function openArt({ src, title, caption = "", icon = "fa-solid fa-image" }) {
-	const id = `${SYSTEM_ID}-art-${slugify(src)}`;
-	const popout = foundry.applications.instances.get(id) ?? new ArtPopout({ id, src, caption, window: { title, icon } });
+export function openArt({ src, title, caption = "", icon = "fa-solid fa-image", key = src, share = null }) {
+	const id = `${SYSTEM_ID}-art-${slugify(key)}`;
+	const popout = foundry.applications.instances.get(id) ?? new ArtPopout({ id, src, caption, share, window: { title, icon } });
 	popout.render({ force: true });
 	return popout;
 }

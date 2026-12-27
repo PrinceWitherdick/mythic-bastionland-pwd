@@ -4,6 +4,7 @@ import { postCard, t, warn } from "../chat/cards.js";
 import {
 	HEX_LORE_VERSION,
 	HEX_PROMPT_MODES,
+	addPicture,
 	arrivalSparkSet,
 	changeSpark,
 	editSparks,
@@ -187,6 +188,9 @@ export const editHexSparks = (scene, hex, changes) => editHexLore(scene, (lore) 
 
 /** Change a person kept in a hex: their name, traits and what they've heard (editedPerson). @returns {Promise<boolean>} */
 export const editHexPerson = (scene, hex, id, changes) => editHexLore(scene, (lore) => changeSpark(lore, hex, id, (spark) => editedPerson(spark, changes)));
+
+/** Keep a picture with a hex, the Referee's own until it's shown (actions/hex-pictures.js). @returns {Promise<boolean>} */
+export const keepHexPicture = (scene, hex, picture) => editHexLore(scene, (lore) => addPicture(lore, hex, picture));
 
 /**
  * Keep rolls in a hex in one write, however many there are. They share a batch, so the hex's list

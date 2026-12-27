@@ -34,6 +34,20 @@
 		</div>
 	</div>
 
+	{{!-- The Referee's pictures of the hex. --}}
+	{{#with pictures}}
+	<h4 class="bastionland-heading bastionland-heading--small">{{localize "bastionland.pictures.heading"}}</h4>
+	<p class="bastionland-hint">{{localize "bastionland.hexPictures.hint"}}</p>
+	{{> "bastionland.picture-tiles" this showHint="bastionland.hexPictures.showHint" removeHint="bastionland.hexPictures.removeHint"}}
+	{{#if full}}
+	<p class="bastionland-hex-lore__hint">{{localize "bastionland.hexPictures.full" max=max}}</p>
+	{{else}}
+	<div class="bastionland-hex-lore__grid">
+		<button type="button" data-action="addPicture" data-tooltip="{{localize "bastionland.hexPictures.addHint"}}"><i class="fa-solid fa-image" inert></i> {{localize "bastionland.pictures.add"}}</button>
+	</div>
+	{{/if}}
+	{{/with}}
+
 	{{#if (or terrain features.length)}}
 	<div class="bastionland-hex-lore__here">
 		{{#if terrain}}<span class="bastionland-hex-lore__terrain bastionland-pill bastionland-pill--small-caps">{{terrain}}</span>{{/if}}

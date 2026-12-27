@@ -1,0 +1,27 @@
+{{!-- The Referee's pictures of a hex (actions/hex-pictures.js) or of a Site or one of its points (actions/site-pictures.js).
+      Each is theirs alone till it's shown: the line under a picture says whether the players hold it, and ends in the word
+      that shows it or takes it back, as a note is told. A picture opens larger from its tile, with Show Players in that
+      window's title bar. `list` and `maxCaption` come from the caller's context; `showHint` and `removeHint` name the
+      tooltips that say where the players look again, and `listClass` a class of the caller's own. --}}
+{{#if list.length}}
+<ul class="bastionland-hex-pictures{{#if listClass}} {{listClass}}{{/if}}">
+	{{#each list}}
+	<li class="bastionland-hex-pictures__tile bastionland-reveal-host" data-picture="{{id}}">
+		<button type="button" class="bastionland-hex-pictures__open" data-action="openPicture" aria-label="{{localize "bastionland.pictures.open"}}" data-tooltip="{{localize "bastionland.pictures.open"}}"><img src="{{src}}" alt="{{caption}}" loading="lazy"></button>
+		<button type="button" class="bastionland-icon bastionland-hex-pictures__remove bastionland-reveal" data-action="removePicture" aria-label="{{localize "bastionland.pictures.remove"}}" data-tooltip="{{localize ../removeHint}}"><i class="fa-solid fa-xmark" inert></i></button>
+		<input type="text" class="bastionland-hex-pictures__caption" name="captions.{{id}}" value="{{caption}}" maxlength="{{../maxCaption}}" placeholder="{{localize "bastionland.pictures.captionPlaceholder"}}" aria-label="{{localize "bastionland.pictures.caption"}}">
+		{{#if shown}}
+		<p class="bastionland-hex-lore__told-state is-current">
+			<i class="fa-solid fa-eye" inert></i>
+			<span>{{localize "bastionland.pictures.shownState"}} <button type="button" class="bastionland-hex-lore__told-tell" data-action="hidePicture" data-tooltip="{{localize "bastionland.pictures.hideHint"}}">{{localize "bastionland.pictures.hide"}}</button></span>
+		</p>
+		{{else}}
+		<p class="bastionland-hex-lore__told-state">
+			<i class="fa-solid fa-eye-slash" inert></i>
+			<span>{{localize "bastionland.pictures.hiddenState"}} <button type="button" class="bastionland-hex-lore__told-tell" data-action="showPicture" data-tooltip="{{localize ../showHint}}">{{localize "bastionland.pictures.show"}}</button></span>
+		</p>
+		{{/if}}
+	</li>
+	{{/each}}
+</ul>
+{{/if}}

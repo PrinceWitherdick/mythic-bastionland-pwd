@@ -482,3 +482,9 @@ export function hangHeaderButtons(element, className, buttons) {
 		else header.append(button);
 	}
 }
+
+/**
+ * @param {HTMLElement} target Something on a picture's tile, such as the button that shows it.
+ * @returns {string} The id of the picture the tile is of, or "" off any.
+ */
+export const pictureOf = (target) => target.closest("[data-picture]")?.dataset.picture ?? "";

@@ -15,6 +15,8 @@ import {
 	writeHexSecret
 } from "../actions/hex-lore.js";
 import { hexJournalsOn, openHexJournal } from "../actions/hex-journals.js";
+import { hideHexPicture } from "../actions/hex-shared.js";
+import { addHexPicture, hexPicturesContext, removeHexPicture, showHexPictureToPlayers, writeHexPictureCaption } from "../actions/hex-pictures.js";
 import { domainsRuling, grantHolding, rulersOf } from "../actions/holding-ruler.js";
 import { holdingThreadView, progressRoll, stepHoldingThread, threadRoll, writeHoldingThread } from "../actions/holding-threads.js";
 import { getHexVisits, heldBackFrom, markHexVisited } from "../actions/journey.js";
@@ -51,7 +53,7 @@ import { openHexEditor } from "./HexEditor.js";
 import { wirePersonRename } from "./hex-rename.js";
 import { openRollPerson } from "./RollPerson.js";
 import { openSeerChooser } from "./SeerChooser.js";
-import { inputDialog } from "./ui.js";
+import { inputDialog, pictureOf } from "./ui.js";
 
 /**
  * The Lay of the Land (p19): the GM's own part of a hex, at the foot of the
@@ -209,6 +211,8 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 		note: record?.note ?? "",
 		// Kept beside the note, and never told.
 		secret: record?.secret ?? "",
+		// The Referee's pictures of the hex, each shown to the players or not.
+		pictures: hexPicturesContext(scene, hex, record),
 		// Telling the players of a hex in the fog offers to lift it as well, never by itself.
 		told: { ...toldContext(record?.note ?? "", view.told), liftFog: fogged === true },
 		// The fog's own button, beside the visits, while the Realm has it on.
@@ -477,8 +481,8 @@ function pairContext(scene, realm, known, pond) {
 }
 
 /**
- * Write one field of the GM's part as it's changed: the note, the secrets, the
- * Landmark's name, or whether a Bridge's Knight is beaten.
+ * Write one field of the GM's part as it's changed: the note, the secrets, a
+ * picture's caption, the Landmark's name, or whether a Bridge's Knight is beaten.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
  * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} field
@@ -488,6 +492,7 @@ export function writeHexGmField(scene, hex, field) {
 	const { name, value } = field;
 	if (name === "note") return writeHexNote(scene, hex, value ?? "");
 	if (name === "secret") return writeHexSecret(scene, hex, value ?? "");
+	if (name?.startsWith("captions.")) return writeHexPictureCaption(scene, hex, name.slice("captions.".length), value ?? "");
 	if (name === "landmarkName") return renameLandmark(scene, hex, String(value ?? "").trim());
 	if (name === "landmarkWon") return markBridgeWon(scene, hex, Boolean(field.checked));
 }
@@ -627,6 +632,12 @@ export const HEX_GM_ACTIONS = Object.freeze({
 		const liftFog = Boolean(target.closest("[data-told-say]")?.querySelector('[name="tellLiftsFog"]')?.checked);
 		return tellPlayersAboutHex({ scene, hex, note, liftFog });
 	},
+	// The Referee's pictures of the hex: one more chosen, one shown to the players or taken back, one taken away.
+	addPicture: ({ scene, hex }) => addHexPicture(scene, hex),
+	// A caption typed just before the click is written first: its box's change comes before the click, and each write waits for the one before.
+	showPicture: ({ scene, hex }, target) => showHexPictureToPlayers(scene, hex, pictureOf(target)),
+	hidePicture: ({ scene, hex }, target) => hideHexPicture(scene, hex, pictureOf(target)),
+	removePicture: ({ scene, hex }, target) => removeHexPicture(scene, hex, pictureOf(target)),
 	// Lift the Fog of War from this hex, or let it back over it.
 	toggleFog: ({ scene, hex }) => toggleRealmFogAt(scene, hex),
 	// Leave something open in this hex, or settle what was: the Toolkit's change draws Places again (THREADS_CHANGED_HOOK).

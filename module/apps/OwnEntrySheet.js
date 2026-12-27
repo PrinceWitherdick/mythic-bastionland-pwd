@@ -1,4 +1,4 @@
-import { filePicker } from "../book-art/files.js";
+import { pickImage } from "../book-art/files.js";
 import { HeaderMenuMixin } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { KeepDraftMixin } from "./keep-draft.js";
@@ -108,12 +108,10 @@ export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(Hea
 	static #onPickPicture(_event, target) {
 		const picture = this.#picture(target);
 		if (!this.isEditable || !picture) return;
-		const picker = new (filePicker())({
-			type: "image",
+		return pickImage({
 			current: picture.get(this._kind.read(this.document)),
-			callback: (path) => this._writeOwn((data) => picture.set(data, path))
+			onPick: (path) => this._writeOwn((data) => picture.set(data, path))
 		});
-		return picker.render({ force: true });
 	}
 
 	/** @this {OwnEntrySheet} */

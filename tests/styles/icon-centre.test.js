@@ -878,6 +878,38 @@ describe("centring the letters", () => {
 	});
 
 	/*
+	 * A hex's pictures in Places: the line under each of the Referee's that says whether it's shown is the line
+	 * under their note, word button and all, Add a Picture is one of the Lay of the Land's own buttons, and the
+	 * cross over a picture is the shared icon button. A headless render of the hex's detail, as a Referee and as
+	 * a player, measured 0 off the middle for each line and 0.5 for the button at 1x, 1.25x and 1.5x under both
+	 * Foundry 13's styles and 14's, and flagged them at 3 once their icons were put out (2026-12-26). The tiles
+	 * may move none of them off what was measured.
+	 */
+	it("draws a hex's pictures with the note's own lines and buttons, and their cross as the shared icon button", () => {
+		const gm = readFileSync(join(root, "templates/apps/parts/hex-gm.hbs"), "utf8");
+		const tiles = readFileSync(join(root, "templates/apps/parts/picture-tiles.hbs"), "utf8");
+		expect(gm).toContain('{{> "bastionland.picture-tiles" this ');
+		const lines = [...tiles.matchAll(/<p class="([^"]+)">\s*<i class="fa-solid [^"]+" inert><\/i>\s*<span>[^<]+<button type="button" class="([^"]+)"/g)];
+		expect(lines.map(([, line, word]) => [line.split(" ")[0], word])).toEqual([
+			["bastionland-hex-lore__told-state", "bastionland-hex-lore__told-tell"],
+			["bastionland-hex-lore__told-state", "bastionland-hex-lore__told-tell"]
+		]);
+		expect(tiles).toMatch(/<button type="button" class="bastionland-icon bastionland-hex-pictures__remove bastionland-reveal" /);
+		expect(gm).toMatch(/<div class="bastionland-hex-lore__grid">\s*<button type="button" data-action="addPicture" [^>]*><i class="fa-solid fa-image" inert><\/i> /);
+		// Laid across, so spaced by the gap alone.
+		const across = rules.find(({ selectors }) => selectors.some((selector) => selector.includes(".bastionland-omen-scenes") && selector.endsWith("> li")));
+		expect(across.selectors.join(",")).toContain(".bastionland-hex-pictures");
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-hex-pictures")));
+		expect(own.length).toBeGreaterThan(0);
+		// None reaches into the lines or the buttons it borrows.
+		expect(own.flatMap(({ selectors }) => selectors).filter((selector) => /told-|hex-lore__grid|> i\b/.test(selector))).toEqual([]);
+		// And the cross keeps the icon button's whole-pixel disc and glyph.
+		const cross = own.filter(({ selectors }) => selectors.some((selector) => selector.includes("__remove")));
+		const moved = cross.filter(({ body }) => /(^|;|\s)(display|width|height|min-height|line-height|font-size|padding|padding-(top|bottom|block)|align-items|vertical-align|transform):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
 	 * Draw Straws and Seerbones build their cards in script, from the same parts (module/apps/table-card.js), so
 	 * no template shows what they draw: each name is a pill, a hand's, the killer's mark or a Knight's, and
 	 * everything to press in words is the shared button. A headless render measured 0 off the middle for every

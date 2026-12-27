@@ -3690,6 +3690,29 @@
         "tellAgain": "Update the players"
       }
     },
+    "pictures": {
+      "heading": "Pictures",
+      "add": "Add a Picture",
+      "open": "Open the picture larger",
+      "caption": "Caption",
+      "captionPlaceholder": "A caption, if you like",
+      "remove": "Take this picture away",
+      "hiddenState": "Not shown.",
+      "shownState": "Shown.",
+      "show": "Show the players",
+      "hide": "Hide again",
+      "hideHint": "Take it back from the players. You keep it."
+    },
+    "hexPictures": {
+      "hint": "Places shows the players none of these until you show them. A picture shown is theirs to open again from this hex.",
+      "addHint": "Choose or upload a picture to keep with this hex.",
+      "removeHint": "Take this picture away from the hex, and from the players if they have it. The file stays where it is.",
+      "showHint": "Open it on the screen of everyone signed in, and keep it for them in this hex.",
+      "shown": "Showed the players a picture of {hex}.",
+      "keptForLater": "No one else is signed in. The picture of {hex} is in their Places for when they are.",
+      "already": "This hex has that picture already.",
+      "full": "A hex keeps {max} pictures. Take one away to add another."
+    },
     "hexLore": {
       "title": "The Lay of the Land",
       "open": "Open in Places",
@@ -4248,6 +4271,10 @@
           "secret": {
             "label": "Your secrets",
             "detail": "What you kept to yourself about the hex."
+          },
+          "pictures": {
+            "label": "Its pictures ({count})",
+            "detail": "The pictures you kept with the hex, those shown to the players among them. The files stay where they are."
           },
           "told": {
             "label": "What the players were told ({count})",

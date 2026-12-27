@@ -7,6 +7,7 @@
  */
 import { normaliseWhen } from "./hex-lore.js";
 import { forgetFields, keptRecord } from "./hex-records.js";
+import { normalisePicture, normalisePictures, picturesCaptioned, picturesWithout } from "./pictures.js";
 import { hexKey, hexRecords } from "./realm-geometry.js";
 import { trimmedText } from "./text.js";
 
@@ -59,6 +60,8 @@ export const MAX_PARTY_NOTE = 2000;
  * @property {Told[]} told    Oldest first.
  * @property {PartyNote} [party]
  * @property {BarrierMet[]} [met] Oldest first, one for each edge.
+ * @property {import("./pictures.js").Picture[]} [pictures] Copies of those the Referee showed the players, each under
+ *   the id the Referee's own has, so it can be taken back. Oldest shown first. Only a hex with some has it.
  */
 
 /**
@@ -118,13 +121,13 @@ function normaliseMet(raw) {
 
 /**
  * @param {unknown} raw
- * @returns {SharedRecord|null} Null for a hex with nothing told, no note and no Barrier met.
+ * @returns {SharedRecord|null} Null for a hex with nothing told, no note, no Barrier met and no picture shown.
  */
 export function normaliseSharedRecord(raw) {
 	if (!raw || typeof raw !== "object") return null;
 	const told = (Array.isArray(raw.told) ? raw.told : []).map(normaliseTold).filter(Boolean).slice(-MAX_TOLD);
 	const met = (Array.isArray(raw.met) ? raw.met : []).map(normaliseMet).filter(Boolean).slice(-MAX_MET);
-	return worthKeeping({ told, party: normalisePartyNote(raw.party), met });
+	return worthKeeping({ told, party: normalisePartyNote(raw.party), met, pictures: normalisePictures(raw.pictures) });
 }
 
 /** @returns {SharedRecord} What a hex the players hold nothing of reads as, with the field every record has. */
@@ -297,11 +300,59 @@ export function keepBarriersMet(shared, standing) {
 }
 
 /**
- * Forget what the players hold of a hex: what was told of it, the Barriers met
- * from it and the Company's note on it. All of it, or the parts named.
  * @param {HexShared} shared
  * @param {{col: number, row: number}} hex
- * @param {{told?: boolean, met?: boolean, party?: boolean}} [parts] Which go: each does unless it's false here.
+ * @param {(pictures: object[]) => object[]} change Gives back the list it was handed where nothing changes.
+ * @returns {HexShared} Unchanged where the pictures the players hold are.
+ */
+function changePictures(shared, hex, change) {
+	const here = recordAt(shared, hex);
+	const kept = here.pictures ?? [];
+	const pictures = change(kept);
+	return pictures === kept ? shared : withRecord(shared, hex, worthKeeping({ ...here, pictures }));
+}
+
+/**
+ * Keep a picture of a hex the Referee showed the players. One they hold
+ * already takes on the path and caption it has now, and keeps its place.
+ * @param {HexShared} shared
+ * @param {{col: number, row: number}} hex
+ * @param {Partial<import("./pictures.js").Picture>} picture
+ * @returns {HexShared} Unchanged for no picture, or one they hold just so.
+ */
+export const showPicture = (shared, hex, picture) => changePictures(shared, hex, (kept) => {
+	const shown = normalisePicture(picture, kept.length);
+	const held = shown && kept.find(({ id }) => id === shown.id);
+	if (!shown || (held && held.src === shown.src && (held.caption ?? "") === (shown.caption ?? ""))) return kept;
+	return held ? kept.map((each) => (each === held ? shown : each)) : normalisePictures([...kept, shown]);
+});
+
+/**
+ * Write the line under a picture of a hex the players hold, as it now reads under the Referee's own.
+ * @param {HexShared} shared
+ * @param {{col: number, row: number}} hex
+ * @param {string} id The picture's.
+ * @param {string} caption
+ * @returns {HexShared} Unchanged when the players hold no such picture, or it reads so already.
+ */
+export const captionShownPicture = (shared, hex, id, caption) => changePictures(shared, hex, (kept) => picturesCaptioned(kept, id, caption));
+
+/**
+ * Take back a picture of a hex, as though it was never shown.
+ * @param {HexShared} shared
+ * @param {{col: number, row: number}} hex
+ * @param {string} id The picture's.
+ * @returns {HexShared} Unchanged when the players hold no such picture.
+ */
+export const hidePicture = (shared, hex, id) => changePictures(shared, hex, (kept) => picturesWithout(kept, id));
+
+/**
+ * Forget what the players hold of a hex: what was told of it, the Barriers met
+ * from it, the Company's note on it and the pictures shown of it. All of it, or
+ * the parts named.
+ * @param {HexShared} shared
+ * @param {{col: number, row: number}} hex
+ * @param {{told?: boolean, met?: boolean, party?: boolean, pictures?: boolean}} [parts] Which go: each does unless it's false here.
  * @returns {HexShared} Unchanged when there was nothing.
  */
 export function forgetShared(shared, hex, parts) {

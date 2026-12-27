@@ -4,7 +4,7 @@
  * the hexes is canvas work and lives in canvas/map-alignment.js; what each hex
  * holds is still marked with the terrain brush afterwards.
  */
-import { ensureDirectories, filePicker, uploadFile } from "../book-art/files.js";
+import { ensureDirectories, pickImage, uploadFile } from "../book-art/files.js";
 import { ART_ROOT } from "../rules/book-art.js";
 import { t } from "../chat/cards.js";
 import { inputDialog } from "../apps/ui.js";
@@ -138,7 +138,7 @@ export function wireMapPictureFields(element, { name = foundry.utils.randomID() 
 		group.querySelector("[data-map-browse]")?.addEventListener("click", async () => {
 			// Made first, or a GM who hasn't uploaded a map yet is browsing a folder the server says isn't there.
 			if (!field?.value) await ensureDirectories([ART_ROOT, REALM_MAP_DIR]);
-			new (filePicker())({ type: "image", current: field?.value || REALM_MAP_DIR, callback: take }).render({ force: true });
+			pickImage({ current: field?.value || REALM_MAP_DIR, onPick: take });
 		});
 		// The preview is small beside a whole map, so it opens larger in a window of its own.
 		// Its window is loaded only when it's opened, so the Realm's actions load without the window classes.

@@ -65,7 +65,7 @@ Three buttons sit in the window's title bar:
 
 ### Forget What's Kept Here
 
-The eraser on the visits line opens a window with a tick box for each kind of thing the hex keeps, each with its count: **the Company's visits**, **Spark Table rolls**, **your note**, **your secrets**, **what the players were told**, **Barriers met from here** and **the players' note**. Kinds the hex doesn't hold are left out. **Forget Everything Here** ticks them all, and the visits start ticked. Press **Forget**; this window is the only confirmation.
+The eraser on the visits line opens a window with a tick box for each kind of thing the hex keeps, each with its count: **the Company's visits**, **Spark Table rolls**, **your note**, **your secrets**, **its pictures**, **what the players were told**, **Barriers met from here** and **the players' note**. Kinds the hex doesn't hold are left out. **Forget Everything Here** ticks them all, and the visits start ticked. Press **Forget**; this window is the only confirmation.
 
 ## The Lay of the Land
 
@@ -87,6 +87,21 @@ A line under **To Tell the Players** says where the players stand:
 - **The Company was told this**, when what they hold matches the box.
 
 **Tell the players** sends what's in **To Tell the Players** as it stands. Players find it in their Places under **What the Referee Told You**, with when they were told. Each telling is kept, so emptying the box later doesn't take back what they already hold.
+
+### Pictures
+
+Under your notes, **Pictures** keeps pictures with the hex: a castle for a Seat of Power, a view from the pass. The players see none of them until you show one.
+
+- **Add a Picture** opens the file browser, where you choose a picture or upload one. A hex keeps up to 12.
+- Each picture has a box under it for a **caption**, if you want one. It saves as you leave the box, and players read it under the picture.
+- The line under each picture says **Not shown** or **Shown**. **Show the players** opens the picture on the screen of everyone signed in, titled by the hex as they know it, and keeps it for them: from then on it is under **Pictures** when they open the hex in their Places. With no one signed in it is kept for them all the same.
+- **Hide again** takes a picture back from the players. You keep it.
+- Click a picture to open it larger. **Show Players** in that window's title bar shows it, or shows it again.
+- The **cross** in a picture's corner, which appears as you point at it, takes the picture away from the hex, and from the players if they have it. The file stays where it is.
+
+Showing a picture of a hex the Company hasn't reached makes it one of their places, as telling them of it does.
+
+Like your **Secrets**, a hidden picture is kept out of everything the players' windows show, but it travels with the Realm's Scene. Don't rely on it against a player who goes looking in the browser's console.
 
 ### The tabs
 

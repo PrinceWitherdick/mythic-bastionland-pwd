@@ -43,7 +43,7 @@ describe("the sheet a written Myth opens with", () => {
 	it("chooses the picture with Foundry's file picker, and can take it away", () => {
 		expect(template).toContain('data-action="pickPicture"');
 		expect(template).toContain('data-action="clearPicture"');
-		expect(base).toContain("new (filePicker())({");
+		expect(base).toContain("return pickImage({");
 		// The Myth's one picture, which its buttons name by no data-picture.
 		expect(sheet).toContain("pictures: { img: { get: (myth) => myth.img, set: (myth, path) => ({ ...myth, img: path }) } }");
 		expect(base).toContain('const which = target?.dataset?.picture ?? "img";');

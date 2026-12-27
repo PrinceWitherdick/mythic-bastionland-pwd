@@ -63,6 +63,12 @@
 	</ul>
 	{{/unless}}
 
+	{{!-- What the Referee showed them of the hex, each opening larger. A GM has their own pictures, shown and not, in the Lay of the Land. --}}
+	{{#unless gm}}{{#if pictures.length}}
+	<h3 class="bastionland-heading">{{localize "bastionland.pictures.heading"}}</h3>
+	{{> "bastionland.shown-pictures" pictures=pictures}}
+	{{/if}}{{/unless}}
+
 	{{!-- A heading of its own, as the told list has, so the box doesn't read as part of that list. --}}
 	<h3 class="bastionland-heading" id="{{@root.partId}}-party-heading">{{localize "bastionland.travels.party.heading"}}</h3>
 	<div class="form-group bastionland-hex-lore__note bastionland-travels-hex__party">

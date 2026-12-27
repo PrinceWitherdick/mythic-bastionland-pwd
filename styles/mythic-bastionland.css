@@ -128,7 +128,8 @@
 	.bastionland-choices--inline,
 	.bastionland-session-end__list--row,
 	.bastionland-timeline__axis,
-	.bastionland-omen-scenes
+	.bastionland-omen-scenes,
+	.bastionland-hex-pictures
 ) > li {
 	margin: 0;
 }
@@ -7336,6 +7337,91 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 
 .bastionland-hex-lore__told-state.is-stale > i {
 	color: var(--bastionland-rubric);
+}
+
+/* The pictures kept with a hex, the Referee's under their notes and those shown to the players in theirs:
+   tiles side by side, as many as the pane has room for. */
+.bastionland-hex-pictures {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+	gap: 0.55rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* The Referee's tiles are wider, for the line under each that says whether it's shown. */
+.bastionland-travels-hex__gm .bastionland-hex-pictures {
+	grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.bastionland-hex-pictures__tile {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	min-width: 0;
+}
+
+/* The picture itself, framed, cut to one shape so the tiles line up; it opens whole in a window of its own. */
+.bastionland-page button.bastionland-hex-pictures__open {
+	display: block;
+	flex: none;
+	width: 100%;
+	height: auto;
+	min-height: 0;
+	aspect-ratio: 4 / 3;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--bastionland-rule);
+	border-radius: 3px;
+	background: rgb(var(--bastionland-shade-rgb) / 0.08);
+	box-shadow: none;
+	cursor: zoom-in;
+}
+
+.bastionland-page button.bastionland-hex-pictures__open:hover {
+	border-color: var(--bastionland-ink);
+	background: rgb(var(--bastionland-shade-rgb) / 0.08);
+}
+
+.bastionland-hex-pictures__open > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: none;
+	border-radius: 0;
+	object-fit: cover;
+}
+
+/* The cross that takes a picture away, in its corner over the picture, on a disc of paper so it shows on any picture. */
+.bastionland-icon.bastionland-hex-pictures__remove {
+	position: absolute;
+	top: 0.25rem;
+	right: 0.25rem;
+	background: var(--bastionland-paper);
+	color: var(--bastionland-ink);
+}
+
+.bastionland-icon.bastionland-hex-pictures__remove:hover {
+	background: var(--bastionland-paper);
+	color: var(--bastionland-blood);
+}
+
+/* A tile is a column, where a field would take its basis as its height. */
+.bastionland-page input.bastionland-hex-pictures__caption {
+	flex: none;
+	width: 100%;
+	min-width: 0;
+}
+
+/* A caption as the players read it, under the picture. */
+.bastionland-hex-pictures__words {
+	margin: 0;
+	color: var(--bastionland-ink-soft);
+	font-size: var(--bastionland-font-note);
+	overflow-wrap: anywhere;
 }
 
 /* Each part of Edit this hex is penned in. */

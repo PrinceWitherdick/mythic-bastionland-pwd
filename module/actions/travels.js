@@ -596,6 +596,8 @@ function hexDetail(view, onMap, gm = null) {
 		told: toldLines(view.told),
 		party: view.party?.text ?? "",
 		partyBy: partyNoteBy(view.party),
+		// What the Referee showed them of it, to open again.
+		pictures: view.pictures,
 		openable: view.openable,
 		// A player's note goes through a GM, so with none here the box waits.
 		canWrite: view.openable && (Boolean(game.user?.isGM) || Boolean(game.users?.activeGM)),

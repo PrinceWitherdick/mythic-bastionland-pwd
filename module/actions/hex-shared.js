@@ -7,6 +7,7 @@ import {
 	forgetBarrierMet,
 	forgetPartyNote,
 	forgetTold,
+	hidePicture,
 	keepBarriersMet,
 	normaliseShared,
 	normaliseSharedRecord,
@@ -97,6 +98,9 @@ export function recordBarriersMet(scene, met, byName) {
  * @returns {Promise<boolean>}
  */
 export const keepHexBarriersMet = (scene, standing) => editHexShared(scene, (shared) => keepBarriersMet(shared, standing));
+
+/** Take a picture of a hex back from the players. @returns {Promise<boolean>} */
+export const hideHexPicture = (scene, hex, id) => editHexShared(scene, (shared) => hidePicture(shared, hex, id));
 
 /**
  * Rub out the Company's note on a hex, on the Timeline too.

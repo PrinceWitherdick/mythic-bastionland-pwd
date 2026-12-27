@@ -33,6 +33,17 @@ vi.mock("../../module/actions/hex-lore.js", () => ({
 	writeHexSecret: (...args) => writeHexSecret(...args)
 }));
 vi.mock("../../module/actions/hex-journals.js", () => ({ hexJournalsOn: () => true, openHexJournal: vi.fn() }));
+/** The Referee's pictures of the hex, as hexPicturesContext would hand them over. */
+let heldPictures = [];
+const pictures = { add: vi.fn(), show: vi.fn(), hide: vi.fn(), remove: vi.fn(), caption: vi.fn() };
+vi.mock("../../module/actions/hex-shared.js", async (original) => ({ ...(await original()), hideHexPicture: (...args) => pictures.hide(...args) }));
+vi.mock("../../module/actions/hex-pictures.js", () => ({
+	addHexPicture: (...args) => pictures.add(...args),
+	hexPicturesContext: () => ({ list: heldPictures, full: false, max: 12, maxCaption: 120 }),
+	removeHexPicture: (...args) => pictures.remove(...args),
+	showHexPictureToPlayers: (...args) => pictures.show(...args),
+	writeHexPictureCaption: (...args) => pictures.caption(...args)
+}));
 let heldBack = false;
 vi.mock("../../module/actions/journey.js", () => ({ getHexVisits: () => null, heldBackFrom: () => heldBack, markHexVisited: vi.fn() }));
 vi.mock("../../module/actions/landmarks.js", () => ({
@@ -101,6 +112,7 @@ afterEach(() => {
 	heldRealm = emptyRealm(g);
 	heldActors = [];
 	heldRulers = [];
+	heldPictures = [];
 	solo = false;
 	delete globalThis.game;
 	vi.clearAllMocks();
@@ -275,14 +287,48 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(writeHexGmField(scene, hex, { name: "party", value: "theirs" })).toBeUndefined();
 	});
 
+	it("keeps the Referee's pictures under the notes, each shown or taken back by the word under it", () => {
+		heldPictures = [{ id: "p1", src: "worlds/w/castle.webp", caption: "The gatehouse", shown: false }];
+		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).pictures.list).toEqual(heldPictures);
+		// The button pressed stands on its picture's tile, which names the picture.
+		const on = (id) => ({ closest: (selector) => (selector === "[data-picture]" ? { dataset: { picture: id } } : null) });
+		HEX_GM_ACTIONS.addPicture({ scene, hex });
+		expect(pictures.add).toHaveBeenCalledWith(scene, hex);
+		HEX_GM_ACTIONS.showPicture({ scene, hex }, on("p1"));
+		expect(pictures.show).toHaveBeenCalledWith(scene, hex, "p1");
+		HEX_GM_ACTIONS.hidePicture({ scene, hex }, on("p1"));
+		expect(pictures.hide).toHaveBeenCalledWith(scene, hex, "p1");
+		HEX_GM_ACTIONS.removePicture({ scene, hex }, on("p1"));
+		expect(pictures.remove).toHaveBeenCalledWith(scene, hex, "p1");
+		// A caption saves as its box is left, as the note does.
+		writeHexGmField(scene, hex, { name: "captions.p1", value: "At dusk" });
+		expect(pictures.caption).toHaveBeenCalledWith(scene, hex, "p1", "At dusk");
+		const template = read("templates/apps/parts/hex-gm.hbs");
+		// Under the Secrets box, over the tabs of rolls.
+		expect(template.indexOf("bastionland.pictures.heading")).toBeGreaterThan(template.indexOf('name="secret"'));
+		expect(template.indexOf("bastionland.pictures.heading")).toBeLessThan(template.indexOf('role="tablist"'));
+		expect(template).toContain('{{> "bastionland.picture-tiles" this ');
+		const tiles = read("templates/apps/parts/picture-tiles.hbs");
+		expect(tiles).toMatch(/<li class="bastionland-hex-pictures__tile bastionland-reveal-host" data-picture="\{\{id\}\}">/);
+		expect(tiles).toMatch(/name="captions\.\{\{id\}\}" value="\{\{caption\}\}" maxlength="\{\{\.\.\/maxCaption\}\}"/);
+		// The players read only what they were shown, in their own part; a GM reads theirs here.
+		const detail = read("templates/apps/parts/travels-hex-detail.hbs");
+		expect(detail).toMatch(/\{\{#unless gm\}\}\{\{#if pictures\.length\}\}\s*<h3 class="bastionland-heading">\{\{localize "bastionland\.pictures\.heading"\}\}<\/h3>/);
+		expect(detail).not.toMatch(/data-action="(show|hide|remove|add)Picture"/);
+	});
+
 	it("opens Edit this hex on the hex shown, from the pen beside its terrain", () => {
 		HEX_GM_ACTIONS.editHex({ scene, hex });
 		expect(openHexEditor).toHaveBeenCalledWith({ scene, hex });
 	});
 
 	it("has an action for every button its template draws", () => {
-		const template = read("templates/apps/parts/hex-gm.hbs");
+		const template = read("templates/apps/parts/hex-gm.hbs") + read("templates/apps/parts/picture-tiles.hbs");
 		const drawn = new Set([...template.matchAll(/data-action="([^"]+)"/g)].map(([, action]) => action));
+		// A picture opens larger for a player as well, so that one is the window's own, for anyone.
+		expect(drawn.delete("openPicture")).toBe(true);
+		expect(read("module/apps/TravelsPlaces.js")).toContain("openPicture: TravelsPlaces.#onOpenPicture,");
+		expect(HEX_GM_ACTIONS).not.toHaveProperty("openPicture");
 		for (const action of drawn) expect(HEX_GM_ACTIONS, action).toHaveProperty(action);
 		// And the players' part's own buttons for a GM, the pen that opens Edit this hex among them.
 		expect(HEX_GM_ACTIONS).toHaveProperty("markVisited");

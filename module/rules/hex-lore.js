@@ -6,6 +6,7 @@
  * place. Pure, so it can be tested without Foundry.
  */
 import { forgetFields, keptRecord } from "./hex-records.js";
+import { MAX_HEX_PICTURES, normalisePicture, normalisePictures, picturesCaptioned, picturesWith, picturesWithout } from "./pictures.js";
 import { hexKey, hexRecords } from "./realm-geometry.js";
 import { REFEREE_TABLES } from "./referee-rolls.js";
 import { SPARK_PAGES, SPARK_TABLES_PER_PAGE, sparkPrompt } from "./spark-tables.js";
@@ -70,6 +71,7 @@ export const cleanSparkName = (name) => trimmedText(name).slice(0, MAX_SPARK_NAM
  * @property {string} [secret]  What the GM keeps to themselves about it, which is never told. Only a hex with some has it.
  * @property {HexSpark[]} sparks Oldest first.
  * @property {HexMood} [mood]   A Holding's Local Mood as last rolled (p18). Only a hex it was rolled for has it.
+ * @property {import("./pictures.js").Picture[]} [pictures] The Referee's pictures of it, oldest first, shown to the players or not. Only a hex with some has it.
  */
 
 /**
@@ -145,7 +147,8 @@ export function normaliseRecord(raw) {
 		note: trimmedText(raw.note),
 		secret: trimmedText(raw.secret),
 		sparks,
-		mood: normaliseMood(raw.mood)
+		mood: normaliseMood(raw.mood),
+		pictures: normalisePictures(raw.pictures)
 	});
 }
 
@@ -187,6 +190,12 @@ const recordAt = (lore, hex) => loreAt(lore, hex) ?? blankRecord();
 
 /** @returns {HexRecord|null} A record as it's kept, or null once it says nothing. */
 const worthKeeping = (record) => keptRecord(record, blankRecord());
+
+/**
+ * @param {Partial<HexRecord>} record
+ * @returns {boolean} Whether anything is written or rolled for the hex, which a journal of it could tell. Pictures alone aren't.
+ */
+export const hasWords = (record) => Boolean(record?.note || record?.secret || record?.sparks?.length || record?.mood);
 
 /**
  * @param {HexLore} lore
@@ -353,7 +362,7 @@ export function changeSpark(lore, hex, id, change) {
  * Forget what's written and rolled for a hex: all of it, or the parts named.
  * @param {HexLore} lore
  * @param {{col: number, row: number}} hex
- * @param {{note?: boolean, secret?: boolean, sparks?: boolean, mood?: boolean}} [parts] Which go: each does unless it's false here.
+ * @param {{note?: boolean, secret?: boolean, sparks?: boolean, mood?: boolean, pictures?: boolean}} [parts] Which go: each does unless it's false here.
  * @returns {HexLore} Unchanged when nothing was.
  */
 export function forgetRecord(lore, hex, parts) {
@@ -361,6 +370,47 @@ export function forgetRecord(lore, hex, parts) {
 	const left = forgetFields(here, blankRecord(), parts);
 	return left === here ? lore : withRecord(lore, hex, left);
 }
+
+/**
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {(pictures: object[]) => object[]} change Gives back the list it was handed where nothing changes.
+ * @returns {HexLore} Unchanged where the hex's pictures are.
+ */
+function changePictures(lore, hex, change) {
+	const here = recordAt(lore, hex);
+	const kept = here.pictures ?? [];
+	const pictures = change(kept);
+	return pictures === kept ? lore : withRecord(lore, hex, worthKeeping({ ...here, pictures }));
+}
+
+/**
+ * Keep a picture with a hex, after those already kept there.
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {Partial<import("./pictures.js").Picture>} picture
+ * @returns {HexLore} Unchanged for no picture, one the hex keeps already, or a hex that keeps all it can.
+ */
+export const addPicture = (lore, hex, picture) => changePictures(lore, hex, (kept) => picturesWith(kept, normalisePicture(picture, kept.length), MAX_HEX_PICTURES));
+
+/**
+ * Take a picture away from a hex.
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {string} id The picture's.
+ * @returns {HexLore} Unchanged when the hex keeps no such picture.
+ */
+export const removePicture = (lore, hex, id) => changePictures(lore, hex, (kept) => picturesWithout(kept, id));
+
+/**
+ * Write the line under one of a hex's pictures. Rubbing it out takes it away.
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {string} id The picture's.
+ * @param {string} caption
+ * @returns {HexLore} Unchanged when the hex keeps no such picture, or it reads so already.
+ */
+export const captionPicture = (lore, hex, id, caption) => changePictures(lore, hex, (kept) => picturesCaptioned(kept, id, caption));
 
 /**
  * Keep how things stand at a Holding, as its Local Mood was just rolled (p18),

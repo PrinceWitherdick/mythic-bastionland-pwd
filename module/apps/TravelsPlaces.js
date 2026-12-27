@@ -1,6 +1,7 @@
 import { renameHex } from "../actions/hex-names.js";
 import { keepClearOfCompany } from "./clear-of-company.js";
 import { TRAVELS_CHANGED_HOOK, forgetHexBarrierMet, forgetHexPartyNote, forgetHexTold, writePartyNote } from "../actions/hex-shared.js";
+import { openHexPicture } from "../actions/hex-pictures.js";
 import { forgetHexVisit } from "../actions/journey.js";
 import { THREADS_CHANGED_HOOK } from "../actions/threads.js";
 import { showHexOnMap, travelsHexDetail, travelsListContext } from "../actions/travels.js";
@@ -21,7 +22,7 @@ import { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, wireHexGm
 import { wireHexRename } from "./hex-rename.js";
 import { refreshBookFlip } from "./BookFlip.js";
 import { refreshSparkKeep } from "./SparkTables.js";
-import { hangHeaderButtons, renderWhenIdle } from "./ui.js";
+import { hangHeaderButtons, pictureOf, renderWhenIdle } from "./ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -408,6 +409,7 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 			showTravelsHex: showTravelsRow,
 			forgetJourney: forgetJourneyLine,
 			pingHex: TravelsPlaces.#onPing,
+			openPicture: TravelsPlaces.#onOpenPicture,
 			// The GM's part of the chosen hex: each takes the hex shown.
 			...Object.fromEntries(Object.entries(HEX_GM_ACTIONS).map(([action, act]) => [action, function (_event, target) {
 				const at = game.user.isGM ? this.gmAt() : null;
@@ -449,6 +451,15 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 	static #onPing() {
 		const at = this.chosen();
 		if (at) return showHexOnMap(at.scene, at.hex);
+	}
+
+	/**
+	 * Open one of the chosen hex's pictures larger: a Referee's own, or one a player was shown.
+	 * @this {TravelsPlaces}
+	 */
+	static #onOpenPicture(_event, target) {
+		const at = this.chosen();
+		if (at) return openHexPicture(at.scene, at.hex, pictureOf(target));
 	}
 
 	/** @override */
