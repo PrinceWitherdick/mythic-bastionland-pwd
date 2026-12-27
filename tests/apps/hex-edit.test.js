@@ -128,7 +128,7 @@ describe("Forgetting what's kept in a hex, from the Journey page and the visits 
 		expect(detail).not.toMatch(/data-action="forget(Visits|All)"/);
 		expect(forget).toMatch(/\bforgetHex\(/);
 		expect(forget).toContain('template: "hex-forget"');
-		expect(forget).not.toContain("confirmDialog");
+		expect(forget).not.toMatch(/confirmD(ialog|elete)/);
 		expect(forget).toContain('HEX_FORGET_PARTS = Object.freeze(["visits", "sparks", "mood", "note", "secret", "pictures", "told", "met", "party"])');
 		const dialog = read("templates/dialogs/hex-forget.hbs");
 		expect(dialog).toContain('<input type="checkbox" name="{{key}}" data-forget-part {{checked checked}}>');
@@ -145,7 +145,7 @@ describe("Forgetting what's kept in a hex, from the Journey page and the visits 
 		expect(places).toContain("forgetJourney: forgetJourneyLine,");
 		expect(places).toMatch(/async function forgetJourneyLine\(_event, target\) \{\s*if \(!game\.user\.isGM\) return;/);
 		// It asks before anything goes.
-		expect(places).toMatch(/const sure = await confirmDialog\([\s\S]*?if \(sure\) return forget\(row\.scene, row\.hex, ref\);/);
+		expect(places).toMatch(/const sure = await confirmDelete\([\s\S]*?if \(sure\) return forget\(row\.scene, row\.hex, ref\);/);
 		for (const kind of ["arrived", "told", "met", "noted"]) expect(places).toMatch(new RegExp(`\\b${kind}[(:]`));
 		expect(read("module/actions/travels.js")).toContain("journeyContext(journeyLog(sources, viewOf), Boolean(gmPart), people)");
 	});

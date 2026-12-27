@@ -16,7 +16,7 @@ const DELETIONS = [
 	["module/apps/hex-gm-part.js", "async function editGo(", "return editHexSparks("],
 	["module/apps/hex-gm-part.js", "function wireDeletePerson(", "await forget()"],
 	["module/apps/hex-gm-part.js", "async removePicture(", "removeHexPicture(scene"],
-	["module/sheets/DomainSheet.js", "static async #onRemoveDesign(", "strikeOffDesign(this.actor"]
+	["module/actions/grand-designs.js", "export async function strikeOffDesign(", "deletionUpdate(`system.designs"]
 ];
 
 describe("deleting something kept", () => {
@@ -24,7 +24,7 @@ describe("deleting something kept", () => {
 		const source = read(path);
 		const start = source.indexOf(from);
 		expect(start).toBeGreaterThan(-1);
-		const asked = source.indexOf("await confirmDialog(", start);
+		const asked = source.slice(start).search(/await confirm(Delete|Dialog)\(/) + start;
 		expect(asked).toBeGreaterThan(start);
 		expect(source.indexOf(write, start)).toBeGreaterThan(asked);
 		// Asked within that function, not in one further down the file.

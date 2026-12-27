@@ -210,7 +210,7 @@ A sheet with pages uses the shared icon rail (`templates/actor/tab-rail.hbs`, `m
 - The frame and title bar stay Foundry's. Everything inside is parchment.
 - Every window and dialog is resizable (`tests/apps/resizable-windows.test.js`).
 - A new end-of-Phase question goes in the Phase end window, not a new pop-up. **[Owner]**
-- Deleting anything kept asks first with `confirmDialog`, one thing or many, and a no loses nothing. A dialog's own Delete button stands beside Save in `bastionland-dialog__delete`. Guarded by `tests/apps/confirm-deletion.test.js`. **[Owner]**
+- Deleting anything kept asks first with `confirmDelete`, one thing or many, and a no loses nothing. A dialog's own Delete button stands beside Save in `bastionland-dialog__delete`. Guarded by `tests/apps/confirm-deletion.test.js`. **[Owner]**
 - Foundry's own File Picker, Settings and image popout are left as Foundry draws them. **[Owner]**
 
 **Chat cards.**

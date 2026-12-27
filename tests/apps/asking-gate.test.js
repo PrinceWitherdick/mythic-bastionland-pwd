@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../module/rules/text.js", () => ({ searchable: (text) => text }));
 
-const { confirmDialog, inputDialog, promptDialog, setAskingGate, waitDialog } = await import("../../module/apps/ui.js");
+const { confirmDelete, confirmDialog, inputDialog, promptDialog, setAskingGate, waitDialog } = await import("../../module/apps/ui.js");
 
 let order;
 
@@ -42,6 +42,16 @@ describe("the gate before a dialog asks", () => {
 		expect(await promptDialog({ title: "T", icon: "i", content: "c", ok: {} })).toBe("ok");
 		expect(await inputDialog({ title: "T", icon: "i", template: "x", context: {}, ok: {} })).toEqual({ a: 1 });
 		expect(order).toEqual(Array(4).fill(["gate", "asked", "answered"]).flat());
+	});
+
+	it("is waited on before a deletion is asked about too, which wears the bin", async () => {
+		setAskingGate(async () => {
+			order.push("gate");
+			return async () => order.push("answered");
+		});
+		expect(await confirmDelete({ title: "T", message: "m" })).toBe(true);
+		expect(order).toEqual(["gate", "asked", "answered"]);
+		expect(foundry.applications.api.DialogV2.confirm.mock.calls[0][0].window).toMatchObject({ title: "T", icon: "fa-solid fa-trash" });
 	});
 
 	it("is told even when the dialog fails", async () => {

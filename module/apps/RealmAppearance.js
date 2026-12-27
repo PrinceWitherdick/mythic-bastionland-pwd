@@ -27,7 +27,7 @@ import {
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { ArtPreviewMixin } from "./art-preview.js";
 import { OwnSkinMaker, realmPictureGroups } from "./OwnSkinMaker.js";
-import { confirmDialog, singletonOpener } from "./ui.js";
+import { confirmDelete, singletonOpener } from "./ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -348,9 +348,8 @@ export class RealmAppearance extends ArtPreviewMixin(HandlebarsApplicationMixin(
 		const skin = this.#ownSkinAt(target);
 		if (!skin) return;
 		const name = foundry.utils.escapeHTML(skin.name);
-		const confirmed = await confirmDialog({
+		const confirmed = await confirmDelete({
 			title: t("realm.look.own.removeTitle"),
-			icon: "fa-solid fa-trash",
 			message: t("realm.look.own.removeConfirm", { name })
 		});
 		if (!confirmed) return;

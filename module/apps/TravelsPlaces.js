@@ -22,7 +22,7 @@ import { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, wireHexGm
 import { wireHexRename } from "./hex-rename.js";
 import { refreshBookFlip } from "./BookFlip.js";
 import { refreshSparkKeep } from "./SparkTables.js";
-import { confirmDialog, hangHeaderButtons, pictureOf, renderWhenIdle } from "./ui.js";
+import { confirmDelete, hangHeaderButtons, pictureOf, renderWhenIdle } from "./ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -135,7 +135,7 @@ async function forgetJourneyLine(_event, target) {
 	if (!row || !forget) return;
 	// Read before asking: the list may be drawn again meanwhile.
 	const { kind, ref = "" } = target.dataset;
-	const sure = await confirmDialog({ title: t("travels.journey.forgetTitle"), icon: "fa-solid fa-trash", message: t(`travels.journey.forgetConfirm.${kind}`) });
+	const sure = await confirmDelete({ title: t("travels.journey.forgetTitle"), message: t(`travels.journey.forgetConfirm.${kind}`) });
 	if (sure) return forget(row.scene, row.hex, ref);
 }
 

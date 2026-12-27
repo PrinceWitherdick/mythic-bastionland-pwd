@@ -128,6 +128,13 @@ export async function confirmDialog({ title, icon, message, yes, no, closeBy }) 
 }
 
 /**
+ * Ask before something kept is deleted: confirmDialog, wearing the bin that says so.
+ * @param {object} question As confirmDialog takes it, without its icon.
+ * @returns {Promise<boolean|null>}
+ */
+export const confirmDelete = (question) => confirmDialog({ ...question, icon: "fa-solid fa-trash" });
+
+/**
  * DialogV2.wait in the system's parchment, at the width its dialogs share:
  * without one, wait() sizes the window to its longest line unwrapped. Like
  * every dialog here, it can be resized from its corner.

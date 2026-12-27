@@ -27,9 +27,9 @@ const editHexPerson = vi.fn();
 /** What the next window asked for answers, and what each was asked with. */
 const inputDialog = vi.fn();
 /** Whether the Referee is sure, each time they're asked. */
-const confirmDialog = vi.fn(async () => true);
+const confirmDelete = vi.fn(async () => true);
 const editHexSparks = vi.fn();
-vi.mock("../../module/apps/ui.js", async (original) => ({ ...(await original()), inputDialog: (...args) => inputDialog(...args), confirmDialog: (...args) => confirmDialog(...args) }));
+vi.mock("../../module/apps/ui.js", async (original) => ({ ...(await original()), inputDialog: (...args) => inputDialog(...args), confirmDelete: (...args) => confirmDelete(...args) }));
 vi.mock("../../module/actions/hex-lore.js", () => ({
 	editHexPerson: (...args) => editHexPerson(...args),
 	editHexSparks: (...args) => editHexSparks(...args),
@@ -310,7 +310,7 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		HEX_GM_ACTIONS.hidePicture({ scene, hex }, on("p1"));
 		expect(pictures.hide).toHaveBeenCalledWith(scene, hex, "p1");
 		// Taking one away asks first.
-		confirmDialog.mockResolvedValueOnce(false);
+		confirmDelete.mockResolvedValueOnce(false);
 		await HEX_GM_ACTIONS.removePicture({ scene, hex }, on("p1"));
 		expect(pictures.remove).not.toHaveBeenCalled();
 		await HEX_GM_ACTIONS.removePicture({ scene, hex }, on("p1"));
@@ -472,7 +472,7 @@ describe("Edit This Person", () => {
 
 		// On a no the window stays as it was: Foundry, which would close it at the press, never hears of it.
 		const event = { stopPropagation: vi.fn() };
-		confirmDialog.mockResolvedValueOnce(false);
+		confirmDelete.mockResolvedValueOnce(false);
 		await press(event);
 		expect(event.stopPropagation).toHaveBeenCalled();
 		expect(forgetHexSpark).not.toHaveBeenCalled();
@@ -509,7 +509,7 @@ describe("Edit These Rolls", () => {
 
 	it("asks before forgetting, and on a no keeps the roll as it was reworded", async () => {
 		inputDialog.mockResolvedValue({ "prompt-s1": "Deep mud", "forget-s1": true });
-		confirmDialog.mockResolvedValueOnce(false);
+		confirmDelete.mockResolvedValueOnce(false);
 		await edit();
 		expect(editHexSparks).toHaveBeenLastCalledWith(scene, hex, { prompts: { s1: "Deep mud" }, forget: [] });
 		await edit();
@@ -519,7 +519,7 @@ describe("Edit These Rolls", () => {
 	it("asks nothing where no roll is ticked", async () => {
 		inputDialog.mockResolvedValue({ "prompt-s1": "Deep mud", "forget-s1": false });
 		await edit();
-		expect(confirmDialog).not.toHaveBeenCalled();
+		expect(confirmDelete).not.toHaveBeenCalled();
 		expect(editHexSparks).toHaveBeenCalledWith(scene, hex, { prompts: { s1: "Deep mud" }, forget: [] });
 	});
 });

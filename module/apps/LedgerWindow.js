@@ -2,7 +2,7 @@ import { deleteLedgerEntries, ledgerEntries } from "../actions/ledger.js";
 import { t } from "../chat/cards.js";
 import { ledgerDay, ledgerGroups } from "../rules/ledger.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { confirmDialog } from "./ui.js";
+import { confirmDelete } from "./ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -173,9 +173,8 @@ export class LedgerWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 	static async #onDeleteSelected() {
 		const ids = new Set(this.#visibleChecks().filter((box) => box.checked).map((box) => box.closest("[data-entry-id]").dataset.entryId));
 		if (!ids.size) return;
-		const sure = await confirmDialog({
+		const sure = await confirmDelete({
 			title: t("ledger.deleteTitle"),
-			icon: "fa-solid fa-trash",
 			message: ids.size > 1 ? t("ledger.deleteMany", { count: ids.size }) : t("ledger.deleteOne")
 		});
 		if (!sure) return;

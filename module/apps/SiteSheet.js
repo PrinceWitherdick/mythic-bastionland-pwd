@@ -47,12 +47,11 @@ import {
 	sitePicturesAt,
 	siteSteps
 } from "../rules/sites.js";
-import { escapeHTML } from "../rules/text.js";
 import { HeaderMenuMixin } from "../sheets/header-menu.js";
 import { ViewableMixin } from "../sheets/viewable.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { KeepDraftMixin } from "./keep-draft.js";
-import { confirmDialog, pictureOf, undoRedoKey } from "./ui.js";
+import { confirmDelete, confirmDialog, pictureOf, undoRedoKey } from "./ui.js";
 
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -735,7 +734,7 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 		const confirmed = await confirmDialog({
 			title: t("sites.clearTitle", { name: this.document.name }),
 			icon: "fa-solid fa-eraser",
-			message: escapeHTML(t("sites.clearConfirm"))
+			message: t("sites.clearConfirm")
 		});
 		if (!confirmed) return;
 		this.#selected = null;
@@ -840,7 +839,7 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 	 */
 	static async #onRemovePicture(_event, target) {
 		const id = pictureOf(target);
-		const sure = await confirmDialog({ title: t("pictures.removeTitle"), icon: "fa-solid fa-trash", message: escapeHTML(t("sitePictures.removeConfirm")) });
+		const sure = await confirmDelete({ title: t("pictures.removeTitle"), message: t("sitePictures.removeConfirm") });
 		if (!sure) return;
 		return this.#write((site) => removeSitePicture(site, id));
 	}

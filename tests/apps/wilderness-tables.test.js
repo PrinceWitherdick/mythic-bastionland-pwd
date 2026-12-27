@@ -18,7 +18,8 @@ globalThis.fromUuidSync = (uuid) => game.tables.find((table) => table.uuid === u
 // The question, answered when the test says so.
 let answer;
 vi.mock("../../module/apps/ui.js", () => ({
-	confirmDialog: () => new Promise((resolve) => { answer = resolve; }),
+	confirmDialog: vi.fn(),
+	confirmDelete: () => new Promise((resolve) => { answer = resolve; }),
 	renderWhenIdle: () => {},
 	singletonOpener: () => () => null
 }));

@@ -15,10 +15,11 @@ import {
 	isBookTables,
 	nextWildernessRow,
 	normaliseWildernessTables,
+	wildernessBand,
 	wildernessTableNotes
 } from "../rules/wilderness-table.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { confirmDialog, renderWhenIdle, singletonOpener } from "./ui.js";
+import { confirmDelete, confirmDialog, renderWhenIdle, singletonOpener } from "./ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -340,7 +341,7 @@ export class WildernessTables extends HandlebarsApplicationMixin(ApplicationV2) 
 	 */
 	async #removeAsked(target, place, question, remove) {
 		const was = this.#all();
-		const confirmed = await confirmDialog({ icon: "fa-solid fa-trash", ...question });
+		const confirmed = await confirmDelete(question);
 		if (!confirmed) return;
 		// Still the same button, so the tables haven't been drawn again and it's where it was, whatever has been typed.
 		const found = !this.#page ? null : this.#page.contains(target) ? place : foundAgain(was, this.#all(), place);
@@ -361,13 +362,11 @@ export class WildernessTables extends HandlebarsApplicationMixin(ApplicationV2) 
 	/** @this {WildernessTables} */
 	static async #onRemoveRow(_event, target) {
 		const index = Number(tableOf(target).dataset.table);
-		const row = target.closest("[data-row]");
-		const at = Number(row.dataset.row);
-		// The numbers it's read for, as they stand in its boxes: "4–6", or "1" alone.
-		const ends = RANGE_FIELDS.map((field) => row.querySelector(`[data-field="${field}"]`).value).filter(Boolean);
+		const at = Number(target.closest("[data-row]").dataset.row);
+		const { from, to } = this.#all()[index].rows[at];
 		await this.#removeAsked(target, { index, at }, {
 			title: t("realm.wilderness.table.removeRowTitle"),
-			message: foundry.utils.escapeHTML(t("realm.wilderness.table.removeRowConfirm", { numbers: [...new Set(ends)].join("–") }))
+			message: t("realm.wilderness.table.removeRowConfirm", { numbers: wildernessBand(from, to) })
 		}, (all, place) => all[place.index].rows.splice(place.at, 1));
 	}
 

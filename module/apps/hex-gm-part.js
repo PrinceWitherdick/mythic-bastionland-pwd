@@ -53,7 +53,7 @@ import { openHexEditor } from "./HexEditor.js";
 import { wirePersonRename } from "./hex-rename.js";
 import { openRollPerson } from "./RollPerson.js";
 import { openSeerChooser } from "./SeerChooser.js";
-import { confirmDialog, inputDialog, pictureOf } from "./ui.js";
+import { confirmDelete, inputDialog, pictureOf } from "./ui.js";
 
 /**
  * The Lay of the Land (p19): the GM's own part of a hex, at the foot of the
@@ -409,9 +409,8 @@ async function editGo(scene, hex, ids) {
 	});
 	if (!data) return;
 	const ticked = sparks.filter(({ id }) => data[`forget-${id}`]);
-	const sure = ticked.length > 0 && await confirmDialog({
+	const sure = ticked.length > 0 && await confirmDelete({
 		title: t("hexGm.editGo.forgetTitle"),
-		icon: "fa-solid fa-trash",
 		message: escapeHTML(t("hexGm.editGo.forgetConfirm", { rolls: listed(ticked.map(({ table }) => table), game.i18n.lang) }))
 	});
 	return editHexSparks(scene, hex, {
@@ -437,9 +436,8 @@ function wireDeletePerson(dialog, name, forget) {
 		event.stopPropagation();
 		button.disabled = true;
 		try {
-			const sure = await confirmDialog({
+			const sure = await confirmDelete({
 				title: t("hexGm.editPerson.deleteTitle"),
-				icon: "fa-solid fa-trash",
 				message: escapeHTML(name ? t("hexGm.editPerson.deleteConfirm", { name }) : t("hexGm.editPerson.deleteUnnamed"))
 			});
 			if (!sure) return;
@@ -679,7 +677,7 @@ export const HEX_GM_ACTIONS = Object.freeze({
 	hidePicture: ({ scene, hex }, target) => hideHexPicture(scene, hex, pictureOf(target)),
 	async removePicture({ scene, hex }, target) {
 		const id = pictureOf(target);
-		const sure = await confirmDialog({ title: t("pictures.removeTitle"), icon: "fa-solid fa-trash", message: escapeHTML(t("hexPictures.removeConfirm")) });
+		const sure = await confirmDelete({ title: t("pictures.removeTitle"), message: t("hexPictures.removeConfirm") });
 		return sure ? removeHexPicture(scene, hex, id) : false;
 	},
 	// Lift the Fog of War from this hex, or let it back over it.
