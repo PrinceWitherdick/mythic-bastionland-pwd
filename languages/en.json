@@ -2239,7 +2239,7 @@
         "slain": "{name} is Slain, and can fight no duel.",
         "mortalWound": "{name} is Mortally Wounded, and can fight no duel until patched up."
       },
-      "intro": "{name} and {opponent} agree to fight. It goes as any fight does, except both Attacks, Gambits and all, are rolled and settled at once, and either may use Feats first.",
+      "intro": "{name} and {opponent} agree to fight. Both Attacks are rolled and settled at once, and either may use Feats first.",
       "kind": "Kind",
       "kinds": {
         "duel": {
@@ -2252,7 +2252,7 @@
         }
       },
       "stake": "Stake Glory",
-      "stakeHint": "Fought in public, a duel or joust can have Glory staked on it, if the other side agrees: the winner gains 1, the loser loses 1. Only a Knight’s Glory moves, and a sparring bout stakes none.",
+      "stakeHint": "If it’s fought in public and the other side agrees, a winning Knight gains 1 and a losing Knight loses 1.",
       "stakeKnightsOnly": "Only a Knight can stake Glory, and a Squire isn’t a Knight yet.",
       "stakeAsking": "Asking whether {name} will stake Glory on it…",
       "stakeAsk": {
@@ -2268,9 +2268,9 @@
       },
       "stakeUnmoved": "Nobody won it, so no staked Glory moved. The Referee can give any that’s due by hand.",
       "bloodless": "Bloodless",
-      "bloodlessHint": "Training, or a duel that isn’t to the death. Scars only come from real, deadly combat, so it leaves none.",
+      "bloodlessHint": "Not to the death, so it leaves no Scars.",
       "sparring": "Sparring",
-      "sparringHint": "A practice bout, whose Damage doesn’t last (p188). Nobody is left dying or Scarred, and each duelist’s GD and VIG are put back as they were when the duel ends.",
+      "sparringHint": "Nobody is left dying, and GD and VIG go back as they were when it ends.",
       "sparringTitle": "Sparring {kind}",
       "sparringNote": "Sparring: nobody is left dying or Scarred, and each duelist’s GD and VIG are put back when the duel ends, the fight is over, or time passes.",
       "shaken": {
@@ -4634,12 +4634,9 @@
       "intro": "Roll a d6 on one of the Referee’s tables. A low roll goes against the players.",
       "roll": "Roll",
       "odds": {
-        "intro": "A Luck Roll leaves it to one d6. High goes the players’ way, low goes against them.",
         "tableHeading": "The Luck Roll table",
-        "tableHelp": "tells you how things turn out. Use it when no one has named the odds.",
         "oddsHeading": "Stated odds",
-        "oddsHelp": "only answer yes or no. Use them when you’ve already told the players how likely it is, as in “a slim chance”. Fortune favours them on the number shown or higher.",
-        "notDomain": "The table’s Crisis is a bad turn in the moment, not one of a Domain’s Crises.",
+        "oddsHelp": "of it going the players’ way",
         "question": "Which way will you read it?",
         "label": "{odds} ({needs}+)",
         "slim": "A slim chance",

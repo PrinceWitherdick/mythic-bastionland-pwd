@@ -111,12 +111,9 @@ export async function rollLuck(odds) {
 		classes: ["bastionland-luck-odds"],
 		template: "luck-odds",
 		context: {
-			intro: t("refereeRolls.odds.intro"),
 			question: t("refereeRolls.odds.question"),
 			tableHeading: t("refereeRolls.odds.tableHeading"),
-			tableHelp: t("refereeRolls.odds.tableHelp"),
 			bands: luck.results.map((result, index) => ({ d6: D6_BANDS[index], result: t(`refereeRolls.tables.luck.results.${result}`) })),
-			notDomain: t("refereeRolls.odds.notDomain"),
 			oddsHeading: t("refereeRolls.odds.oddsHeading"),
 			oddsHelp: t("refereeRolls.odds.oddsHelp"),
 			odds: oddsChoices()
