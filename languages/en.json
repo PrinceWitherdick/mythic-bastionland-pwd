@@ -6120,10 +6120,15 @@
     },
     "bookArt": {
       "title": "Import PDF",
-      "intro": "Choose your copy of the Mythic Bastionland rulebook, the {pages}-page PDF. Every Knight’s and Seer’s portrait, every Myth’s illustration and a picture of each Knight’s page is saved for this system to use. So is the text the choosers fill characters in from: each Knight’s Property, Ability and Passion, each Seer’s Virtues, each Myth’s Omens and Cast, and the Spark Tables. So is Creating a Realm (p14), shown beside a Realm you draw by hand. A Referee also gets compendiums of the weapons, armour, gear, beasts, hirelings, Warbands and structures from Arms & Goods.",
+      "intro": "Choose your {pages}-page Mythic Bastionland PDF.",
       "choose": "Rulebook PDF",
-      "chooseHint": "The file is read in your browser and never uploaded.",
-      "outputHint": "Pictures are saved to {root} in your Foundry data folder, replacing any from an earlier import.",
+      "chooseHint": "Everything stays on your own Foundry server.",
+      "makes": {
+        "heading": "What You Get",
+        "pictures": { "term": "Pictures", "text": "Every Knight, Seer and Myth" },
+        "text": { "term": "Text", "text": "Knights, Seers, Myths, rules and Spark Tables" },
+        "compendiums": { "term": "Compendiums", "text": "Arms & Goods, beasts, hirelings and NPCs" }
+      },
       "start": "Import",
       "noFile": "Choose a PDF first.",
       "notReady": "Import PDF can run once the world has finished loading.",

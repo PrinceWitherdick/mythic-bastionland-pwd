@@ -112,8 +112,7 @@ export async function chooseRulebookPdf() {
 	// Foundry's HTML cleaning first.
 	const content = document.createElement("div");
 	content.innerHTML = await foundry.applications.handlebars.renderTemplate(templatePath("dialogs/book-art-import.hbs"), {
-		pages: EXPECTED_PAGES,
-		root: ART_ROOT
+		pages: EXPECTED_PAGES
 	});
 
 	return promptDialog({
