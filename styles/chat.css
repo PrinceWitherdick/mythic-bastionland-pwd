@@ -2636,6 +2636,11 @@
 	margin-top: -0.45rem;
 }
 
+/* Only the line that opens the window slants: a run of italic is hard to read, so its sections stand upright. */
+.bastionland-session-end__section :is(.bastionland-hint, .bastionland-empty) {
+	font-style: normal;
+}
+
 .bastionland-session-end__section > :is(ul, p, textarea) {
 	align-self: stretch;
 }
@@ -2656,7 +2661,6 @@
 	margin: 0.4rem 0 0;
 	color: var(--bastionland-rubric);
 	font-size: var(--bastionland-font-note);
-	font-style: italic;
 }
 
 /* A die's result, read as the card reads it: the number, then what it gave. */
@@ -2746,7 +2750,6 @@
 .bastionland-session-end__awarded {
 	color: var(--bastionland-ink-soft);
 	font-size: var(--bastionland-font-note);
-	font-style: italic;
 }
 
 .bastionland-session-end textarea {

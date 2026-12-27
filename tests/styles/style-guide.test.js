@@ -112,6 +112,18 @@ describe("the style guide", () => {
 		expect(window.slice(0, window.indexOf("<fieldset>"))).toContain('<p class="hint">{{where}}</p>');
 	});
 
+	/** Ending a session: the line that opens the window is the only one that slants. */
+	it("stands everything in the session's end upright but its opening line", () => {
+		const upright = rules().find(({ selector }) => selector === ".bastionland-session-end__section :is(.bastionland-hint, .bastionland-empty)");
+		expect(upright?.body).toMatch(/font-style:\s*normal/);
+		for (const { selector, body } of rules()) {
+			if (selector.includes(".bastionland-session-end")) expect(body, selector).not.toMatch(/font-style:\s*italic/);
+		}
+		const window = readFileSync(join(root, "templates/apps/session-end.hbs"), "utf8");
+		const opening = window.slice(0, window.indexOf("<section"));
+		expect(opening).toContain('<p class="bastionland-hint">{{localize "bastionland.sessionEnd.hint"}}</p>');
+	});
+
 	/**
 	 * An item's window draws its fieldsets as a dialog does, and its gaps alone part
 	 * its groups: chat.css comes later, so the window's own gap must outweigh the
