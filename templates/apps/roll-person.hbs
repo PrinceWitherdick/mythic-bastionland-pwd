@@ -14,6 +14,15 @@
 		</div>
 	</header>
 
+	{{!-- What they're called: a name is rolled as the window opens, to keep, roll again or write over. --}}
+	<div class="bastionland-spark__person">
+		<label class="bastionland-chooser__name-label" for="{{partId}}-name">{{localize "bastionland.people.window.name"}}</label>
+		<div class="form-fields">
+			<input id="{{partId}}-name" class="bastionland-blank" type="text" name="personName" value="{{name}}" maxlength="{{maxName}}" placeholder="{{localize 'bastionland.people.window.namePlaceholder'}}" autocomplete="off" spellcheck="false">
+			<button type="button" class="bastionland-icon" data-action="rollName" data-tooltip="{{localize 'bastionland.chooser.rollName'}}" aria-label="{{localize 'bastionland.chooser.rollName'}}"><i class="fa-solid fa-dice" inert></i></button>
+		</div>
+	</div>
+
 	{{!-- The People page's tables, rolled or taken by hand (spark-pick-tables.hbs). Nothing is kept in the hex until Save. --}}
 	<section class="bastionland-wilderness-hex">
 		{{> "bastionland.spark-pick-tables"}}

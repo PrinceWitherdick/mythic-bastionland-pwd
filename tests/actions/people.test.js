@@ -72,7 +72,7 @@ vi.mock("../../module/actions/told-where.js", () => ({
 // Marking the map is exploration.js's; here only what's found.
 vi.mock("../../module/actions/exploration.js", () => ({ markOnPlayersMap: vi.fn(async (_scene, ids) => ids.length) }));
 
-const { keepHexPerson, peopleTables, postPerson, rollPersonTables, rollUpHolding, saveHexPerson } = await import("../../module/actions/people.js");
+const { keepHexPerson, namesForHex, peopleTables, postPerson, rollPersonTables, rollUpHolding, saveHexPerson } = await import("../../module/actions/people.js");
 const { postCard, warn } = await import("../../module/chat/cards.js");
 const { keepHexSparkRecords } = await import("../../module/actions/hex-lore.js");
 const { markOnPlayersMap } = await import("../../module/actions/exploration.js");
@@ -194,6 +194,24 @@ describe("saving a person chosen in Roll a Person", () => {
 			await save();
 			const names = loreAt(lore, hex).sparks.map(({ name }) => name);
 			expect(names).toEqual([KNIGHT_NAMES[0], KNIGHT_NAMES[1]]);
+		} finally {
+			random.mockRestore();
+		}
+	});
+
+	it("keeps the name they're given, trimmed, and rolls one where it's blank", async () => {
+		const named = async (name) => (await saveHexPerson({ scene, hex, page: await peopleTables(), taken: allTaken(), name })).name;
+		expect(await named("  Wren of the Ford ")).toBe("Wren of the Ford");
+		expect(loreAt(lore, hex).sparks[0].name).toBe("Wren of the Ford");
+		expect(vi.mocked(postCard).mock.calls[0][2].title).toBe("Wren of the Ford");
+		expect(KNIGHT_NAMES).toContain(await named("   "));
+	});
+
+	it("passes over the names it's told to, as well as those already there", async () => {
+		await saveHexPerson({ scene, hex, page: await peopleTables(), taken: allTaken(), name: KNIGHT_NAMES[0] });
+		const random = vi.spyOn(Math, "random").mockReturnValue(0);
+		try {
+			expect(namesForHex(scene, hex, 1, [KNIGHT_NAMES[1]])).toEqual([KNIGHT_NAMES[2]]);
 		} finally {
 			random.mockRestore();
 		}

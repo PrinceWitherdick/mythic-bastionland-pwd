@@ -5,7 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /** Just enough of ApplicationV2: a render reads the context, and the window is open until closed. */
 class FakeApplication {
 	rendered = false;
-	element = {};
+	// The name box alone: what the window looks for in itself.
+	box = { value: "", addEventListener: (_type, listener) => (this.type = (value) => listener({ currentTarget: { value } })) };
+	element = { querySelector: (selector) => (selector === "input[name=personName]" ? this.box : null) };
 	bringToFront = vi.fn();
 
 	async _prepareContext() {
@@ -15,6 +17,7 @@ class FakeApplication {
 	async render() {
 		this.context = await this._prepareContext({});
 		this.rendered = true;
+		await this._onRender(this.context, {});
 		return this;
 	}
 
@@ -23,9 +26,13 @@ class FakeApplication {
 		this._onClose({});
 	}
 
+	async _onRender() {}
+
 	_onClose() {}
 }
 globalThis.foundry = { applications: { api: { ApplicationV2: FakeApplication, HandlebarsApplicationMixin: (Base) => class extends Base {} } } };
+
+let names = 0;
 
 // Invented, so no book text lives in the repository.
 const page = {
@@ -38,7 +45,12 @@ const page = {
 };
 
 vi.mock("../../module/actions/hex-names.js", () => ({ hexLabel: (hex) => `${hex.col},${hex.row}` }));
-vi.mock("../../module/actions/people.js", () => ({ peopleTables: vi.fn(async () => page), saveHexPerson: vi.fn(async () => ({ name: "Wren" })) }));
+vi.mock("../../module/actions/people.js", () => ({
+	// Each name rolled is the next one along.
+	namesForHex: vi.fn(() => [`Name ${++names}`]),
+	peopleTables: vi.fn(async () => page),
+	saveHexPerson: vi.fn(async () => ({ name: "Wren" }))
+}));
 vi.mock("../../module/chat/cards.js", () => ({ t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/apps/SparkTables.js", () => ({
 	animates: () => true,
@@ -55,11 +67,11 @@ vi.mock("../../module/apps/SparkTables.js", () => ({
 
 const { RollPerson, openRollPerson } = await import("../../module/apps/RollPerson.js");
 const { rollPicks } = await import("../../module/apps/SparkTables.js");
-const { saveHexPerson } = await import("../../module/actions/people.js");
+const { namesForHex, saveHexPerson } = await import("../../module/actions/people.js");
 
 const scene = { id: "realm" };
 const hex = { col: 3, row: 4 };
-const { pickRow, rollPick, save } = RollPerson.DEFAULT_OPTIONS.actions;
+const { pickRow, rollName, rollPick, save } = RollPerson.DEFAULT_OPTIONS.actions;
 const rolled = (app) => app.context.tables.map((table) => table.rows.map((row) => row.entries.map((entry) => entry.rolled)));
 
 let app;
@@ -67,6 +79,8 @@ beforeEach(async () => {
 	await app?.close();
 	vi.mocked(rollPicks).mockClear();
 	vi.mocked(saveHexPerson).mockClear();
+	vi.mocked(namesForHex).mockClear();
+	names = 0;
 	app = await openRollPerson({ scene, hex });
 });
 
@@ -111,8 +125,25 @@ describe("Roll a Person", () => {
 	it("saves what's taken to the hex it was opened for, and closes", async () => {
 		await pickRow.call(app, null, { dataset: { table: "0", column: "0", row: "1" } });
 		await save.call(app);
-		expect(saveHexPerson).toHaveBeenCalledWith({ scene, hex, page, taken: [[1, 2], [2, 2]] });
+		expect(saveHexPerson).toHaveBeenCalledWith({ scene, hex, page, taken: [[1, 2], [2, 2]], name: "Name 1" });
 		expect(app.rendered).toBe(false);
+	});
+
+	it("comes with a name, which its die rolls again, passing over the one showing", async () => {
+		expect(app.context.name).toBe("Name 1");
+		await rollName.call(app);
+		expect(namesForHex).toHaveBeenLastCalledWith(scene, hex, 1, ["Name 1"]);
+		expect(app.box.value).toBe("Name 2");
+		await save.call(app);
+		expect(vi.mocked(saveHexPerson).mock.calls[0][0].name).toBe("Name 2");
+	});
+
+	it("keeps a name that's typed while the tables are rolled again, and starts another hex with a new one", async () => {
+		app.type("Wren");
+		await rollPick.call(app, null, { dataset: {} });
+		expect(app.context.name).toBe("Wren");
+		await openRollPerson({ scene, hex: { col: 5, row: 5 } });
+		expect(app.context.name).toBe("Name 2");
 	});
 
 	it("opens from the Lay of the Land's Roll a Person", () => {

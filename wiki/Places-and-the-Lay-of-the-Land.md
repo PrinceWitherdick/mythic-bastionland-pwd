@@ -144,10 +144,11 @@ The **Ruler** row names the Knight and the Domain that rule it; each opens its s
 
 **Roll a Person** on the People tab opens a window of the People Spark Tables, all rolled as it opens.
 
-- **Reroll All** rolls every table again.
+- **Name**, at the top, starts with a random medieval name. Click its die for another, or type your own. Left blank, they get a random name when you save.
+- **Reroll All** rolls every table again and leaves the name as it is.
 - **Click a table's die** to reroll that table, or **a column's heading** to reroll that column.
 - **Click an entry** to choose it instead of what was rolled. Click it again to let it go.
-- **Save** keeps the person in the hex with a name nobody else here has, whispers you a card, and closes.
+- **Save** keeps the person in the hex under that name, whispers you a card, and closes.
 
 Nothing is kept until you save.
 

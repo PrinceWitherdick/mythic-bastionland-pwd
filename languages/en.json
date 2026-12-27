@@ -3855,6 +3855,8 @@
       "rollHexHint": "Roll every People Spark Table for someone met here, then reroll or choose what you like and save them to this hex.",
       "window": {
         "hint": "For {hex}. Every table is rolled as this opens. Click a table’s die or a column’s heading to reroll just that, or click an entry to choose it instead. Nothing is kept in the hex until you save.",
+        "name": "Name:",
+        "namePlaceholder": "Blank for a random name",
         "rerollAll": "Reroll All",
         "rollTable": "Reroll {name}",
         "rollColumn": "Reroll {column}",

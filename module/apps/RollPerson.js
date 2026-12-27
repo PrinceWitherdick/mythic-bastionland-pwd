@@ -1,8 +1,9 @@
 import { hexLabel } from "../actions/hex-names.js";
-import { peopleTables, saveHexPerson } from "../actions/people.js";
+import { namesForHex, peopleTables, saveHexPerson } from "../actions/people.js";
 import { t } from "../chat/cards.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { noPicks, pickRow, pickTablesView } from "../rules/gm-toolkit.js";
+import { MAX_SPARK_NAME } from "../rules/hex-lore.js";
 import { sameHex } from "../rules/realm-geometry.js";
 import { animates, rollPicks, wireAnimateBox } from "./SparkTables.js";
 
@@ -15,7 +16,8 @@ let window_ = null;
  * Roll a Person, from a hex's Lay of the Land: the People Spark Tables (p24)
  * alone, every one rolled as the window opens, as the Referee rolls a ruler or
  * a stranger (p200, p202). Any table or column can be rolled again or an entry
- * chosen by hand, and Save keeps the person in the hex with a name of their own.
+ * chosen by hand. They come with a medieval name, to keep, roll again or write
+ * over, and Save keeps the person in the hex under it.
  */
 export class RollPerson extends HandlebarsApplicationMixin(ApplicationV2) {
 	static DEFAULT_OPTIONS = {
@@ -25,6 +27,7 @@ export class RollPerson extends HandlebarsApplicationMixin(ApplicationV2) {
 		actions: {
 			rollPick: RollPerson.#onRollPick,
 			pickRow: RollPerson.#onPickRow,
+			rollName: RollPerson.#onRollName,
 			save: RollPerson.#onSave
 		}
 	};
@@ -45,6 +48,9 @@ export class RollPerson extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @type {(number|null)[][]|null} The row taken in each column of each table, from 1, or null. */
 	#taken = null;
 
+	/** What they're called, as the box at the top has it. */
+	#name = "";
+
 	/** A roll's highlight is still running. */
 	#spinning = false;
 
@@ -54,12 +60,13 @@ export class RollPerson extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * Meet someone in another hex: whatever was taken for the last one goes.
+	 * Meet someone in another hex: whatever was taken for the last one goes, their name with it.
 	 * @param {{scene: Scene, hex: {col: number, row: number}}} target
 	 */
 	meet(target) {
 		this.target = target;
 		this.#taken = null;
+		[this.#name] = namesForHex(target.scene, target.hex, 1);
 		// The page is looked for again, should Import PDF have read it since.
 		if (this.#page === null) this.#page = undefined;
 	}
@@ -79,6 +86,8 @@ export class RollPerson extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.#taken ??= noPicks(page.tables);
 		return Object.assign(context, {
 			animate: animates(),
+			name: this.#name,
+			maxName: MAX_SPARK_NAME,
 			hint: t("people.window.hint", { hex: this.target ? hexLabel(this.target.hex, this.target.scene) : "" }),
 			reference: t("hexLore.wildHex.reference", { page: page.page }),
 			...pickTablesView(page.tables, this.#taken, {
@@ -92,6 +101,10 @@ export class RollPerson extends HandlebarsApplicationMixin(ApplicationV2) {
 	async _onRender(context, options) {
 		await super._onRender(context, options);
 		wireAnimateBox(this.element);
+		// Kept at each keystroke, so a roll that draws the window again doesn't lose what's written.
+		this.element.querySelector("input[name=personName]")?.addEventListener("input", (event) => {
+			this.#name = event.currentTarget.value;
+		});
 	}
 
 	/** @override */
@@ -135,12 +148,23 @@ export class RollPerson extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
+	 * Put a medieval name in the box: never the one already there, nor that of anybody kept in the hex, while any is left.
+	 * @this {RollPerson}
+	 */
+	static #onRollName() {
+		if (!this.target) return;
+		[this.#name] = namesForHex(this.target.scene, this.target.hex, 1, [this.#name]);
+		const input = this.element.querySelector("input[name=personName]");
+		if (input) input.value = this.#name;
+	}
+
+	/**
 	 * Keep the person in the hex, whisper the GMs their card, and close.
 	 * @this {RollPerson}
 	 */
 	static async #onSave() {
 		if (this.#spinning || !this.#page || !this.#taken || !this.target) return;
-		const saved = await saveHexPerson({ ...this.target, page: this.#page, taken: this.#taken });
+		const saved = await saveHexPerson({ ...this.target, page: this.#page, taken: this.#taken, name: this.#name });
 		if (saved) return this.close();
 	}
 }

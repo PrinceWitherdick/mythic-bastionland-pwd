@@ -4029,6 +4029,19 @@ a.button:focus:not(:focus-visible) {
 	margin-top: 0.35rem;
 }
 
+/* Roll a Person's name, with its die at the end of the line. */
+.bastionland-spark__person {
+	display: flex;
+	flex: none;
+	align-items: baseline;
+	gap: 0.5rem;
+}
+
+.bastionland-spark__person .form-fields {
+	flex: 0 1 20rem;
+	min-width: 0;
+}
+
 .bastionland-spark__grid {
 	display: grid;
 	flex: 1;

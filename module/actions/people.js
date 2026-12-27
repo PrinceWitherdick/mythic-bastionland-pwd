@@ -14,6 +14,7 @@ import {
 	takenTraits
 } from "../rules/people.js";
 import { nearestMyths, placeFrom, vassalKnowsExactly } from "../rules/exploration.js";
+import { cleanSparkName } from "../rules/hex-lore.js";
 import { rollKnightName } from "../rules/knight-names.js";
 import { featureAt, holdingName } from "../rules/realm.js";
 import { midSentence } from "../rules/text.js";
@@ -55,12 +56,13 @@ const pageReference = (page) => t("spark.tagline", { page: page.name || t(`spark
  * @param {Scene|null} scene Left out, a name is rolled with nothing to avoid.
  * @param {{col: number, row: number}|null} hex
  * @param {number} count
+ * @param {string[]} [avoid] Other names to pass over, such as the one showing.
  * @returns {string[]}
  */
-export function namesForHex(scene, hex, count) {
+export function namesForHex(scene, hex, count, avoid = []) {
 	const taken = ((scene && hex ? getHexRecord(scene, hex) : null)?.sparks ?? []).map((spark) => spark.name).filter(Boolean);
 	const names = [];
-	for (let each = 0; each < count; each++) names.push(rollKnightName(Math.random, [...taken, ...names]));
+	for (let each = 0; each < count; each++) names.push(rollKnightName(Math.random, [...avoid, ...taken, ...names]));
 	return names;
 }
 
@@ -113,14 +115,15 @@ export function postPerson({ page, traits, roll }, { hex = null, name = null, mo
  * @param {{col: number, row: number}} options.hex
  * @param {object} options.page The People page, as the art index holds it.
  * @param {(number|null)[][]} options.taken The row taken in each column of each table, from 1, or null.
+ * @param {string} [options.name] What the Referee calls them; left blank, a name is rolled.
  * @returns {Promise<{name: string, traits: object[]}|null>} Null where nothing was kept.
  */
-export async function saveHexPerson({ scene, hex, page, taken }) {
+export async function saveHexPerson({ scene, hex, page, taken, name: given = "" }) {
 	if (!game.user.isGM || !isRealmScene(scene)) return null;
 	const traits = takenTraits(page.tables, taken);
 	if (!traits.length) return null;
 	const person = { page, traits, roll: null };
-	const [name] = namesForHex(scene, hex, 1);
+	const name = cleanSparkName(given) || namesForHex(scene, hex, 1)[0];
 	await Promise.all([
 		keepHexPerson(scene, hex, person, name),
 		postPerson(person, { hex: hexTarget(hex, scene), name, mode: "gm" })
