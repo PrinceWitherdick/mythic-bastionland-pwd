@@ -1,6 +1,7 @@
 import { t } from "../chat/cards.js";
 import { renderOpenWindows } from "../apps/ui.js";
 import { read } from "../client-settings.js";
+import { changesFlag } from "../compat.js";
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy } from "../rules/creation.js";
 import { isCompanyKnight, isKnight, isNpcKnight } from "../rules/knight-types.js";
 import { FRIENDLY_ROLES, isPractice, practiceOf } from "../rules/tutorial.js";
@@ -16,13 +17,29 @@ export const playersOf = (actor) => Object.entries(actor.ownership ?? {})
 	.map(([user]) => user);
 
 /**
- * The Actor flag a solo Referee once cleared on a Knight of their own who
- * isn't one of the Company, such as a Holding's ruler. Such Knights are NPC
- * Knights now: the world setup step made those in the world so, and a Knight
- * brought in from an older compendium still carrying it is made one as it
- * comes (convertImportedNpcKnights). A Squire keeps it. Unset, a Knight rides with the Company.
+ * The Actor flag that says outright whether a Knight rides with the Company.
+ * True is the Referee's word that they do, whoever owns them, given by
+ * dragging them onto the Toolkit's Company page (company-knights.js).
+ * Unset, their owner says: a player's does, and in solo play so does any other.
+ * False is from before NPC Knights, when a solo Referee cleared it on a Knight
+ * of their own, such as a Holding's ruler. Such Knights are NPC Knights now:
+ * the world setup step made those in the world so, and a Knight brought in from
+ * an older compendium still carrying it is made one as it comes
+ * (convertImportedNpcKnights). A Squire keeps it.
  */
 export const COMPANY_KNIGHT_FLAG = "companyKnight";
+
+/**
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean} Whether the Referee added them to the Company by hand, whoever owns them.
+ */
+export const addedToCompany = (actor) => actor?.getFlag?.(SYSTEM_ID, COMPANY_KNIGHT_FLAG) === true;
+
+/**
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean} Whether only the Referee's word puts them in the Company: added by hand, and no player's.
+ */
+export const ridesByHand = (actor) => addedToCompany(actor) && !actor.hasPlayerOwner;
 
 /**
  * Whether this is a Squire serving an NPC Knight: the Referee's to play, as
@@ -45,19 +62,44 @@ export function servesNpcKnight(actor) {
 export const ofCompanyKind = (actor) => isCompanyKnight(actor) && !servesNpcKnight(actor);
 
 /**
- * Whether a Knight rides with the Company: one a player owns, or, in solo play,
- * where the Referee owns them all, any Knight not marked as one of theirs.
+ * Whether a Knight rides with the Company: one a player owns, one the Referee
+ * added by hand, or, in solo play, where the Referee owns them all, any Knight
+ * not marked as one of theirs. A Squire rides where their living Knight does,
+ * whoever plays them, unless marked otherwise.
  * Never an NPC Knight's Squire whom no player owns, nor a Knight of the Tutorial's
  * practice ground, who is nobody's in the campaign.
  * @param {Actor|null|undefined} actor
  * @returns {boolean}
  */
 export const inCompany = (actor) => ofCompanyKind(actor) && !isPractice(actor)
-	&& (Boolean(actor.hasPlayerOwner) || (isSolo() && actor.getFlag?.(SYSTEM_ID, COMPANY_KNIGHT_FLAG) !== false));
+	&& (Boolean(actor.hasPlayerOwner) || addedToCompany(actor)
+		|| (actor.getFlag?.(SYSTEM_ID, COMPANY_KNIGHT_FLAG) !== false && (isSolo() || ridesWithTheirKnight(actor))));
+
+/**
+ * @param {Actor} actor
+ * @returns {boolean} Whether this is a Squire whose Knight lives and rides with the Company.
+ */
+function ridesWithTheirKnight(actor) {
+	const uuid = actor.system?.isSquire ? actor.system.serves : null;
+	const knight = uuid ? globalThis.fromUuidSync?.(uuid) : null;
+	// A Squire serves a Knight, never another Squire, so this asks no further than the one.
+	return Boolean(knight?.system) && !knight.system.isSquire && !knight.system.slain && inCompany(knight);
+}
+
+/** What an actor's `system` holds that says whether they, or a Squire of theirs, ride with the Company. */
+const RIDING_SYSTEM = Object.freeze(["isSquire", "serves", "slain"]);
+
+/**
+ * @param {object} changes From an update hook, for a Knight or Squire.
+ * @returns {boolean} Whether they, or a Squire of theirs, could have joined or left the Company by it: everything of
+ *   theirs that inCompany reads.
+ */
+export const changesRiding = (changes) => "ownership" in changes || "type" in changes || changesFlag(changes, COMPANY_KNIGHT_FLAG)
+	|| RIDING_SYSTEM.some((key) => key in (changes.system ?? {}));
 
 /**
  * Whether a character is on the Company's side: anything a player owns, or a
- * Knight riding with the Company, as in solo play.
+ * Knight riding with the Company, as in solo play or where the Referee added them.
  * On the practice ground each learner owns both their Knight and the foe, so
  * there the Knight, with any steed or Squire made for them and the Warband and
  * siege engine that fight beside them, is the players' side and the foe is not.

@@ -16,7 +16,7 @@ import { makeFreshKnight } from "./new-knight.js";
 import { canRise, riseFromDeath } from "./knight-powers.js";
 import { COMPANION_FLAG, linkedActor } from "./belonging.js";
 import { knightSquire } from "./squires.js";
-import { inCompany, playersOf, worldKnights } from "./knights.js";
+import { COMPANY_KNIGHT_FLAG, addedToCompany, inCompany, playersOf, worldKnights } from "./knights.js";
 import { timelineFallen, timelineTookUp } from "./timeline-events.js";
 
 /**
@@ -196,7 +196,8 @@ async function makeAnotherKnight(fallen) {
 		name: t("fallen.newName"),
 		ownership: game.user.isGM ? foundry.utils.deepClone(fallen.ownership) : null,
 		companyGlory,
-		replacement: true
+		replacement: true,
+		added: game.user.isGM && addedToCompany(fallen)
 	});
 }
 
@@ -282,7 +283,8 @@ async function takeUp(fallen, taken, icon) {
 }
 
 /**
- * Hand whoever is taken up to the players who owned the fallen Knight. Only a
+ * Hand whoever is taken up to the players who owned the fallen Knight, and keep
+ * them in the Company where the Referee had added the fallen one to it. Only a
  * GM can give a document away; a player who already owns them needs nothing.
  * @param {Actor} actor
  * @param {Actor} fallen
@@ -295,5 +297,6 @@ function handOver(actor, fallen) {
 		if (user === "default") continue;
 		ownership[user] = Math.max(ownership[user] ?? 0, level);
 	}
-	return actor.update({ ownership });
+	const added = addedToCompany(fallen) ? { [`flags.${SYSTEM_ID}.${COMPANY_KNIGHT_FLAG}`]: true } : {};
+	return actor.update({ ownership, ...added });
 }

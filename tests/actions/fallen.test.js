@@ -346,6 +346,27 @@ describe("carryOnFrom", () => {
 	});
 });
 
+describe("a fallen Knight the Referee had added to the Company", () => {
+	const mark = `flags.${SYSTEM_ID}.companyKnight`;
+	const added = () => fallenKnight({ ownership: { default: 0 }, flags: { [`${SYSTEM_ID}.companyKnight`]: true } });
+
+	it("is followed by a new Knight who rides with it too", async () => {
+		await carryOnFrom("newKnight", added());
+		expect(created[0].flags).toEqual({ [SYSTEM_ID]: { companyKnight: true } });
+		await carryOnFrom("newKnight", fallenKnight());
+		expect(created[1]).not.toHaveProperty("flags");
+	});
+
+	it("keeps whoever is taken up in their place in the Company", async () => {
+		for (const [knight, kept] of [[added(), true], [fallenKnight(), false]]) {
+			const squire = actor({ id: "s1", name: "Wat", type: "knight", system: { isSquire: true, serves: "Actor.k1" } });
+			game.actors = [knight, squire];
+			expect(await carryOnFrom("squire", knight)).toBe(squire);
+			expect(mark in squire.update.mock.calls.at(-1)[0]).toBe(kept);
+		}
+	});
+});
+
 describe("the dead and the moved on", () => {
 	it("offers no Squire or follower Slain beside the Knight", async () => {
 		const knight = fallenKnight();

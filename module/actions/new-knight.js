@@ -11,7 +11,7 @@ import { OFFERED_FLAG, UNCHOSEN_FLAG, isBlankKnightData, ownershipGivenTo, playe
 import { SCORES, clampVirtue } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rookieStart } from "./big-companies.js";
-import { inCompany, worldKnights } from "./knights.js";
+import { COMPANY_KNIGHT_FLAG, inCompany, worldKnights } from "./knights.js";
 import { makeCompanions, markCompanions } from "./property.js";
 import { timelineJoined } from "./timeline-events.js";
 import { KNIGHT_TYPE, isKnight } from "../rules/knight-types.js";
@@ -61,15 +61,17 @@ export async function createKnightWithCompanions({ name, update, items, folder =
  *   they may start with some (p195).
  * @param {boolean} [details.replacement] They're made in place of a Knight who fell, so start as a
  *   Young Knight-Errant whatever the Company's Start (p195).
+ * @param {boolean} [details.added] They ride with the Company whoever owns them, as a Knight the Referee added does.
  * @returns {Promise<Actor|null>} Null where the actor couldn't be made.
  */
-export async function makeFreshKnight({ name, ownership = null, companyGlory = null, replacement = false }) {
+export async function makeFreshKnight({ name, ownership = null, companyGlory = null, replacement = false, added = false }) {
 	// The folder is left to the Knight-filing hooks, which give every Knight one
 	// of their own inside the Company.
 	const created = await Actor.implementation.create({
 		name,
 		type: "knight",
-		...(ownership ? { ownership } : {})
+		...(ownership ? { ownership } : {}),
+		...(added ? { flags: { [SYSTEM_ID]: { [COMPANY_KNIGHT_FLAG]: true } } } : {})
 	});
 	if (!created) return null;
 	const { openKnightChooser } = await import("../apps/KnightChooser.js");
@@ -157,8 +159,8 @@ export async function giveKnightTo(actor, userId) {
 }
 
 /**
- * A Knight joins the Company, once both chosen and given to a player: on
- * their Timeline thread and the Company's. NPC Knights and Squires never join
+ * A Knight joins the Company, once both chosen and given to a player or added
+ * by the Referee: on their Timeline thread and the Company's. NPC Knights and Squires never join
  * this way, and a Knight still to be chosen joins once they are.
  * @param {Actor|null} actor
  */

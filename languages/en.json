@@ -4226,8 +4226,18 @@
         "notes": "Notes"
       },
       "company": {
-        "hint": "The Company as they stand now: each Knight with the steed they ride, their Squire, and the steed that Squire rides. Click a name or a picture to open their sheet, where everything here is changed.",
-        "empty": "No Knight rides with the Company yet. A Knight is listed here once a player owns them.",
+        "hint": "The Company as they stand now: each Knight with the steed they ride, their Squire, and the steed that Squire rides. Click a name or a picture to open their sheet, where everything here is changed. Drag a Knight here from the Actors sidebar to add them to the Company, even if no player owns them.",
+        "empty": "No Knight rides with the Company yet. A Knight is listed here once a player owns them, or once you drag them here from the Actors sidebar.",
+        "noPlayer": "No player",
+        "remove": "Take them out of the Company",
+        "added": "{name} rides with the Company now.",
+        "addedNpc": "{name} rides with the Company now, as a Knight and no longer an NPC Knight. Tick NPC in their sheet’s title bar to change them back.",
+        "already": "{name} already rides with the Company.",
+        "slain": "{name} is Slain, so can’t ride with the Company.",
+        "onlyKnights": "Only a Knight or a Squire can be added to the Company.",
+        "servesNpc": "{name} serves an NPC Knight. Drag their Knight here, and they come too.",
+        "practice": "{name} is from the Tutorial’s practice ground, so can’t ride with the Company.",
+        "fromDirectory": "Import them into the world first: a Knight in a compendium can’t ride with the Company.",
         "emptySolo": "No Knight rides with the Company yet.",
         "glory": "Glory {count}",
         "gold": "Gold {count}"

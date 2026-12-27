@@ -18,9 +18,12 @@ vi.mock("../../module/chat/cards.js", () => {
 });
 vi.mock("../../module/actions/knights.js", () => ({
 	COMPANY_KNIGHT_FLAG: "companyKnight",
+	changesRiding: (changes) => "ownership" in changes || "type" in changes || ["companyKnight", "-=companyKnight"].some((key) => key in (changes.flags?.[SYSTEM_ID] ?? {}))
+		|| ["isSquire", "serves", "slain"].some((key) => key in (changes.system ?? {})),
 	companyKnights: () => knights,
 	inCompany: () => true,
 	playersOf: (actor) => Object.entries(actor.ownership ?? {}).filter(([user, level]) => user !== "default" && level >= 3).map(([user]) => user),
+	ridesByHand: (actor) => actor.getFlag(SYSTEM_ID, "companyKnight") === true && !Object.entries(actor.ownership ?? {}).some(([user, level]) => user !== "default" && level >= 3),
 	servesNpcKnight: (actor) => Boolean(actor?.system?.isSquire) && globalThis.fromUuidSync?.(actor.system.serves)?.type === "npcKnight",
 	worldKnights: (keep = () => true) => game.actors.filter((actor) => actor.type === "knight" && keep(actor))
 }));
@@ -29,7 +32,7 @@ vi.mock("../../module/actions/timeline-events.js", () => ({ timelineKnighted: vi
 vi.mock("../../module/apps/KnightChooser.js", () => ({ openKnightChooser: vi.fn() }));
 // Like the real one, with no GM there is nobody to answer.
 vi.mock("../../module/ask-gm.js", () => ({ askActiveGM: vi.fn(async () => (globalThis.game?.users?.activeGM ? answered : false)) }));
-vi.mock("../../module/compat.js", () => ({ queryAsker: (context) => context?.user ?? null }));
+vi.mock("../../module/compat.js", async (original) => ({ ...(await original()), queryAsker: (context) => context?.user ?? null }));
 
 vi.mock("../../module/actions/scars.js", () => ({ rollScar: vi.fn(async () => ({})) }));
 
@@ -803,6 +806,27 @@ describe("Squires in Any Company, the Referee's setting", () => {
 		knights.push(joined);
 		await hooks.createActor(joined);
 		expect(postCard).toHaveBeenCalledWith(null, "note", expect.objectContaining({ text: expect.stringMatching(/^squire\.companyGrew /) }), { mode: "gm" });
+	});
+
+	it("counts a Knight the Referee adds, whom no player owns, once they're added and while they live", async () => {
+		const spare = knight("c", { ownership: { default: 0 } });
+		knights.push(spare);
+		await hooks.createActor(spare);
+		expect(postCard).not.toHaveBeenCalled();
+		// Slain, they count for nobody.
+		spare.flags = { [SYSTEM_ID]: { companyKnight: true } };
+		spare.system.slain = true;
+		await hooks.updateActor(spare, { flags: { [SYSTEM_ID]: { companyKnight: true } } });
+		expect(postCard).not.toHaveBeenCalled();
+		spare.system.slain = false;
+		await hooks.updateActor(spare, { system: { slain: false } });
+		expect(postCard).toHaveBeenCalledTimes(1);
+		// Taken off again, the Company is 2 once more, so adding them back tells the Referee afresh.
+		spare.flags = {};
+		await hooks.updateActor(spare, { flags: { [SYSTEM_ID]: { "-=companyKnight": null } } });
+		spare.flags = { [SYSTEM_ID]: { companyKnight: true } };
+		await hooks.updateActor(spare, { flags: { [SYSTEM_ID]: { companyKnight: true } } });
+		expect(postCard).toHaveBeenCalledTimes(2);
 	});
 
 	it("tells them nothing of it once any Company may take Squires", async () => {

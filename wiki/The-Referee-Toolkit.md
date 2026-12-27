@@ -83,9 +83,11 @@ The Company at a glance, so you needn't open a sheet to see how somebody stands.
 
 Under a Knight's name are who plays them, their rank and their Glory. Their followers, such as a hawk or a hound, are named at the foot of their column; click a name to open that sheet.
 
-The page is for reading only. Nothing on it rolls, and every score is changed on that character's own sheet; the page follows as soon as it is.
+Nothing on the page rolls, and every score is changed on that character's own sheet; the page follows as soon as it is.
 
-- **Who is listed.** The Knights a player owns, in name order. A Slain Knight is left off. A Slain Squire stays beside their Knight, greyed, until they are let go. A Squire a player plays who has no Knight on the page gets a band of their own, after the Knights. NPC Knights are never listed.
+- **Add a Knight no player owns.** With this page open, drag a Knight or Squire from the Actors sidebar onto the Toolkit. They ride with the Company from then on: the page lists them with **No player** under their name, and they count wherever the Company does, such as mornings, the end of a Phase and the limit on Squires. A Knight's Squire rides with them, so needn't be added. An NPC Knight dragged here becomes a Knight of the Company; tick **NPC** in their sheet's title bar to change them back.
+- **Take one out again.** Point at a Knight you added and click the **×** by their name. They keep everything they have, and only leave the Company. A Knight a player owns has no ×: they ride for as long as the player owns them.
+- **Who is listed.** The Knights a player owns and any you added, in name order. A Slain Knight is left off. A Slain Squire stays beside their Knight, greyed, until they are let go. A Squire a player plays who has no Knight on the page gets a band of their own, after the Knights. NPC Knights aren't listed.
 - **Each kind keeps its column**, so you can run your eye down the Knights, or down the steeds. A Knight with no steed or no Squire leaves that place bare.
 - In a narrow window a band folds to two by two: the Knight and their steed, with the Squire and theirs under them.
 

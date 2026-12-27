@@ -29,7 +29,7 @@ import { escapeHTML, listed } from "../rules/text.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { read } from "../client-settings.js";
-import { COMPANY_KNIGHT_FLAG, companyKnights, inCompany, servesNpcKnight, worldKnights } from "./knights.js";
+import { changesRiding, companyKnights, inCompany, ridesByHand, servesNpcKnight, worldKnights } from "./knights.js";
 import { SOLO_CHANGED_HOOK, isSolo } from "./solo.js";
 import { timelineKnighted, timelineSquireTaken } from "./timeline-events.js";
 import { rollSquireDetail } from "./blog-tables.js";
@@ -40,7 +40,8 @@ import { registerQuery } from "../queries.js";
 
 /**
  * @returns {number} Knights in the Company: one for each player who owns a Knight, so a fallen Knight and their heir
- *   count once. Played alone, each living Knight riding with the Company counts, as the Referee owns them all.
+ *   count once, and one for each living Knight the Referee added whom no player owns. Played alone, each living Knight
+ *   riding with the Company counts, as the Referee owns them all.
  */
 export function companyKnightCount() {
 	if (isSolo()) {
@@ -49,10 +50,12 @@ export function companyKnightCount() {
 	}
 	const players = game.users.filter((user) => !user.isGM);
 	// An NPC Knight a player holds, such as a rival they run for the Referee, isn't one of the Company.
-	return companySize(companyKnights().map((actor) => ({
-		isSquire: Boolean(actor.system.isSquire),
-		players: players.filter((user) => actor.testUserPermission(user, "OWNER")).map((user) => user.id)
-	})));
+	return companySize(companyKnights().map((actor) => {
+		const owners = players.filter((user) => actor.testUserPermission(user, "OWNER")).map((user) => user.id);
+		// One the Referee added, with no player to count them by, is counted for themselves.
+		const alone = ridesByHand(actor) && !actor.system.slain;
+		return { isSquire: Boolean(actor.system.isSquire), players: alone ? [actor.id] : owners };
+	}));
 }
 
 /** The world setting that lets a Knight take a Squire whatever the Company's size. */
@@ -123,9 +126,7 @@ async function recountCompany() {
  * @param {object} [changes] An update's changes; none for a creation or deletion.
  * @returns {boolean} Whether the change could alter the Company's size.
  */
-const changesCompany = (actor, changes) => isKnight(actor) && (!changes || "ownership" in changes || "type" in changes || changes.system?.isSquire !== undefined
-	// Played alone, a Knight joins or leaves the Company by its mark, and a Slain one no longer rides.
-	|| changes.flags?.[SYSTEM_ID]?.[COMPANY_KNIGHT_FLAG] !== undefined || changes.system?.slain !== undefined);
+const changesCompany = (actor, changes) => isKnight(actor) && (!changes || changesRiding(changes));
 
 /** Count the Company once the world is ready, then recount it as Knights come and go. */
 export function watchCompanySize() {

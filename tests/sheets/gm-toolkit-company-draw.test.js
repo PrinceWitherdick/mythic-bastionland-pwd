@@ -6,6 +6,8 @@ let solo = false;
 vi.mock("../../module/actions/solo.js", async (original) => ({ ...(await original()), isSolo: () => solo }));
 vi.mock("../../module/actions/raiders.js", async (original) => ({ ...(await original()), raiderStanding: (actor) => actor.raider ?? null }));
 vi.mock("../../module/actions/items.js", async (original) => ({ ...(await original()), itemTags: (item) => [item.system.damage] }));
+vi.mock("../../module/actions/company-knights.js", async (original) => ({ ...(await original()), addToCompany: vi.fn(async (who) => who), removeFromCompany: vi.fn() }));
+vi.mock("../../module/actions/myth-cast.js", async (original) => ({ ...(await original()), addToCast: vi.fn(async (who) => who) }));
 vi.mock("../../module/apps/ui.js", async (original) => ({ ...(await original()), renderWhenIdle: vi.fn() }));
 vi.mock("../../module/chat/cards.js", async (original) => ({
 	...(await original()),
@@ -16,6 +18,8 @@ vi.mock("../../module/chat/cards.js", async (original) => ({
 vi.mock("../../module/sheets/timeline-tab.js", () => ({ TimelineTabMixin: (Base) => class extends Base { _drawsTimelineOnly() { return false; } } }));
 
 const { renderWhenIdle } = await import("../../module/apps/ui.js");
+const { addToCompany, removeFromCompany } = await import("../../module/actions/company-knights.js");
+const { addToCast } = await import("../../module/actions/myth-cast.js");
 
 let GmToolkitSheet;
 let hooks;
@@ -242,6 +246,57 @@ describe("who the Company page draws", () => {
 	});
 });
 
+describe("a Knight the Referee added", () => {
+	const added = { companyKnight: true };
+	/** Each band's Knight: whom, whether they can be taken out, and what's under their name first. */
+	const leads = async () => (await draw(await openSheet())).bands.map(({ columns: [lead] }) => [lead.uuid, lead.leaves, lead.tags[0]]);
+
+	it("has a band though no player owns them, says so, and can be taken out again", async () => {
+		people(actor("eve", { owner: "anna" }), actor("spare", { flags: added }), actor("stray", {}));
+		expect(await leads()).toEqual([["Actor.eve", false, "Anna"], ["Actor.spare", true, "gmToolkit.company.noPlayer"]]);
+	});
+
+	it("stays for as long as a player owns them, named for that player", async () => {
+		people(actor("spare", { owner: "ben", flags: added }));
+		expect(await leads()).toEqual([["Actor.spare", false, "Ben"]]);
+	});
+
+	it("can't be taken out when played alone, where every Knight rides", async () => {
+		solo = true;
+		people(actor("spare", { flags: added }));
+		expect(await leads()).toEqual([["Actor.spare", false, "rank.errant"]]);
+	});
+
+	it("is taken out by the cross in their band", () => {
+		const spare = actor("spare", { flags: added });
+		people(spare);
+		GmToolkitSheet.DEFAULT_OPTIONS.actions.leaveCompany.call({}, {}, { closest: () => ({ dataset: { uuid: "Actor.spare" } }) });
+		expect(removeFromCompany).toHaveBeenCalledWith(spare);
+	});
+
+	it("is added by a drop anywhere on the Toolkit while this page is open, and by none on another page", async () => {
+		globalThis.HTMLElement = class {
+			closest() {
+				return null;
+			}
+		};
+		try {
+			const sheet = await openSheet();
+			Object.assign(sheet, { isEditable: true, actor: { uuid: "Actor.toolkit" } });
+			const spare = actor("spare", {});
+			const drop = () => sheet._onDropActor({ target: new HTMLElement() }, spare);
+			expect(await drop()).toBe(spare);
+			expect(addToCompany).toHaveBeenCalledWith(spare);
+			sheet.tabGroups.primary = "myths";
+			expect(await drop()).toBeNull();
+			expect(addToCompany).toHaveBeenCalledTimes(1);
+			expect(addToCast).not.toHaveBeenCalled();
+		} finally {
+			delete globalThis.HTMLElement;
+		}
+	});
+});
+
 describe("what redraws the Company page", () => {
 	/** A world with a Knight, their steed and a stranger, drawn once so the page knows whom it shows. */
 	async function drawn() {
@@ -270,6 +325,17 @@ describe("what redraws the Company page", () => {
 		world.push(spare);
 		hooks.get("updateActor")(spare, { ownership: { ben: 3 } });
 		expect(await redrawn()).toContain("company");
+	});
+
+	it("is a Knight added by the Referee or taken out, as is the Myths page's word on their worth", async () => {
+		await drawn();
+		const spare = actor("spare", {});
+		world.push(spare);
+		for (const flag of ["companyKnight", "-=companyKnight"]) {
+			hooks.get("updateActor")(spare, { flags: { [SYSTEM_ID]: { [flag]: true } } });
+			expect(await redrawn()).toContain("company");
+			renderWhenIdle.mockClear();
+		}
 	});
 
 	it("isn't anything else written on them, nor a stranger's scores", async () => {
@@ -323,6 +389,16 @@ describe("what redraws the Company page", () => {
 		await drawn();
 		hooks.get(`${SYSTEM_ID}.soloChanged`)();
 		expect(await redrawn()).toContain("company");
+	});
+
+	it("draws the Myths page too, for its word on the City Quest, whichever way a Knight joins or leaves", async () => {
+		const sheet = await drawn();
+		sheet.tabGroups.primary = "myths";
+		for (const changes of [{ ownership: { ann: 3 } }, { type: "npcKnight" }, { flags: { [SYSTEM_ID]: { companyKnight: true } } }]) {
+			renderWhenIdle.mockClear();
+			hooks.get("updateActor")(world[0], changes);
+			expect(await redrawn()).toContain("myths");
+		}
 	});
 
 	it("waits until the page is opened while another is", async () => {

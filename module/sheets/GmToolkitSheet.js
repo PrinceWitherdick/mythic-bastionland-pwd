@@ -8,7 +8,8 @@ import { editThread, leaveOpen, openThreads, settleThread, threadView } from "..
 import { threadsUnderWay } from "../actions/holding-threads.js";
 import { COMPANION_FLAG } from "../actions/belonging.js";
 import { companionsOf, worldCompanions } from "../actions/fallen.js";
-import { COMPANY_KNIGHT_FLAG, inCompany, playersOf, worldKnights } from "../actions/knights.js";
+import { addToCompany, canLeaveCompany, removeFromCompany } from "../actions/company-knights.js";
+import { COMPANY_KNIGHT_FLAG, changesRiding, inCompany, playersOf, worldKnights } from "../actions/knights.js";
 import { raiderStanding } from "../actions/raiders.js";
 import { steedNameShown } from "../actions/squires.js";
 import { steedOf } from "../actions/steeds.js";
@@ -108,7 +109,7 @@ const REALM_PARTS = Object.freeze(["header", ...REALM_TABS, "time"]);
 const DEFERRED_PARTS = new Set([...REALM_TABS, "time", "company"]);
 
 /**
- * The flags on an actor the Company page reads: whom a follower follows; played alone, who rides with the Company; what
+ * The flags on an actor the Company page reads: whom a follower follows; whom the Referee added to the Company; what
  * book steed a steed was; and whether a Knight is a Raider.
  */
 const COMPANY_FLAGS = Object.freeze([COMPANION_FLAG, COMPANY_KNIGHT_FLAG, BREED_FLAG, RAIDER_FLAG]);
@@ -214,6 +215,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			makeCastMember: GmToolkitSheet.#onMakeCastMember,
 			openCastActor: GmToolkitSheet.#onOpenDocument,
 			openCompanyActor: GmToolkitSheet.#onOpenDocument,
+			leaveCompany: GmToolkitSheet.#onLeaveCompany,
 			dropFromCast: GmToolkitSheet.#onDropFromCast,
 			bringCastActor: GmToolkitSheet.#onBringCastActor,
 			...TIME_ACTIONS,
@@ -461,7 +463,8 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	 * The Company at a glance: a band for each living Knight who rides with it,
 	 * with the steed they ride, their Squire and the steed that Squire rides, and
 	 * one for any Squire of the Company with no Knight among those. To read only:
-	 * their own sheets change it.
+	 * their own sheets change it. All it changes is who rides with the Company,
+	 * by a Knight dropped on it or one so added taken off again.
 	 * @returns {{bands: {columns: object[], short: boolean}[], empty: string}}
 	 */
 	#companyContext() {
@@ -472,7 +475,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 		const theirSquire = (knight) => squireOf({ uuid: knight.uuid, squire: knight.system.squire }, companions, { living: false })?.actor ?? null;
 		const bands = companyRoster(worldKnights(inCompany), theirSquire).map(({ lead, squire }) => ({
 			columns: [
-				this.#companyRider(lead, companions),
+				{ ...this.#companyRider(lead, companions), leaves: canLeaveCompany(lead) },
 				this.#companySteed(lead, steedBreed),
 				...(squire ? [this.#companyRider(squire, companions), this.#companySteed(squire, ponyKind)] : [{}, {}])
 			],
@@ -502,7 +505,8 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	 */
 	#companyRider(actor, companions) {
 		const { system } = actor;
-		const players = playersOf(actor).map((id) => game.users.get(id)?.name).filter(Boolean).join(", ");
+		const players = playersOf(actor).map((id) => game.users.get(id)?.name).filter(Boolean).join(", ")
+			|| (canLeaveCompany(actor) ? t("gmToolkit.company.noPlayer") : "");
 		if (system.isSquire) return this.#companyPart(actor, { name: actor.name, tags: [t("squire.label"), players], arms: armsHeld(actor) });
 		// A Raider counts Gold where a Knight counts Glory, and stands among Raiders by it.
 		const raider = raiderStanding(actor);
@@ -1140,7 +1144,9 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 		// Its Crises and Council tasks are among what the page lists as still open.
 		const onDomainChange = (actor, changes) => ("name" in changes || ["crisisRolled", "crises", "tasks"].some((key) => changes.system?.[key] !== undefined)) && onDomain(actor);
 		// A Knight's Glory or death can change what the Myths page says of the Company's worth for the City Quest.
-		const onWorthyChange = (actor, changes) => (changes.system?.glory !== undefined || changes.system?.slain !== undefined) && inCompany(actor) && this.#redraw("myths");
+		// So can one who joins the Company or leaves it.
+		const onWorthyChange = (actor, changes) => ((changes.system?.glory !== undefined && inCompany(actor))
+			|| (isKnight(actor) && changesRiding(changes))) && this.#redraw("myths");
 		// The Company page shows whoever it last drew, and any Knight may join or leave them.
 		const onCompanyActor = (actor) => (isKnight(actor) || this.#companyShown.has(actor.uuid)) && this.#redraw("company");
 		// Scores are drawn only for those on the page. A Knight who isn't on it joins by what the roster reads, and
@@ -1371,13 +1377,15 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	}
 
 	/**
-	 * Dropping an actor on a Myth counts them among its Cast, and dropping one
-	 * on the City Quest among the City's.
+	 * Dropping a Knight anywhere on the Toolkit while its Company page is open
+	 * adds them to the Company. Dropping an actor on a Myth counts them among its
+	 * Cast, and dropping one on the City Quest among the City's.
 	 * @override
 	 */
 	async _onDropActor(event, actor) {
 		const element = event.target instanceof HTMLElement ? event.target : null;
 		if (!element || !this.isEditable || actor.uuid === this.actor.uuid) return null;
+		if (this.tabGroups.primary === "company") return addToCompany(actor);
 		// A Cast already on the page says which it is; anywhere else on a Myth's card means that Myth's.
 		const fold = element.closest("[data-cast-key]");
 		const myth = fold ? null : this.#mythFrom(element);
@@ -1646,6 +1654,12 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	 */
 	static #onOpenDocument(_event, target) {
 		return GmToolkitSheet.#documentFrom(target)?.sheet?.render({ force: true });
+	}
+
+	/** @this {GmToolkitSheet} */
+	static #onLeaveCompany(_event, target) {
+		const actor = GmToolkitSheet.#documentFrom(target);
+		return actor ? removeFromCompany(actor) : null;
 	}
 
 	/** @this {GmToolkitSheet} */

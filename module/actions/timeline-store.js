@@ -23,7 +23,7 @@ import {
 import { SYSTEM_ID } from "../system-id.js";
 import { JOURNEY_FLAG, glimpsedBy, realmKnownToPlayers } from "./journey.js";
 import { afterBurst } from "./kept-journals.js";
-import { inCompany, worldKnights } from "./knights.js";
+import { changesRiding, inCompany, worldKnights } from "./knights.js";
 import { isDrawingRealm, isRealmScene } from "./realm.js";
 import { registerQuery } from "../queries.js";
 
@@ -615,7 +615,8 @@ export function registerTimelineStoreHooks() {
 	Hooks.on("updateActor", (actor, changes) => {
 		if (!isKnight(actor) && actor.type !== "domain") return;
 		const seenChanged = "ownership" in changes || "type" in changes;
-		if (seenChanged || "name" in changes) syncSoon(seenChanged ? actor.id : null);
+		// One the Referee adds to the Company has a thread from then on, as a played Knight has.
+		if (changesRiding(changes) || "name" in changes) syncSoon(seenChanged ? actor.id : null);
 	});
 	Hooks.on("createScene", (scene) => {
 		if (isRealmScene(scene)) syncSoon();

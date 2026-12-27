@@ -103,6 +103,21 @@ describe("the Toolkit's Company page", () => {
 		expect(sheet).toContain("openCompanyActor: GmToolkitSheet.#onOpenDocument,");
 	});
 
+	it("has a cross to take out a Knight the Referee added, shown while they're pointed at, and none on anybody else", () => {
+		const added = { short: true, columns: [who("Actor.k2", "Osric", { tags: ["No player"], leaves: true }), who("Actor.s2", "Grey"), {}, {}] };
+		const html = draw({ bands: [band, added] });
+		expect(html.match(/data-action="leaveCompany"/g)).toHaveLength(1);
+		expect(html).toMatch(/<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="leaveCompany" data-uuid="Actor\.k2" data-tooltip="bastionland\.gmToolkit\.company\.remove"/);
+		expect(html.match(/bastionland-gm-toolkit__band-part bastionland-reveal-host"/g)).toHaveLength(1);
+		expect(en.bastionland.gmToolkit.company.remove).toBe("Take them out of the Company");
+		// It stands in the name's own row, which centres the two on each other: measured in the rig at 1x, 1.25x and 1.5x.
+		expect(html).toMatch(/Osric<\/button>\s*<button [^>]*data-action="leaveCompany"/);
+		expect(read("styles/mythic-bastionland.css")).toMatch(/\.bastionland-steed__title \{\s*display: flex;\s*align-items: center;/);
+		// Said where it can be found: in the page's hint, and where nobody is listed yet.
+		expect(en.bastionland.gmToolkit.company.hint).toContain("Drag a Knight here from the Actors sidebar");
+		expect(en.bastionland.gmToolkit.company.empty).toContain("drag them here from the Actors sidebar");
+	});
+
 	it("says so when nobody rides with the Company yet", () => {
 		const html = draw({ bands: [], empty: "Nobody yet." });
 		expect(html).toContain('<p class="bastionland-empty">Nobody yet.</p>');

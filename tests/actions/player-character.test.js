@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { COMPANY_KNIGHT_FLAG, inCompany, playerCharacter, servesNpcKnight } from "../../module/actions/knights.js";
+import { COMPANY_KNIGHT_FLAG, changesRiding, inCompany, playerCharacter, servesNpcKnight } from "../../module/actions/knights.js";
 import { isCompanyKnight } from "../../module/rules/knight-types.js";
 
 /** Whether the world is set to solo play. */
@@ -26,6 +26,15 @@ describe("inCompany", () => {
 		expect(inCompany(null)).toBe(false);
 	});
 
+	it("counts a Knight the Referee added, whoever owns them", () => {
+		const added = { [COMPANY_KNIGHT_FLAG]: true };
+		expect(inCompany(knight({}, false, added))).toBe(true);
+		// Their Morale is a player's Knight's, then, and not an NPC's.
+		expect(playerCharacter(knight({}, false, added))).toBe(true);
+		// An NPC Knight never rides, whatever the mark says.
+		expect(inCompany({ ...knight({}, false, added), type: "npcKnight" })).toBe(false);
+	});
+
 	it("counts the Referee's Knights in solo play, unless marked as one of their own", () => {
 		solo = true;
 		expect(inCompany(knight())).toBe(true);
@@ -33,6 +42,16 @@ describe("inCompany", () => {
 		expect(inCompany(knight({}, false, { [COMPANY_KNIGHT_FLAG]: false }))).toBe(false);
 		// A Knight a player holds rides with the Company whatever the mark says.
 		expect(inCompany(knight({}, true, { [COMPANY_KNIGHT_FLAG]: false }))).toBe(true);
+	});
+});
+
+describe("changesRiding", () => {
+	it("tells of all that says who rides, for them and for a Squire of theirs, and of nothing else", () => {
+		for (const changes of [{ ownership: {} }, { type: "knight" }, { system: { isSquire: true } }, { system: { serves: "Actor.k" } }, { system: { slain: false } }]) {
+			expect(changesRiding(changes)).toBe(true);
+		}
+		expect(changesRiding({ system: { glory: 3 } })).toBe(false);
+		expect(changesRiding({ name: "Eve" })).toBe(false);
 	});
 });
 

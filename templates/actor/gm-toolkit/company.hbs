@@ -1,6 +1,7 @@
 {{!-- The Company at a glance: a band for each Knight, with the steed they ride, their Squire, and the steed that Squire
       rides, side by side. Each has their scores as their own sheet's front page draws them, their Armour, what's on them
-      and what they hold. To read only: a name or a picture opens that sheet, where everything is changed. --}}
+      and what they hold. To read only: a name or a picture opens that sheet, where everything is changed. A Knight the
+      Referee dropped here, whom no player owns, has a cross to take them out of the Company again. --}}
 <section class="tab bastionland-page bastionland-gm-toolkit__page {{tab.cssClass}}" data-group="primary" data-tab="company">
 	<p class="bastionland-hint">{{localize "bastionland.gmToolkit.company.hint"}}</p>
 
@@ -10,12 +11,17 @@
 		<article class="bastionland-gm-toolkit__band{{#if short}} is-short{{/if}}">
 			{{#each columns}}
 			{{#if uuid}}
-			<div class="bastionland-gm-toolkit__band-part{{#if slain}} is-slain{{/if}}">
+			<div class="bastionland-gm-toolkit__band-part{{#if slain}} is-slain{{/if}}{{#if leaves}} bastionland-reveal-host{{/if}}">
 				<div class="bastionland-steed">
 					<img class="bastionland-steed__img" src="{{img}}" alt="" data-action="openCompanyActor" data-uuid="{{uuid}}">
 					<div class="bastionland-steed__text">
 						<span class="bastionland-steed__title">
 							<button type="button" class="bastionland-item__name" data-action="openCompanyActor" data-uuid="{{uuid}}">{{name}}</button>
+							{{#if leaves}}
+							<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="leaveCompany" data-uuid="{{uuid}}" data-tooltip="{{localize 'bastionland.gmToolkit.company.remove'}}" aria-label="{{localize 'bastionland.gmToolkit.company.remove'}}">
+								<i class="fa-solid fa-xmark" inert></i>
+							</button>
+							{{/if}}
 						</span>
 						{{#if tags.length}}
 						<span class="bastionland-item__tags">{{#each tags}}<span>{{this}}</span>{{/each}}</span>
