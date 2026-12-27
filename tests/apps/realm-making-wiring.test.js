@@ -35,6 +35,9 @@ describe("a Realm rolled again in play", () => {
 	it("warns first of Domains whose Holdings it replaces, and of what stays", () => {
 		expect(reroll).toContain('parseHoldingRef(actor.system?.holding)?.sceneId === scene.id');
 		expect(reroll).toContain('t("realm.reroll.kept")');
+		// The Company's move with the Seat of Power is said only where it can happen.
+		expect(reroll).toContain('realmStartOf(scene) === "courtier" && !kept.includes("holdings") ? [t("realm.reroll.courtiers")] : []');
+		expect(lang.realm.reroll.courtiers).toEqual(expect.any(String));
 		expect(lang.realm.reroll).toMatchObject({ domains: expect.stringContaining("{count}"), domainsOne: expect.any(String), kept: expect.any(String) });
 	});
 

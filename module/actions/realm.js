@@ -755,7 +755,9 @@ export async function rerollRealm(scene) {
 			? t("realm.reroll.confirmCustom", { parts: kept.map((part) => t(`realm.setup.parts.${part}`)).join(", ") })
 			: t("realm.reroll.confirm"),
 		...(domains ? [plural("realm.reroll.domains", domains)] : []),
-		t("realm.reroll.kept")
+		t("realm.reroll.kept"),
+		// A Courtier Company at the old Seat goes to the new one (tidyAfterReroll).
+		...(realmStartOf(scene) === "courtier" && !kept.includes("holdings") ? [t("realm.reroll.courtiers")] : [])
 	];
 	const confirmed = await confirmDialog({ title: t("realm.reroll.title"), icon: "fa-solid fa-dice", message });
 	if (!confirmed) return null;

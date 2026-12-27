@@ -45,7 +45,8 @@
 			</div>
 			{{/unless}}
 
-			<p class="hint">{{localize "bastionland.realm.dialog.secretHint"}}</p>
+			{{!-- A map of the Referee's own is shown whole, which its Import map page says. --}}
+			{{#unless traced}}<p class="hint">{{localize "bastionland.realm.dialog.secretHint"}}</p>{{/unless}}
 		</section>
 
 		{{#if traced}}
