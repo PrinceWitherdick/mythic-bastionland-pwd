@@ -38,3 +38,21 @@ export function heraldryBadge(art, side = Math.min(art.width, art.height), { sha
 	};
 	return { scale, width: outlineWidth * scale, height: outlineHeight * scale, outline, field, painting };
 }
+
+/** The most times a painted shield is shrunk: to a sixteenth, smaller than any zoom shows it. */
+const MOST_SHRINK_STEPS = 8;
+
+/**
+ * How many steps to shrink a painted shield before the canvas shows it, each
+ * to about 0.7 of the last: as many as leave it no smaller than it's seen, so
+ * it stays sharp and the graphics card has little left to shrink.
+ * @param {number} painted Its painted pixels to each Scene pixel.
+ * @param {number} seen The screen's pixels to each Scene pixel.
+ * @returns {number} 0 for the painting as it is.
+ */
+export function shrinkSteps(painted, seen) {
+	if (!(seen > 0)) return 0;
+	// A hair over, so a zoom of exactly one step isn't lost to rounding.
+	const steps = Math.floor(2 * Math.log2(painted / seen) + 1e-6);
+	return Math.min(Math.max(steps, 0), MOST_SHRINK_STEPS);
+}

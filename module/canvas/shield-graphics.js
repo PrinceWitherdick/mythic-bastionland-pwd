@@ -1,20 +1,22 @@
 import { INK } from "../rules/colour.js";
 import { PAINT_MARGIN, PAINTING_HEIGHT, PAINTING_WIDTH, SHIELD_BORDER, SHIELD_OUTLINE_PATH, SHIELD_PATH, coverFit } from "../rules/heraldry.js";
+import { shrinkSteps } from "../rules/token-heraldry.js";
 
 /**
  * The heraldry shield drawn on the canvas: on a Knight's Token, and on the
  * Holdings a Knight rules on the Realm map.
  *
- * It's painted once into a 2D canvas and shown as a picture, not drawn with
- * PIXI shapes and a mask: Foundry's canvas doesn't smooth the edges of shapes
- * or masks, so those came out jagged, and the 2D canvas smooths both the edge
- * and the heraldry shrunk to fit.
+ * It's painted into a 2D canvas and shown as a picture, not drawn with PIXI
+ * shapes and a mask: Foundry's canvas doesn't smooth the edges of shapes or
+ * masks, so those came out jagged, and the 2D canvas smooths both the edge and
+ * the heraldry shrunk to fit.
+ *
+ * Zoomed out, the graphics card skips pixels of a picture it shrinks to less
+ * than half, which is jagged again, and its own mipmaps blur. So the painting
+ * is shrunk in the 2D canvas too, to about the size it's seen at.
  */
 
-/**
- * Canvas pixels painted for each Scene pixel of the shield: enough to stay sharp
- * zoomed in, few enough that shrinking it, zoomed out, keeps its edge smooth.
- */
+/** Canvas pixels painted for each Scene pixel of the shield, at most: enough to stay sharp zoomed in. */
 const PAINT_RESOLUTION = 3;
 
 /** The tallest the painted shield gets, in canvas pixels, however large it's drawn. */
@@ -54,6 +56,22 @@ function paintShield(texture, badge, fit) {
 }
 
 /**
+ * A painted shield, shrunk smoothly.
+ * @param {HTMLCanvasElement} painting
+ * @param {number} scale Its new size, as a share of the painting's.
+ * @returns {HTMLCanvasElement}
+ */
+function shrinkPainting(painting, scale) {
+	const canvas = document.createElement("canvas");
+	canvas.width = Math.ceil(painting.width * scale);
+	canvas.height = Math.ceil(painting.height * scale);
+	const context = canvas.getContext("2d");
+	context.imageSmoothingQuality = "high";
+	context.drawImage(painting, 0, 0, painting.width * scale, painting.height * scale);
+	return canvas;
+}
+
+/**
  * Draw a shield, its ink border and its field painted with a picture, into a container.
  * @param {PIXI.Container} container
  * @param {PIXI.Texture} texture
@@ -63,13 +81,44 @@ function paintShield(texture, badge, fit) {
  *   any other picture, which keeps its shape and is cut to the shield.
  */
 export function drawShield(container, texture, badge, { fit = "fill" } = {}) {
-	const { canvas, perPixel } = paintShield(texture, badge, fit);
-	// Not mipmapped: the GPU's mipmaps blurred it more than shrinking it straight from the painting.
-	const painted = new PIXI.Texture(new PIXI.BaseTexture(canvas, { mipmap: PIXI.MIPMAP_MODES.OFF, scaleMode: PIXI.SCALE_MODES.LINEAR }));
-	const shield = container.addChild(new PIXI.Sprite(painted));
+	const { canvas: painting, perPixel } = paintShield(texture, badge, fit);
+	/** The painting at each size it's been seen at, by the steps it was shrunk. Made when first seen. */
+	const sizes = new Map();
+	const sized = (steps) => {
+		if (!sizes.has(steps)) {
+			// Shrunk from our own painting, not painted afresh: Foundry may have let the picture go since.
+			const source = steps ? shrinkPainting(painting, Math.SQRT1_2 ** steps) : painting;
+			const picture = new PIXI.Texture(new PIXI.BaseTexture(source, { mipmap: PIXI.MIPMAP_MODES.OFF, scaleMode: PIXI.SCALE_MODES.LINEAR }));
+			sizes.set(steps, { picture, source });
+		}
+		return sizes.get(steps);
+	};
+
+	const shield = container.addChild(new PIXI.Sprite(sized(0).picture));
 	shield.position.set(badge.outline.x, badge.outline.y);
-	shield.width = canvas.width / perPixel;
-	shield.height = canvas.height / perPixel;
-	// Painted for this shield alone, so it goes with it.
-	shield.on("destroyed", () => painted.destroy(true));
+	let shown = null;
+	const show = (steps) => {
+		if (steps === shown) return;
+		shown = steps;
+		const { picture, source } = sized(steps);
+		shield.texture = picture;
+		// Each size rounds up to whole pixels, so its box is worked out from its own.
+		const pixels = perPixel * Math.SQRT1_2 ** steps;
+		shield.width = source.width / pixels;
+		shield.height = source.height / pixels;
+	};
+	show(0);
+
+	// Before it's placed for each frame, pick the size to suit how large the map's zoom, and the screen, show it.
+	const place = shield.updateTransform;
+	shield.updateTransform = function() {
+		const { a, b } = this.parent.worldTransform;
+		show(shrinkSteps(perPixel, Math.hypot(a, b) * (canvas?.app?.renderer?.resolution ?? 1)));
+		place.call(this);
+	};
+
+	// Painted for this shield alone, so they go with it.
+	shield.on("destroyed", () => {
+		for (const { picture } of sizes.values()) picture.destroy(true);
+	});
 }

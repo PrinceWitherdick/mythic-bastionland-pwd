@@ -15,6 +15,11 @@ class FakeDisplay {
 	y = 0;
 	position = { set: (x, y) => { this.x = x; this.y = y; } };
 	listeners = {};
+	/** How large the map's zoom shows it, set by each test. */
+	worldTransform = { a: 1, b: 0 };
+	updateTransform() {
+		this.placed = (this.placed ?? 0) + 1;
+	}
 	on(event, listener) {
 		(this.listeners[event] ??= []).push(listener);
 	}
@@ -179,8 +184,41 @@ describe("drawHoldingArms", () => {
 		await finishLoads();
 		await drawn;
 		const [sprite] = layer().children[0].children;
+		const whole = sprite.texture;
+		sprite.updateTransform();
+		const shrunk = sprite.texture;
+		expect(shrunk).not.toBe(whole);
 		sprite.destroy();
-		expect(sprite.texture.destroyed).toBe("with its base");
+		for (const texture of [whole, shrunk]) expect(texture.destroyed).toBe("with its base");
+	});
+
+	it("shows its painting shrunk to suit the zoom, in the same place at the same size", async () => {
+		const drawn = drawHoldingArms();
+		await finishLoads();
+		await drawn;
+		const [sprite] = layer().children[0].children;
+		const badge = holdingArmsBadge({ x: 100, y: 100, width: 80, height: 80 });
+		const painting = sprite.texture.baseTexture.source;
+		const seenAt = (zoom) => {
+			sprite.parent.worldTransform = { a: zoom, b: 0 };
+			sprite.updateTransform();
+			return sprite.texture.baseTexture.source;
+		};
+		for (const zoom of [0.3, 0.5, 1]) {
+			const { width } = seenAt(zoom);
+			expect(width).toBeGreaterThanOrEqual(badge.width * zoom);
+			expect(width).toBeLessThan(badge.width * zoom * 1.42 + 1);
+			// Over only by the clear pixels each canvas rounds up to: the painting's, 3 to a Scene pixel, then its own.
+			expect(sprite.width).toBeGreaterThanOrEqual(badge.width - 1e-6);
+			expect(sprite.width - badge.width).toBeLessThan(1 / zoom + 1 / 3);
+		}
+		// Each size is painted once, and close up it's the painting itself.
+		expect(seenAt(0.5)).toBe(seenAt(0.5));
+		expect(seenAt(3)).toBe(painting);
+		// A sharper screen needs more of it.
+		canvas.app = { renderer: { resolution: 2 } };
+		expect(seenAt(0.5).width).toBeGreaterThanOrEqual(badge.width);
+		expect(sprite.placed).toBeGreaterThan(0);
 	});
 
 	it("sets the shield at the icon's top right, though the Tile is placed by its middle", async () => {
