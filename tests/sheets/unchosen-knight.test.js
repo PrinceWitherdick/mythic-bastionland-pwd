@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { giveKnightTo, isUnchosen, openOfferedKnights, presetKnight, registerUnchosenKnightHooks } from "../../module/actions/new-knight.js";
+import { giveKnightTo, isUnchosen, presetTypeOf, openOfferedKnights, presetKnight, registerUnchosenKnightHooks } from "../../module/actions/new-knight.js";
 import { canHandOver } from "../../module/actions/own-knights.js";
 import { OFFERED_FLAG, UNCHOSEN_FLAG, isBlankKnightData, ownershipGivenTo, playerHolding, presetOptions } from "../../module/rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -89,6 +89,14 @@ describe("the hooks", () => {
 		expect(isUnchosen(knight({ [UNCHOSEN_FLAG]: true }))).toBe(true);
 		expect(isUnchosen({ ...knight({ [UNCHOSEN_FLAG]: true }), system: { isSquire: true } })).toBe(false);
 		expect(isUnchosen(knight({ [UNCHOSEN_FLAG]: false }))).toBe(false);
+	});
+
+	it("reads which Knight the Referee said a blank Knight is, and nothing of one already chosen", () => {
+		const said = (chosen, knightType, isSquire = false) => presetTypeOf({ ...knight({ [UNCHOSEN_FLAG]: !chosen }), system: { isSquire, knightType } });
+		expect(said(false, "The Silk Knight")).toBe("Silk");
+		expect(said(false, "")).toBe("");
+		expect(said(true, "Silk")).toBe("");
+		expect(said(false, "Silk", true)).toBe("");
 	});
 
 	it("hands the Knight over, makes them the player's character and offers the sheet", async () => {
@@ -346,7 +354,7 @@ describe("the Referee's rows on the empty page", () => {
 
 describe("the empty page of a Knight the Referee set", () => {
 	it("says which Knight they are, to the player, the Referee and anyone looking on", () => {
-		expect(sheet).toContain('const set = titleKnightType(this.actor.system);');
+		expect(sheet).toContain('const set = presetTypeOf(this.actor);');
 		expect(sheet).toContain('const reader = !this.isEditable ? "Viewer" : gm ? "GM" : "";');
 		expect(sheet).toContain('npc && this.isEditable ? "hintNpc" : `hint${set ? "Preset" : ""}${reader}`;');
 		for (const key of ["hint", "hintGM", "hintViewer", "hintNpc"]) expect(lang.unchosen[key]).toBeTruthy();

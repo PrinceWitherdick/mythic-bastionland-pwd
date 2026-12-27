@@ -87,6 +87,12 @@ export function isUnchosen(actor) {
 }
 
 /**
+ * @param {Actor} actor
+ * @returns {string} Which Knight the Referee said a blank Knight is, such as "Silk": "" where they said none, or for one already chosen.
+ */
+export const presetTypeOf = (actor) => (isUnchosen(actor) ? knightTypeFromName(actor.system.knightType) : "");
+
+/**
  * Show the whole sheet of a Knight made blank, to be filled in by hand. Chosen
  * now, a Knight already given to a player joins the Company.
  * @param {Actor} actor

@@ -71,9 +71,9 @@ describe("10 is average (p177)", () => {
 
 describe("a blank Knight the Referee said is one Knight", () => {
 	it("is read from their sheet on every draw, and only while they're still to be chosen", () => {
-		expect(app).toContain("const preset = this.#presetNow([...entries, ...own]);");
-		expect(app).toContain('if (!actor || this.#knighting || !actor.getFlag(SYSTEM_ID, UNCHOSEN_FLAG)) return "";');
-		expect(app).toContain("return presetEntry(this.#presetType(), entries);");
+		expect(app).toMatch(/async _prepareContext\(options\) \{[\s\S]*?this\.#listed = \{ book: entries, own \};[\s\S]*?const \{ entry: preset, unseen \} = this\.#preset\(\);/);
+		expect(app).toContain('const type = this.actor && !this.#knighting ? presetTypeOf(this.actor) : "";');
+		expect(app).toContain("const entry = presetEntry(type, this.#allEntries());");
 		// The window is drawn again when a Knight's Knight changes, theirs too.
 		expect(app).toContain('if ("knightType" in system || "slain" in system || "isSquire" in system || "name" in changes) redraw();');
 	});
@@ -95,20 +95,20 @@ describe("a blank Knight the Referee said is one Knight", () => {
 
 	// The dice and Choose your own aren't drawn at all, as above.
 	it("lets nobody pick another", () => {
-		expect(app).toMatch(/_canPick\(roll\) \{\s*\/\/ The Referee said which Knight they are\.\s*if \(this\.#presetNow\(this\.#allEntries\(\)\) \|\| this\.#presetUnseen\(this\.#allEntries\(\)\)\) return false;/);
+		expect(app).toMatch(/_canPick\(roll\) \{\s*\/\/ The Referee said which Knight they are\.\s*const \{ entry: preset, unseen \} = this\.#preset\(\);\s*if \(preset \|\| unseen\) return false;/);
 	});
 
 	it("offers a player nobody else where they can't be shown the Knight the Referee set, and says whom to ask", () => {
-		expect(app).toContain("return !game.user.isGM && Boolean(this.#presetType()) && !this.#presetNow(entries);");
+		expect(app).toContain("return { entry, unseen: Boolean(type) && !entry && !game.user.isGM };");
 		// Nothing picked before stays picked, so Apply is off, and it does nothing if pressed as that changes.
 		expect(app).toContain("else if (unseen) this.roll = null;");
-		expect(app).toMatch(/static async #onApply\(\) \{\s*const all = this\.#allEntries\(\);\s*if \(this\.#presetUnseen\(all\)\) return this\.render\(\);/);
+		expect(app).toMatch(/static async #onApply\(\) \{\s*const \{ entry: preset, unseen \} = this\.#preset\(\);\s*if \(unseen\) return this\.render\(\);/);
 		expect(template).toContain("{{#unless @root.presetUnseen}}<p class=\"bastionland-empty\">{{localize \"bastionland.chooser.noSelection\"}}</p>{{/unless}}");
 		expect(lang.bastionland.chooser.presetUnseen).toContain("ready for players");
 	});
 
 	it("applies that Knight as it stands when Apply is pressed, and still asks for the scores first", () => {
-		expect(app).toContain("const entry = this.#presetNow(all) ?? all.find((candidate) => candidate.roll === this.roll);");
-		expect(app.indexOf("this.#presetNow(all)")).toBeLessThan(app.indexOf("if (fresh && scoresMissing(this.#scores).length) {"));
+		expect(app).toContain("const entry = preset ?? this.#allEntries().find((candidate) => candidate.roll === this.roll);");
+		expect(app.indexOf("const entry = preset ??")).toBeLessThan(app.indexOf("if (fresh && scoresMissing(this.#scores).length) {"));
 	});
 });

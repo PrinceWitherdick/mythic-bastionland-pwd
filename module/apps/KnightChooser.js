@@ -1,6 +1,6 @@
 import { kitWeaponNames } from "../actions/abilities.js";
 import { drawOne } from "../actions/draw-one.js";
-import { createKnightWithCompanions, knightJoined, rollStartScores } from "../actions/new-knight.js";
+import { createKnightWithCompanions, knightJoined, presetTypeOf, rollStartScores } from "../actions/new-knight.js";
 import { isOwnKnightEntry, newOwnKnight, openOwnKnight } from "../actions/own-knights.js";
 import { clearCompanions, knightOwner, makeCompanions } from "../actions/property.js";
 import { knightWithLists, peekVerseForEntry } from "../book-art/myth-tables.js";
@@ -17,7 +17,6 @@ import {
 	STANDARD_KIT,
 	STARTS,
 	knightItems,
-	knightTypeFromName,
 	knightUpdate,
 	presetEntry,
 	scoresMissing,
@@ -162,8 +161,7 @@ export class KnightChooser extends BastionlandChooser {
 		this.#listed = { book: entries, own };
 		const taken = this.#takenNow = this.#taken();
 		// Read on every draw, so the Referee setting them, or letting the choice go, while the window is open shows here.
-		const preset = this.#presetNow([...entries, ...own]);
-		const unseen = this.#presetUnseen([...entries, ...own]);
+		const { entry: preset, unseen } = this.#preset();
 		if (preset) {
 			this.roll = preset.roll;
 			this.group = preset.d6;
@@ -352,31 +350,17 @@ export class KnightChooser extends BastionlandChooser {
 		return peekVerseForEntry(this.index, knight, { page, versionFloor: KNIGHT_VERSE_VERSION }, (verse) => verse && this.rendered && this.render());
 	}
 
-	/** @returns {string} Which Knight the Referee said this blank Knight is (rules/unchosen-knight.js), or "". */
-	#presetType() {
-		const { actor } = this;
-		if (!actor || this.#knighting || !actor.getFlag(SYSTEM_ID, UNCHOSEN_FLAG)) return "";
-		return knightTypeFromName(actor.system.knightType);
-	}
-
 	/**
-	 * @param {object[]} entries Every Knight to choose from.
-	 * @returns {object|null} The one the Referee said this blank Knight is, who is then the only one to be had here.
-	 *   Null where they said none, or none this user may see goes by that name: see #presetUnseen.
+	 * The Knight the Referee said this blank Knight is, who is then the only one to be had here.
+	 * @returns {{entry: object|null, unseen: boolean}} `entry` is null where they said none, or none this user may see
+	 *   goes by that name. `unseen` is whether they said one the player can't be shown, as where the Referee wrote them
+	 *   and hasn't made them ready for players: nobody else may be chosen in their place. A Referee sees every Knight
+	 *   there is, so to them it's a Knight that's gone, and any may be chosen.
 	 */
-	#presetNow(entries) {
-		return presetEntry(this.#presetType(), entries);
-	}
-
-	/**
-	 * Whether the Referee said which Knight this is, but the player can't be shown them, as where the Referee wrote
-	 * them and hasn't made them ready for players. Nobody else may be chosen in their place. A Referee sees every
-	 * Knight there is, so to them it's a Knight that's gone, and any may be chosen.
-	 * @param {object[]} entries Every Knight to choose from.
-	 * @returns {boolean}
-	 */
-	#presetUnseen(entries) {
-		return !game.user.isGM && Boolean(this.#presetType()) && !this.#presetNow(entries);
+	#preset() {
+		const type = this.actor && !this.#knighting ? presetTypeOf(this.actor) : "";
+		const entry = presetEntry(type, this.#allEntries());
+		return { entry, unseen: Boolean(type) && !entry && !game.user.isGM };
 	}
 
 	/** @returns {string} The Knight's name, or their roll before the book is imported. */
@@ -462,7 +446,8 @@ export class KnightChooser extends BastionlandChooser {
 	 */
 	_canPick(roll) {
 		// The Referee said which Knight they are.
-		if (this.#presetNow(this.#allEntries()) || this.#presetUnseen(this.#allEntries())) return false;
+		const { entry: preset, unseen } = this.#preset();
+		if (preset || unseen) return false;
 		const takenBy = this.#takenNow.get(roll);
 		if (takenBy) this.#warnTaken(this.#allEntries().find((entry) => entry.roll === roll), takenBy);
 		return !takenBy;
@@ -574,10 +559,10 @@ export class KnightChooser extends BastionlandChooser {
 	 * @this {KnightChooser}
 	 */
 	static async #onApply() {
-		const all = this.#allEntries();
-		if (this.#presetUnseen(all)) return this.render();
+		const { entry: preset, unseen } = this.#preset();
+		if (unseen) return this.render();
 		// The Knight the Referee said they are, as it stands now, whatever was picked here before.
-		const entry = this.#presetNow(all) ?? all.find((candidate) => candidate.roll === this.roll);
+		const entry = preset ?? this.#allEntries().find((candidate) => candidate.roll === this.roll);
 		const name = this.#name.trim();
 		if (!entry || !name) return;
 		// Someone else may have become this Knight while the window was open.

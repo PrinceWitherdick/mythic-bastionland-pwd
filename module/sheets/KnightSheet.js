@@ -8,7 +8,7 @@ import { takeDamage } from "../actions/damage.js";
 import { fillKnightFromBook, knightTableRenewal, withTableSentences } from "../actions/knight-tables.js";
 import { openKnighthood } from "../actions/knighthood.js";
 import { knightEntries, takenEntries } from "../actions/knight-index.js";
-import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer, presetKnight } from "../actions/new-knight.js";
+import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer, presetKnight, presetTypeOf } from "../actions/new-knight.js";
 import { isRaider, raiderStanding } from "../actions/raiders.js";
 import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js";
 import { changesKind, setKnightKind } from "../actions/npc-knights.js";
@@ -433,7 +433,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		const npc = isNpcKnight(this.actor);
 		const gm = game.user.isGM;
 		// The Knight the Referee set them to be, if any: "Silk".
-		const set = titleKnightType(this.actor.system);
+		const set = presetTypeOf(this.actor);
 		const reader = !this.isEditable ? "Viewer" : gm ? "GM" : "";
 		const key = npc && this.isEditable ? "hintNpc" : `hint${set ? "Preset" : ""}${reader}`;
 		const hint = t(`unchosen.${key}`, { knight: asNamed(set) });

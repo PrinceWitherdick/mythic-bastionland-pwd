@@ -63,7 +63,7 @@ export const knightTypeKey = (type) => knightTypeFromName(type).toLowerCase();
 /**
  * The Knight their sheet's title calls them, as in "Eve the Silk Knight".
  * @param {{isSquire?: boolean, knightType?: string}} knight
- * @returns {string} "Silk", or "" for a Squire or a Knight not yet chosen.
+ * @returns {string} "Silk", or "" for a Squire, or a Knight not yet chosen whom the Referee hasn't said is one either.
  */
 export function titleKnightType({ isSquire = false, knightType = "" } = {}) {
 	return isSquire ? "" : knightTypeFromName(knightType);
