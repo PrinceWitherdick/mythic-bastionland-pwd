@@ -1,6 +1,6 @@
 /**
  * The pictures Draw Straws is played with, and where things are in them. This
- * is the one place that knows either picture, so swapping one for another is
+ * is the one place that knows any of them, so swapping one for another is
  * an edit here and to assets/straws/CREDITS.md. Pure, so it can be tested
  * without Foundry.
  */
@@ -42,6 +42,18 @@ export const STRAW = Object.freeze({
 	stemX: 0.1675
 });
 
+/**
+ * The banners that may hang down each side of the card, one kind to a draw: a
+ * printed vine in the colours the book frames its Knights in, the same vine in
+ * sage with nothing behind it, and a painted column. Each is drawn for the left
+ * side, and turned about for the right. All are one size.
+ */
+export const BANNERS = Object.freeze({
+	files: Object.freeze(["banner-vine-dark.webp", "banner-vine-sage.webp", "banner-painted.webp"].map((name) => `${STRAW_ART_ROOT}/${name}`)),
+	width: 222,
+	height: 1308
+});
+
 /** Who made each picture, for the credits beside them and the tests that hold the two together. */
 export const STRAW_ART_CREDITS = Object.freeze([
 	Object.freeze({
@@ -68,8 +80,44 @@ export const STRAW_ART_CREDITS = Object.freeze([
 		licence: "Public domain",
 		licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
 		changes: "One ear and its stem cut out of the plate, stood upright, turned from green to gold, and the stem drawn out and made stouter."
+	}),
+	Object.freeze({
+		files: Object.freeze(["banner-vine-dark.webp", "banner-vine-sage.webp"]),
+		title: "The Works of Geoffrey Chaucer (the Kelmscott Chaucer)",
+		artist: "William Morris",
+		byline: "a vine border drawn by William Morris for the book he printed at the Kelmscott Press",
+		date: "1896",
+		source: "By way of the Google Art Project and Wikimedia Commons",
+		url: "https://commons.wikimedia.org/wiki/File:William_Morris_-_The_Works_of_Geoffrey_Chaucer_(The_Kelmscott_Chaucer)_-_Google_Art_Project.jpg",
+		licence: "Public domain",
+		licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
+		changes: "A strip of the title page's left border, with a line drawn round it and its foot cut to a swallowtail. The first turns its black and white to dark blue-green and stone; the second keeps the vine alone, in sage."
+	}),
+	Object.freeze({
+		files: Object.freeze(["banner-painted.webp"]),
+		title: "Hours of Charles the Noble, King of Navarre: fol. 27r, St. Mark",
+		artist: "Master of the Brussels Initials",
+		byline: "a page painted by the Master of the Brussels Initials and Associates",
+		date: "c. 1405",
+		source: "The Cleveland Museum of Art (1964.40.27.a), given to the public domain under its Open Access policy",
+		url: "https://clevelandart.org/art/1964.40.27.a",
+		licence: "CC0 1.0",
+		licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+		changes: "A column of the page's right border, with a line drawn round it and its foot cut to a swallowtail."
 	})
 ]);
+
+/**
+ * Which banner a draw hangs. Its id is made at random, so the banner is too, and
+ * reading it from there shows every screen the same one, however often it's loaded.
+ * @param {string} id The draw's.
+ * @returns {string} The picture.
+ */
+export function bannerFor(id) {
+	let sum = 0;
+	for (const letter of id) sum = (sum * 31 + letter.codePointAt(0)) >>> 0;
+	return BANNERS.files[sum % BANNERS.files.length];
+}
 
 /**
  * @param {number} x How far across the cup's picture, as a share of its width.
@@ -96,5 +144,5 @@ export function strawArtCredits() {
 		changes,
 		""
 	]);
-	return ["# Draw Straws pictures", "", "The cup and the straw Draw Straws is played with. Neither is this system's own work. Both are free of copyright, so neither asks for a credit; they are credited here all the same, with what was changed in each.", "", ...entries].join("\n");
+	return ["# Draw Straws pictures", "", "The cup and the straw Draw Straws is played with, and the banners that hang beside them. None is this system's own work. All are free of copyright, so none asks for a credit; they are credited here all the same, with what was changed in each.", "", ...entries].join("\n");
 }

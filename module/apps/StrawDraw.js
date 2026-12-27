@@ -14,7 +14,7 @@
 import { STRAWS_HOOK, STRAW_LIFT_HOOK, clearDraw, getDraw, mayPullHere, pullStraw, sendLift } from "../actions/straws.js";
 import { t } from "../chat/cards.js";
 import { reducesMotion } from "../client-settings.js";
-import { CUP, STRAW, lipAt } from "../rules/straw-art.js";
+import { CUP, STRAW, bannerFor, lipAt } from "../rules/straw-art.js";
 import { STRAW_SIZES, clearLift, drawerNow, isTaken, pulledStraws, shortDrawer, strawLayout } from "../rules/straws.js";
 import { SYSTEM_PATH } from "../system-id.js";
 import { button, el, label, picture, wash } from "./table-card.js";
@@ -281,6 +281,8 @@ function build() {
 
 	const card = el("div", "bastionland-page bastionland-table-card__card bastionland-straws__card");
 	parts = {
+		bannerLeft: el("img", "bastionland-straws__banner is-left"),
+		bannerRight: el("img", "bastionland-straws__banner is-right"),
 		turn: el("p", "bastionland-table-card__turn bastionland-straws__turn"),
 		hint: el("p", "bastionland-hint bastionland-straws__hint"),
 		face: el("img", "bastionland-table-card__face bastionland-straws__face"),
@@ -290,14 +292,15 @@ function build() {
 		drawn: el("div", "bastionland-straws__drawn"),
 		actions: el("div", "bastionland-table-card__actions bastionland-straws__actions")
 	};
-	parts.face.alt = "";
+	for (const image of [parts.bannerLeft, parts.bannerRight, parts.face]) image.alt = "";
 	parts.turn.setAttribute("aria-live", "polite");
 	parts.cup.append(picture(CUP.back, "bastionland-straws__cup-back"), parts.standing, picture(CUP.front, "bastionland-straws__cup-front"));
 	const who = el("div", "bastionland-table-card__frame bastionland-straws__who");
 	who.append(parts.face);
 	const stage = el("div", "bastionland-straws__stage");
 	stage.append(who, parts.cup, parts.rack);
-	card.append(el("h2", "bastionland-title bastionland-straws__title", t("straws.title")), parts.turn, parts.hint, stage, parts.drawn, parts.actions);
+	// The banners first, so the straws are drawn over them.
+	card.append(parts.bannerLeft, parts.bannerRight, el("h2", "bastionland-title bastionland-straws__title", t("straws.title")), parts.turn, parts.hint, stage, parts.drawn, parts.actions);
 	root.append(card);
 	document.body.append(root);
 	ensureStylesheet();
@@ -322,6 +325,7 @@ function paint(draw) {
 	else if (!mine) parts.hint.textContent = t("straws.hint.watch");
 	else parts.hint.textContent = t(game.user.isGM ? "straws.hint.referee" : "straws.hint.pull");
 	parts.face.src = who?.img ?? "";
+	for (const banner of [parts.bannerLeft, parts.bannerRight]) banner.src = bannerFor(draw.id);
 
 	const layout = strawLayout(draw.straws.length);
 	straws = new Map();

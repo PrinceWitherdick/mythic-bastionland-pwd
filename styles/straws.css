@@ -13,8 +13,55 @@
 	--h: clamp(9rem, 33vh, 20rem);
 }
 
+.bastionland-straws__card {
+	/* In whole pixels, or the lines down the banners' sides blur. */
+	--banner-w: round(calc(var(--h) * 0.23), 1px);
+	--banner-in: round(calc(var(--h) * 0.04), 1px);
+	position: relative;
+}
+
+/* A banner hangs from the card's top edge down each side. Its length, nearly six times its width,
+   ends it above the picture of whoever's turn it is at every height the cup may have. A long row of
+   pulled straws stands in front of the one on the right. */
+.bastionland-straws__banner {
+	position: absolute;
+	top: 0;
+	width: var(--banner-w);
+	max-width: none;
+	height: auto;
+	border: none;
+	pointer-events: none;
+}
+
+.bastionland-straws__banner.is-left {
+	left: var(--banner-in);
+}
+
+.bastionland-straws__banner.is-right {
+	right: var(--banner-in);
+	transform: scaleX(-1);
+}
+
 .bastionland-straws__title {
 	margin: 0;
+}
+
+/* The words wrap between the banners, never over them. */
+.bastionland-straws__turn,
+.bastionland-straws__hint {
+	padding-inline: calc(var(--banner-w) + var(--banner-in));
+}
+
+/* On a narrow card the words need the room more. */
+@container (max-width: 36rem) {
+	.bastionland-straws__banner {
+		display: none;
+	}
+
+	.bastionland-straws__turn,
+	.bastionland-straws__hint {
+		padding-inline: 0;
+	}
 }
 
 /* Kept a line tall while it is empty, so the cup doesn't jump when the draw ends. */
@@ -28,6 +75,7 @@
    for a straw to be pulled until it is taken, and for a long one to stand beside the cup. A taken
    straw sliding clear rises past the top of it, over the words above, for the moment it takes. */
 .bastionland-straws__stage {
+	position: relative;
 	display: grid;
 	flex: none;
 	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

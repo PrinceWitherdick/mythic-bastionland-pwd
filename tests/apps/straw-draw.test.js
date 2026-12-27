@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { bannerFor } from "../../module/rules/straw-art.js";
 import { STRAW_SIZES, clearLift } from "../../module/rules/straws.js";
 
 let kept = null;
@@ -128,6 +129,17 @@ describe("the card", () => {
 		const cup = root.one("bastionland-straws__cup");
 		expect(cup.children.map((kid) => kid.className)).toEqual(["bastionland-straws__cup-back", "bastionland-straws__standing", "bastionland-straws__cup-front"]);
 		expect(root.all("bastionland-straws__straw").map((node) => node.dataset.slot)).toEqual(["0", "2"]);
+	});
+
+	it("hangs a banner down each side, behind the straws", () => {
+		const card = installWorld().one("bastionland-straws__card");
+		const banners = card.children.slice(0, 2);
+		expect(banners.map((node) => node.className)).toEqual(["bastionland-straws__banner is-left", "bastionland-straws__banner is-right"]);
+		for (const node of banners) {
+			expect(node.src).toBe(bannerFor("draw1"));
+			// Only there to look at, so a screen reader passes over it.
+			expect(node.alt).toBe("");
+		}
 	});
 
 	it("says whose turn it is, and shows their picture", () => {
