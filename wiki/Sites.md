@@ -11,7 +11,9 @@ A Site is a place within a hex worth exploring on its own: a tomb, a castle, cav
 - your hotbar (slot 3),
 - the Sites part of the Referee Toolkit's **Places** page, which also lists your Sites with **Open the Site** and **Journal** buttons.
 
-New Sites are filed in a **Sites** folder. A Site closed with nothing drawn or written on it is deleted again, so a stray click leaves nothing behind.
+New Sites are filed in a **Sites** folder. A Site closed with nothing drawn or written on it is deleted again, so a stray click leaves nothing behind. One you've given a hex with **Choose its Hex** is kept.
+
+To start a Site in a hex of the Realm, use **New Site here** in that hex's Lay of the Land. See [The Site's hex](#the-sites-hex).
 
 To open a Site later, open its Journal entry: it opens on the map.
 
@@ -23,9 +25,23 @@ To open a Site later, open its Journal entry: it opens on the map.
 | --- | --- |
 | **Toolbar** | Draw or Reveal, Roll the rest, Clear, Reveal all, Hide all, Show Players, Undo, Redo and Journal. |
 | **Map** | The hexagon of points, the routes between them, and the entrances. |
-| **Key** | The Site's **Name**, **What is this place?**, and every point and entrance with what's written about it. |
+| **Key** | The Site's **Name**, its **Hex**, **What is this place?**, and every point and entrance with what's written about it. |
 | **The book's steps** | Each step of the procedure with a count and whether it's done. |
 | **Breaking the rules** | The counts the steps aim for, which you can change. |
+
+## The Site's hex
+
+A Site can say which hex of the Realm it's in. It doesn't have to, and one hex can hold several Sites.
+
+- **Choose its Hex**, under **Hex** in the key, asks for the hex. With a Realm on the canvas, the window folds out of the way and you click the hex on the map. **Right-click or press Esc** to stop. Otherwise a small window asks for its **Column** and **Row**.
+- **The hex's chip** then shows its name and number. Point at it to ring the hex on the map. Click it to show the hex on the map and open it in Places.
+- The **pencil** chooses another hex, and the **cross** takes the Site out of the hex. The Site itself isn't touched.
+
+The hex's Lay of the Land lists its Sites, starts new ones there and lets you choose from the Sites you've already made. See [Sites in the hex](Places-and-the-Lay-of-the-Land#sites-in-the-hex).
+
+The Site keeps its hex when you expand the Realm. **Undo** and **Redo** don't cover it: use the pencil or the cross instead.
+
+Players never see the hex on their map of the Site. They see the Site listed in the hex, in their own Places, once you've shared the Site with **Show Players** or its entry's permissions and they can open the hex there.
 
 ## Drawing
 

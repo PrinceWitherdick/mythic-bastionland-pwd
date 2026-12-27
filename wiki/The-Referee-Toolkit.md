@@ -140,9 +140,10 @@ The order you pick lasts until the window is closed.
 
 ### Sites
 
-The **Sites** section comes last in every order. Each Site is one row: its name, a chip for each kind of point drawn on it with how many, and how many of its points have been found.
+The **Sites** section comes last in every order. Each Site is one row: its name, a chip for the hex it's in if you've given it one, a chip for each kind of point drawn on it with how many, and how many of its points have been found.
 
 - **Open the Site** opens its map.
+- **The hex's chip** shows the hex on the map. For a hex in another Realm, the chip only names it.
 - **Journal** opens the Site's Journal entry, when it has one.
 - **The pin** tracks the Site. On the Tracking list, only tracked Sites show, and the section is left out while none is.
 - **New Site** at the foot of the section (not on the Tracking list) starts a new one.

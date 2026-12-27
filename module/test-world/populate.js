@@ -45,7 +45,7 @@ import { deleteHexJournals } from "../actions/hex-journals.js";
 import { HOLDING_THREADS_SETTING, setHoldingThread } from "../actions/holding-threads.js";
 import { SITE_JOURNALS_SETTING, deleteSiteJournals, keepSiteJournal } from "../actions/site-journals.js";
 import { writeSightings } from "../actions/sighted.js";
-import { SITE_FLAG, SITE_SHEET_CLASS } from "../actions/sites.js";
+import { SITE_FLAG, SITE_HEX_FLAG, SITE_SHEET_CLASS, siteHexValue } from "../actions/sites.js";
 import { OWN_KNIGHT_FLAG, OWN_KNIGHT_SHEET_CLASS, findOwnKnightsFolder, ownKnightIndexEntry, ownKnightsFolder, ownSeerIndexEntry } from "../actions/own-knights.js";
 import { OWN_MYTH_FLAG, OWN_MYTH_SHEET_CLASS, findOwnMythsFolder, ownMythsFolder } from "../actions/own-myths.js";
 import { announcePhase, closeSeason, hardshipFor, passTime, rollAging } from "../actions/time.js";
@@ -2016,21 +2016,22 @@ class TestGame {
 	}
 
 	/**
-	 * Two Sites: the Drowned Chapel, explored, with what the Company found
-	 * written in; and a barrow prepared for later, not yet visited.
+	 * Two Sites: the Drowned Chapel, in its hex and explored, with what the
+	 * Company found written in; and a barrow prepared for later, not yet
+	 * visited and in no hex.
 	 * @param {{col: number, row: number}} hex The ruin's.
 	 */
 	async makeSites(hex) {
 		const JournalEntry = foundry.utils.getDocumentClass("JournalEntry");
 		// Each Site's journal is made at once, rather than a moment after, so it's there when the macro says it's done.
-		const create = async (name, site) => keepSiteJournal(await JournalEntry.create({
+		const create = async (name, site, at = null) => keepSiteJournal(await JournalEntry.create({
 			name,
 			folder: this.folders.JournalEntry.id,
-			flags: { core: { sheetClass: SITE_SHEET_CLASS }, [SYSTEM_ID]: { [SITE_FLAG]: site, [TEST_FLAG]: true } }
+			flags: { core: { sheetClass: SITE_SHEET_CLASS }, [SYSTEM_ID]: { [SITE_FLAG]: site, ...(at ? { [SITE_HEX_FLAG]: siteHexValue(this.scene, at) } : {}), [TEST_FLAG]: true } }
 		}));
 
 		let chapel = rollSite(emptySite(), createRandom(`${REALM_SEED}-chapel`));
-		chapel.notes = `${this.names.ruin}, at ${hexNumberWords(hex, null, t)}. A pilgrim chapel the mere rose over. Explored in Harvest of Age 1.`;
+		chapel.notes = `A pilgrim chapel the mere rose over. Explored in Harvest of Age 1.`;
 		const used = { feature: 0, danger: 0, treasure: 0 };
 		for (const key of numberedPoints(chapel)) {
 			const point = chapel.points[key];
@@ -2045,7 +2046,7 @@ class TestGame {
 		for (const key of numberedPoints(chapel)) {
 			if (chapel.points[key].entrance === "open") chapel = revealEntrance(chapel, key, true);
 		}
-		await create(this.names.ruin, chapel);
+		await create(this.names.ruin, chapel, hex);
 
 		const barrow = rollSite(emptySite(), createRandom(`${REALM_SEED}-barrow`));
 		barrow.notes = "A barrow the Seer mentioned. Rolled up ahead of time; the Company haven't found it yet.";

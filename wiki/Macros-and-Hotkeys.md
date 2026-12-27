@@ -106,7 +106,7 @@ The system's functions for macros are on `game.system.api`. Most of them are for
 | `openTutorial()` | Opens the Tutorial's lessons. See [The Tutorial](The-Tutorial). |
 | `openSeerbones()` | Asks others to a game of Seerbones, or shows the one being played, while **Seerbones (Blog)** is on. |
 | `drawStraws()` | Asks which Knights draw, then starts a draw of straws on every screen (Referee). See [Draw Straws](The-Referee-Toolkit#draw-straws). |
-| `newSite()` | Starts a new Site. |
+| `newSite({ scene, hex })` | Starts a new Site, in that hex of a Realm. With nothing given, `newSite()` starts one in no hex. |
 | `newOwnMyth()` | Starts a homebrew Myth. See [Myths and Omens](Myths-and-Omens#homebrew-myths). |
 | `newOwnKnight()` | Starts a homebrew Knight, with their Seer (Referee). See [Choosing a Knight](Choosing-a-Knight#homebrew-knights). |
 | `openNpcChooser()` | Opens the **NPCs** compendium. |

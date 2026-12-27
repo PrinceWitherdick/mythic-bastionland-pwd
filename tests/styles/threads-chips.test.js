@@ -41,6 +41,6 @@ describe("the Left Open list's chips and words", () => {
 		const pane = read("templates/apps/parts/hex-gm.hbs");
 		const block = pane.slice(pane.indexOf("bastionland-hex-lore__open"), pane.indexOf("bastionland-hex-lore__tabs"));
 		expect(block).not.toMatch(/bastionland-pill|__chip/);
-		expect(block.match(/class="bastionland-hex-lore__told-tell"/g)).toHaveLength(2);
+		expect(block.match(/class="bastionland-hex-lore__told-tell(?:"|\{\{#if threads\.length\}\} is-leading\{\{\/if\}\}")/g)).toHaveLength(2);
 	});
 });

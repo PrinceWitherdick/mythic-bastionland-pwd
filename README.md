@@ -107,7 +107,7 @@ The map looks like the Realm Sheets, traced from the Blank Realm legend. **Realm
 
 #### Sites
 
-**New Site** makes a Journal entry with a map drawn the way the book describes Sites. Mark features, dangers, treasure and routes on a hexagon, roll whatever you haven't drawn, and reveal the Site to players as they explore it.
+**New Site** makes a Journal entry with a map drawn the way the book describes Sites. Mark features, dangers, treasure and routes on a hexagon, roll whatever you haven't drawn, and reveal the Site to players as they explore it. A Site can be put in a hex of the Realm: the hex then lists it in Places, for you and, once you've shared it, for the players.
 
 #### NPCs, Structures and Domains
 

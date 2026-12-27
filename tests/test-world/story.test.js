@@ -181,7 +181,7 @@ vi.mock("../../module/actions/npc.js", () => {
 
 vi.mock("../../module/actions/season-log.js", () => ({ recordMythCompleted: vi.fn(), recordSeasonTurn: vi.fn(), writeSeasonNotes: vi.fn() }));
 
-vi.mock("../../module/actions/sites.js", () => ({ SITE_FLAG: "site", SITE_SHEET_CLASS: "mythic-bastionland-pwd.SiteSheet" }));
+vi.mock("../../module/actions/sites.js", () => ({ SITE_FLAG: "site", SITE_HEX_FLAG: "siteHex", SITE_SHEET_CLASS: "mythic-bastionland-pwd.SiteSheet", siteHexValue: (scene, { col, row }) => ({ scene: scene.id, hex: `${col},${row}` }) }));
 
 vi.mock("../../module/actions/site-journals.js", () => ({ SITE_JOURNALS_SETTING: "siteJournals", deleteSiteJournals: vi.fn(), keepSiteJournal: vi.fn() }));
 
@@ -675,6 +675,9 @@ describe.each([["with the book imported", true], ["without it", false]])("the te
 			const sites = world.journal.filter((entry) => entry.flags.core.sheetClass === "mythic-bastionland-pwd.SiteSheet");
 			expect(sites).toHaveLength(2);
 			expect(sites[0].flags[SYSTEM_ID].site.points).toBeTruthy();
+			// The chapel stands in its ruin's hex, and the barrow in none yet.
+			expect(sites[0].flags[SYSTEM_ID].siteHex.hex).toMatch(/^\d+,\d+$/);
+			expect(sites[1].flags[SYSTEM_ID].siteHex).toBeUndefined();
 		});
 
 		it("writes a Myth of the Referee's own and makes it the third of the Realm's, met once", async () => {

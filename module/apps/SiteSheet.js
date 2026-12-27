@@ -1,8 +1,14 @@
+import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
+import { hexLabel } from "../actions/hex-names.js";
+import { isRealmScene } from "../actions/realm.js";
+import { setSiteHex, siteHex, siteHexFlag, siteHexWords } from "../actions/site-hex.js";
 import { hasSiteJournal, openSiteJournal } from "../actions/site-journals.js";
 import { choosePicture } from "../actions/choose-picture.js";
 import { announceSitePicture, openSitePicture } from "../actions/site-pictures.js";
 import { readSite, siteUpdate } from "../actions/sites.js";
-import { t } from "../chat/cards.js";
+import { travelsRealmChoice, viewAndShowHex } from "../actions/travels.js";
+import { t, warn } from "../chat/cards.js";
+import { hexTarget, ringHexesOnHover } from "../chat/hex-target.js";
 import { picturesContext } from "../rules/pictures.js";
 import { emptyHistory, recordChange, stepHistory } from "../rules/history.js";
 import { serialWrites } from "../rules/queue.js";
@@ -50,8 +56,10 @@ import {
 import { HeaderMenuMixin } from "../sheets/header-menu.js";
 import { ViewableMixin } from "../sheets/viewable.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { askForHex } from "./ask-hex.js";
 import { KeepDraftMixin } from "./keep-draft.js";
-import { confirmDelete, confirmDialog, pictureOf, undoRedoKey } from "./ui.js";
+import { openHex } from "./TravelsPlaces.js";
+import { confirmDelete, confirmDialog, pictureOf, renderWhenIdle, undoRedoKey } from "./ui.js";
 
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -113,6 +121,9 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 			redo: SiteSheet.#onRedo,
 			showPlayers: SiteSheet.#onShowPlayers,
 			journal: SiteSheet.#onJournal,
+			showHex: SiteSheet.#onShowHex,
+			chooseHex: SiteSheet.#onChooseHex,
+			leaveHex: SiteSheet.#onLeaveHex,
 			addPicture: SiteSheet.#onAddPicture,
 			openPicture: SiteSheet.#onOpenPicture,
 			showPicture: SiteSheet.#onShowPicture,
@@ -147,6 +158,9 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 
 	/** Each change waits for the one before, so it works from the Site as that one left it. */
 	#writing = serialWrites();
+
+	/** @type {number|null} The hook that follows changes to the Realm the Site is in. */
+	#realmHook = null;
 
 	/** @override */
 	get title() {
@@ -251,6 +265,7 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 				active: foundry.utils.objectsEqual(rules, site.rules)
 			})),
 			name: this.document.name,
+			place: this.#place(),
 			notes: site.notes,
 			pictures: this.#pictures(site, null),
 			journal: hasSiteJournal(this.document, site),
@@ -295,6 +310,16 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 				};
 			})
 		};
+	}
+
+	/**
+	 * @returns {object|null} The hex the Site is in, as a chip; empty while it's in none. Null for anyone but a GM,
+	 *   who alone may say where it is.
+	 */
+	#place() {
+		if (!game.user.isGM) return null;
+		const place = siteHex(this.document);
+		return place ? { ...hexTarget(place.hex, place.scene), label: siteHexWords(place, canvas?.scene) } : {};
 	}
 
 	/**
@@ -441,6 +466,12 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 		this.element.addEventListener("change", (event) => {
 			if (event.target.matches?.("[data-change='numberPoint']")) this.#renumber(Number(event.target.value));
 		});
+		if (!game.user.isGM) return;
+		// The Site's hex is ringed on the map while its chip is pointed at, and named anew as the Realm changes.
+		ringHexesOnHover(this.element, "[data-action='showHex']", () => siteHex(this.document) ?? { scene: null, hex: null });
+		this.#realmHook = Hooks.on(TRAVELS_CHANGED_HOOK, (sceneId) => {
+			if (siteHexFlag(this.document)?.scene === sceneId) renderWhenIdle(this, { parts: ["key"] });
+		});
 	}
 
 	/** @override */
@@ -576,18 +607,23 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 	/** @override */
 	_onClose(options) {
 		super._onClose(options);
-		const entry = this.document;
-		const discard = this.discardIfBlank && game.user.isGM;
+		if (this.#realmHook !== null) Hooks.off(TRAVELS_CHANGED_HOOK, this.#realmHook);
+		this.#realmHook = null;
+		const discard = this.discardIfBlank;
 		this.discardIfBlank = false;
 		this.#selected = null;
 		this.#shownInKey = null;
 		this.#steps = emptyHistory();
-		// A Site made with New Site and closed untouched leaves no empty entry behind.
-		if (discard) {
-			this.#writing.settled().then(() => {
-				if (game.journal.has(entry.id) && isBlankSite(readSite(entry)) && entry.name === t("sites.defaultName")) return entry.delete();
-			}).catch((error) => console.error(`${SYSTEM_ID} | Couldn't discard the empty Site ${entry.name}`, error));
-		}
+		if (discard) this.#discardBlank();
+	}
+
+	/** A Site made with New Site and closed untouched leaves no empty entry behind. */
+	#discardBlank() {
+		if (!game.user.isGM) return;
+		const entry = this.document;
+		this.#writing.settled().then(() => {
+			if (game.journal.has(entry.id) && isBlankSite(readSite(entry)) && entry.name === t("sites.defaultName")) return entry.delete();
+		}).catch((error) => console.error(`${SYSTEM_ID} | Couldn't discard the empty Site ${entry.name}`, error));
 	}
 
 	/* -------------------------------------------- */
@@ -782,6 +818,55 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 	 */
 	static #onJournal() {
 		return openSiteJournal(this.document);
+	}
+
+	/**
+	 * The Site's hex: shown on the map to this GM alone, and opened in Places.
+	 * @this {SiteSheet}
+	 */
+	static async #onShowHex() {
+		const place = siteHex(this.document);
+		if (place && await viewAndShowHex(place.scene, place.hex)) openHex(place);
+	}
+
+	/**
+	 * Say which hex the Site is in: one of the Realm on the map, or else of the
+	 * Realm it's in already, or the one Places would open on.
+	 * @this {SiteSheet}
+	 */
+	static async #onChooseHex() {
+		if (!game.user.isGM) return;
+		const scene = isRealmScene(canvas?.scene) ? canvas.scene : travelsRealmChoice(siteHexFlag(this.document)?.scene).scene;
+		if (!scene) {
+			warn("myths.noRealm");
+			return;
+		}
+		// Folded away while the hex is asked for, the window can be closed, which mustn't delete the Site being placed.
+		const discard = this.discardIfBlank;
+		this.discardIfBlank = false;
+		const hex = await askForHex(this, scene, {
+			pick: t("siteHex.pick"),
+			label: (at) => t("siteHex.pickHere", { hex: hexLabel(at, scene) }),
+			title: t("siteHex.askTitle", { realm: scene.name }),
+			icon: "fa-solid fa-location-dot",
+			ok: t("siteHex.put")
+		});
+		if (hex) {
+			// A Site given a hex by hand is meant to be kept, though nothing is drawn on it yet. It may be deleted by now.
+			if (this.document.collection?.has(this.document.id)) await setSiteHex(this.document, { scene, hex });
+		} else if (discard) {
+			// They gave up, so a blank one goes as it would have: when the window closes, or now if it has.
+			if (this.rendered) this.discardIfBlank = true;
+			else this.#discardBlank();
+		}
+	}
+
+	/**
+	 * The cross beside the hex: the Site is in no hex. Nothing written goes, and it can be put back.
+	 * @this {SiteSheet}
+	 */
+	static #onLeaveHex() {
+		return setSiteHex(this.document, null);
 	}
 
 	/**

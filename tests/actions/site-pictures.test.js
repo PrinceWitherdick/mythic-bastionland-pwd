@@ -125,6 +125,18 @@ describe("the Site's window", () => {
 		for (const action of drawn) expect(actions, action).toContain(action);
 	});
 
+	it("names the Site's hex under its own name, and keeps it out of the form and of Undo", () => {
+		expect(key.indexOf("bastionland.siteHex.label")).toBeGreaterThan(key.indexOf('name="name"'));
+		expect(key.indexOf("bastionland.siteHex.label")).toBeLessThan(key.indexOf('name="notes"'));
+		const hex = key.slice(key.indexOf("{{#with place}}"), key.indexOf("{{/with}}"));
+		expect(hex).not.toMatch(/ name="/);
+		for (const action of ["#onChooseHex", "#onLeaveHex"]) {
+			const body = sheet.slice(sheet.lastIndexOf(`${action}() {`), sheet.indexOf("\n\t}\n", sheet.lastIndexOf(`${action}() {`)));
+			expect(body, action).toContain("setSiteHex(this.document");
+			expect(body, action).not.toContain("#write(");
+		}
+	});
+
 	it("keeps the Referee's pictures under the Site's notes and under each point's words, each captioned by its id", () => {
 		expect(key.indexOf("bastionland.pictures.heading")).toBeGreaterThan(key.indexOf('name="notes"'));
 		expect(key.indexOf("bastionland.pictures.heading")).toBeLessThan(key.indexOf("bastionland.sites.entrances.heading"));

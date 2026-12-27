@@ -76,6 +76,19 @@ let solo = false;
 /** The Realm's Fog of War, as its store would hand it over. */
 let fog = null;
 const toggleRealmFogAt = vi.fn();
+/** The Sites in the hex, and whether the world has any. */
+let heldSites = [];
+let worldSites = false;
+const newSite = vi.fn();
+const chooseSitesHere = vi.fn();
+vi.mock("../../module/actions/site-hex.js", () => ({
+	anySites: () => worldSites,
+	chooseSitesHere: (...args) => chooseSitesHere(...args),
+	siteHexFlag: () => null,
+	sitesInHex: () => heldSites,
+	sitesOpenToMe: () => []
+}));
+vi.mock("../../module/actions/sites.js", () => ({ SITE_HEX_FLAG: "siteHex", isSiteEntry: () => true, newSite: (...args) => newSite(...args), readSite: (entry) => entry.site, siteFoundWords: (site) => `${site.found} found` }));
 vi.mock("../../module/actions/realm-fog.js", () => ({
 	realmFogOn: () => Boolean(fog?.on),
 	hexFoggedForPlayers: (scene, hex) => Boolean(fog?.on) && !fog.hexes[`${hex.col},${hex.row}`]?.lifted,
@@ -124,6 +137,8 @@ afterEach(() => {
 	heldActors = [];
 	heldRulers = [];
 	heldPictures = [];
+	heldSites = [];
+	worldSites = false;
 	solo = false;
 	delete globalThis.game;
 	vi.clearAllMocks();
@@ -344,12 +359,35 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(drawn.delete("openPicture")).toBe(true);
 		expect(read("module/apps/TravelsPlaces.js")).toContain("openPicture: TravelsPlaces.#onOpenPicture,");
 		expect(HEX_GM_ACTIONS).not.toHaveProperty("openPicture");
+		// So does a Site the Referee has shared.
+		expect(drawn.delete("openSite")).toBe(true);
+		expect(read("module/apps/TravelsPlaces.js")).toContain("openSite: TravelsPlaces.#onOpenSite,");
+		expect(HEX_GM_ACTIONS).not.toHaveProperty("openSite");
 		for (const action of drawn) expect(HEX_GM_ACTIONS, action).toHaveProperty(action);
 		// And the players' part's own buttons for a GM, the pen that opens Edit this hex among them.
 		expect(HEX_GM_ACTIONS).toHaveProperty("markVisited");
 		expect(HEX_GM_ACTIONS).toHaveProperty("editHex");
 		// And the Journal it hangs in the window's title bar.
 		expect(HEX_GM_ACTIONS).toHaveProperty("hexJournal");
+	});
+
+	it("lists the Sites in the hex, draws a new one here, and offers those already made only where there are any", () => {
+		const part = () => hexGmContext({ scene, hex, view, index: null, state: hexGmState() });
+		expect(part()).toMatchObject({ sites: [], anySites: false });
+		heldSites = [{ uuid: "JournalEntry.tomb", name: "The Tomb", site: { found: 2 } }];
+		worldSites = true;
+		expect(part()).toMatchObject({ sites: [{ uuid: "JournalEntry.tomb", name: "The Tomb", found: "2 found" }], anySites: true });
+		HEX_GM_ACTIONS.newSiteHere({ scene, hex });
+		expect(newSite).toHaveBeenCalledWith({ scene, hex });
+		HEX_GM_ACTIONS.chooseSitesHere({ scene, hex });
+		expect(chooseSitesHere).toHaveBeenCalledWith(scene, hex);
+	});
+
+	it("shows a player the Sites here by name alone, never how much of one there is to find", () => {
+		const detail = read("templates/apps/parts/travels-hex-detail.hbs");
+		const shared = detail.slice(detail.indexOf("{{#if sites.length}}"), detail.indexOf("travels.party.heading"));
+		expect(shared).toContain('data-action="openSite" data-uuid="{{uuid}}"');
+		expect(shared).not.toContain("found");
 	});
 
 	it("leaves the players' told list to players, a GM reading it in the Lay of the Land", () => {

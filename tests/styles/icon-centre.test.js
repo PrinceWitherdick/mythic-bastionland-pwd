@@ -936,6 +936,47 @@ describe("centring the letters", () => {
 	});
 
 	/*
+	 * The hex a Site is in: in the Site's key, the hex chip the chat cards have with two icon buttons, or the
+	 * dashed bar while it has none; in Places, a line for each Site of the hex, as the note's own; on the Toolkit's
+	 * row, one of its chips. A headless render of the real sheet and of these templates measured no more than 0.5
+	 * off the middle for a chip and 1 for an icon and its words at 1x, 1.25x and 1.5x, and flagged the chips once
+	 * they were put out (2026-12-27). Nothing of the Site's own may move them off what was measured.
+	 */
+	it("draws a Site's hex with the shared hex chip, icon buttons, told lines and Toolkit chips", () => {
+		const read = (file) => readFileSync(join(root, "templates", file), "utf8");
+		const key = read("apps/site-key.hbs");
+		const place = key.slice(key.indexOf("{{#with place}}"), key.indexOf("{{/with}}"));
+		expect([...place.matchAll(/<button type="button" class="([^"]+)" data-action="(\w+)"/g)].map(([, classes, action]) => [action, classes])).toEqual([
+			["chooseHex", "bastionland-icon"],
+			["leaveHex", "bastionland-icon"],
+			["chooseHex", "bastionland-button bastionland-button--add"]
+		]);
+		// The chip is the cards' own, there and for a Pond's partner in the Lay of the Land.
+		expect(place).toContain('{{> "bastionland.hex-target" this action="showHex" ');
+		expect(read("apps/parts/hex-gm.hbs")).toContain('{{> "bastionland.hex-target" this action="showPairedHex" ');
+		// Laid across and spaced by the gap alone, and the only rule of the Site's own here.
+		expect(rule("mythic-bastionland.css", ".bastionland-site__hex")).toEqual({ display: "flex", "align-items": "center", gap: "0.3rem" });
+		expect(rules.filter(({ selectors }) => selectors.some((selector) => /site__hex/.test(selector)))).toHaveLength(1);
+		const between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)));
+		const lines = [
+			between(read("apps/parts/hex-gm.hbs"), "{{!-- The Sites in this hex", "{{!-- What the table has left open"),
+			between(read("apps/parts/travels-hex-detail.hbs"), "{{#if sites.length}}", "{{!-- A heading of its own")
+		].join("");
+		expect(lines.match(/<p class="bastionland-hex-lore__told-state">\s*<i class="fa-solid fa-dungeon" inert><\/i>\s*<span>/g)).toHaveLength(3);
+		expect(lines.match(/<p /g)).toHaveLength(3);
+		const words = [...lines.matchAll(/<button type="button" class="([^"]+)"/g)].map(([, classes]) => classes);
+		expect(words).toHaveLength(4);
+		for (const classes of words) expect(classes).toMatch(/^bastionland-hex-lore__told-tell(\{\{#if sites\.length\}\} is-leading\{\{\/if\}\})?$/);
+		// A word that starts its line moves across only.
+		expect(rule("mythic-bastionland.css", ".bastionland-page button.bastionland-hex-lore__told-tell.is-leading")).toEqual({ "margin-left": "0" });
+		const chips = [...read("actor/gm-toolkit/places.hbs").matchAll(/<(?:button type="button"|span) class="([^"]+)"[^>]*><i class="fa-solid fa-location-dot" inert><\/i> \{\{hex\}\}/g)].map(([, classes]) => classes);
+		expect(chips).toEqual([
+			"bastionland-gm-toolkit__chip bastionland-pill bastionland-gm-toolkit__chip--button",
+			"bastionland-gm-toolkit__chip bastionland-pill"
+		]);
+	});
+
+	/*
 	 * Draw Straws and Seerbones build their cards in script, from the same parts (module/apps/table-card.js), so
 	 * no template shows what they draw: each name is a pill, a hand's, the killer's mark or a Knight's, and
 	 * everything to press in words is the shared button. A headless render measured 0 off the middle for every

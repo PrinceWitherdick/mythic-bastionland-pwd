@@ -3,6 +3,8 @@ import { keepClearOfCompany } from "./clear-of-company.js";
 import { TRAVELS_CHANGED_HOOK, forgetHexBarrierMet, forgetHexPartyNote, forgetHexTold, writePartyNote } from "../actions/hex-shared.js";
 import { openHexPicture } from "../actions/hex-pictures.js";
 import { forgetHexVisit } from "../actions/journey.js";
+import { siteChangeShows } from "../actions/site-hex.js";
+import { isSiteEntry } from "../actions/sites.js";
 import { THREADS_CHANGED_HOOK } from "../actions/threads.js";
 import { showHexOnMap, travelsHexDetail, travelsListContext } from "../actions/travels.js";
 import { ART_INDEX_HOOK, loadArtIndex } from "../book-art/art-index.js";
@@ -414,6 +416,7 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 			forgetJourney: forgetJourneyLine,
 			pingHex: TravelsPlaces.#onPing,
 			openPicture: TravelsPlaces.#onOpenPicture,
+			openSite: TravelsPlaces.#onOpenSite,
 			// The GM's part of the chosen hex: each takes the hex shown.
 			...Object.fromEntries(Object.entries(HEX_GM_ACTIONS).map(([action, act]) => [action, function (_event, target) {
 				const at = game.user.isGM ? this.gmAt() : null;
@@ -464,6 +467,15 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 	static #onOpenPicture(_event, target) {
 		const at = this.chosen();
 		if (at) return openHexPicture(at.scene, at.hex, pictureOf(target));
+	}
+
+	/**
+	 * Open a Site in the chosen hex: for a player, their map of one the Referee has shared.
+	 * @this {TravelsPlaces}
+	 */
+	static #onOpenSite(_event, target) {
+		const entry = fromUuidSync(target.dataset.uuid ?? "");
+		if (isSiteEntry(entry)) return entry.sheet.render({ force: true });
 	}
 
 	/** @override */
@@ -611,6 +623,16 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 				renderWhenIdle(this);
 			})]
 		];
+		// The Sites of the hex chosen, and whether there's any to put in one: made, deleted, moved, renamed, shared or explored.
+		const siteChanged = (entry, changes) => {
+			if (isSiteEntry(entry) && siteChangeShows(entry, changes, this.state.realm, this.state.selected)) redraw(null);
+		};
+		const siteMade = (entry) => isSiteEntry(entry) && redraw(null);
+		this.#hooks.push(
+			["createJournalEntry", Hooks.on("createJournalEntry", siteMade)],
+			["updateJournalEntry", Hooks.on("updateJournalEntry", siteChanged)],
+			["deleteJournalEntry", Hooks.on("deleteJournalEntry", siteMade)]
+		);
 		// What's left open in the hex shown, changed here, in the Toolkit or by another Referee: the GM's alone to see.
 		if (game.user?.isGM) this.#hooks.push([THREADS_CHANGED_HOOK, Hooks.on(THREADS_CHANGED_HOOK, () => redraw(null))]);
 	}

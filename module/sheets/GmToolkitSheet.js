@@ -16,6 +16,7 @@ import { getHexLore, sparkWhen } from "../actions/hex-lore.js";
 import { hexLabel, hexName } from "../actions/hex-names.js";
 import { getHexShared } from "../actions/hex-shared.js";
 import { getTrackedHexes, setHexTracked } from "../actions/hex-tracked.js";
+import { everySite, siteHex, siteHexWords } from "../actions/site-hex.js";
 import { hasSiteJournal, openSiteJournal } from "../actions/site-journals.js";
 import { getJourney, visitsLabel } from "../actions/journey.js";
 import { hexStoreFlags, realmSceneChanges } from "../actions/scene-changes.js";
@@ -30,18 +31,18 @@ import { getRealm, isRealmScene, realmShown, sceneGeometry } from "../actions/re
 import { rollMythTable } from "../actions/referee-rolls.js";
 import { writeSeasonNotes } from "../actions/season-log.js";
 import { isOwnMythEntry, openOwnMyth } from "../actions/own-myths.js";
-import { isSiteEntry, newSite, readSite, setSiteTracked, siteTrackedAt } from "../actions/sites.js";
+import { isSiteEntry, newSite, readSite, setSiteTracked, siteFoundWords, siteTrackedAt } from "../actions/sites.js";
 import { openArt } from "../apps/ArtPopout.js";
 import { showCompanyButton } from "../apps/CompanyButton.js";
 import { changeCompanyPicture } from "../apps/company-picture.js";
 import { openHex } from "../apps/TravelsPlaces.js";
 import { spinTable } from "../apps/roll-spin.js";
-import { IN_USE, filterBySearch, inputDialog, renderWhenIdle } from "../apps/ui.js";
+import { askForHex } from "../apps/ask-hex.js";
+import { IN_USE, filterBySearch, renderWhenIdle } from "../apps/ui.js";
 import { TIME_ACTIONS, setCalendarByHand, timeContext } from "../apps/time-controls.js";
 import { loadArtIndex, mythLookup, pageNote, seerEntry } from "../book-art/art-index.js";
 import { canReadTablesFromRulebook, peekTable, peekVerseForEntry, tableForEntry } from "../book-art/myth-tables.js";
 import { startCompanyPlacement } from "../canvas/company-placement.js";
-import { pickHexAside } from "../canvas/hex-pick.js";
 import { ringHoveredHex } from "../canvas/shown-hex.js";
 import { postCard, statLabels, t, warn } from "../chat/cards.js";
 import { changesFlag } from "../compat.js";
@@ -83,7 +84,6 @@ import { TimelineTabMixin } from "./timeline-tab.js";
 import { ViewableMixin } from "./viewable.js";
 import { landmarkLabelKey, landmarkName } from "../rules/landmarks.js";
 import { hexNumberWords, hexNumbering } from "../rules/hex-numbers.js";
-import { shownRange, storedHex } from "../rules/realm-growth.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -302,9 +302,6 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 
 	/** How the Places page lists its hexes, one of PLACE_ORDERS, kept across redraws. */
 	#placesOrder = PLACE_ORDERS[0];
-
-	/** Whether the GM is choosing a hex to put on the Custom list, so a second click waits for it. */
-	#tracking = false;
 
 	/** @type {Set<string>} Everybody the Company page last drew, by uuid, so a change to one of them draws it again. */
 	#companyShown = new Set();
@@ -802,18 +799,18 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	 * @returns {object|null} Null when tracking and no Site is tracked.
 	 */
 	#sitesPart(tracking) {
-		const entries = game.journal.filter(isSiteEntry);
+		const entries = everySite();
 		if (tracking) {
 			const tracked = entries.filter(siteTrackedAt).sort((a, b) => siteTrackedAt(a) - siteTrackedAt(b));
 			return tracked.length ? { hint: t("gmToolkit.places.sitesTrackedHint"), rows: tracked.map((entry) => this.#siteRow(entry, true)) } : null;
 		}
-		const rows = entries.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)).map((entry) => this.#siteRow(entry));
+		const rows = entries.map((entry) => this.#siteRow(entry));
 		return { hint: t("gmToolkit.places.sitesHint"), rows, add: true };
 	}
 
 	/**
-	 * A Site on one row: its name, how many of each kind of point it has, and
-	 * how many of them the players have found.
+	 * A Site on one row: its name, the hex it's in, how many of each kind of
+	 * point it has, and how many of them the players have found.
 	 * @param {JournalEntry} entry
 	 * @param {boolean} [removable] On the Tracking list, where its pin takes it off.
 	 * @returns {object}
@@ -824,16 +821,20 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 		const counts = Object.entries(pointCounts(site))
 			.filter(([, count]) => count)
 			.map(([kind, count]) => `${count} ${t(`sites.points.${kind}.${count === 1 ? "label" : "plural"}`)}`);
-		const found = points.filter((point) => point.found).length;
+		// A button to its hex only on the Realm shown; another Realm's is told, not shown.
+		const place = siteHex(entry);
+		const hex = place ? siteHexWords(place, this.scene) : "";
 		return {
 			uuid: entry.uuid,
 			name: entry.name,
+			hex,
+			hexKey: place && place.scene.id === this.scene?.id ? hexKey(place.hex) : "",
 			counts,
-			found: points.length ? t("gmToolkit.places.siteFound", { found, total: points.length }) : t("gmToolkit.places.siteEmpty"),
+			found: siteFoundWords(site),
 			journal: hasSiteJournal(entry, site),
 			tracked: Boolean(siteTrackedAt(entry)),
 			removable,
-			search: searchable([entry.name, ...counts, ...points.map((point) => point.text)].join(" "))
+			search: searchable([entry.name, hex, ...counts, ...points.map((point) => point.text)].join(" "))
 		};
 	}
 
@@ -1693,39 +1694,15 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	 */
 	static async #onTrackAdd() {
 		const scene = this.scene;
-		if (this.#tracking || !scene) return;
-		this.#tracking = true;
-		try {
-			const onMap = canvas?.ready && canvas.scene?.id === scene.id;
-			const hex = onMap
-				? await pickHexAside(this, scene, {
-					message: t("gmToolkit.places.track.pick"),
-					label: (at) => t("gmToolkit.places.track.pickHere", { hex: hexLabel(at, scene) })
-				})
-				: await GmToolkitSheet.#askTrackedHex(scene);
-			if (!hex) return;
-			await setHexTracked(scene, hex, true);
-		} finally {
-			this.#tracking = false;
-		}
-	}
-
-	/**
-	 * @param {Scene} scene Not on the canvas, so there's no map to click.
-	 * @returns {Promise<{col: number, row: number}|null>} Null if closed, or for a hex outside the Realm.
-	 */
-	static async #askTrackedHex(scene) {
-		const g = sceneGeometry(scene);
-		const answer = await inputDialog({
+		if (!scene) return;
+		const hex = await askForHex(this, scene, {
+			pick: t("gmToolkit.places.track.pick"),
+			label: (at) => t("gmToolkit.places.track.pickHere", { hex: hexLabel(at, scene) }),
 			title: t("gmToolkit.places.track.title"),
 			icon: "fa-solid fa-thumbtack",
-			template: "track-hex",
-			// The numbers the hexes are shown by, which run below 1 on a map grown north or west with its numbers kept.
-			context: shownRange(g, hexNumbering(scene)),
-			ok: { label: t("gmToolkit.places.track.ok"), icon: "fa-solid fa-thumbtack" }
+			ok: t("gmToolkit.places.track.ok")
 		});
-		const hex = answer && storedHex({ col: Number(answer.col), row: Number(answer.row) }, hexNumbering(scene));
-		return inRealm(g, hex) ? hex : null;
+		if (hex) await setHexTracked(scene, hex, true);
 	}
 
 	/**

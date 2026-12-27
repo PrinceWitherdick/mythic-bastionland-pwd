@@ -30,6 +30,8 @@ import { castActors, castKey } from "../actions/myth-cast.js";
 import { getRealm, sceneGeometry } from "../actions/realm.js";
 import { hexFoggedForPlayers, realmFogOn, toggleRealmFogAt } from "../actions/realm-fog.js";
 import { rollLocalMood } from "../actions/local-mood.js";
+import { anySites, chooseSitesHere, sitesInHex } from "../actions/site-hex.js";
+import { newSite, readSite, siteFoundWords } from "../actions/sites.js";
 import { realmKnown, secretsKeptOn } from "../actions/solo.js";
 import { findCompany, wildernessRoll } from "../actions/wilderness.js";
 import { mythLookup, seerEntry, withPage } from "../book-art/art-index.js";
@@ -241,6 +243,9 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 		ruledFrom: holding ? null : ruledFrom(scene, entry.realm, g, hex),
 		// What the table has left open here: favours, contacts and unsettled situations tied to this hex.
 		threads: threadsInHex(scene, hex).map((thread) => threadView(thread)),
+		// The Sites in this hex, and whether there's any in the world to put here.
+		sites: sitesInHex(scene, hex).map((entry) => ({ uuid: entry.uuid, name: entry.name, found: siteFoundWords(readSite(entry)) })),
+		anySites: anySites(),
 		notice,
 		forget: hexForgetContext(scene, hex, { lore: record, visits })
 	};
@@ -550,7 +555,8 @@ export function wireHexGmPart(root, { scene, hex, state }) {
 	wireHexGmTabs(part, state);
 	wireToldState(part);
 	// The chip for a Pond's partner rings that hex on the map while the pointer is over it.
-	if (part.querySelector("[data-pair-hex]")) ringHexesOnHover(part, "[data-pair-hex]", (chip) => ({ scene, hex: parseHexKey(chip.dataset.pairHex) }));
+	const pairChip = "[data-action='showPairedHex']";
+	if (part.querySelector(pairChip)) ringHexesOnHover(part, pairChip, (chip) => ({ scene, hex: parseHexKey(chip.dataset.hexTarget) }));
 	part.addEventListener("change", (event) => {
 		const field = event.target;
 		if (!field?.name) return;
@@ -685,6 +691,9 @@ export const HEX_GM_ACTIONS = Object.freeze({
 	// Leave something open in this hex, or settle what was: the Toolkit's change draws Places again (THREADS_CHANGED_HOOK).
 	leaveOpenHere: ({ scene, hex }) => leaveOpen({ scene, hex, tied: true }),
 	settleThreadHere: (at, target) => settleThread(target.closest("[data-thread-id]")?.dataset.threadId),
+	// The Sites in this hex: a new one drawn here, or those already made put here or taken out.
+	newSiteHere: ({ scene, hex }) => newSite({ scene, hex }),
+	chooseSitesHere: ({ scene, hex }) => chooseSitesHere(scene, hex),
 	hexJournal: ({ scene, hex }) => openHexJournal(scene, hex),
 	markVisited: ({ scene, hex }) => markHexVisited(scene, hex),
 	// Name the Landmark here from the prompt a random page prints for its type (p14, p179).
@@ -699,7 +708,7 @@ export const HEX_GM_ACTIONS = Object.freeze({
 	},
 	// Go to the Pond this one leads to: on the map, and in Places.
 	async showPairedHex({ scene }, target) {
-		const at = parseHexKey(target.dataset.pairHex);
+		const at = parseHexKey(target.dataset.hexTarget);
 		if (!at) return;
 		// Imported here, as Places draws this part.
 		if (await viewAndShowHex(scene, at)) (await import("./TravelsPlaces.js")).openHex({ scene, hex: at });

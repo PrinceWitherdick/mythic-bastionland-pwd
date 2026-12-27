@@ -4456,6 +4456,32 @@
       "full": "A Site keeps {max} pictures of its own. Take one away to add another.",
       "fullPoint": "A point keeps {max} pictures. Take one away to add another."
     },
+    "siteHex": {
+      "label": "Hex",
+      "set": "Choose its Hex",
+      "setHint": "Say which hex of the Realm this Site is in. It’s then listed there in Places.",
+      "showHint": "Show this hex on the map, and open it in Places.",
+      "move": "Choose another hex",
+      "leave": "Take the Site out of this hex",
+      "inRealm": "{hex}, {realm}",
+      "pick": "Click the hex this Site is in.",
+      "pickHere": "In {hex}",
+      "askTitle": "Which Hex of {realm}?",
+      "put": "Put It There",
+      "heading": "Sites",
+      "noneHere": "No Site is here.",
+      "newHere": "New Site here",
+      "chooseHere": "Choose Sites",
+      "chooseHint": "Put Sites you’ve already made in this hex, or take them out of it.",
+      "open": "Open",
+      "openNamed": "Open {name}",
+      "choose": {
+        "title": "Sites in {hex}",
+        "legend": "Which Sites are here?",
+        "at": "Now in {hex}",
+        "save": "Save"
+      }
+    },
     "sites": {
       "newSite": "New Site",
       "defaultName": "New Site",

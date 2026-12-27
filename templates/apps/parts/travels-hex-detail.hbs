@@ -69,6 +69,19 @@
 	{{> "bastionland.shown-pictures" pictures=pictures}}
 	{{/if}}{{/unless}}
 
+	{{!-- The Sites here the Referee has shared, each opening on the players' map of it. --}}
+	{{#if sites.length}}
+	<h3 class="bastionland-heading">{{localize "bastionland.siteHex.heading"}}</h3>
+	<div class="bastionland-hex-lore__told">
+		{{#each sites}}
+		<p class="bastionland-hex-lore__told-state">
+			<i class="fa-solid fa-dungeon" inert></i>
+			<span><strong>{{name}}</strong> <button type="button" class="bastionland-hex-lore__told-tell" data-action="openSite" data-uuid="{{uuid}}" aria-label="{{localize "bastionland.siteHex.openNamed" name=name}}">{{localize "bastionland.siteHex.open"}}</button></span>
+		</p>
+		{{/each}}
+	</div>
+	{{/if}}
+
 	{{!-- A heading of its own, as the told list has, so the box doesn't read as part of that list. --}}
 	<h3 class="bastionland-heading" id="{{@root.partId}}-party-heading">{{localize "bastionland.travels.party.heading"}}</h3>
 	<div class="form-group bastionland-hex-lore__note bastionland-travels-hex__party">

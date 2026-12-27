@@ -54,6 +54,7 @@ The right side shows the hex chosen, first as the players know it, then its Lay 
 - **The heading** is the hex's name, with its column and row under it. **Click the heading** to name the hex: **Enter** keeps the name, **Escape** leaves it as it was, and a blank name takes it away. Players see a name only for hexes in their own Places.
 - **The visits line** says how often and when the Company came. **Count a Visit** marks an unvisited hex as visited. The **eraser** opens **Forget What's Kept Here** (see below).
 - **The Company's Note** is the players' shared note on the hex. You can read and edit it.
+- **Sites**, in the players' windows only, lists the Sites in the hex that you've shared with them. **Open** shows their map of one. Yours are in the Lay of the Land.
 
 Three buttons sit in the window's title bar:
 
@@ -102,6 +103,13 @@ Under your notes, **Pictures** keeps pictures with the hex: a castle for a Seat 
 Showing a picture of a hex the Company hasn't reached makes it one of their places, as telling them of it does.
 
 Like your **Secrets**, a hidden picture is kept out of everything the players' windows show, but it travels with the Realm's Scene. Don't rely on it against a player who goes looking in the browser's console.
+
+### Sites in the hex
+
+A line for each [Site](Sites) in the hex says how many of its points the players have found, and **Open** opens its map. Under them:
+
+- **New Site here** starts a Site in this hex. Like any new Site, it's deleted again if you close it with nothing drawn or written on it.
+- **Choose Sites** lists every Site you've made. Tick the ones that are here and untick the ones that aren't. A Site is in one hex at a time, so ticking one that's elsewhere moves it here.
 
 ### The tabs
 

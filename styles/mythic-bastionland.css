@@ -4782,6 +4782,13 @@ a.button:focus:not(:focus-visible) {
 	font-size: 1rem;
 }
 
+/* The hex the Site is in: its chip, then the tools that move it or take it off. */
+.bastionland-site__hex {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
 .bastionland-page .bastionland-site__name {
 	height: auto;
 	padding: 0 0.3rem;
@@ -7375,6 +7382,11 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	font-weight: bold;
 	line-height: inherit;
 	cursor: pointer;
+}
+
+/* With no sentence before it, the word starts its line where the lines above start theirs. */
+.bastionland-page button.bastionland-hex-lore__told-tell.is-leading {
+	margin-left: 0;
 }
 
 .bastionland-page button.bastionland-hex-lore__told-tell:hover {

@@ -3,6 +3,21 @@
 		<label class="bastionland-site__label" for="{{rootId}}-name">{{localize "bastionland.sites.key.name"}}</label>
 		<input id="{{rootId}}-name" class="bastionland-site__name" type="text" name="name" value="{{name}}">
 	</div>
+	{{!-- The hex the Site is in (actions/site-hex.js), a GM's alone to say: kept beside the Site, so Undo leaves it be. --}}
+	{{#with place}}
+	<div class="bastionland-site__field">
+		<span class="bastionland-site__label">{{localize "bastionland.siteHex.label"}}</span>
+		{{#if key}}
+		<div class="bastionland-site__hex">
+			{{> "bastionland.hex-target" this action="showHex" hint="bastionland.siteHex.showHint"}}
+			<button type="button" class="bastionland-icon" data-action="chooseHex" data-tooltip="{{localize "bastionland.siteHex.move"}}" aria-label="{{localize "bastionland.siteHex.move"}}"><i class="fa-solid fa-pen" inert></i></button>
+			<button type="button" class="bastionland-icon" data-action="leaveHex" data-tooltip="{{localize "bastionland.siteHex.leave"}}" aria-label="{{localize "bastionland.siteHex.leave"}}"><i class="fa-solid fa-xmark" inert></i></button>
+		</div>
+		{{else}}
+		<button type="button" class="bastionland-button bastionland-button--add" data-action="chooseHex" data-tooltip="{{localize "bastionland.siteHex.setHint"}}"><i class="fa-solid fa-location-dot" inert></i> {{localize "bastionland.siteHex.set"}}</button>
+		{{/if}}
+	</div>
+	{{/with}}
 	<div class="bastionland-site__field">
 		<label class="bastionland-site__label" for="{{rootId}}-notes">{{localize "bastionland.sites.key.notes"}}</label>
 		<textarea id="{{rootId}}-notes" name="notes" rows="3" placeholder="{{localize 'bastionland.sites.key.notesPlaceholder'}}">{{notes}}</textarea>

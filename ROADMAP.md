@@ -428,6 +428,9 @@ Lessons played with the real buttons, on a practice ground. Nothing here has bee
 ### A name in Roll a Person 2026-12-27
 - [ ] **T-357** **A name in Roll a Person**: in Places, the Lay of the Land → People → **Roll a Person**. Above the tables, **Name** holds a random medieval name. Its die puts in another, never one already used in that hex. Type a name, then press **Reroll All**: the name stays. **Save** keeps the person under it, and the whispered card is titled with it. Left blank, they get a random name on saving. Opened for another hex, the window starts with a new name.
 
+### The hex a Site is in 2026-12-27
+- [ ] **T-358** **A Site's hex**: with the Realm on the canvas, open a Site and press **Choose its Hex**: the window folds away, a click on the map gives the hex, and the window comes back with its chip. Pointing at the chip rings the hex; clicking it shows the hex and opens it in Places. The pencil moves the Site and the cross takes it out, the Site kept. In the hex's Lay of the Land, **New Site here** starts one there (gone again if closed blank) and **Choose Sites** moves those ticked here and takes out those unticked. As a player: nothing is listed until the Site is shared, then **Sites** in the hex lists it and **Open** shows their map; the Site's own window never names the hex. The Toolkit's Sites rows show the hex, and a search for the hex's name finds the Site. Name the hex, or expand the Realm north or west: the chip follows. Undo in the Site leaves its hex alone. Choose the hex from a Scene that isn't a Realm: it asks for the column and row. Press **New Site**, then **Choose its Hex**, and close the folded window before clicking the map: the Site is kept, in that hex; press Escape instead of clicking and it is gone. Try it in the dark theme too.
+
 ## 2. Next up 🔜
 
 These rules are stated outright in the book, but the system still leaves them to the Referee to remember.
