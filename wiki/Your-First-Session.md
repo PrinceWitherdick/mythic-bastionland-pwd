@@ -61,6 +61,7 @@ One Token stands for the whole Company. It belongs to no Actor, so every player 
 
 - A **Courtier** Company starts at the Seat of Power by itself.
 - For a **Wanderer** or **Ruler** Company, you are handed the Token to carry. A faint copy follows the pointer and snaps to the hex under it. **Left-click** a hex to stand it there. **Right-click** or press **Escape** to put it down later.
+- While you carry a **Wanderer** Company, **Arrive at the Edge** over the map rolls them a random hex along the Realm's edge instead. Any hex there may come up, a Lake included. Tick **Dry land only** beside the button to keep them out of the water; your browser remembers the choice.
 - Whenever a Realm has no Company Token, a **Place the Company** button stands over the top edge of the map for the Referee. Click it to carry the Company again.
 
 If the Token is ever deleted, a card whispered to the Referees offers **Put them back**. More on [Travels and Places](Travels-and-Places#the-company-token).

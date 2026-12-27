@@ -70,10 +70,12 @@ describe("arrivalHexes", () => {
 		expect(arrivalHexes(null, rows)).toHaveLength(14);
 	});
 
-	it("keeps a Company out of a lake on the edge", () => {
+	it("takes in the lakes on the edge, unless dry land is asked for", () => {
 		const terrain = allHexes(g).map(() => 1);
 		terrain[hexIndex(g, { col: 1, row: 1 })] = LAKE;
-		const hexes = arrivalHexes({ terrain }, g);
+		expect(arrivalHexes({ terrain }, g)).toEqual(allHexes(g).filter(onEdge));
+
+		const hexes = arrivalHexes({ terrain }, g, { dry: true });
 		expect(hexes).not.toContainEqual({ col: 1, row: 1 });
 		expect(hexes).toHaveLength((2 * g.cols) + (2 * g.rows) - 5);
 	});
@@ -83,7 +85,7 @@ describe("arrivalHexes", () => {
 		const deep = ({ col, row }) => Math.min(col - 1, row - 1, g.cols - col, g.rows - row);
 		const bay = { col: 6, row: 3 };
 		const terrain = allHexes(g).map((hex) => (deep(hex) < 2 || (hex.col === bay.col && hex.row === bay.row) ? LAKE : 1));
-		const hexes = arrivalHexes({ terrain }, g);
+		const hexes = arrivalHexes({ terrain }, g, { dry: true });
 		expect(hexes.length).toBeGreaterThan(0);
 		expect(hexes.every((hex) => deep(hex) === 2)).toBe(true);
 		expect(hexes).not.toContainEqual(bay);
@@ -93,7 +95,7 @@ describe("arrivalHexes", () => {
 
 	it("leaves them the edge of a Realm that is water through and through", () => {
 		const drowned = allHexes(g).map(() => LAKE);
-		expect(arrivalHexes({ terrain: drowned }, g)).toEqual(allHexes(g).filter(onEdge));
+		expect(arrivalHexes({ terrain: drowned }, g, { dry: true })).toEqual(allHexes(g).filter(onEdge));
 	});
 });
 
@@ -102,9 +104,17 @@ describe("rollArrival", () => {
 
 	it("rolls one of the hexes along the edge", () => {
 		const hexes = arrivalHexes(null, g);
-		expect(rollArrival(null, g, { pick: (list) => list[0] })).toEqual(hexes[0]);
-		expect(rollArrival(null, g, { pick: (list) => list.at(-1) })).toEqual(hexes.at(-1));
+		expect(rollArrival(null, g, { random: { pick: (list) => list[0] } })).toEqual(hexes[0]);
+		expect(rollArrival(null, g, { random: { pick: (list) => list.at(-1) } })).toEqual(hexes.at(-1));
 		expect(hexes).toContainEqual(rollArrival(null, g));
+	});
+
+	it("rolls a lake only where dry land isn't asked for", () => {
+		const terrain = allHexes(g).map(() => 1);
+		terrain[hexIndex(g, { col: 1, row: 1 })] = LAKE;
+		const random = { pick: (list) => list[0] };
+		expect(rollArrival({ terrain }, g, { random })).toEqual({ col: 1, row: 1 });
+		expect(rollArrival({ terrain }, g, { dry: true, random })).not.toEqual({ col: 1, row: 1 });
 	});
 });
 

@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 const root = join(import.meta.dirname, "..", "..");
 const css = readFileSync(join(root, "styles", "mythic-bastionland.css"), "utf8");
 
-/** The one rule both buttons held against a Realm's map are drawn by. */
-const rule = /button\.bastionland-realm-drawing__finish,\s*button\.bastionland-company-button \{([\s\S]*?)\n\}/.exec(css);
-/** The look every button floating over the map shares: these two and the combat ring's. */
-const floating = /button\.bastionland-realm-drawing__finish,\s*button\.bastionland-company-button,\s*#hud #bastionland-combat-ring \.bastionland-combat-ring__button \{([\s\S]*?)\n\}/.exec(css);
+/** The one rule what's held against a Realm's map is held by: Finish, and the bar Place the Company stands in. */
+const rule = /button\.bastionland-realm-drawing__finish,\s*\.bastionland-company-bar \{([\s\S]*?)\n\}/.exec(css);
+/** The look everything floating over the map shares: these and the combat ring's buttons. */
+const floating = /button\.bastionland-realm-drawing__finish,\s*button\.bastionland-company-button,\s*\.bastionland-company-tick,\s*#hud #bastionland-combat-ring \.bastionland-combat-ring__button \{([\s\S]*?)\n\}/.exec(css);
 
 describe("the buttons held against a Realm's map", () => {
 	it("are Finish under the map and Place the Company over it, drawn alike", () => {
@@ -56,5 +56,26 @@ describe("Place the Company", () => {
 	/** The setting's blanket rule stills what is inside a window; the ring is the button's own, on the body. */
 	it("holds still under the system's own Reduce Motion too", () => {
 		expect(css).toMatch(/:root\.bastionland-reduce-motion button\.bastionland-company-button::after \{\n\tcontent: none;/);
+	});
+});
+
+describe("Dry land only, beside Arrive at the Edge", () => {
+	// Its own rule, not those it shares with the button, where it follows a comma.
+	const own = /(?<!,)\n\.bastionland-company-tick \{([\s\S]*?)\n\}/.exec(css);
+
+	it("stands as tall as the button, its box and words centred in that", () => {
+		const bar = /\n\.bastionland-company-bar \{\n\tdisplay: flex;([\s\S]*?)\n\}/.exec(css);
+		expect(bar, "the bar's own rule").not.toBeNull();
+		// Stretched, which is a flex row's own way.
+		expect(bar[1]).not.toMatch(/align-items/);
+		expect(own, "the tick box's rule").not.toBeNull();
+		// The row is .bastionland-check's, which centres the two; padding above or below would push them off the middle.
+		expect(own[1]).toMatch(/\n\tpadding: 0 [\d.]+rem;/);
+		expect(own[1]).toMatch(/font-family: var\(--bastionland-font-body\);/);
+		expect(own[1]).not.toMatch(/\n\t(display|align-items|line-height|min-height):/);
+	});
+
+	it("steps aside with the button while a map is slid into place", () => {
+		expect(css).toMatch(/body\.bastionland-map-sliding :is\([^)]*\.bastionland-company-bar\) \{\n\tdisplay: none;/);
 	});
 });

@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rollArrival } from "../../module/rules/company.js";
-import { REALM_FLAG } from "../../module/rules/realm.js";
-import { hexCentre, hexTopLeft, realmGeometry } from "../../module/rules/realm-geometry.js";
+import { LAKE, REALM_FLAG } from "../../module/rules/realm.js";
+import { hexCentre, hexIndex, hexTopLeft, realmGeometry } from "../../module/rules/realm-geometry.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 const g = realmGeometry();
+
+/** Terrain for the Realm to be read with, in place of its Scene's own, where a test sets it. */
+const painted = vi.hoisted(() => ({ terrain: null }));
+vi.mock("../../module/actions/realm.js", async (original) => {
+	const realm = await original();
+	return { ...realm, getRealm: (scene) => (painted.terrain ? { realm: painted } : realm.getRealm(scene)) };
+});
 
 /** The picture the Company is carried as: square, so it fits the hex's height. */
 const TEXTURE = { width: 100, height: 100 };
@@ -243,6 +250,26 @@ describe("Wanderers arriving at the edge of the Realm", () => {
 		expect(isPlacingWanderers()).toBe(false);
 		expect(ui.notifications.remove).toHaveBeenCalledWith(note);
 		await vi.waitFor(() => expect(ui.notifications.info).toHaveBeenLastCalledWith("bastionland.company.placing.arrived"));
+	});
+
+	it("keeps them out of a Lake only where dry land is asked for", async () => {
+		// A Realm of Lake but for its last hex, which dry land leaves as the only one to roll.
+		const terrain = Array(g.cols * g.rows).fill(LAKE);
+		const shore = { col: g.cols, row: g.rows };
+		terrain[hexIndex(g, shore)] = 1;
+		vi.spyOn(Math, "random").mockReturnValue(0);
+		painted.terrain = terrain;
+		const wet = rollArrival({ terrain }, g);
+		expect(wet).not.toEqual(shore);
+		for (const [dry, hex] of [[false, wet], [true, shore]]) {
+			scene.createEmbeddedDocuments.mockClear();
+			await startCompanyPlacement(scene, { start: "wanderer" });
+			arriveAtEdge({ dry });
+			await vi.waitFor(() => expect(scene.createEmbeddedDocuments).toHaveBeenCalled());
+			const { x, y } = hexTopLeft(g, hex);
+			expect(scene.createEmbeddedDocuments).toHaveBeenCalledWith("Token", [expect.objectContaining({ x: Math.round(x), y: Math.round(y) })], {});
+		}
+		painted.terrain = null;
 	});
 
 	it("knows Wanderers by the Realm's Start when carried from the button over the map", async () => {

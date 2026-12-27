@@ -30,12 +30,14 @@ export const isPlacingWanderers = () => isPlacingCompany() && Boolean(carrying?.
 /**
  * Stand the Wanderers being carried in a hex on the edge of the Realm, at
  * random, for a Referee who'd rather not choose where they arrive.
+ * @param {object} [options]
+ * @param {boolean} [options.dry] Never stand them in a Lake.
  * @returns {boolean} False where no Wanderers are being carried, or the Realm has no hex to give them.
  */
-export function arriveAtEdge() {
+export function arriveAtEdge({ dry = false } = {}) {
 	if (!isPlacingWanderers()) return false;
 	const { scene } = carrying;
-	return pickMapHex(OWNER, rollArrival(getRealm(scene)?.realm ?? null, sceneGeometry(scene)), { edge: true });
+	return pickMapHex(OWNER, rollArrival(getRealm(scene)?.realm ?? null, sceneGeometry(scene), { dry }), { edge: true });
 }
 
 /** @returns {Promise<void>} Once the GM has put the Company down, or given up carrying it: at once if they aren't. */

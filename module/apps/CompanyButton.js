@@ -11,19 +11,30 @@
  * While the Company carried are Wanderers, who the book only has arrive in the
  * Realm, the button stays up in the same place as Arrive at the Edge, which
  * rolls them a hex along the edge of the Realm for a Referee who'd rather not
- * choose one.
+ * choose one. A tick box beside it, Dry land only, keeps that roll out of the
+ * Lakes, which it may otherwise land in.
  */
 import { NO_COMPANY_FLAG, findCompanyToken } from "../actions/company.js";
 import { isDrawingRealm, isRealmScene } from "../actions/realm.js";
 import { COMPANY_PLACING_HOOK, arriveAtEdge, isPlacingCompany, isPlacingWanderers, startCompanyPlacement } from "../canvas/company-placement.js";
 import { t } from "../chat/cards.js";
+import { read } from "../client-settings.js";
 import { companyButtonPlacement } from "../rules/company.js";
 import { followMap, forgetNavigationFloor, mapOnScreen, mapPanelScale, navigationFloor } from "./map-screen.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { phaseBannerFloor } from "./PhaseBanner.js";
 
+/** @type {HTMLDivElement|null} What's held over the map while the button is up: the button, and its tick box after it. */
+let bar = null;
+
 /** @type {HTMLButtonElement|null} The one button, while it's up. */
 let button = null;
+
+/** @type {HTMLLabelElement|null} The Dry land only tick box, while the button is Arrive at the Edge. */
+let tick = null;
+
+/** Whether Arrive at the Edge keeps out of the Lakes, as each browser left the tick box. */
+const DRY_SETTING = "arriveDry";
 
 /** @type {"place"|"edge"|null} What the button does while it's up: take the Company up, or have the Wanderers carried arrive at the edge. */
 let mode = null;
@@ -37,11 +48,11 @@ const MODES = Object.freeze({
 /** @type {(() => void)|null} Stops it following the map, while it's up. */
 let unfollow = null;
 
-/** @type {{width: number, height: number}|null} Its size, which doesn't change once it's laid out, so a pan doesn't measure it again. */
+/** @type {{width: number, height: number, across: number}|null} The button's size, and how wide it stands with its tick box, which don't change once they're laid out, so a pan doesn't measure them again. */
 let size = null;
 
 /** What it's taken for until it has been laid out, so it's never left to fall where the interface would put it. */
-const UNMEASURED = Object.freeze({ width: 180, height: 34 });
+const UNMEASURED = Object.freeze({ width: 180, height: 34, across: 180 });
 
 /** Called as the button comes up or goes down, for the Finish button that stands beside it while it's up. */
 export const COMPANY_BUTTON_HOOK = "bastionlandCompanyButton";
@@ -66,7 +77,7 @@ function wanted() {
 
 /** Do what the button is up for. */
 function press() {
-	if (mode === "edge") arriveAtEdge();
+	if (mode === "edge") arriveAtEdge({ dry: read(DRY_SETTING, false) });
 	else takeTheCompany();
 }
 
@@ -77,6 +88,20 @@ function label() {
 	button.dataset.tooltip = t(hint);
 	// Its width follows its words, so it's measured again.
 	size = null;
+}
+
+/** Put the tick box up beside Arrive at the Edge, or take it down where the button is for something else. */
+function showTick() {
+	tick?.remove();
+	tick = null;
+	if (mode !== "edge") return;
+	tick = document.createElement("label");
+	tick.className = "bastionland bastionland-check bastionland-company-tick";
+	tick.innerHTML = `<input type="checkbox"${read(DRY_SETTING, false) ? " checked" : ""}> `
+		+ `<span class="bastionland-check__label">${foundry.utils.escapeHTML(t("company.placing.dry"))}</span>`;
+	tick.dataset.tooltip = t("company.placing.dryHint");
+	tick.addEventListener("change", (event) => game.settings.set(SYSTEM_ID, DRY_SETTING, event.target.checked));
+	bar.append(tick);
 }
 
 /** Take the Company up, and stand the button down while it's in hand. */
@@ -92,27 +117,28 @@ async function takeTheCompany() {
 /**
  * Where the button stands over the map: worked out afresh rather than read
  * off its style, so whatever stands beside it is placed right however the two
- * are ordered on a pan.
+ * are ordered on a pan. The tick box beside it counts as part of it, though
+ * the button alone is centred over the map.
  * @param {ReturnType<typeof mapOnScreen>} [map]
  * @returns {{left: number, top: number, width: number, height: number}|null} In CSS pixels, the interface scale
  *   included, or null while the button is down.
  */
 export function companyButtonBox(map = mapOnScreen()) {
 	if (!button || !map) return null;
-	size ??= button.offsetWidth ? { width: button.offsetWidth, height: button.offsetHeight } : null;
+	size ??= button.offsetWidth ? { width: button.offsetWidth, height: button.offsetHeight, across: bar.offsetWidth } : null;
 	// Measured again on the next pan if it hasn't been laid out yet, but placed either way.
-	const { width, height } = size ?? UNMEASURED;
+	const { width, height, across } = size ?? UNMEASURED;
 	const scale = mapPanelScale();
 	const { left, top } = companyButtonPlacement(map, { width, height, ceiling: Math.max(navigationFloor(), phaseBannerFloor()), scale });
-	return { left, top, width: width * scale, height: height * scale };
+	return { left, top, width: across * scale, height: height * scale };
 }
 
 /** Hold the button over the middle of the map's top edge, clear of the scene navigation and the Phase. */
 function place(map = mapOnScreen()) {
 	const box = companyButtonBox(map);
 	if (!box) return;
-	button.style.left = `${box.left}px`;
-	button.style.top = `${box.top}px`;
+	bar.style.left = `${box.left}px`;
+	bar.style.top = `${box.top}px`;
 }
 
 /**
@@ -131,9 +157,15 @@ export function showCompanyButton() {
 		button.id = "bastionland-company-button";
 		button.className = "bastionland bastionland-company-button";
 		button.addEventListener("click", () => press());
-		(document.getElementById("interface") ?? document.body).append(button);
+		bar = document.createElement("div");
+		bar.className = "bastionland-company-bar";
+		bar.append(button);
+		(document.getElementById("interface") ?? document.body).append(bar);
 	}
-	if (changed) label();
+	if (changed) {
+		label();
+		showTick();
+	}
 	place();
 	unfollow ??= followMap(() => place());
 	// What stands beside it is placed again, for its new width.
@@ -143,9 +175,8 @@ export function showCompanyButton() {
 /** Take the button down. */
 export function closeCompanyButton() {
 	const was = button;
-	button?.remove();
-	button = null;
-	mode = null;
+	bar?.remove();
+	bar = button = tick = mode = null;
 	unfollow?.();
 	unfollow = null;
 	size = null;
@@ -156,9 +187,11 @@ export function closeCompanyButton() {
 /**
  * The hooks the button watches: the Company being carried, and its Token
  * coming or going. The map moving is followed only while the button is up,
- * which is never for a player. Called during init.
+ * which is never for a player. With them, the setting that keeps the tick box
+ * as it was left. Called during init.
  */
 export function registerCompanyButton() {
+	game.settings.register(SYSTEM_ID, DRY_SETTING, { scope: "client", config: false, type: Boolean, default: false });
 	Hooks.on(COMPANY_PLACING_HOOK, () => showCompanyButton());
 	// A Token is out of the Scene's collection only once its own hooks have run, so the
 	// Realm is read on the turn after — once for a batch, however many Tokens it carries.

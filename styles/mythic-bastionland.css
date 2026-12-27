@@ -350,7 +350,7 @@
 }
 
 /* Foundry draws a tick box as two Font Awesome layers, so it's coloured, not filled. */
-:is(.bastionland-page, .bastionland-dialog .window-content) :is(input[type="checkbox"], input[type="radio"]) {
+:is(.bastionland-page, .bastionland-dialog .window-content, .bastionland-company-tick) :is(input[type="checkbox"], input[type="radio"]) {
 	--checkbox-font-weight: unset;
 	--checkbox-background-color: var(--bastionland-rule);
 	--checkbox-checked-color: var(--bastionland-ink);
@@ -6471,24 +6471,44 @@ button.bastionland-dice:focus-visible {
 }
 
 /* Held against the Realm’s map as the canvas pans: Finish under it, placed by
-   RealmDrawing, and Place the Company over it, placed by CompanyButton. */
+   RealmDrawing, and the bar over it with Place the Company in, placed by
+   CompanyButton. */
 button.bastionland-realm-drawing__finish,
-button.bastionland-company-button {
+.bastionland-company-bar {
 	position: fixed;
 	z-index: calc(var(--z-index-canvas, 0) + 1);
+	transform: scale(calc(var(--ui-scale, 1) * var(--bastionland-text-size, 1)));
+	transform-origin: top left;
+}
+
+button.bastionland-realm-drawing__finish,
+button.bastionland-company-button {
 	width: auto;
 	height: auto;
 	min-height: 0;
 	padding: 0.375rem 1.1rem;
 	font-size: 1.2rem;
-	transform: scale(calc(var(--ui-scale, 1) * var(--bastionland-text-size, 1)));
-	transform-origin: top left;
 }
 
-/* Every button floating over the map, these two and the combat ring's below:
-   paper, the floating panel's corner and the lift, filled in ink when pointed at. */
+/* The button and, while it's Arrive at the Edge, the tick box beside it, as tall
+   as it is so the two read as a pair. The map between them can still be clicked. */
+.bastionland-company-bar {
+	display: flex;
+	gap: 12px;
+	width: max-content;
+	pointer-events: none;
+}
+
+.bastionland-company-bar > * {
+	flex: none;
+	pointer-events: auto;
+}
+
+/* Everything floating over the map, these and the combat ring's buttons below:
+   paper, the floating panel's corner and the lift. A button fills with ink when pointed at. */
 button.bastionland-realm-drawing__finish,
 button.bastionland-company-button,
+.bastionland-company-tick,
 #hud #bastionland-combat-ring .bastionland-combat-ring__button {
 	border: 1px solid var(--bastionland-ink);
 	border-radius: 6px;
@@ -6576,10 +6596,11 @@ button.bastionland-company-button:focus-visible,
 /* The Company off the map is the one thing standing between the Referee and
    play, so its button is filled in rubric and a ring swells out from it until
    it's hovered. The ring is a layer of its own that only grows and fades, so
-   it never repaints over the canvas, and the button's transform (its scale) is
-   left alone. Drawn under the words; the button is a stacking context, being
-   fixed, so the ring stays inside it. */
+   it never repaints over the canvas. Drawn under the words; the button is a
+   stacking context, so the ring stays inside it. */
 button.bastionland-company-button {
+	position: relative;
+	isolation: isolate;
 	border-color: var(--bastionland-rubric);
 	background: var(--bastionland-rubric);
 	color: var(--bastionland-paper);
@@ -6636,6 +6657,15 @@ button.bastionland-company-button:is(:hover, :focus-visible)::after {
 	button.bastionland-company-button {
 		box-shadow: var(--bastionland-lift), 0 0 0 3px color-mix(in srgb, var(--bastionland-rubric) 45%, transparent);
 	}
+}
+
+/* Dry land only, beside Arrive at the Edge: drawn as the button is, above, in the
+   body's own lettering. */
+.bastionland-company-tick {
+	padding: 0 0.75rem;
+	font-family: var(--bastionland-font-body);
+	font-size: 1rem;
+	cursor: pointer;
 }
 
 /* While a Realm's picture is slid into place: what to do and the buttons that
@@ -6721,7 +6751,7 @@ button.bastionland-company-button:is(:hover, :focus-visible)::after {
 	font-family: var(--bastionland-font-caps);
 }
 
-body.bastionland-map-sliding :is(button.bastionland-realm-drawing__finish, button.bastionland-company-button) {
+body.bastionland-map-sliding :is(button.bastionland-realm-drawing__finish, .bastionland-company-bar) {
 	display: none;
 }
 

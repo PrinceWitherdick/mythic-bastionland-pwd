@@ -29,13 +29,14 @@ vi.mock("../../module/apps/map-screen.js", () => ({
 	}
 }));
 
-const placement = { placing: false, started: 0, takes: true, wanderers: false, arrived: 0 };
+const placement = { placing: false, started: 0, takes: true, wanderers: false, arrived: 0, dry: null };
 vi.mock("../../module/canvas/company-placement.js", () => ({
 	COMPANY_PLACING_HOOK: "test.companyPlacing",
 	isPlacingCompany: () => placement.placing,
 	isPlacingWanderers: () => placement.placing && placement.wanderers,
-	arriveAtEdge: () => {
+	arriveAtEdge: ({ dry }) => {
 		placement.arrived += 1;
+		placement.dry = dry;
 		placement.placing = false;
 		return true;
 	},
@@ -49,25 +50,33 @@ vi.mock("../../module/canvas/company-placement.js", () => ({
 	}
 }));
 
-const { closeCompanyButton, registerCompanyButton, showCompanyButton } = await import("../../module/apps/CompanyButton.js");
+const { closeCompanyButton, companyButtonBox, registerCompanyButton, showCompanyButton } = await import("../../module/apps/CompanyButton.js");
 
 const g = realmGeometry();
 
-/** Just enough of an element for a button held over the map. */
+/** Just enough of an element for a button held over the map, and for the bar it stands in with its tick box. */
 function element(tag) {
 	return {
 		tag,
+		children: [],
 		dataset: {},
 		style: {},
 		innerHTML: "",
-		offsetWidth: 160,
+		// The bar lays out what's in it a gap apart, as its rule does.
+		get offsetWidth() {
+			return tag === "div" ? this.children.reduce((sum, child) => sum + child.offsetWidth + 12, -12) : 160;
+		},
 		offsetHeight: 32,
 		listeners: {},
 		addEventListener(type, handler) {
 			this.listeners[type] = handler;
 		},
+		append(child) {
+			child.parent = this;
+			this.children.push(child);
+		},
 		remove() {
-			interfaceElement.children = interfaceElement.children.filter((child) => child !== this);
+			this.parent.children = this.parent.children.filter((child) => child !== this);
 		}
 	};
 }
@@ -77,8 +86,17 @@ let scene;
 /** @type {Record<string, Function[]>} */
 let hooks;
 
+/** @type {Record<string, unknown>} What this browser keeps. */
+let settings;
+
+/** @returns {object|undefined} What's held over the map, while the button is up. */
+const bar = () => interfaceElement.children[0];
+
+/** @returns {object|undefined} The Dry land only tick box, while it's up. */
+const tick = () => bar()?.children.find(({ tag }) => tag === "label");
+
 /** @returns {object|undefined} The button, while it's up. */
-const shown = () => interfaceElement.children[0];
+const shown = () => bar()?.children[0];
 
 /** The Company's own Token, as the Scene keeps it. */
 const companyToken = { parent: { id: "realm1" }, getFlag: (scope, key) => scope === SYSTEM_ID && key === "company" };
@@ -89,10 +107,12 @@ beforeEach(() => {
 	placement.takes = true;
 	placement.wanderers = false;
 	placement.arrived = 0;
+	placement.dry = null;
+	settings = {};
 	Object.assign(map, MAP);
 	nav.floor = 56;
 	nav.forgotten = 0;
-	interfaceElement = { children: [], append(child) { this.children.push(child); } };
+	interfaceElement = { children: [], append: element("body").append };
 	scene = {
 		id: "realm1",
 		flags: { [SYSTEM_ID]: { [REALM_FLAG]: { size: g.size, cols: g.cols, rows: g.rows } } },
@@ -101,7 +121,11 @@ beforeEach(() => {
 	};
 	hooks = {};
 
-	globalThis.game = { user: { isGM: true }, i18n: { localize: (key) => key, format: (key) => key } };
+	globalThis.game = {
+		user: { isGM: true },
+		settings: { register: vi.fn(), get: (_scope, key) => settings[key], set: (_scope, key, value) => (settings[key] = value) },
+		i18n: { localize: (key) => key, format: (key) => key }
+	};
 	globalThis.canvas = { ready: true, scene };
 	globalThis.foundry = { utils: { escapeHTML: (text) => text } };
 	globalThis.Hooks = { on: (name, fn) => (hooks[name] ??= []).push(fn), off: vi.fn(), callAll: vi.fn() };
@@ -123,8 +147,8 @@ describe("the Place the Company button", () => {
 		expect(shown()).toBeTruthy();
 		expect(shown().dataset.tooltip).toBe("bastionland.company.placing.hint");
 		// Centred over the map, above its top edge.
-		expect(shown().style.left).toBe(`${Math.round(500 - 80)}px`);
-		expect(shown().style.top).toBe(`${300 - 12 - 32}px`);
+		expect(bar().style.left).toBe(`${Math.round(500 - 80)}px`);
+		expect(bar().style.top).toBe(`${300 - 12 - 32}px`);
 	});
 
 	it("keeps out of the way of a Realm whose Company is already on the map", () => {
@@ -223,9 +247,9 @@ describe("the Place the Company button", () => {
 		expect(shown()).toBeUndefined();
 
 		showCompanyButton();
-		shown().style.left = "";
+		bar().style.left = "";
 		hooks.canvasPan.forEach((fn) => fn());
-		expect(shown().style.left).toBe(`${Math.round(500 - 80)}px`);
+		expect(bar().style.left).toBe(`${Math.round(500 - 80)}px`);
 	});
 });
 
@@ -243,7 +267,7 @@ describe("Arrive at the Edge", () => {
 		expect(shown().innerHTML).toContain("fa-dice");
 		expect(shown().innerHTML).toContain("bastionland.company.placing.edge");
 		expect(shown().dataset.tooltip).toBe("bastionland.company.placing.edgeHint");
-		expect(shown().style.top).toBe(`${300 - 12 - 32}px`);
+		expect(bar().style.top).toBe(`${300 - 12 - 32}px`);
 
 		shown().listeners.click();
 		expect(placement.arrived).toBe(1);
@@ -283,17 +307,61 @@ describe("Arrive at the Edge", () => {
 	});
 });
 
+describe("Dry land only", () => {
+	const carryWanderers = () => {
+		placement.placing = true;
+		placement.wanderers = true;
+		showCompanyButton();
+	};
+
+	it("stands beside Arrive at the Edge alone, unticked until it's asked for", () => {
+		showCompanyButton();
+		expect(tick()).toBeUndefined();
+
+		carryWanderers();
+		expect(tick().innerHTML).toContain("bastionland.company.placing.dry");
+		expect(tick().innerHTML).not.toContain("checked");
+		expect(tick().dataset.tooltip).toBe("bastionland.company.placing.dryHint");
+		// After the button, in the bar that lines them up; the button alone stays centred over the map.
+		expect(bar().children).toEqual([shown(), tick()]);
+		expect(bar().style.left).toBe("420px");
+		// What stands beside the button stands clear of the tick box too.
+		expect(companyButtonBox().width).toBe(160 + 12 + 160);
+
+		placement.placing = false;
+		showCompanyButton();
+		expect(tick()).toBeUndefined();
+		expect(companyButtonBox().width).toBe(160);
+	});
+
+	it("lets the roll land in a Lake until it's ticked, and remembers", () => {
+		carryWanderers();
+		shown().listeners.click();
+		expect(placement.dry).toBe(false);
+
+		carryWanderers();
+		tick().listeners.change({ target: { checked: true } });
+		shown().listeners.click();
+		expect(placement.dry).toBe(true);
+
+		closeCompanyButton();
+		expect(interfaceElement.children).toHaveLength(0);
+		carryWanderers();
+		expect(tick().innerHTML).toContain("checked");
+	});
+});
+
 describe("keeping out of the way", () => {
 	it("drops below the scene navigation where the map has panned up under it", () => {
 		map.top = 20;
 		showCompanyButton();
-		expect(shown().style.top).toBe(`${56 + 12}px`);
+		expect(bar().style.top).toBe(`${56 + 12}px`);
 
 		// With no scenes shown, the navigation holds nothing back.
 		nav.floor = 0;
 		closeCompanyButton();
 		showCompanyButton();
-		expect(shown().style.top).toBe(`${12}px`);
+		expect(bar().style.top).toBe(`${12}px`);
 	});
 
 	it("measures the navigation again once it has been drawn, folded away or rescaled", () => {
@@ -309,14 +377,14 @@ describe("a button not yet laid out", () => {
 	it("is still held over the map, and measured again on the next pan", () => {
 		registerCompanyButton();
 		const laidOut = element;
-		globalThis.document.createElement = (tag) => Object.assign(laidOut(tag), { offsetWidth: 0, offsetHeight: 0 });
+		globalThis.document.createElement = (tag) => Object.defineProperties(laidOut(tag), { offsetWidth: { value: 0, writable: true }, offsetHeight: { value: 0, writable: true } });
 		showCompanyButton();
 		// Taken for a button of about the right size rather than left where the interface would drop it.
-		expect(shown().style.top).toBe(`${300 - 12 - 34}px`);
+		expect(bar().style.top).toBe(`${300 - 12 - 34}px`);
 
 		Object.assign(shown(), { offsetWidth: 160, offsetHeight: 32 });
 		hooks.canvasPan.forEach((fn) => fn());
-		expect(shown().style.top).toBe(`${300 - 12 - 32}px`);
-		expect(shown().style.left).toBe(`${Math.round(500 - 80)}px`);
+		expect(bar().style.top).toBe(`${300 - 12 - 32}px`);
+		expect(bar().style.left).toBe(`${Math.round(500 - 80)}px`);
 	});
 });

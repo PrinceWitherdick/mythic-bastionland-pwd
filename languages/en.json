@@ -3563,6 +3563,8 @@
         "orEdge": "Or press Arrive at the Edge over the map to roll them a hex along the edge of the Realm.",
         "edge": "Arrive at the Edge",
         "edgeHint": "Roll a hex along the edge of the Realm for the Wanderers to arrive in, rather than choosing one",
+        "dry": "Dry land only",
+        "dryHint": "Never roll a Lake for the Wanderers to arrive in. Where the whole edge is Lake, they come ashore on the nearest dry hex instead. Left unticked, any hex along the edge may come up.",
         "arrived": "The Wanderers arrive at {hex}, on the edge of the Realm."
       }
     },

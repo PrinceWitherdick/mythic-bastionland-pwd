@@ -400,6 +400,9 @@ Lessons played with the real buttons, on a practice ground. Nothing here has bee
 ### Scars
 - [ ] **T-30** *(was R-8)* A Knight takes a Humiliation Scar from an Attack card. The Scar card says "Revenge on … settles it", and the sheet's row reads "(revenge on …)". Bringing that foe down (Mortal Wound, Slain, or a Warband routed) posts a **Revenge?** card, and **Revenge Is Had** settles the Scar with its d6. A second press only says it's settled, and another player's press is refused. A Scar rolled from the sheet takes the foe's name in its item window, which is matched by name. Renaming the foe there drops the old one. (p9)
 
+### Arrive at the Edge 2026-12-26
+- [ ] **T-353** **Dry land only**: carry a Wanderer Company over a Realm with Lakes on its edge. **Arrive at the Edge** has a tick box to its right, unticked at first, with Finish to the right of that while the Realm is being drawn. Unticked, the roll can land in a Lake; ticked, it never does. Clicking the box doesn't put the Company down. The choice is remembered after a reload, and the box goes when the Company is placed or given up.
+
 ### Dominion
 - [ ] **T-42** *(was C-9)* A Domain sheet with nobody written as Steward, Marshal, Sheriff or Envoy shows "Nobody sits as …" under the Council; an empty Circle doesn't count. The Season card lists each Domain with an empty seat. (p20, p204)
 - [ ] **T-43** *(was C-10)* The Domain sheet's **Grand Designs** section adds **Works**, **New building** or **Grand project**, each begun on today's date, with a name box and "Ready by Harvest, Age 1". Works are ready the next Season. A new building is ready the next Season if begun on a Season's first Morning, otherwise the one after. A grand project is ready the next Age if begun on a Spring's first Morning, otherwise the Age after. Once its time comes the row reads Done, and each Season card lists the Done works until × strikes them off. (p21)
