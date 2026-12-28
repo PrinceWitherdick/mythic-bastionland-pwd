@@ -41,8 +41,10 @@ function installWorld({ hasNpcPack = false } = {}) {
 	globalThis.foundry = {
 		documents: { collections: { CompendiumCollection: { createCompendium } } },
 		utils: {
+			randomID: () => `f${nextId++}`,
+			// The server hands back what it made in any order.
 			getDocumentClass: (type) => type === "Folder"
-				? { createDocuments: async (data) => data.map((folder) => (folders.push({ ...folder, id: `f${nextId++}` }), folders.at(-1))) }
+				? { createDocuments: async (data, { keepId }) => data.map(({ _id, ...folder }) => (folders.push({ ...folder, id: keepId ? _id : `f${nextId++}` }), folders.at(-1))).reverse() }
 				: { createDocuments: async (data) => documents.push(...data) }
 		}
 	};

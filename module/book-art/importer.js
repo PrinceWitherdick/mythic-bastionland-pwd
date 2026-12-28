@@ -49,7 +49,7 @@ import { markSetupDone } from "../world-setup.js";
 import { artIndexWritten, loadArtIndex } from "./art-index.js";
 import { BOOK_TEXT_TOTAL, readBookText } from "./book-text.js";
 import { ensureDirectories, filePicker, uploadFile } from "./files.js";
-import { GOODS_PACKS, copyGoodsToWorld } from "./goods-folders.js";
+import { GOODS_PACKS, copyGoodsToWorld, refileGoodsOnce } from "./goods-folders.js";
 import { NPC_PACK, NPC_PACK_STEP, fillNpcPack } from "./npc-pack.js";
 import { fillPack } from "./packs.js";
 import { imageFormat, listPageImages, openPdf, pagePictureFormat, saveImages, savePagePicture, withPage } from "./pdf.js";
@@ -249,6 +249,11 @@ async function extractArt(pdf, OPS, { again }) {
 	else {
 		try {
 			goodsLines.push(t("bookArt.report.goods", await fillGoodsPacks(goods)));
+			try {
+				await refileGoodsOnce();
+			} catch (error) {
+				console.error(`${SYSTEM_ID} | Couldn't put right the world's folders of Arms & Goods`, error);
+			}
 			if (!again) {
 				try {
 					goodsLines.push(t("bookArt.report.goodsFolders", await copyGoodsToWorld()));

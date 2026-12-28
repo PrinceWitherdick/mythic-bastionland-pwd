@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GOODS_FOLDERS_STEP, GOODS_PACKS, copyGoodsToWorld, seedGoodsFolders } from "../../module/book-art/goods-folders.js";
+import { GOODS_FOLDERS_STEP, GOODS_PACKS, GOODS_REFILED_STEP, copyGoodsToWorld, refileGoodsOnce, seedGoodsFolders } from "../../module/book-art/goods-folders.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 /**
  * A world as the folder copier sees it, with both Arms & Goods compendiums filled.
  * @returns {object} The fakes, for inspecting what was created.
  */
-function installWorld({ isGM = true, packs = true, worldFolders = [], worldDocuments = {} } = {}) {
+function installWorld({ isGM = true, packs = true, worldFolders = [], worldDocuments = {}, done = {} } = {}) {
 	const user = { id: "gm", isGM };
 	const folders = [...worldFolders];
 	const created = { Item: [], Actor: [] };
+	const moved = [];
 	const setSetting = vi.fn();
 	const info = vi.fn();
 	let nextId = 0;
@@ -39,7 +40,7 @@ function installWorld({ isGM = true, packs = true, worldFolders = [], worldDocum
 		packs: new Map(packs ? [[`world.${GOODS_PACKS.items.name}`, itemsPack], [`world.${GOODS_PACKS.actors.name}`, actorsPack]] : []),
 		folders,
 		collections: { get: (type) => collections[type] },
-		settings: { get: () => ({}), set: setSetting },
+		settings: { get: () => done, set: setSetting },
 		i18n: { localize: (key) => key, format: (key) => key }
 	};
 	globalThis.ui = { notifications: { info } };
@@ -47,10 +48,10 @@ function installWorld({ isGM = true, packs = true, worldFolders = [], worldDocum
 		utils: {
 			getDocumentClass: (type) => type === "Folder"
 				? { create: async (data) => makeFolder(data), createDocuments: async (data) => data.map(makeFolder) }
-				: { createDocuments: async (data) => created[type].push(...data) }
+				: { createDocuments: async (data) => created[type].push(...data), updateDocuments: async (updates) => moved.push(...updates) }
 		}
 	};
-	return { folders, created, setSetting, info, itemsPack };
+	return { folders, created, moved, setSetting, info, itemsPack };
 }
 
 afterEach(() => {
@@ -91,6 +92,44 @@ describe("copyGoodsToWorld", () => {
 		expect(itemsPack.getDocuments).not.toHaveBeenCalled();
 		expect(created.Item).toHaveLength(0);
 		expect(setSetting).not.toHaveBeenCalled();
+	});
+});
+
+describe("refileGoodsOnce", () => {
+	const root = { id: "root", type: "Item", name: "bastionland.goods.itemsPack", folder: null };
+	const weapons = { id: "weapons", type: "Item", name: "bastionland.goods.folders.weapons", folder: { id: "root" } };
+	const armour = { id: "armour", type: "Item", name: "bastionland.goods.folders.armour", folder: { id: "root" } };
+	const mine = { id: "mine", type: "Item", name: "My Favourites", folder: { id: "root" } };
+	const worldFolders = [root, weapons, armour, mine];
+	const copied = (id, name, folder) => ({ id, name, folder, _stats: { compendiumSource: `Compendium.world.Item.Item.old${id}` } });
+
+	it("moves what was copied into the wrong folder, and remembers having done it", async () => {
+		const { moved, setSetting } = installWorld({ worldFolders, worldDocuments: { Item: [copied("a", "Sword", armour), copied("b", "Mail", weapons)] } });
+		await expect(refileGoodsOnce()).resolves.toBe(2);
+		expect(moved).toEqual([{ _id: "a", folder: "weapons" }, { _id: "b", folder: "armour" }]);
+		expect(setSetting).toHaveBeenCalledWith(SYSTEM_ID, "worldSetupDone", { [GOODS_REFILED_STEP]: true });
+	});
+
+	it("leaves alone what's right already, and what the Referee made, renamed or filed elsewhere", async () => {
+		const { moved } = installWorld({ worldFolders, worldDocuments: { Item: [
+			copied("right", "Sword", weapons),
+			{ id: "own", name: "Sword", folder: armour, _stats: { compendiumSource: null } },
+			copied("renamed", "Grandfather's Sword", armour),
+			copied("elsewhere", "Sword", mine),
+			copied("loose", "Sword", null)
+		] } });
+		await expect(refileGoodsOnce()).resolves.toBe(0);
+		expect(moved).toEqual([]);
+	});
+
+	it("does nothing the second time, nor for players", async () => {
+		const worldDocuments = { Item: [copied("a", "Sword", armour)] };
+		for (const world of [{ done: { [GOODS_REFILED_STEP]: true } }, { isGM: false }]) {
+			const { moved, setSetting } = installWorld({ worldFolders, worldDocuments, ...world });
+			await expect(refileGoodsOnce()).resolves.toBe(0);
+			expect(moved).toEqual([]);
+			expect(setSetting).not.toHaveBeenCalled();
+		}
 	});
 });
 

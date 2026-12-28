@@ -19,7 +19,8 @@ vi.mock("../../module/book-art/files.js", () => ({
 }));
 vi.mock("../../module/book-art/goods-folders.js", () => ({
 	GOODS_PACKS: { items: { name: "goods", type: "Item", kinds: [], label: "Arms & Goods" } },
-	copyGoodsToWorld: vi.fn(async () => ({}))
+	copyGoodsToWorld: vi.fn(async () => ({})),
+	refileGoodsOnce: vi.fn(async () => 0)
 }));
 vi.mock("../../module/book-art/npc-pack.js", () => ({ NPC_PACK: { label: "NPCs" }, NPC_PACK_STEP: "npcPack", fillNpcPack: vi.fn(async () => ({})) }));
 vi.mock("../../module/book-art/packs.js", () => ({ fillPack: vi.fn(async () => {}) }));
@@ -42,6 +43,7 @@ const { importBookArt } = await import("../../module/book-art/importer.js");
 const { confirmDialog } = await import("../../module/apps/ui.js");
 const { setImportedVersion } = await import("../../module/rulebook/store.js");
 const { fillPack } = await import("../../module/book-art/packs.js");
+const { refileGoodsOnce } = await import("../../module/book-art/goods-folders.js");
 const { fillNpcPack } = await import("../../module/book-art/npc-pack.js");
 const { loadArtIndex } = await import("../../module/book-art/art-index.js");
 const { uploadFile } = await import("../../module/book-art/files.js");
@@ -72,6 +74,20 @@ describe("reading the book again after an update", () => {
 	it("still asks when the Referee imports a book themselves", async () => {
 		expect(await importBookArt(pdf())).toBeNull();
 		expect(confirmDialog).toHaveBeenCalled();
+	});
+});
+
+describe("the world's folders of Arms & Goods", () => {
+	it("are put right once the compendiums are filled, though nothing is copied into them again", async () => {
+		await importBookArt(pdf(), { again: true });
+		expect(refileGoodsOnce).toHaveBeenCalled();
+		expect(vi.mocked(fillPack).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(refileGoodsOnce).mock.invocationCallOrder[0]);
+	});
+
+	it("are left alone when the compendiums couldn't be filled", async () => {
+		vi.mocked(fillPack).mockRejectedValueOnce(new Error("locked"));
+		await importBookArt(pdf(), { again: true });
+		expect(refileGoodsOnce).not.toHaveBeenCalled();
 	});
 });
 
