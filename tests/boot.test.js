@@ -97,6 +97,88 @@ describe("system boot", () => {
 		expect(window.addEventListener).toHaveBeenCalledWith("beforeunload", expect.any(Function));
 	});
 
+	/** Places as restoreOpenSheets opens it again: made, then handed what it kept. */
+	const reopened = (reopenablePlaces, view) => {
+		const app = reopenablePlaces();
+		app.takeUpView(view);
+		return app;
+	};
+
+	it("reopens Places on the hex it was showing, unless its Realm is gone or it's open already", async () => {
+		const { reopenablePlaces } = await import("../module/apps/TravelsPlaces.js");
+		foundry.applications.instances = new Map();
+		game.scenes = new Map([["realm", {}]]);
+		const view = { realm: "realm", selected: "3,4" };
+
+		const app = reopened(reopenablePlaces, view);
+		expect(app.state).toMatchObject(view);
+		expect(app.reveal).toBe(true);
+		expect(app.keptView).toMatchObject(view);
+
+		expect(reopened(reopenablePlaces, { realm: "gone", selected: "3,4" }).state).toMatchObject({ realm: null, selected: null });
+		expect(reopenablePlaces().keptView).toBeNull();
+
+		foundry.applications.instances.set("bastionland-travels", app);
+		// One open already is given as it is, and restoreOpenSheets hands it no view.
+		expect(reopenablePlaces()).toBe(app);
+		expect(app.state.selected).toBe("3,4");
+		delete foundry.applications.instances;
+		delete game.scenes;
+	});
+
+	it("reopens Places as it was left inside: the Lay of the Land's tab, and what was typed, picked and folded in the list", async () => {
+		const { reopenablePlaces } = await import("../module/apps/TravelsPlaces.js");
+		foundry.applications.instances = new Map();
+		game.scenes = new Map([["realm", {}]]);
+
+		// As the Referee left it: on the People tab of a hex, the list narrowed, ordered and folded, the chart brought closer.
+		const left = reopened(reopenablePlaces, { realm: "realm", selected: "3,4" });
+		Object.assign(left.hexGm, { tab: "people", drawn: "3,4", showing: "people" });
+		Object.assign(left.state, { search: "mill", filter: "holding", sort: "name", group: "none", kind: "told", folds: { wild: true, spring: false }, more: new Set(["wild"]), route: true, zoom: { realm: "realm", box: { x: 10, y: 20, width: 300, height: 200 } } });
+		// A setting holds it as JSON.
+		const view = JSON.parse(JSON.stringify(left.keptView));
+		expect(view.gm).toEqual({ tab: "people", showing: "people" });
+
+		const app = reopened(reopenablePlaces, view);
+		expect(app).not.toBe(left);
+		expect(app.hexGm).toMatchObject({ tab: "people", drawn: "3,4", showing: "people" });
+		expect(app.state).toMatchObject({ search: "mill", filter: "holding", sort: "name", group: "none", kind: "told", folds: { wild: true, spring: false }, route: true, charted: true });
+		expect([...app.state.more]).toEqual(["wild"]);
+		expect(app.state.zoom).toEqual({ realm: "realm", box: { x: 10, y: 20, width: 300, height: 200 } });
+		expect(JSON.parse(JSON.stringify(app.keptView))).toEqual(view);
+
+		// The tab a hex was on is kept only for the hex it comes back on.
+		left.state.selected = "5,5";
+		expect(left.keptView.gm).toEqual({ tab: "people", showing: null });
+
+		// Whatever isn't one of the list's own choices, or a tab the Lay of the Land has, is left as the window opens.
+		const odd = reopened(reopenablePlaces, { realm: "realm", selected: null, list: { search: 7, filter: "dragons", sort: "random", group: null, kind: "sung", folds: { wild: "yes" }, more: "all", route: "on", zoom: { realm: "elsewhere", box: { x: 1, y: 1, width: 5, height: 5 } } }, gm: { tab: "weather", showing: "people" } });
+		expect(odd.state).toMatchObject({ search: "", filter: "", sort: "last", group: "kind", kind: "", folds: {}, route: false, zoom: null, charted: false });
+		expect(odd.state.more.size).toBe(0);
+		expect(odd.hexGm).toMatchObject({ tab: "land", drawn: null, showing: null });
+		// One kept before any of this was: only its Realm and hex.
+		expect(reopened(reopenablePlaces, { realm: "realm", selected: "1,1" }).hexGm.tab).toBe("land");
+		delete foundry.applications.instances;
+		delete game.scenes;
+	});
+
+	it("reopens a Knight's Travels page on the Realm it showed, searched, narrowed and folded as it was", async () => {
+		const { KnightSheet } = await import("../module/sheets/KnightSheet.js");
+		foundry.utils = { debounce: (fn) => fn };
+		const sheet = new KnightSheet();
+		const gone = new KnightSheet();
+		delete foundry.utils;
+		game.scenes = new Map([["realm", {}]]);
+		// Nothing to keep till the page has been drawn.
+		expect(sheet.keptView).toBeNull();
+		const list = { search: "tower", filter: "holding", folds: { heard: true }, route: true };
+		sheet.takeUpView({ realm: "realm", list });
+		expect(sheet.keptView).toMatchObject({ realm: "realm", list });
+		gone.takeUpView({ realm: "gone", list });
+		expect(gone.keptView).toBeNull();
+		delete game.scenes;
+	});
+
 	it("puts the shield's clip paths on the page", () => {
 		expect(document.body.append).toHaveBeenCalledOnce();
 	});

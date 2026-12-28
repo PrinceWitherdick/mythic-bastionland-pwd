@@ -117,6 +117,22 @@ export function sparkTab(spark, holding) {
 	return "land";
 }
 
+/**
+ * Put the Lay of the Land back on the tab it was left on, as a window opened
+ * again after a reload does. A tab it doesn't have is left as it opens.
+ * @param {HexGmState} state
+ * @param {{tab?: unknown, showing?: unknown}|null|undefined} kept The tab last chosen, and the one the hex was on.
+ * @param {string|null} [key] The key of the hex it opens on, which comes back on the tab it was on.
+ */
+export function restoreHexGmTab(state, kept, key = null) {
+	const known = (tab) => HEX_GM_TABS.some((each) => each.key === tab);
+	if (known(kept?.tab)) state.tab = kept.tab;
+	if (key && known(kept?.showing)) {
+		state.drawn = key;
+		state.showing = kept.showing;
+	}
+}
+
 /** What stands in a hex, in the order its tab is opened on: a Myth first, then a Holding, then a Landmark. */
 const STANDING_TABS = Object.freeze(["myth", "holding", "landmark"]);
 

@@ -187,6 +187,54 @@ describe("the Referee Toolkit's Realm", () => {
 		expect(sheet.sceneId).toBe("A");
 	});
 
+	it("comes back after a reload on the Realm it showed, by hand or not, with what was open", async () => {
+		const before = await openSheet();
+		before.element.querySelector = () => null;
+		await before.showMyth(B, 3);
+		await drawMyths(before);
+		expect(before.keptView).toEqual({ realm: "B", chosen: false, folds: { "myth:3": true }, search: "", order: "visited" });
+
+		// Reloaded with the canvas on another Realm.
+		const after = await openSheet();
+		after.takeUpView(before.keptView);
+		expect((await drawMyths(after)).myths[0].open).toBe(true);
+		expect(after.sceneId).toBe("B");
+		// Not chosen by hand, so it still follows the canvas.
+		hooks.get("canvasReady")(canvas);
+		await drawMyths(after);
+		expect(after.sceneId).toBe("A");
+
+		const chosen = await openSheet();
+		chosen.takeUpView({ realm: "B", chosen: true, folds: {} });
+		hooks.get("canvasReady")(canvas);
+		await drawMyths(chosen);
+		expect(chosen.sceneId).toBe("B");
+	});
+
+	it("comes back as it first opens where that Realm is gone, and keeps to a Realm turned to already", async () => {
+		const gone = await openSheet();
+		gone.takeUpView({ realm: "gone", chosen: true, folds: { "myth:3": true } });
+		expect((await drawMyths(gone)).myths[0].open).toBe(false);
+		expect(gone.sceneId).toBe("A");
+
+		const turned = await openSheet();
+		turned.turnToRealm(A);
+		turned.takeUpView({ realm: "B", chosen: true, folds: {} });
+		expect(turned.sceneId).toBe("A");
+	});
+
+	it("comes back with the Places page searched and ordered as it was, with a Realm or none", async () => {
+		for (const realm of ["B", null]) {
+			const sheet = await openSheet();
+			sheet.takeUpView({ realm, chosen: false, folds: {}, search: "tower", order: "kind" });
+			expect(sheet.keptView).toMatchObject({ realm, search: "tower", order: "kind" });
+		}
+		// An order there's no such thing as is left as the page opens.
+		const sheet = await openSheet();
+		sheet.takeUpView({ realm: "B", order: "gone" });
+		expect(sheet.keptView).toMatchObject({ search: "", order: "visited" });
+	});
+
 	it("doesn't mark an Omen for a click between its linked Scenes", async () => {
 		const sheet = await openSheet();
 		await drawMyths(sheet);

@@ -334,6 +334,31 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	}
 
 	/**
+	 * @returns {{realm: string|null, chosen: boolean, folds: Record<string, boolean>, search: string, order: string}} The Realm shown,
+	 *   whether by hand, what was folded or opened, and the Places page's search and order, kept over a reload.
+	 */
+	get keptView() {
+		return { realm: this.sceneId, chosen: this.#chosen, folds: Object.fromEntries(this.#folds), search: this.#searches.places, order: this.#placesOrder };
+	}
+
+	/**
+	 * Take up what a reload interrupted, before the first draw. The Places page
+	 * lists Sites with no Realm at all, so its search and order don't wait on one.
+	 * A Myth's folds go by its number, so with the Realm gone they're left too.
+	 * @param {{realm?: string|null, chosen?: boolean, folds?: Record<string, boolean>, search?: string, order?: string}} view What `keptView` last gave.
+	 */
+	takeUpView({ realm, chosen, folds, search, order }) {
+		// One turned to a Realm or a Myth already keeps to that.
+		if (this.sceneId) return;
+		if (typeof search === "string") this.#searches.places = search;
+		if (PLACE_ORDERS.includes(order)) this.#placesOrder = order;
+		if (!isRealmScene(game.scenes.get(realm))) return;
+		this.sceneId = realm;
+		this.#chosen = Boolean(chosen);
+		this.#folds = new Map(Object.entries(folds ?? {}));
+	}
+
+	/**
 	 * Open the Myths page on one Myth of a Realm, unfolded and brought into
 	 * view, folding the one open before as a click on it would.
 	 * @param {Scene} scene The Realm it stands in.

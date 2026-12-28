@@ -35,6 +35,8 @@ const SAVE_DELAY_MS = 500;
  * @property {number} [zIndex]  Higher is nearer the front.
  * @property {boolean} [minimized]
  * @property {Record<string, string>} [tabs]  The page open in each tab group, such as a Knight's Chronicle.
+ * @property {object} [view]  What it was showing, as its `keptView` gave it, such as the hex chosen in Places. It
+ *   goes back to its `takeUpView`. A journal's is `{pageId}`, the page open.
  */
 
 /** A registered window is saved under its key after this, which no document uuid starts with. */
@@ -111,13 +113,17 @@ export async function restoreOpenSheets() {
 
 	restoring = true;
 	try {
-		for (const [key, { zIndex: _zIndex, minimized, tabs, ...position }] of saved) {
+		for (const [key, { zIndex: _zIndex, minimized, tabs, view, ...position }] of saved) {
 			const sheet = restorableWindows.has(key) ? restorableWindows.get(key)() : await sheetFor(key);
 			if (!sheet) continue;
 			try {
 				reopenTabs(sheet, tabs);
-				// Core keeps the position on screen, so a sheet saved on a larger monitor stays reachable.
-				await sheet.render({ force: true, position });
+				// One opened already, as from another window, keeps to what it was opened on.
+				const kept = sheet.rendered ? null : view;
+				if (kept) sheet.takeUpView?.(kept);
+				// A page deleted since gives way to the journal's first. Core keeps the position on
+				// screen, so a sheet saved on a larger monitor stays reachable.
+				await sheet.render({ force: true, position, ...(kept?.pageId ? { pageId: kept.pageId } : {}) });
 				if (minimized) sheet.minimize();
 			} catch (error) {
 				console.warn(`${SYSTEM_ID} | Couldn't reopen the sheet for ${key}`, error);
@@ -204,7 +210,18 @@ function placeOf(sheet) {
 	if (sheet.minimized) place.minimized = true;
 	const tabs = Object.fromEntries(Object.entries(sheet.tabGroups ?? {}).filter(([, tab]) => typeof tab === "string"));
 	if (Object.keys(tabs).length) place.tabs = tabs;
+	const view = keptViewOf(sheet);
+	if (view) place.view = view;
 	return place;
+}
+
+/**
+ * @param {foundry.applications.api.ApplicationV2} sheet
+ * @returns {object|null} What a window is showing beyond its tabs: core's journal sheet has no `keptView`, only its page.
+ */
+function keptViewOf(sheet) {
+	if (sheet.keptView) return sheet.keptView;
+	return typeof sheet.pageId === "string" ? { pageId: sheet.pageId } : null;
 }
 
 /**

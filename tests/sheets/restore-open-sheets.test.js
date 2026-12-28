@@ -185,6 +185,30 @@ describe("reopening sheets", () => {
 		expect(sheet.render).toHaveBeenCalledWith({ force: true, position: { left: 10, top: 20 } });
 	});
 
+	it("reopens a journal on the page it was open at", async () => {
+		const sheet = fakeSheet("JournalEntry.notes");
+		sheet.pageId = "first";
+		fire("renderJournalEntrySheet", sheet);
+		sheet.pageId = "third";
+		unload();
+		expect(savedHere()["JournalEntry.notes"].view).toEqual({ pageId: "third" });
+		await restoreOpenSheets();
+		expect(sheet.render).toHaveBeenCalledWith({ force: true, position: { left: 100, top: 50, width: 860, height: 920 }, pageId: "third" });
+	});
+
+	it("hands a sheet what it was showing before it's drawn, unless it's open already", async () => {
+		const sheet = fakeSheet("Actor.knight");
+		const open = fakeSheet("Actor.open");
+		open.rendered = true;
+		for (const each of [sheet, open]) each.takeUpView = vi.fn(() => expect(each.render).not.toHaveBeenCalled());
+		const view = { realm: "realm", folds: {} };
+		settings.openSheets = { "world-a": { "Actor.knight": { left: 1, view }, "Actor.open": { left: 1, view: { ...view, pageId: "p" } } } };
+		await restoreOpenSheets();
+		expect(sheet.takeUpView).toHaveBeenCalledExactlyOnceWith(view);
+		expect(open.takeUpView).not.toHaveBeenCalled();
+		expect(open.render).toHaveBeenCalledWith({ force: true, position: { left: 1 } });
+	});
+
 	it("opens on the default page when the saved one is gone", async () => {
 		const sheet = fakeSheet("Actor.knight");
 		sheet.tabGroups = {};
@@ -288,6 +312,23 @@ describe("windows that aren't sheets", () => {
 		await restoreOpenSheets();
 		expect(app.render).toHaveBeenCalledWith({ force: true, position: { left: 7, top: 8 } });
 		expect(opened).toEqual(["window:rulebook", "Actor.front"]);
+	});
+
+	it("saves what it was showing as the page unloads, and hands it back when reopening", async () => {
+		const app = fakeWindow();
+		app.keptView = { realm: "realm", selected: "1,1" };
+		app.rendered = false;
+		app.takeUpView = vi.fn(() => expect(app.render).not.toHaveBeenCalled());
+		registerRestorableWindow("places", "TravelsPlaces", () => app);
+		fire("renderTravelsPlaces", app);
+		// Choosing another hex draws only its detail, not the window.
+		app.keptView = { realm: "realm", selected: "3,4" };
+		unload();
+		expect(savedHere()["window:places"].view).toEqual({ realm: "realm", selected: "3,4" });
+
+		await restoreOpenSheets();
+		expect(app.takeUpView).toHaveBeenCalledExactlyOnceWith({ realm: "realm", selected: "3,4" });
+		expect(app.render).toHaveBeenCalledWith({ force: true, position: { left: 40, top: 30, width: 900, height: 820 } });
 	});
 
 	it("leaves it shut when it says it can't open", async () => {

@@ -167,6 +167,20 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 		return this.document.name;
 	}
 
+	/** @returns {{mode: string, selected: SiteSelection|null}|null} What clicking the map does and what's selected on it, kept over a reload. Players have neither. */
+	get keptView() {
+		return this.isEditable ? { mode: this.#mode, selected: this.#selected } : null;
+	}
+
+	/**
+	 * Take up what a reload interrupted, before the first draw, which lets go of a selection no longer there.
+	 * @param {{mode?: string, selected?: SiteSelection|null}} view What `keptView` last gave.
+	 */
+	takeUpView({ mode, selected }) {
+		if (SITE_MODES.includes(mode)) this.#mode = mode;
+		this.#selected = selected ?? null;
+	}
+
 	/** @override */
 	_initializeApplicationOptions(options) {
 		options = super._initializeApplicationOptions(options);

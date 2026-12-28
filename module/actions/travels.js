@@ -160,7 +160,7 @@ const searchText = (view) => searchable(viewSearchWords(view, wordsOf(view)).joi
  * The tag only a Referee narrows the places to, from their own hex lore: the
  * hexes with someone rolled up in them. The players' record never holds it.
  */
-const PEOPLE_FILTER = "people";
+export const PEOPLE_FILTER = "people";
 
 /**
  * @param {import("../rules/travels.js").PlayerHexView} view

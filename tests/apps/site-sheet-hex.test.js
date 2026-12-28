@@ -146,3 +146,23 @@ describe("a new Site while its hex is chosen", () => {
 		expect(setSiteHex).not.toHaveBeenCalled();
 	});
 });
+
+describe("a Site's map after a reload", () => {
+	it("comes back in the mode it was in, with what was selected", () => {
+		sheet.isEditable = true;
+		expect(sheet.keptView).toEqual({ mode: "draw", selected: null });
+		sheet.takeUpView({ mode: "reveal", selected: null });
+		expect(sheet.keptView).toEqual({ mode: "reveal", selected: null });
+		const selected = { type: "point", key: "centre" };
+		sheet.takeUpView({ mode: "draw", selected });
+		expect(sheet.keptView).toEqual({ mode: "draw", selected });
+		// A mode there's no such thing as changes nothing.
+		sheet.takeUpView({ mode: "gone" });
+		expect(sheet.keptView).toEqual({ mode: "draw", selected: null });
+	});
+
+	it("keeps nothing for a player, who has only the map", () => {
+		sheet.isEditable = false;
+		expect(sheet.keptView).toBeNull();
+	});
+});

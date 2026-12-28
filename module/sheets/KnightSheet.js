@@ -46,7 +46,7 @@ import { isDoomed, isScarPending, scarForRoll } from "../rules/scars.js";
 import { changesGlance, changesNaming, squireTabs } from "../rules/squires.js";
 import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
 import { travelsListContext } from "../actions/travels.js";
-import { openTravelsRow, showTravelsRow, travelsState, wireTravelsList } from "../apps/TravelsPlaces.js";
+import { keptListChoices, openTravelsRow, restoreListChoices, showTravelsRow, travelsState, wireTravelsList } from "../apps/TravelsPlaces.js";
 import { renderWhenIdle } from "../apps/ui.js";
 import { BREED_FLAG } from "../rules/steeds.js";
 import { listed } from "../rules/text.js";
@@ -404,6 +404,22 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 
 	/** @type {import("../apps/TravelsPlaces.js").TravelsListState} The Travels page's Realm, search, page and order, kept between draws. */
 	#travels = travelsState();
+
+	/** @returns {{realm: string, list: object}|null} The Travels page's Realm, and what was typed, picked and folded there, kept over a reload as Places keeps its own; none until it's been drawn. */
+	get keptView() {
+		const { realm } = this.#travels;
+		return realm ? { realm, list: keptListChoices(this.#travels) } : null;
+	}
+
+	/**
+	 * Take up the Travels page a reload interrupted, before the first draw. With its Realm gone since, it opens as new.
+	 * @param {{realm?: string, list?: object}} view What `keptView` last gave.
+	 */
+	takeUpView({ realm, list }) {
+		if (!game.scenes.has(realm)) return;
+		this.#travels.realm = realm;
+		restoreListChoices(this.#travels, list);
+	}
 
 	/** Whether the Travels page missed a change while another page was open. */
 	#travelsStale = false;

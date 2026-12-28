@@ -7,7 +7,7 @@ import { forgetHexVisit } from "../actions/journey.js";
 import { siteChangeShows } from "../actions/site-hex.js";
 import { isSiteEntry } from "../actions/sites.js";
 import { THREADS_CHANGED_HOOK } from "../actions/threads.js";
-import { showHexOnMap, travelsHexDetail, travelsListContext } from "../actions/travels.js";
+import { PEOPLE_FILTER, showHexOnMap, travelsHexDetail, travelsListContext } from "../actions/travels.js";
 import { ART_INDEX_HOOK, loadArtIndex } from "../book-art/art-index.js";
 import { t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
@@ -15,13 +15,13 @@ import { ringHoveredHex } from "../canvas/shown-hex.js";
 import { hexKey, parseHexKey } from "../rules/realm-geometry.js";
 import { shiftHexKey } from "../rules/realm-growth.js";
 import { realmFlag } from "../rules/realm-documents.js";
-import { TRAVELS_GROUPS, TRAVELS_SORTS, TRAVELS_VIEWS } from "../rules/travels.js";
+import { JOURNEY_KINDS, TRAVELS_FILTERS, TRAVELS_GROUPS, TRAVELS_SORTS, TRAVELS_VIEWS } from "../rules/travels.js";
 import { chartScrollBy, haloPoints } from "../rules/travels-chart.js";
 import { searchable } from "../rules/text.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { PLACES_ID } from "../window-ids.js";
 import { holdChartPlace, wireChartZoom } from "./chart-zoom.js";
-import { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, wireHexGmPart } from "./hex-gm-part.js";
+import { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, restoreHexGmTab, wireHexGmPart } from "./hex-gm-part.js";
 import { wireHexRename } from "./hex-rename.js";
 import { refreshBookFlip } from "./BookFlip.js";
 import { refreshSparkKeep } from "./SparkTables.js";
@@ -78,6 +78,45 @@ function storedView() {
 
 /** @returns {TravelsListState} A list's state as it first opens. */
 export const travelsState = () => ({ realm: null, search: "", view: storedView(), filter: "", sort: TRAVELS_SORTS[0], group: TRAVELS_GROUPS[0], kind: "", folds: {}, more: new Set(), selected: null, route: false, charted: false, zoom: null });
+
+/** How much of what was typed in the search is kept over a reload. */
+const MAX_KEPT_SEARCH = 200;
+
+/**
+ * What was typed, picked and folded in a list, kept over a reload beside its
+ * Realm and hex: plain values, as a setting holds them. The page shown is kept
+ * already, by TRAVELS_VIEW_SETTING.
+ * @param {TravelsListState} state
+ * @returns {object}
+ */
+export function keptListChoices({ search, filter, sort, group, kind, folds, more, route, zoom }) {
+	return { search, filter, sort, group, kind, folds: { ...folds }, more: [...more], route, zoom: zoom?.box ? { realm: zoom.realm, box: { ...zoom.box } } : null };
+}
+
+/**
+ * Put a list back as it was left when the page unloaded. Whatever doesn't read
+ * as one of the list's own choices, as a filter it no longer has, is left as
+ * the list opens.
+ * @param {TravelsListState} state Its Realm already set.
+ * @param {unknown} kept What keptListChoices gave.
+ */
+export function restoreListChoices(state, kept) {
+	if (!kept || typeof kept !== "object") return;
+	if (typeof kept.search === "string") state.search = kept.search.slice(0, MAX_KEPT_SEARCH);
+	if (kept.filter === "" || [...TRAVELS_FILTERS, PEOPLE_FILTER].includes(kept.filter)) state.filter = kept.filter;
+	if (TRAVELS_SORTS.includes(kept.sort)) state.sort = kept.sort;
+	if (TRAVELS_GROUPS.includes(kept.group)) state.group = kept.group;
+	if (kept.kind === "" || JOURNEY_KINDS.includes(kept.kind)) state.kind = kept.kind;
+	if (kept.folds && typeof kept.folds === "object") state.folds = Object.fromEntries(Object.entries(kept.folds).filter(([, folded]) => typeof folded === "boolean"));
+	if (Array.isArray(kept.more)) state.more = new Set(kept.more.filter((key) => typeof key === "string"));
+	if (typeof kept.route === "boolean") state.route = kept.route;
+	const box = kept.zoom?.box;
+	if (state.realm && kept.zoom?.realm === state.realm && box && [box.x, box.y, box.width, box.height].every(Number.isFinite) && box.width > 0 && box.height > 0) {
+		state.zoom = { realm: state.realm, box: { x: box.x, y: box.y, width: box.width, height: box.height } };
+		// Left where it was brought to, not moved to where the Company stands, as a chart first shown is.
+		state.charted = true;
+	}
+}
 
 /**
  * @param {HTMLElement|SVGElement} target Anything standing for a hex.
@@ -500,6 +539,34 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
+	 * @returns {{realm: string, selected: string|null, list: object, gm: {tab: string, showing: string|null}}|null}
+	 *   What's kept over a reload: the Realm and hex shown, what was typed, picked and folded in the list, and
+	 *   the tab the Lay of the Land was left on.
+	 */
+	get keptView() {
+		const { realm, selected } = this.state;
+		if (!realm) return null;
+		const { tab, drawn, showing } = this.hexGm;
+		return { realm, selected, list: keptListChoices(this.state), gm: { tab, showing: selected && drawn === selected ? showing : null } };
+	}
+
+	/**
+	 * Before its first draw, go back to what `keptView` gave as the page last
+	 * unloaded: the hex it was showing, and as it was left inside, the list's
+	 * search, filter, order and folds, and the Lay of the Land on the tab it
+	 * showed. With its Realm gone since, it opens on the Realm it shows first.
+	 * @param {{realm: string, selected: string|null, list?: object, gm?: object}} view
+	 */
+	takeUpView({ realm, selected, list, gm }) {
+		if (!game.scenes.has(realm)) return;
+		this.state.realm = realm;
+		this.state.selected = selected;
+		this.reveal = Boolean(selected);
+		restoreListChoices(this.state, list);
+		restoreHexGmTab(this.hexGm, gm, selected);
+	}
+
+	/**
 	 * The hex chosen, for the GM's part of it.
 	 * @returns {{scene: Scene, hex: {col: number, row: number}, state: object, redraw: () => Promise<unknown>}|null}
 	 */
@@ -716,8 +783,8 @@ function showPlaces({ sceneId, hex } = {}) {
 export const openHex = ({ scene, hex }) => showPlaces({ sceneId: scene.id, hex }).drawn;
 
 /**
- * The window to render when it was open as the page last unloaded. It opens
- * on the Realm it shows first, on the page this browser last chose.
+ * The window to render when it was open as the page last unloaded: the one open
+ * already, as on a hex just arrived in, or else a new one.
  * @returns {TravelsPlaces}
  */
 export function reopenablePlaces() {
