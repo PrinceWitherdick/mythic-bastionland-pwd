@@ -7,11 +7,12 @@
  * Myths the Referee has written for themselves. Only which Myth it is
  * changes: each Myth keeps its number and stays in its hex. The numbers are
  * the Referee's to order: a Myth dragged onto another's row, or moved with Alt
- * and an arrow key, trades numbers with it (myth-numbers.js). A Myth of the
+ * and an arrow key, trades numbers with it, and all of them can be shuffled
+ * (myth-numbers.js). A Myth of the
  * table dragged onto a row is given that number, as Make it Myth N would.
  */
 import { hexLabel } from "../actions/hex-names.js";
-import { moveMythNumber } from "../actions/myth-numbers.js";
+import { moveMythNumber, shuffleMythNumbers } from "../actions/myth-numbers.js";
 import { newOwnMyth, openOwnMyth, ownMythEntries, readOwnMyth } from "../actions/own-myths.js";
 import { editRealmByHand, getRealm } from "../actions/realm.js";
 import { secretsKeptOn } from "../actions/solo.js";
@@ -23,7 +24,7 @@ import { freshRandom } from "../rules/random.js";
 import { placeFeature, placeMyth } from "../rules/realm-edits.js";
 import { remoteMythHex } from "../rules/realm-generator.js";
 import { recordOfRef } from "../rules/knight-refs.js";
-import { mythRollKey, mythRolls, mythSlots, mythWithRoll, rollFreeMyth, rollMythsAgain, swappedNumber } from "../rules/realm-myths.js";
+import { mythRollKey, mythRolls, mythSlots, mythWithRoll, numberAfter, rollFreeMyth, rollMythsAgain, swappedNumber } from "../rules/realm-myths.js";
 import { searchable } from "../rules/text.js";
 import { templatePath } from "../system-id.js";
 import { BastionlandChooser, OWN_GROUP } from "./BastionlandChooser.js";
@@ -58,6 +59,7 @@ export class MythChooser extends BastionlandChooser {
 			removeMyth: MythChooser.#onRemoveMyth,
 			rollMyth: MythChooser.#onRollMyth,
 			rollAll: MythChooser.#onRollAll,
+			shuffleMyths: MythChooser.#onShuffleMyths,
 			useRoll: MythChooser.#onUseRoll,
 			pickOwn: MythChooser.#onPickOwn,
 			writeMyth: () => newOwnMyth(),
@@ -143,6 +145,8 @@ export class MythChooser extends BastionlandChooser {
 		return Object.assign(context, {
 			notice: this.index ? null : t("mythChooser.noIndex"),
 			anyMyths: myths.length > 0,
+			// One Myth alone has no other to trade numbers with.
+			canShuffle: myths.length > 1,
 			// Every number the Realm's Myths go by, one taken out of the Realm left empty to be given another.
 			myths: Array.from({ length: slots }, (_, index) => {
 				const myth = myths.find((candidate) => candidate.number === index + 1);
@@ -505,6 +509,19 @@ export class MythChooser extends BastionlandChooser {
 		const rolled = rollMythsAgain(freshRandom(), this.#myths);
 		if (!rolled.length) return Promise.resolve();
 		return this.#edit((realm, g) => rolled.reduce((next, myth) => placeMyth(next, g, myth), realm));
+	}
+
+	/**
+	 * Put the Realm's Myths in another order at random: only their numbers
+	 * change. The Myth on show stays on show, under whichever number it now has.
+	 * @this {MythChooser}
+	 */
+	static async #onShuffleMyths() {
+		const scene = this.scene;
+		const trades = scene && (await shuffleMythNumbers(scene));
+		if (!trades) return;
+		this.number = numberAfter(this.number, trades);
+		if (this.rendered) await this.render();
 	}
 
 	/**

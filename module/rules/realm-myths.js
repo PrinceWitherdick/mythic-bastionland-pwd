@@ -111,6 +111,39 @@ export function rollMythsAgain(random, myths = []) {
 export const swappedNumber = (number, from, to) => (number === from ? to : number === to ? from : number);
 
 /**
+ * @typedef {{from: number, to: number}} MythTrade Two numbers whose Myths trade them.
+ */
+
+/**
+ * @param {number} number A Myth's number.
+ * @param {MythTrade[]} trades Made in turn.
+ * @returns {number} What it is once they all are.
+ */
+export const numberAfter = (number, trades) => trades.reduce((at, { from, to }) => swappedNumber(at, from, to), number);
+
+/**
+ * Put a Realm's Myths in another order at random, as the trades that bring it
+ * about. They share out the numbers they have between them, so one left with
+ * no Myth stays empty. The order always changes: a shuffle that came out as it
+ * began would look like a button that does nothing.
+ * @param {{shuffle: <T>(list: T[]) => T[]}} random
+ * @param {{number: number}[]} [myths] The Myths a Realm holds.
+ * @returns {MythTrade[]} None where there aren't two Myths to trade.
+ */
+export function shuffleTrades(random, myths = []) {
+	const had = myths.map((myth) => myth.number);
+	if (had.length < 2) return [];
+	let order = random.shuffle([...had]);
+	if (order.every((number, index) => number === had[index])) order = [...had.slice(1), had[0]];
+	const trades = [];
+	for (const [index, to] of order.entries()) {
+		const from = numberAfter(had[index], trades);
+		if (from !== to) trades.push({ from, to });
+	}
+	return trades;
+}
+
+/**
  * Give a Myth of the Realm another of its numbers. A Myth already under that
  * number takes the one given up, and a number with no Myth is simply taken.
  * Each stays in its own hex, with its Omens as they were: only the numbers

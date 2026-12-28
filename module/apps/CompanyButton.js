@@ -13,9 +13,14 @@
  * rolls them a hex along the edge of the Realm for a Referee who'd rather not
  * choose one. A tick box beside it, Dry land only, keeps that roll out of the
  * Lakes, which it may otherwise land in.
+ *
+ * While the button places the Company, Re-roll stands to its left over a Realm
+ * that was rolled: the Keep this Realm? window is gone by then, and this opens
+ * it again on a new roll, the Realm they had at the head of its row. It stands
+ * down while that window is open.
  */
 import { NO_COMPANY_FLAG, findCompanyToken } from "../actions/company.js";
-import { isDrawingRealm, isRealmScene } from "../actions/realm.js";
+import { REALM_REVIEW_HOOK, canRerollRealm, isDrawingRealm, isRealmScene, rerollRealm } from "../actions/realm.js";
 import { COMPANY_PLACING_HOOK, arriveAtEdge, isPlacingCompany, isPlacingWanderers, startCompanyPlacement } from "../canvas/company-placement.js";
 import { t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
@@ -32,6 +37,9 @@ let button = null;
 
 /** @type {HTMLLabelElement|null} The Dry land only tick box, while the button is Arrive at the Edge. */
 let tick = null;
+
+/** @type {HTMLButtonElement|null} Re-roll, to the button's left, while there is a Realm to roll again. */
+let reroll = null;
 
 /** Whether Arrive at the Edge keeps out of the Lakes, as each browser left the tick box. */
 const DRY_SETTING = "arriveDry";
@@ -104,6 +112,30 @@ function showTick() {
 	bar.append(tick);
 }
 
+/**
+ * Put Re-roll up to the left of Place the Company, or take it down: it's there
+ * only for a Realm that can be rolled again, and not beside Arrive at the Edge.
+ * It hangs off the bar's left end, outside its width, so the button it stands
+ * beside stays centred over the map.
+ */
+function showReroll() {
+	if (mode !== "place" || !canRerollRealm(canvas?.scene)) {
+		reroll?.remove();
+		reroll = null;
+		return;
+	}
+	if (reroll) return;
+	reroll = document.createElement("button");
+	reroll.type = "button";
+	reroll.id = "bastionland-company-reroll";
+	reroll.className = "bastionland bastionland-map-button bastionland-company-reroll";
+	reroll.innerHTML = `<i class="fa-solid fa-dice" inert></i> ${foundry.utils.escapeHTML(t("realm.reroll.button"))}`;
+	reroll.dataset.tooltip = t("realm.reroll.buttonHint");
+	// A Realm no Company has stood in is rolled without asking: the window keeps the Realm it had to go back to.
+	reroll.addEventListener("click", () => rerollRealm(canvas?.scene, { unasked: true }));
+	bar.prepend(reroll);
+}
+
 /** Take the Company up, and stand the button down while it's in hand. */
 async function takeTheCompany() {
 	const scene = canvas?.scene;
@@ -155,7 +187,7 @@ export function showCompanyButton() {
 		button = document.createElement("button");
 		button.type = "button";
 		button.id = "bastionland-company-button";
-		button.className = "bastionland bastionland-company-button";
+		button.className = "bastionland bastionland-map-button bastionland-company-button";
 		button.addEventListener("click", () => press());
 		bar = document.createElement("div");
 		bar.className = "bastionland-company-bar";
@@ -166,6 +198,8 @@ export function showCompanyButton() {
 		label();
 		showTick();
 	}
+	// Asked each time: a Keep this Realm? window opening or closing changes it, and nothing else here.
+	showReroll();
 	place();
 	unfollow ??= followMap(() => place());
 	// What stands beside it is placed again, for its new width.
@@ -176,7 +210,7 @@ export function showCompanyButton() {
 export function closeCompanyButton() {
 	const was = button;
 	bar?.remove();
-	bar = button = tick = mode = null;
+	bar = button = tick = reroll = mode = null;
 	unfollow?.();
 	unfollow = null;
 	size = null;
@@ -188,11 +222,15 @@ export function closeCompanyButton() {
  * The hooks the button watches: the Company being carried, and its Token
  * coming or going. The map moving is followed only while the button is up,
  * which is never for a player. With them, the setting that keeps the tick box
- * as it was left. Called during init.
+ * as it was left, and Keep this Realm? opening or closing, which Re-roll waits
+ * on. Called during init.
  */
 export function registerCompanyButton() {
 	game.settings.register(SYSTEM_ID, DRY_SETTING, { scope: "client", config: false, type: Boolean, default: false });
 	Hooks.on(COMPANY_PLACING_HOOK, () => showCompanyButton());
+	Hooks.on(REALM_REVIEW_HOOK, (sceneId) => {
+		if (sceneId === canvas?.scene?.id) showCompanyButton();
+	});
 	// A Token is out of the Scene's collection only once its own hooks have run, so the
 	// Realm is read on the turn after — once for a batch, however many Tokens it carries.
 	let looking = false;

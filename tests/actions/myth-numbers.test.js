@@ -23,7 +23,8 @@ vi.mock("../../module/actions/myth-cast.js", () => ({ swapCastNumbers: vi.fn(asy
 vi.mock("../../module/actions/season-log.js", () => ({ swapMythIdsInLog: vi.fn(async (swap) => calls.push(["log", swap("s1.2.1-5")])) }));
 vi.mock("../../module/actions/timeline-store.js", () => ({ rekeyEverywhere: vi.fn(async (rekey) => calls.push(["timeline", rekey("omen:s1.2.1-5:3")])) }));
 
-const { moveMythNumber } = await import("../../module/actions/myth-numbers.js");
+const { moveMythNumber, shuffleMythNumbers } = await import("../../module/actions/myth-numbers.js");
+const { numberAfter } = await import("../../module/rules/realm-myths.js");
 
 const scene = { id: "s1", realm: true };
 const myth = (number, d6) => ({ id: `t${number}`, number, hex: { col: number, row: 1 }, d6, d12: 5, omen: 0 });
@@ -47,7 +48,7 @@ describe("moveMythNumber", () => {
 		expect(realm.myths.find((candidate) => candidate.id === "t5").number).toBe(2);
 		// The Realm first, so nothing is moved for a Myth that didn't move.
 		expect(calls[0]).toBe("realm");
-		expect(calls.slice(1)).toEqual(expect.arrayContaining([["notes", 2, 5], ["cast", 2, 5], ["log", "s1.5.1-5"], ["timeline", "omen:s1.5.1-5:3"]]));
+		expect(calls.slice(1)).toEqual(expect.arrayContaining([["notes", [{ from: 2, to: 5 }]], ["cast", [{ from: 2, to: 5 }]], ["log", "s1.5.1-5"], ["timeline", "omen:s1.5.1-5:3"]]));
 		expect(calls).toHaveLength(5);
 	});
 
@@ -81,6 +82,34 @@ describe("moveMythNumber", () => {
 		kept = true;
 		expect(await moveMythNumber(scene, 2, 5)).toBeNull();
 		expect(await moveMythNumber({ id: "other" }, 2, 5)).toBeNull();
+		expect(calls).toEqual([]);
+	});
+});
+
+describe("shuffleMythNumbers", () => {
+	it("puts every Myth in another order in one write, its notes, Cast and records going with it", async () => {
+		const before = realm;
+		const trades = await shuffleMythNumbers(scene);
+		const numberOf = (id) => realm.myths.find((candidate) => candidate.id === id).number;
+		for (const { id, number } of before.myths) expect(numberOf(id)).toBe(numberAfter(number, trades));
+		expect(realm.myths.map((candidate) => candidate.number)).toEqual([1, 2, 3, 4, 5, 6]);
+		expect(realm.myths.map((candidate) => candidate.id)).not.toEqual(before.myths.map((candidate) => candidate.id));
+		expect(calls[0]).toBe("realm");
+		expect(calls).toHaveLength(5);
+		expect(calls).toEqual(expect.arrayContaining([["notes", trades], ["cast", trades], ["log", `s1.${numberOf("t2")}.1-5`], ["timeline", `omen:s1.${numberOf("t2")}.1-5:3`]]));
+		// What Undo has kept is renumbered the same way.
+		expect(undone).toEqual(realm);
+	});
+
+	it("does nothing with fewer than two Myths, for a player, or while the Realm's secrets are kept", async () => {
+		realm = { myths: [myth(3, 1)] };
+		expect(await shuffleMythNumbers(scene)).toBeNull();
+		realm = { myths: [myth(1, 1), myth(2, 2)] };
+		kept = true;
+		expect(await shuffleMythNumbers(scene)).toBeNull();
+		kept = false;
+		globalThis.game.user.isGM = false;
+		expect(await shuffleMythNumbers(scene)).toBeNull();
 		expect(calls).toEqual([]);
 	});
 });

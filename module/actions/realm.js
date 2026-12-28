@@ -34,7 +34,8 @@ import {
 	relaidTileMoves,
 	tilesSettled
 } from "../rules/realm-documents.js";
-import { defaultRealmLook, lookForNewRealms, normaliseRealmLook, refadedIcons } from "../rules/realm-skins.js";
+import { defaultRealmLook, lookForNewRealms, normaliseRealmLook, realmPalette, refadedIcons } from "../rules/realm-skins.js";
+import { realmSketch } from "../rules/realm-rolls.js";
 import { laidMapRect, normaliseRealmPicture } from "../rules/realm-map.js";
 import { mapPictureContext, measurePicture, readMapLayout, readMapPictures, wireMapPictureFields } from "./realm-map.js";
 import { generateRealm, keepMythPicks } from "../rules/realm-generator.js";
@@ -67,7 +68,7 @@ import { serialWrites } from "../rules/queue.js";
 import { carryForward, emptyHistory, recordChange, rewriteHistory, stepChange } from "../rules/history.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { hexNumbering } from "../rules/hex-numbers.js";
-import { NOT_A_MOVE, NO_COMPANY_FLAG, companyTokenHex, placeCompanyAtStart, restandCompany } from "./company.js";
+import { NOT_A_MOVE, NO_COMPANY_FLAG, companyTokenHex, findCompanyToken, lastCompanyHex, placeCompanyAtStart, restandCompany } from "./company.js";
 import { oneSessionRealmsOn } from "./one-session-realms.js";
 import { announceStart } from "./starts.js";
 import { setupParts, setupStarts, wireSetupFields } from "../apps/realm-setup-fields.js";
@@ -740,15 +741,30 @@ export async function syncRealmScene(scene) {
 }
 
 /**
+ * @param {Scene|null} scene
+ * @returns {boolean} Whether the Re-roll button over the map has anything to offer: a Referee's Realm with some
+ *   part of it left to the dice, done being drawn by hand, and no Keep this Realm? window open over it already.
+ */
+export function canRerollRealm(scene) {
+	if (!game.user?.isGM || !isRealmScene(scene) || isDrawingRealm(scene) || lookingOver.has(scene.id)) return false;
+	const roll = realmFlag(scene)?.setup?.roll;
+	return SETUP_PARTS.some((part) => roll?.[part] !== false);
+}
+
+/**
  * Roll a new Realm onto an existing Realm Scene. Tokens and anything else on
  * the Scene stay; the terrain Tiles are reused.
  * @param {Scene} scene
+ * @param {object} [options]
+ * @param {boolean} [options.unasked] Go straight to the rolls where the Realm isn't in play yet, as the Re-roll
+ *   button over the map does: with no Company ever stood in it and no Domain ruling a Holding there, nothing
+ *   needs saying first, and the Realm it had heads the row to go back to. A Realm in play is asked of all the same.
  * @returns {Promise<Scene|null>}
  */
-export async function rerollRealm(scene) {
-	if (!game.user.isGM || !isRealmScene(scene)) return null;
-	const before = getRealm(scene).realm;
-	const kept = SETUP_PARTS.filter((part) => before.setup?.roll?.[part] === false);
+export async function rerollRealm(scene, { unasked = false } = {}) {
+	if (!game.user.isGM || !isRealmScene(scene) || lookingOver.has(scene.id)) return null;
+	const { setup } = getRealm(scene).realm;
+	const kept = SETUP_PARTS.filter((part) => setup?.roll?.[part] === false);
 	// Domains keep the Holdings they ruled, which the new roll replaces, so the Referee hears of them first.
 	const domains = game.actors.filter((actor) => actor.type === "domain" && parseHoldingRef(actor.system?.holding)?.sceneId === scene.id).length;
 	const message = [
@@ -757,30 +773,220 @@ export async function rerollRealm(scene) {
 			: t("realm.reroll.confirm"),
 		...(domains ? [plural("realm.reroll.domains", domains)] : []),
 		t("realm.reroll.kept"),
-		// A Courtier Company at the old Seat goes to the new one (tidyAfterReroll).
+		// A Courtier Company at the old Seat goes to the new one (moveWithSeat).
 		...(realmStartOf(scene) === "courtier" && !kept.includes("holdings") ? [t("realm.reroll.courtiers")] : [])
 	];
-	const confirmed = await confirmDialog({ title: t("realm.reroll.title"), icon: "fa-solid fa-dice", message });
-	if (!confirmed) return null;
+	const inPlay = domains > 0 || Boolean(findCompanyToken(scene) || lastCompanyHex(scene));
+	if (!unasked || inPlay) {
+		const confirmed = await confirmDialog({ title: t("realm.reroll.title"), icon: "fa-solid fa-dice", message });
+		if (!confirmed) return null;
+		// Answered after the Re-roll button over the map has opened the window, there's nothing more to open.
+		if (lookingOver.has(scene.id)) return null;
+	}
 
-	await rollRealmAgain(scene);
-	await tidyAfterReroll(scene, before);
-	await refreshThumbnail(scene);
-	await postRealmKey(scene);
+	// One roll is seldom the one wanted, so the Referee rolls on until a Realm suits, with
+	// the Realm they had at the head of those rolled to go back to.
+	await lookOver(scene, async () => {
+		// Read once the question is answered and every write waiting is done, so nothing changed meanwhile is lost by going back.
+		const before = await queueRealmWrite(async () => getRealm(scene).realm);
+		const seat = realmSeats(before)[0]?.hex ?? null;
+		const turn = rerollTurns(scene, seat);
+		const roll = async () => {
+			const rolled = await rollRealmAgain(scene);
+			await turn.toNew();
+			return rolled;
+		};
+		await askToKeepRealm({
+			realm: await roll(),
+			had: [before],
+			// Played alone, no key is whispered.
+			hint: keptFromMe() ? "" : t("realm.keep.hintReroll"),
+			roll,
+			show: async (kept, { had }) => {
+				const laid = await layKeptRealm(scene, kept);
+				await (had ? turn.back() : turn.toNew());
+				return laid;
+			},
+			...onTheMap(scene)
+		});
+		// Back at the Realm they had, nothing has changed to tidy or to tell of.
+		if (!turn.isBack()) await finishReroll(scene, seat);
+	});
 	return scene;
 }
 
 /**
- * What a Realm rolled again in play leaves behind that no longer fits it.
- * Marks of things seen from afar are cleared, since what they marked has gone
- * and one could now light up over something new and hidden; so are Barriers
- * met that no longer stand. A Courtier Company still standing at the old Seat
- * of Power takes its place at the new one (p6). Visits and notes stay.
+ * The Scene flag on a Realm rolled again whose Referee is still looking the
+ * rolls over: who they are, and where the old Seat of Power stood. What waits on
+ * the window closing is done from it where the window never closed, as with a
+ * browser reloaded (resumeReroll).
+ */
+const REROLLING_FLAG = "rerolling";
+
+/**
+ * @param {Scene|null|undefined} scene
+ * @returns {{by: string, seat: {col: number, row: number}|null}|null} A re-roll not yet done with, if there is one.
+ */
+const rerollPending = (scene) => scene?.flags?.[SYSTEM_ID]?.[REROLLING_FLAG] ?? null;
+
+/**
  * @param {Scene} scene
- * @param {object} before The Realm it held before.
+ * @returns {boolean} Whether another Referee, still here, is looking over this Realm's rolls.
+ */
+function anotherLooksOver(scene) {
+	const pending = rerollPending(scene);
+	return Boolean(pending) && pending.by !== game.user.id && Boolean(game.users.get(pending.by)?.active);
+}
+
+/**
+ * What follows on the players' map each time a re-roll lays another Realm: with
+ * a new one, the marks and Barriers of the Realm they had are cleared at once,
+ * since one could light up over something new and hidden; back at the Realm they
+ * had, they're put back as they were.
+ * @param {Scene} scene
+ * @param {{col: number, row: number}|null} seat Where the Seat of Power stood in the Realm they had.
+ * @returns {{toNew: () => Promise<void>, back: () => Promise<void>, isBack: () => boolean}} None of it rejects:
+ *   the Realm is laid whatever becomes of the marks.
+ */
+function rerollTurns(scene, seat) {
+	let atOld = true;
+	/** What the players' map showed of the Realm they had, while another stands in its place. */
+	let marks = null;
+	const quietly = async (work) => {
+		try {
+			await work();
+		} catch (error) {
+			console.error(`${SYSTEM_ID} | Couldn't bring the players' marks in line with the Realm on ${scene.name}`, error);
+		}
+	};
+	return {
+		isBack: () => atOld,
+		toNew: () => {
+			const leaving = atOld;
+			atOld = false;
+			return quietly(async () => {
+				if (leaving) {
+					marks = await readPlayersMarks(scene);
+					await scene.update({ [`flags.${SYSTEM_ID}.${REROLLING_FLAG}`]: { by: game.user.id, seat } });
+				}
+				await clearPlayersMarks(scene);
+			});
+		},
+		back: () => {
+			if (atOld) return Promise.resolve();
+			atOld = true;
+			return quietly(async () => {
+				await scene.unsetFlag(SYSTEM_ID, REROLLING_FLAG);
+				if (marks) await restorePlayersMarks(scene, marks);
+			});
+		}
+	};
+}
+
+/**
+ * What waits until the Referee has done looking over a Realm rolled again: the
+ * Company moved with the Seat, the Scene pictured, and the new Realm Key.
+ * @param {Scene} scene
+ * @param {{col: number, row: number}|null} seat Where the old Seat of Power stood.
  * @returns {Promise<void>}
  */
-async function tidyAfterReroll(scene, before) {
+async function finishReroll(scene, seat) {
+	await moveWithSeat(scene, seat);
+	await refreshThumbnail(scene);
+	await postRealmKey(scene);
+	if (rerollPending(scene)) await scene.unsetFlag(SYSTEM_ID, REROLLING_FLAG);
+}
+
+/**
+ * Finish a re-roll whose window was never closed, as when the Referee's
+ * browser was reloaded over it: the Realm on the map is the one kept. Run as a
+ * Realm Scene is drawn, by whoever rolled it, or the active GM once they've gone.
+ * @param {Scene|null} scene
+ * @returns {Promise<boolean>} Whether one was finished.
+ */
+export async function resumeReroll(scene) {
+	const pending = rerollPending(scene);
+	if (!pending || !game.user.isGM || !isRealmScene(scene) || lookingOver.has(scene.id)) return false;
+	if (pending.by !== game.user.id && (!game.users.activeGM?.isSelf || anotherLooksOver(scene))) return false;
+	await lookOver(scene, () => finishReroll(scene, pending.seat ?? null));
+	return true;
+}
+
+/** The Realm Scenes whose rolls a Referee is looking over, by id, so a second window isn't opened over the first. */
+const lookingOver = new Set();
+
+/** Called on this client as a Keep this Realm? window opens over a Realm Scene, and as it closes, with the Scene's id. */
+export const REALM_REVIEW_HOOK = `${SYSTEM_ID}.realmLookedOver`;
+
+/**
+ * Do what has a Realm Scene's rolls looked over, with the Scene marked as such
+ * until it's done with or fails. The Re-roll button over the map is told, and
+ * stands down meanwhile.
+ * @template T
+ * @param {Scene} scene
+ * @param {() => Promise<T>} work
+ * @returns {Promise<T>}
+ */
+async function lookOver(scene, work) {
+	lookingOver.add(scene.id);
+	Hooks.callAll(REALM_REVIEW_HOOK, scene.id);
+	try {
+		return await work();
+	} finally {
+		lookingOver.delete(scene.id);
+		Hooks.callAll(REALM_REVIEW_HOOK, scene.id);
+	}
+}
+
+/**
+ * @param {Scene} scene
+ * @returns {{sketch: (realm: object) => string, current: () => object|null, changedHook: string}} How Keep this
+ *   Realm? draws a Realm of that Scene small, and keeps up with the one on it, as the Myths window changes it.
+ */
+const onTheMap = (scene) => ({ sketch: realmSketcher(scene), current: () => getRealm(scene)?.realm ?? null, changedHook: REALM_HISTORY_HOOK });
+
+/**
+ * @param {Scene} scene
+ * @returns {(realm: object) => string} Draws a Realm of that Scene small, in its own colour set (realmSketch).
+ */
+function realmSketcher(scene) {
+	const g = sceneGeometry(scene);
+	const palette = realmPalette(getRealmLook(scene).palette);
+	return (realm) => realmSketch(realm, g, palette);
+}
+
+/**
+ * What the players' map shows of a Realm that one rolled in its place wouldn't fit.
+ * @param {Scene} scene
+ * @returns {Promise<{sighted: object, shared: object}>} The marks seen from afar, and the hexes' record with the Barriers met.
+ */
+async function readPlayersMarks(scene) {
+	const [{ getSighted }, { getHexShared }] = await Promise.all([import("./sighted.js"), import("./hex-shared.js")]);
+	return { sighted: getSighted(scene), shared: getHexShared(scene) };
+}
+
+/**
+ * Put back what readPlayersMarks read, in place of whatever was marked since.
+ * What was told of each hex, and noted there, stays as it is now.
+ * @param {Scene} scene
+ * @param {{sighted: object, shared: object}} marks
+ * @returns {Promise<void>}
+ */
+async function restorePlayersMarks(scene, { sighted, shared }) {
+	const [{ getSighted, writeSightings }, { restoreHexBarriersMet }] = await Promise.all([import("./sighted.js"), import("./hex-shared.js")]);
+	const drop = Object.keys(getSighted(scene)).filter((key) => !(key in sighted));
+	await Promise.all([writeSightings(scene, { set: sighted, drop }), restoreHexBarriersMet(scene, shared)]);
+}
+
+/**
+ * Clear from the players' map what a Realm rolled again leaves behind that no
+ * longer fits it. Marks of things seen from afar go, since what they marked has
+ * gone and one could now light up over something new and hidden; so do Barriers
+ * met that no longer stand. Visits and notes stay.
+ * @param {Scene} scene
+ * @returns {Promise<void>}
+ */
+async function clearPlayersMarks(scene) {
 	const { realm } = getRealm(scene);
 	const rolled = (part) => realm.setup?.roll?.[part] !== false;
 	// Each writes something of its own, so they go together.
@@ -792,13 +998,20 @@ async function tidyAfterReroll(scene, before) {
 		const standing = barrierEdges(realm, { revealed: true });
 		tidying.push(import("./hex-shared.js").then(({ keepHexBarriersMet }) => keepHexBarriersMet(scene, standing)));
 	}
-	const [oldSeat] = realmSeats(before);
-	const [newSeat] = realmSeats(realm);
-	const companyAt = companyTokenHex(scene);
-	if (realmStartOf(scene) === "courtier" && oldSeat && newSeat && companyAt && sameHex(companyAt, oldSeat.hex) && !sameHex(companyAt, newSeat.hex)) {
-		tidying.push(restandCompany(scene, newSeat.hex));
-	}
 	await Promise.all(tidying);
+}
+
+/**
+ * A Courtier Company still standing where the old Seat of Power was takes its place at the new one (p6).
+ * @param {Scene} scene
+ * @param {{col: number, row: number}|null} oldSeat
+ * @returns {Promise<void>}
+ */
+async function moveWithSeat(scene, oldSeat) {
+	const [newSeat] = realmSeats(getRealm(scene).realm);
+	const companyAt = companyTokenHex(scene);
+	if (realmStartOf(scene) !== "courtier" || !oldSeat || !newSeat || !companyAt) return;
+	if (sameHex(companyAt, oldSeat) && !sameHex(companyAt, newSeat.hex)) await restandCompany(scene, newSeat.hex);
 }
 
 /**
@@ -833,6 +1046,34 @@ async function rollRealmAgain(scene, { keepMyths = false } = {}) {
 	});
 	if (secretsKeptOn(scene)) await revealMythsBeenTo(scene);
 	return rolled;
+}
+
+/**
+ * Lay a Realm rolled earlier back over the one a Scene holds, as it stood when
+ * it was left: what it held, found or not, and the Tiles' own ids, so a Domain
+ * still rules the Holding it did. Nothing is asked and nothing is posted.
+ * @param {Scene} scene
+ * @param {object} kept The Realm, as it was read from the Scene or rolled.
+ * @param {object} [options]
+ * @param {boolean} [options.keepMyths] Keep the Myths the Scene holds now, as rollRealmAgain does.
+ * @returns {Promise<object>} The Realm now on the Scene. Rejects, writing nothing, where the map has changed size
+ *   since, as its terrain is kept hex by hex and would land in the wrong ones.
+ */
+async function layKeptRealm(scene, kept, { keepMyths = false } = {}) {
+	const laid = await queueRealmWrite(async () => {
+		const g = sceneGeometry(scene);
+		const textures = currentRealmTextures(scene);
+		if (kept.terrain.length !== g.cols * g.rows) throw new Error("The Realm's map has changed size since that Realm was on it");
+		const { realm: current } = getRealm(scene);
+		const realm = keepMyths ? { ...kept, myths: keepMythPicks(freshRandom(), g, kept, current.myths) } : kept;
+		await writeRealm(scene, realm, g, textures, { replacing: true });
+		// Undo would lay the other Realm's pieces over this one.
+		forgetRealmHistory(scene.id);
+		// Read back once written, so it carries the ids its documents were given.
+		return getRealm(scene)?.realm ?? realm;
+	});
+	if (secretsKeptOn(scene)) await revealMythsBeenTo(scene);
+	return laid;
 }
 
 /**
@@ -1101,16 +1342,17 @@ export async function createRealmScene({ name, seed, setup = null, drawing = fal
 		// Once the Referee has settled any of the Myths by hand, Roll again keeps all six as they are.
 		let rolled = realm;
 		let settled = false;
-		await askToKeepRealm({
+		const lay = async (put) => {
+			settled ||= mythPicksKey(getRealm(scene)?.realm) !== mythPicksKey(rolled);
+			rolled = await put({ keepMyths: settled });
+			return rolled;
+		};
+		await lookOver(scene, () => askToKeepRealm({
 			realm,
-			roll: async () => {
-				settled ||= mythPicksKey(getRealm(scene)?.realm) !== mythPicksKey(rolled);
-				rolled = await rollRealmAgain(scene, { keepMyths: settled });
-				return rolled;
-			},
-			// What's on the map, as the Myths window changes it.
-			current: () => getRealm(scene)?.realm ?? null,
-			changedHook: REALM_HISTORY_HOOK,
+			roll: () => lay((options) => rollRealmAgain(scene, options)),
+			// A Realm rolled earlier and gone back to takes the settled Myths with it, as a new roll does.
+			show: (kept) => lay((options) => layKeptRealm(scene, kept, options)),
+			...onTheMap(scene),
 			// A window of its own, like the Knight chooser, loaded only when one is asked for.
 			// Played alone, which six the Realm holds is left to the dice, unseen.
 			myths: keptFromMe()
@@ -1120,7 +1362,7 @@ export async function createRealmScene({ name, seed, setup = null, drawing = fal
 					closeMyths = closeMythChooser;
 					openMythChooser({ scene });
 				}
-		});
+		}));
 		await closeMyths?.();
 	}
 
@@ -1375,8 +1617,9 @@ async function settleExpansion(scene, plan) {
 
 /**
  * Why a Realm can't be expanded just now, if it can't: a GM only, on a Realm
- * Scene with no picture being lined up, no look being tried out and no other
- * expansion being written. Names live under `bastionland.realm.expand.refused`.
+ * Scene with no picture being lined up, no look being tried out, no rolls being
+ * looked over, since those are laid back as the map was, and no other expansion
+ * being written. Names live under `bastionland.realm.expand.refused`.
  * @param {Scene|null} scene
  * @returns {Promise<string|null>}
  */
@@ -1384,6 +1627,7 @@ export async function expansionRefused(scene) {
 	if (!game.user.isGM) return "gm";
 	if (!isRealmScene(scene)) return "realm";
 	if (expansionUnderWay(scene)) return "underWay";
+	if (lookingOver.has(scene.id) || anotherLooksOver(scene)) return "lookingOver";
 	if (previews.has(scene.id)) return "preview";
 	const { liningUpMap } = await import("../canvas/map-alignment.js");
 	if (liningUpMap(scene)) return "aligning";
@@ -1424,6 +1668,10 @@ export async function expandRealm(scene, asked, { keepNumbers = true, land, back
 		// once it's kept, with nothing awaited between making it and marking the Scene but the plan itself.
 		if (expansionUnderWay(scene)) {
 			warn("realm.expand.refused.underWay");
+			return false;
+		}
+		if (lookingOver.has(scene.id) || anotherLooksOver(scene)) {
+			warn("realm.expand.refused.lookingOver");
 			return false;
 		}
 		// Another Referee's expansion, made in full while this one waited, may have left no room for it.

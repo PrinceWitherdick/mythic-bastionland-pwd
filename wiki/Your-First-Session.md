@@ -50,7 +50,7 @@ Click **New Realm** at the top of the Scenes tab (or **Make Your First Realm** i
 1. On **The Realm** page, give it a name. The seed can stay as it is.
 2. On **The Company** page, leave **Place the Company on the map** ticked and choose the Company's **Start**: Wanderer, Courtier or Ruler. Pick a picture for the Company Token if you like.
 3. Click **Roll the Realm**.
-4. The **Keep this Realm?** window opens at the foot of the map. Click **Roll again** until you like what you see, then **Keep this Realm**.
+4. The **Keep this Realm?** window opens at the foot of the map. Click **Roll again** until you like what you see, or click one of the small maps to go back to a Realm you rolled past, then **Keep this Realm**.
 
 The Realm Key, with every Myth, Holding and Seer, is whispered to the Referees. Players never see it. Every way of making a Realm is on [Making a Realm](Making-a-Realm).
 
@@ -61,7 +61,7 @@ One Token stands for the whole Company. It belongs to no Actor, so every player 
 - A **Courtier** Company starts at the Seat of Power by itself.
 - For a **Wanderer** or **Ruler** Company, you are handed the Token to carry. A faint copy follows the pointer and snaps to the hex under it. **Left-click** a hex to stand it there. **Right-click** or press **Escape** to put it down later.
 - While you carry a **Wanderer** Company, **Arrive at the Edge** over the map rolls them a random hex along the Realm's edge instead. Any hex there may come up, a Lake included. Tick **Dry land only** beside the button to keep them out of the water; your browser remembers the choice.
-- Whenever a Realm has no Company Token, a **Place the Company** button stands over the top edge of the map for the Referee. Click it to carry the Company again.
+- Whenever a Realm has no Company Token, a **Place the Company** button stands over the top edge of the map for the Referee. Click it to carry the Company again. **Re-roll**, to its left, rolls the Realm again and opens **Keep this Realm?** once more.
 
 If the Token is ever deleted, a card whispered to the Referees offers **Put them back**. More on [Travels and Places](Travels-and-Places#the-company-token).
 

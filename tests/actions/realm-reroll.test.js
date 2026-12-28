@@ -1,0 +1,194 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SYSTEM_ID } from "../../module/system-id.js";
+import { hexKey, hexTopLeft, realmGeometry } from "../../module/rules/realm-geometry.js";
+import { realmSeats } from "../../module/rules/realm.js";
+import { generateRealm } from "../../module/rules/realm-generator.js";
+
+/**
+ * A Realm rolled again in play: what the players' map shows while the Referee
+ * looks the rolls over, and what's finished where the window never closed.
+ */
+
+/** What the Referee does in the Keep this Realm? window, handed its options. */
+let inWindow;
+/** What stands on the Scene as the question before it is answered. */
+let onConfirm;
+
+vi.mock("../../module/apps/keep-realm.js", () => ({ askToKeepRealm: vi.fn(async (options) => inWindow(options)) }));
+vi.mock("../../module/apps/ui.js", async (importOriginal) => ({ ...(await importOriginal()), confirmDialog: vi.fn(async () => {
+	await onConfirm();
+	return true;
+}) }));
+vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await importOriginal()), t: (key) => key, plural: (key) => key, warn: vi.fn(), postCard: vi.fn(async () => null) }));
+vi.mock("../../module/book-art/art-index.js", async (importOriginal) => ({ ...(await importOriginal()), loadArtIndex: async () => null }));
+
+const { expandRealm, forgetRealm, getRealm, putRealmBack, rerollRealm, resumeReroll } = await import("../../module/actions/realm.js");
+const { fakeScene } = await import("../mocks/realm-scene.js");
+const { postCard, warn } = await import("../../module/chat/cards.js");
+
+const g = realmGeometry();
+const settings = new Map();
+let scene;
+let users;
+
+const flags = () => scene.flags[SYSTEM_ID];
+const sighted = () => Object.keys(flags().sighted ?? {});
+const met = () => Object.values(flags().hexShared?.hexes ?? {}).flatMap((record) => record.met ?? []).map(({ edge }) => edge);
+
+beforeEach(() => {
+	inWindow = async () => {};
+	onConfirm = async () => {};
+	settings.clear();
+	scene = fakeScene({ realm: generateRealm({ seed: "reroll", geometry: g }), g });
+	// Something seen from afar, and a Barrier run into that the new Realm won't have found.
+	flags().sighted = { "2,2": { note: "A tower" } };
+	flags().hexShared = { version: 1, hexes: { "3,3": { told: [], met: [{ edge: "3,3|3,4", byName: "Eve", when: null, at: 1 }] } } };
+	flags().companyStart = "courtier";
+	users = new Map([["gm", { active: true }], ["other", { active: true }]]);
+	globalThis.game = {
+		user: { id: "gm", isGM: true },
+		users: Object.assign([], { activeGM: { isSelf: true }, get: (id) => users.get(id) }),
+		actors: [],
+		journal: [],
+		scenes: [scene],
+		settings: { get: (_scope, key) => settings.get(key), set: vi.fn() }
+	};
+	globalThis.canvas = { scene: null };
+	globalThis.ui = { notifications: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+	globalThis.Hooks = { callAll: vi.fn(), once: vi.fn(), on: vi.fn(), off: vi.fn() };
+	globalThis.foundry = { utils: { isEmpty: (value) => !value || Object.keys(value).length === 0, deepClone: (value) => structuredClone(value) } };
+	forgetRealm();
+	vi.mocked(postCard).mockClear();
+	vi.mocked(warn).mockClear();
+});
+
+afterEach(() => {
+	for (const key of ["game", "canvas", "ui", "Hooks", "foundry"]) delete globalThis[key];
+	vi.restoreAllMocks();
+});
+
+describe("while the rolls are looked over", () => {
+	it("clears the old Realm's marks and Barriers met as the first is laid, before the window closes", async () => {
+		let during;
+		inWindow = async () => {
+			during = { sighted: sighted(), met: met() };
+		};
+		await rerollRealm(scene);
+		expect(during).toEqual({ sighted: [], met: [] });
+		expect(postCard).toHaveBeenCalledTimes(1);
+		expect(flags().rerolling).toBeUndefined();
+	});
+
+	it("puts them back with the Realm they had, whose key isn't posted again", async () => {
+		const seed = getRealm(scene).realm.seed;
+		inWindow = async ({ had, show }) => {
+			// Marked on the new Realm, so it goes with it.
+			flags().sighted = { "5,5": { note: "Smoke" } };
+			await show(had[0], { had: true });
+		};
+		await rerollRealm(scene);
+		expect(getRealm(scene).realm.seed).toBe(seed);
+		expect(flags().sighted).toEqual({ "2,2": { note: "A tower" } });
+		expect(met()).toEqual(["3,3|3,4"]);
+		expect(flags().rerolling).toBeUndefined();
+		expect(postCard).not.toHaveBeenCalled();
+	});
+
+	it("clears them again where the Referee rolls on from the Realm they had", async () => {
+		inWindow = async ({ had, show, roll }) => {
+			await show(had[0], { had: true });
+			await roll();
+		};
+		await rerollRealm(scene);
+		expect([sighted(), met()]).toEqual([[], []]);
+		expect(postCard).toHaveBeenCalledTimes(1);
+	});
+
+	it("goes back to the Realm as it stood once the question was answered, not as it was asked", async () => {
+		const landmark = getRealm(scene).realm.landmarks.find(({ revealed }) => !revealed);
+		onConfirm = async () => {
+			scene.tiles.get(landmark.id)._source.hidden = false;
+			forgetRealm(scene.id);
+		};
+		let had;
+		inWindow = async (options) => {
+			[had] = options.had;
+		};
+		await rerollRealm(scene);
+		expect(had.landmarks.find(({ id }) => id === landmark.id).revealed).toBe(true);
+	});
+
+	it("refuses to change the map's size, whose rolls are laid back as it was", async () => {
+		const answers = [];
+		inWindow = async () => {
+			answers.push(await expandRealm(scene, { east: 1 }));
+		};
+		await rerollRealm(scene);
+		expect(answers).toEqual([false]);
+		expect(warn).toHaveBeenCalledWith("realm.expand.refused.lookingOver");
+		// Another Referee's client goes by the Scene's flag, while whoever is rolling is still here.
+		flags().rerolling = { by: "other", seat: null };
+		expect(await expandRealm(scene, { east: 1 })).toBe(false);
+		expect(await putRealmBack(scene, {})).toBe(false);
+	});
+
+	it("lays back no Realm of another size, leaving the map as it is", async () => {
+		let failed;
+		let tiles;
+		inWindow = async ({ had, show }) => {
+			tiles = JSON.stringify(scene.tiles.map((tile) => tile._source));
+			failed = await show({ ...had[0], terrain: had[0].terrain.slice(1) }, { had: true }).catch((error) => error);
+		};
+		await rerollRealm(scene);
+		expect(failed).toBeInstanceOf(Error);
+		expect(JSON.stringify(scene.tiles.map((tile) => tile._source))).toBe(tiles);
+	});
+});
+
+describe("a re-roll whose window never closed", () => {
+	/** Reload the browser over the window: what the Scene holds as it opens. */
+	async function reloaded() {
+		let held;
+		inWindow = async () => {
+			held = structuredClone(flags().rerolling);
+		};
+		await rerollRealm(scene);
+		flags().rerolling = held;
+		vi.mocked(postCard).mockClear();
+		return held;
+	}
+
+	it("is finished as the Scene is next drawn: the Company moved with its Seat, and the key posted", async () => {
+		const [oldSeat] = realmSeats(getRealm(scene).realm);
+		expect(await reloaded()).toEqual({ by: "gm", seat: oldSeat.hex });
+		const company = scene.tokens.get("company")._source;
+		const [newSeat] = realmSeats(getRealm(scene).realm);
+		expect(hexKey(newSeat.hex)).not.toBe(hexKey(oldSeat.hex));
+		Object.assign(company, { x: Math.round(hexTopLeft(g, oldSeat.hex).x), y: Math.round(hexTopLeft(g, oldSeat.hex).y) });
+		expect(await resumeReroll(scene)).toBe(true);
+		expect([company.x, company.y]).toEqual([Math.round(hexTopLeft(g, newSeat.hex).x), Math.round(hexTopLeft(g, newSeat.hex).y)]);
+		expect(postCard).toHaveBeenCalledTimes(1);
+		expect(flags().rerolling).toBeUndefined();
+		expect(await resumeReroll(scene)).toBe(false);
+	});
+
+	it("is left to a Referee still looking it over, and finished by the active one once they've gone", async () => {
+		await reloaded();
+		flags().rerolling.by = "other";
+		expect(await resumeReroll(scene)).toBe(false);
+		users.get("other").active = false;
+		game.users.activeGM.isSelf = false;
+		expect(await resumeReroll(scene)).toBe(false);
+		game.users.activeGM.isSelf = true;
+		expect(await resumeReroll(scene)).toBe(true);
+	});
+
+	it("isn't finished under a window still open here", async () => {
+		let resumed;
+		inWindow = async () => {
+			resumed = await resumeReroll(scene);
+		};
+		await rerollRealm(scene);
+		expect(resumed).toBe(false);
+	});
+});

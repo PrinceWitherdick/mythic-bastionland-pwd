@@ -310,6 +310,14 @@ describe("putting the Realm's Myths in another order", () => {
 		expect(styles).toMatch(/\.bastionland-page\.bastionland-drag-ghost \{[^}]*pointer-events: none;/);
 	});
 
+	it("shuffles them all from a button beside Roll them all again, keeping the Myth on show", () => {
+		const all = template.slice(template.indexOf('<div class="bastionland-myth-chooser__all">'));
+		expect(all.indexOf('data-action="rollAll"')).toBeLessThan(all.indexOf('data-action="shuffleMyths"'));
+		expect(template).toContain("{{#if canShuffle}}");
+		expect(app).toContain("shuffleMyths: MythChooser.#onShuffleMyths,");
+		expect(app).toContain("this.number = numberAfter(this.number, trades);");
+	});
+
 	it("lets Edit this hex give a Myth any of the Realm's numbers, the same way", () => {
 		expect(hexEdit).toContain("numbers: Array.from({ length: mythSlots(realm) }, (_, index) => index + 1)");
 		expect(hexEdit).toContain('if (field === "number") return moveMythNumber(scene, (realm) => featureAt(realm, hex).myth?.number, whole(value)).then(Boolean);');

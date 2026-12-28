@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MYTH_NOTES_VERSION, mythNoteFor, withMythNote, withNumbersSwapped, emptyMythNotes } from "../../module/rules/myth-notes.js";
-import { swapMythNumbers, swappedNumber, withFreeNumbers, withMythsRenumbered } from "../../module/rules/realm-myths.js";
+import { createRandom } from "../../module/rules/random.js";
+import { numberAfter, shuffleTrades, swapMythNumbers, swappedNumber, withFreeNumbers, withMythsRenumbered } from "../../module/rules/realm-myths.js";
 import { completedMythId, mythIdSwap, withMythIdsSwapped } from "../../module/rules/season-log.js";
 import { applyTrackWrite, mythRowRekey, rekeyEntries, timelineKeys } from "../../module/rules/timeline.js";
 
@@ -51,6 +52,33 @@ describe("swapMythNumbers", () => {
 		const three = realmOf(3, { setup: { myths: 3 } });
 		expect(swapMythNumbers(three, 1, 4)).toBe(three);
 		expect(swapMythNumbers(three, 1, 3).myths.map((myth) => myth.id)).toEqual(["tile3", "tile2", "tile1"]);
+	});
+});
+
+describe("shuffleTrades", () => {
+	const orderAfter = (myths, trades) => myths.map((myth) => numberAfter(myth.number, trades));
+
+	it("always gives another order, and in time every other one, of the numbers the Myths have", () => {
+		// Myth 2 was taken out, so its number stays empty.
+		const myths = realmOf(4).myths.filter((myth) => myth.number !== 2);
+		const seen = new Set();
+		for (let seed = 0; seed < 200; seed++) {
+			const order = orderAfter(myths, shuffleTrades(createRandom(`shuffle${seed}`), myths));
+			expect([...order].sort()).toEqual([1, 3, 4]);
+			seen.add(order.join());
+		}
+		expect(seen.has("1,3,4")).toBe(false);
+		expect(seen.size).toBe(5);
+	});
+
+	it("lands each Myth where the shuffle put it", () => {
+		const { myths } = realmOf(6);
+		expect(orderAfter(myths, shuffleTrades({ shuffle: () => [3, 1, 2, 6, 5, 4] }, myths))).toEqual([3, 1, 2, 6, 5, 4]);
+	});
+
+	it("has nothing to trade with fewer than two Myths", () => {
+		expect(shuffleTrades(createRandom("one"), realmOf(1).myths)).toEqual([]);
+		expect(shuffleTrades(createRandom("none"))).toEqual([]);
 	});
 });
 

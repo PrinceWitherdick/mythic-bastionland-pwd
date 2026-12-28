@@ -1564,6 +1564,85 @@
 	letter-spacing: 0.12em;
 }
 
+/*
+ * Every Realm rolled so far, each drawn small in the map's own colours:
+ * clicking one lays it back on the map. They wrap onto rows, and the window
+ * grows with them up to four rows, past which they scroll (the window sets
+ * the height of four, measured from a picture). The one on the map is framed
+ * in ink, as a choice made is.
+ */
+.bastionland-keep-realm__rolls {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	padding: 0.2rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+}
+
+/*
+ * A Realm shown larger while its small picture is pointed at, in Foundry's own
+ * tooltip: a framed panel floating over the map, with no words in it.
+ */
+#tooltip.bastionland-realm-larger {
+	max-width: none;
+	padding: 0.3rem;
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 6px;
+	background: var(--bastionland-paper);
+	box-shadow: var(--bastionland-float);
+}
+
+.bastionland-realm-larger__map svg {
+	display: block;
+	width: 18rem;
+	max-width: 60vw;
+	height: auto;
+	max-height: 60vh;
+	border-radius: 3px;
+}
+
+/* While a Realm is being laid the row waits with the button. */
+.bastionland-keep-realm__rolls[aria-busy="true"] {
+	opacity: 0.5;
+	pointer-events: none;
+}
+
+.bastionland-dialog .bastionland-keep-realm__roll {
+	display: block;
+	flex: none;
+	width: 4.25rem;
+	height: auto;
+	min-height: 0;
+	padding: 2px;
+	border: 1px solid var(--bastionland-rule);
+	border-radius: 3px;
+	background: none;
+	box-shadow: none;
+	line-height: 0;
+	transition: border-color 120ms;
+}
+
+.bastionland-dialog .bastionland-keep-realm__roll:hover {
+	border-color: var(--bastionland-ink);
+	background: none;
+}
+
+.bastionland-dialog .bastionland-keep-realm__roll.is-shown {
+	padding: 1px;
+	border: 2px solid var(--bastionland-ink);
+}
+
+.bastionland-keep-realm__roll svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 2px;
+	pointer-events: none;
+}
+
 /* Rolling again is the window's own doing, so its button stands in the body; the footer's is only for having done. */
 .bastionland-dialog .bastionland-keep-realm__again {
 	display: flex;

@@ -485,7 +485,7 @@ describe("centring the letters", () => {
 			}
 		}
 		// Made in a script, with no markup to find them by.
-		for (const name of ["bastionland-realm-drawing__finish", "bastionland-company-button", "bastionland-solo-tag"]) buttonClasses.add(name);
+		for (const name of ["bastionland-map-button", "bastionland-realm-drawing__finish", "bastionland-company-button", "bastionland-company-reroll", "bastionland-solo-tag"]) buttonClasses.add(name);
 		// Badges that hold a figure alone, which is trimmed to itself or takes the line beside it.
 		for (const name of ["bastionland-gm-toolkit__omen-number", "bastionland-armour--score"]) apart.add(name);
 		for (const name of apart) buttonClasses.delete(name);
@@ -506,7 +506,7 @@ describe("centring the letters", () => {
 			".bastionland-realm-panel__swatch",
 			".bastionland-realm-panel__swatch--wide",
 			".bastionland-expand .bastionland-expand__restore",
-			"button.bastionland-company-button",
+			"button.bastionland-map-button",
 			".bastionland-travels-chart__whole",
 			".bastionland-timeline__menu > summary"
 		];

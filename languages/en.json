@@ -6064,13 +6064,15 @@
     },
     "mythChooser": {
       "title": "The Realm’s Myths",
-      "hint": "Six Myths lie hidden in a Realm (p14), each rolled on the Myths table (p27). Roll one again, roll them all again, or choose one yourself, from the table or from your homebrew Myths: only which Myth it is changes, under the same number and in the same hex. Drag a Myth from the table onto a number to give it that number. Drag one of the Realm’s onto another to trade their numbers, or press Alt and an arrow key; its notes, linked Scenes and Cast go with it. One taken out leaves its number empty, for another Myth in a hex of its own.",
+      "hint": "Six Myths lie hidden in a Realm (p14), each rolled on the Myths table (p27). Roll one again, roll them all again, or choose one yourself, from the table or from your homebrew Myths: only which Myth it is changes, under the same number and in the same hex. Drag a Myth from the table onto a number to give it that number. Drag one of the Realm’s onto another to trade their numbers, press Alt and an arrow key, or shuffle them all; a Myth’s notes, linked Scenes and Cast go with it. One taken out leaves its number empty, for another Myth in a hex of its own.",
       "inRealm": "In the Realm",
       "table": "The Myths table",
       "noIndex": "Run the Import PDF macro to see the Myths by name and picture. Until then they go by their roll.",
       "reference": "{roll}, page {page}",
       "rollOne": "Roll this Myth again",
       "rollAll": "Roll them all again",
+      "shuffle": "Shuffle them",
+      "shuffleTooltip": "Put these Myths in a random order. Each stays in its hex; only the numbers change.",
       "noPick": "Pick a Myth from the table to give it to the Realm.",
       "use": "Make it Myth {number}",
       "taken": "The Realm already has it, as Myth {number}.",
@@ -6627,6 +6629,7 @@
           "gm": "Only the Referee can expand a Realm's map.",
           "realm": "Open a Realm to expand its map.",
           "underWay": "This Realm's map is already being expanded. Wait for it to finish.",
+          "lookingOver": "Choose which Realm to keep before expanding the map.",
           "preview": "Finish trying out a look in Realm Appearance before expanding the map.",
           "aligning": "Finish lining up the map's picture before expanding the map."
         },
@@ -6832,11 +6835,17 @@
         "domains": "{count} Domains lose the Holdings they rule here. Give each a new one on its sheet.",
         "domainsOne": "A Domain loses the Holding it rules here. Give it a new one on its sheet.",
         "kept": "Tokens, visits and notes on hexes stay. Marks of things seen from afar are cleared.",
-        "courtiers": "If the Company stands at the Seat of Power, they move to the new one."
+        "courtiers": "If the Company stands at the Seat of Power, they move to the new one.",
+        "button": "Re-roll",
+        "buttonHint": "Roll this Realm again. The one you have is kept to go back to."
       },
       "keep": {
         "title": "Keep this Realm?",
-        "intro": "Look it over. Roll again as often as you like; the last one rolled is the one you keep.",
+        "intro": "Roll again as often as you like. Click an earlier Realm to bring it back.",
+        "introHad": "Roll again as often as you like. Click an earlier Realm to bring it back; the first is the one you had.",
+        "rolls": "The Realms rolled so far",
+        "roll": "Roll {number}",
+        "had": "The Realm you had",
         "counts": "{holdings} Holdings, {myths} Myths, {landmarks} Landmarks and {barriers} Barriers.",
         "river": "A river crosses it.",
         "rivers": "{rivers} rivers cross it.",
@@ -6845,7 +6854,9 @@
         "myths": "Choose the Myths",
         "keep": "Keep this Realm",
         "hint": "Nothing is settled until you keep one: the Company waits, and the Realm Key is whispered to the Referees at the end.",
-        "failed": "The Realm couldn’t be rolled again. What was on the map stands."
+        "hintReroll": "The Realm Key is whispered to the Referees once you keep one.",
+        "failed": "The Realm couldn’t be rolled again. What was on the map stands.",
+        "backFailed": "That Realm couldn’t be brought back. What was on the map stands."
       },
       "problems": {
         "terrain": "A hex with no terrain",

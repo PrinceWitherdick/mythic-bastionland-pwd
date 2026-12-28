@@ -300,6 +300,23 @@ export function keepBarriersMet(shared, standing) {
 }
 
 /**
+ * Put back the Barriers met as an earlier store held them, leaving whatever
+ * else each hex holds as it is now.
+ * @param {HexShared} shared
+ * @param {HexShared} was
+ * @returns {HexShared} Unchanged where the Barriers met are.
+ */
+export function restoreBarriersMet(shared, was) {
+	let next = shared;
+	for (const key of new Set([...Object.keys(shared?.hexes ?? {}), ...Object.keys(was?.hexes ?? {})])) {
+		const here = shared?.hexes?.[key] ?? blankRecord();
+		const met = was?.hexes?.[key]?.met ?? [];
+		if (JSON.stringify(here.met ?? []) !== JSON.stringify(met)) next = withKeyed(next, key, worthKeeping({ ...here, met }));
+	}
+	return next;
+}
+
+/**
  * @param {HexShared} shared
  * @param {{col: number, row: number}} hex
  * @param {(pictures: object[]) => object[]} change Gives back the list it was handed where nothing changes.

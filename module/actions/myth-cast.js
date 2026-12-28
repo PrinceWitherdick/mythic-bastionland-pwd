@@ -6,6 +6,7 @@ import { t } from "../chat/cards.js";
 import { isTableRoll } from "../rules/book-art.js";
 import { CAST_FLAG, CITY_CAST } from "../rules/myth-cast.js";
 import { ownMythKey } from "../rules/own-myths.js";
+import { numberAfter } from "../rules/realm-myths.js";
 import { mythReference } from "../rules/realm.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { findFlaggedFolder, flaggedFolder } from "./folders.js";
@@ -124,19 +125,19 @@ export async function addToCast(actor, key, myth) {
 export const removeFromCast = (actor) => actor.setFlag(SYSTEM_ID, CAST_FLAG, { myth: null, from: null });
 
 /**
- * Once two of a Realm's Myths trade numbers, the Casts kept by number go with
- * them: those of a Myth whose dice aren't one (castKey). A Myth of the table's
+ * Once a Realm's Myths trade numbers, the Casts kept by number go with them:
+ * those of a Myth whose dice aren't one (castKey). A Myth of the table's
  * or the Referee's own is kept by its roll or its entry, which don't move.
  * GMs only.
  * @param {Scene} scene The Realm.
- * @param {number} from
- * @param {number} to
+ * @param {import("../rules/realm-myths.js").MythTrade[]} trades Made in turn.
  * @returns {Promise<void>}
  */
-export async function swapCastNumbers(scene, from, to) {
-	if (!game.user.isGM || !scene || from === to) return;
-	const [a, b] = [from, to].map((number) => castKey(scene, { number }));
-	const swap = (key) => (key === a ? b : key === b ? a : null);
+export async function swapCastNumbers(scene, trades) {
+	if (!game.user.isGM || !scene) return;
+	const moves = trades.flatMap(({ from, to }) => [from, to]).map((number) => [number, numberAfter(number, trades)]).filter(([had, has]) => had !== has);
+	const keys = new Map(moves.map((move) => move.map((number) => castKey(scene, { number }))));
+	const swap = (key) => keys.get(key) ?? null;
 	const actors = game.actors.filter((actor) => swap(actor.getFlag(SYSTEM_ID, CAST_FLAG)?.myth));
 	const folders = game.folders.filter((folder) => folder.type === "Actor" && swap(folder.getFlag(SYSTEM_ID, CAST_FLAG)));
 	const flag = `flags.${SYSTEM_ID}.${CAST_FLAG}`;

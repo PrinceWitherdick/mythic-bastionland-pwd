@@ -70,21 +70,21 @@ export function editMythNote(scene, myth, changes) {
 }
 
 /**
- * Move what's kept about two of the Realm's numbers with the Myths that trade
- * them (rules/realm-myths.js swapMythNumbers): notes, resolved, linked Scenes,
- * Glory given. GMs only.
+ * Move what's kept about the Realm's numbers with the Myths that trade them
+ * (actions/myth-numbers.js): notes, resolved, linked Scenes, Glory given. GMs
+ * only.
  * @param {Scene} scene
- * @param {number} from
- * @param {number} to
+ * @param {import("../rules/realm-myths.js").MythTrade[]} trades Made in turn.
  * @returns {Promise<boolean>} Whether anything was written.
  */
-export function swapMythNoteNumbers(scene, from, to) {
+export function swapMythNoteNumbers(scene, trades) {
 	if (!game.user.isGM || !isRealmScene(scene)) return Promise.resolve(false);
 	return queueMythWrite(async () => {
 		const before = getMythNotes(scene);
-		const after = withNumbersSwapped(before, from, to);
+		const after = trades.reduce((notes, { from, to }) => withNumbersSwapped(notes, from, to), before);
 		if (after === before) return false;
-		await scene.update(Object.fromEntries([[flagPath("version"), MYTH_NOTES_VERSION], ...[from, to].map((number) => recordEntry(after, number))]));
+		const numbers = [...new Set(trades.flatMap(({ from, to }) => [from, to]))];
+		await scene.update(Object.fromEntries([[flagPath("version"), MYTH_NOTES_VERSION], ...numbers.map((number) => recordEntry(after, number))]));
 		return true;
 	});
 }

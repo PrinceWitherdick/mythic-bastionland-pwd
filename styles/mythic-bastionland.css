@@ -6573,8 +6573,8 @@ button.bastionland-realm-drawing__finish,
 	transform-origin: top left;
 }
 
-button.bastionland-realm-drawing__finish,
-button.bastionland-company-button {
+/* Their size, which each takes as .bastionland-map-button. */
+button.bastionland-map-button {
 	width: auto;
 	height: auto;
 	min-height: 0;
@@ -6596,10 +6596,18 @@ button.bastionland-company-button {
 	pointer-events: auto;
 }
 
+/* Re-roll, left of Place the Company: hung off the bar's left end, outside its
+   width, so the button it stands beside stays centred over the map. It's sized
+   as that button is, so the two stand as tall. */
+button.bastionland-company-reroll {
+	position: absolute;
+	top: 0;
+	right: calc(100% + 12px);
+}
+
 /* Everything floating over the map, these and the combat ring's buttons below:
    paper, the floating panel's corner and the lift. A button fills with ink when pointed at. */
-button.bastionland-realm-drawing__finish,
-button.bastionland-company-button,
+button.bastionland-map-button,
 .bastionland-company-tick,
 #hud #bastionland-combat-ring .bastionland-combat-ring__button {
 	border: 1px solid var(--bastionland-ink);
@@ -6615,10 +6623,8 @@ button.bastionland-company-button,
 	transition: none;
 }
 
-button.bastionland-realm-drawing__finish:hover,
-button.bastionland-realm-drawing__finish:focus-visible,
-button.bastionland-company-button:hover,
-button.bastionland-company-button:focus-visible,
+button.bastionland-map-button:hover,
+button.bastionland-map-button:focus-visible,
 #hud #bastionland-combat-ring .bastionland-combat-ring__button:hover,
 #hud #bastionland-combat-ring .bastionland-combat-ring__button:focus-visible {
 	background: var(--bastionland-ink);
@@ -9158,9 +9164,16 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	border: none;
 }
 
-.bastionland-page .bastionland-myth-chooser__all {
+/* What's done to all of the Realm's Myths at once, under them. */
+.bastionland-myth-chooser__all {
+	display: flex;
 	flex: none;
-	align-self: flex-start;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.bastionland-page .bastionland-myth-chooser__all .bastionland-button {
+	flex: none;
 }
 
 /* Foundry's fixed button height squeezed the name and its hex line on top of

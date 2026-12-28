@@ -461,7 +461,7 @@ function showFinish() {
 	const button = document.createElement("button");
 	button.type = "button";
 	button.id = "bastionland-realm-drawing-finish";
-	button.className = "bastionland bastionland-realm-drawing__finish";
+	button.className = "bastionland bastionland-map-button bastionland-realm-drawing__finish";
 	button.innerHTML = `<i class="fa-solid fa-scroll" inert></i> ${foundry.utils.escapeHTML(t("realmDrawing.finish.button"))}`;
 	button.dataset.tooltip = t("realmDrawing.finish.hint");
 	button.addEventListener("click", () => finishRealmDrawing(canvas.scene));

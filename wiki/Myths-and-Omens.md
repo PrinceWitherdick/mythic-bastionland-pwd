@@ -113,10 +113,11 @@ The left side, **In the Realm**, lists every Myth number with its Myth, hex and 
 - **The die on an empty row**, or **Make it Myth N** with that row chosen, puts a Myth back under that number in a remote hex of its own, hidden, as the Realm's Myths were placed when it was made.
 - **Drag a Myth from the right onto a row** to give it that number, as **Make it Myth N** does. Dropped on a row that already has a Myth, it asks first (**Replace It**). A Myth the Realm already holds can't be dragged from the table: move it on the left instead.
 - **Drag a row onto another** to trade the two Myths' numbers, or onto an empty row to move the Myth to that number. With a row's name focused, **Alt+Up** and **Alt+Down** do the same one step at a time.
+- **Shuffle them**, under the list, puts all the Realm's Myths in a random order. Each stays in its hex: only the numbers change. A number with no Myth stays empty.
 
 ### Myth numbers
 
-The numbers only name the Myths. The book gives them no other meaning, so put them in any order you like. A Myth given another number stays in its hex with its Omens met. Your notes on it, the Scenes linked to its Omens and its Cast go with it. So do its Season record and its Timeline rows, so unresolving it or taking an Omen back still finds them. Chat cards and Timeline rows already written keep the number they were written with. A number change isn't on the map's **Undo**: drag the Myth back to undo it.
+The numbers only name the Myths. The book gives them no other meaning, so put them in any order you like. A Myth given another number stays in its hex with its Omens met. Your notes on it, the Scenes linked to its Omens and its Cast go with it. So do its Season record and its Timeline rows, so unresolving it or taking an Omen back still finds them. Chat cards and Timeline rows already written keep the number they were written with. A number change isn't on the map's **Undo**: drag the Myth back to undo it. A shuffle can only be put back by hand, one Myth at a time.
 
 When the Wilderness Roll asks for a random Myth, or two Myths are equally near, the die counts the Myths in number order. Every Myth still has the same chance.
 

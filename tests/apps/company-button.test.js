@@ -50,7 +50,20 @@ vi.mock("../../module/canvas/company-placement.js", () => ({
 	}
 }));
 
+/** Whether a Keep this Realm? window is open over the Realm, and what Re-roll has asked for. */
+const rolling = { open: false, asked: [] };
+vi.mock("../../module/actions/realm.js", async (importOriginal) => {
+	const actual = await importOriginal();
+	return {
+		...actual,
+		// Which Scenes have a window open is the module's own to know, so the window is stood in for here.
+		canRerollRealm: (scene) => !rolling.open && actual.canRerollRealm(scene),
+		rerollRealm: async (...args) => void rolling.asked.push(args)
+	};
+});
+
 const { closeCompanyButton, companyButtonBox, registerCompanyButton, showCompanyButton } = await import("../../module/apps/CompanyButton.js");
+const { REALM_REVIEW_HOOK, canRerollRealm } = await vi.importActual("../../module/actions/realm.js");
 
 const g = realmGeometry();
 
@@ -62,9 +75,9 @@ function element(tag) {
 		dataset: {},
 		style: {},
 		innerHTML: "",
-		// The bar lays out what's in it a gap apart, as its rule does.
+		// The bar lays out what's in it a gap apart, as its rule does; Re-roll hangs outside it, as its own does.
 		get offsetWidth() {
-			return tag === "div" ? this.children.reduce((sum, child) => sum + child.offsetWidth + 12, -12) : 160;
+			return tag === "div" ? this.children.filter((child) => child.id !== "bastionland-company-reroll").reduce((sum, child) => sum + child.offsetWidth + 12, -12) : 160;
 		},
 		offsetHeight: 32,
 		listeners: {},
@@ -74,6 +87,10 @@ function element(tag) {
 		append(child) {
 			child.parent = this;
 			this.children.push(child);
+		},
+		prepend(child) {
+			child.parent = this;
+			this.children.unshift(child);
 		},
 		remove() {
 			this.parent.children = this.parent.children.filter((child) => child !== this);
@@ -96,7 +113,10 @@ const bar = () => interfaceElement.children[0];
 const tick = () => bar()?.children.find(({ tag }) => tag === "label");
 
 /** @returns {object|undefined} The button, while it's up. */
-const shown = () => bar()?.children[0];
+const shown = () => bar()?.children.find(({ id }) => id === "bastionland-company-button");
+
+/** @returns {object|undefined} Re-roll, while it's up. */
+const reroll = () => bar()?.children.find(({ id }) => id === "bastionland-company-reroll");
 
 /** The Company's own Token, as the Scene keeps it. */
 const companyToken = { parent: { id: "realm1" }, getFlag: (scope, key) => scope === SYSTEM_ID && key === "company" };
@@ -108,6 +128,8 @@ beforeEach(() => {
 	placement.wanderers = false;
 	placement.arrived = 0;
 	placement.dry = null;
+	rolling.open = false;
+	rolling.asked = [];
 	settings = {};
 	Object.assign(map, MAP);
 	nav.floor = 56;
@@ -250,6 +272,89 @@ describe("the Place the Company button", () => {
 		bar().style.left = "";
 		hooks.canvasPan.forEach((fn) => fn());
 		expect(bar().style.left).toBe(`${Math.round(500 - 80)}px`);
+	});
+});
+
+describe("Re-roll, left of Place the Company", () => {
+	/** A Realm Scene set up as told, being drawn by hand or not. */
+	const realmScene = ({ setup = null, drawing = false } = {}) => {
+		const flags = { [REALM_FLAG]: { size: g.size, cols: g.cols, rows: g.rows, ...(setup ? { setup } : {}) }, drawing };
+		return { id: "realm2", flags: { [SYSTEM_ID]: flags }, tokens: [], getFlag: (scope, key) => (scope === SYSTEM_ID ? flags[key] : undefined) };
+	};
+
+	it("stands before the button in the bar, which stays centred over the map", () => {
+		showCompanyButton();
+		expect(reroll().innerHTML).toContain("bastionland.realm.reroll.button");
+		expect(reroll().dataset.tooltip).toBe("bastionland.realm.reroll.buttonHint");
+		expect(bar().children).toEqual([reroll(), shown()]);
+		// Hung outside the bar, it moves nothing: not the button, nor what stands beside it.
+		expect(bar().style.left).toBe("420px");
+		expect(companyButtonBox().width).toBe(160);
+	});
+
+	it("opens Keep this Realm? on a new roll, unasked where the Realm isn't in play", () => {
+		showCompanyButton();
+		reroll().listeners.click();
+		expect(rolling.asked).toEqual([[scene, { unasked: true }]]);
+		// The Company is still to place.
+		expect(placement.started).toBe(0);
+		expect(shown()).toBeTruthy();
+	});
+
+	it("stands down while Keep this Realm? is open, and comes back as it closes", () => {
+		registerCompanyButton();
+		rolling.open = true;
+		showCompanyButton();
+		expect(shown()).toBeTruthy();
+		expect(reroll()).toBeUndefined();
+
+		rolling.open = false;
+		hooks[REALM_REVIEW_HOOK].forEach((fn) => fn("realm1"));
+		expect(reroll()).toBeTruthy();
+
+		rolling.open = true;
+		// Another Realm's window is nothing to this one.
+		hooks[REALM_REVIEW_HOOK].forEach((fn) => fn("elsewhere"));
+		expect(reroll()).toBeTruthy();
+		hooks[REALM_REVIEW_HOOK].forEach((fn) => fn("realm1"));
+		expect(reroll()).toBeUndefined();
+		expect(shown()).toBeTruthy();
+	});
+
+	it("is made once, however often the button is asked for", () => {
+		showCompanyButton();
+		const first = reroll();
+		showCompanyButton();
+		expect(reroll()).toBe(first);
+		expect(bar().children).toHaveLength(2);
+	});
+
+	it("isn't offered beside Arrive at the Edge, and goes with the button", () => {
+		showCompanyButton();
+		placement.placing = true;
+		placement.wanderers = true;
+		showCompanyButton();
+		expect(reroll()).toBeUndefined();
+		expect(bar().children).toEqual([shown(), tick()]);
+
+		placement.placing = false;
+		showCompanyButton();
+		expect(reroll()).toBeTruthy();
+		closeCompanyButton();
+		expect(interfaceElement.children).toHaveLength(0);
+	});
+
+	it("is for a Realm with something left to the dice, once it's done being drawn", () => {
+		expect(canRerollRealm(realmScene())).toBe(true);
+		const parts = ["terrain", "rivers", "holdings", "myths", "landmarks", "barriers"];
+		const none = Object.fromEntries(parts.map((part) => [part, false]));
+		// Drawn by hand throughout, there is nothing to roll again.
+		expect(canRerollRealm(realmScene({ setup: { roll: none } }))).toBe(false);
+		expect(canRerollRealm(realmScene({ setup: { roll: { ...none, myths: true } } }))).toBe(true);
+		expect(canRerollRealm(realmScene({ drawing: true }))).toBe(false);
+		expect(canRerollRealm({ id: "other", flags: {}, tokens: [], getFlag: () => undefined })).toBe(false);
+		game.user.isGM = false;
+		expect(canRerollRealm(realmScene())).toBe(false);
 	});
 });
 

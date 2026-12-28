@@ -13,6 +13,7 @@ import {
 	normaliseSharedRecord,
 	recordBarrierMet,
 	recordTold,
+	restoreBarriersMet,
 	setPartyNote
 } from "../rules/hex-shared.js";
 import { hexKey, inRealm } from "../rules/realm-geometry.js";
@@ -98,6 +99,14 @@ export function recordBarriersMet(scene, met, byName) {
  * @returns {Promise<boolean>}
  */
 export const keepHexBarriersMet = (scene, standing) => editHexShared(scene, (shared) => keepBarriersMet(shared, standing));
+
+/**
+ * Back at the Realm they had before it was rolled again, the Barriers met are those met there.
+ * @param {Scene} scene
+ * @param {import("../rules/hex-shared.js").HexShared} was The store as it stood then.
+ * @returns {Promise<boolean>}
+ */
+export const restoreHexBarriersMet = (scene, was) => editHexShared(scene, (shared) => restoreBarriersMet(shared, was));
 
 /** Take a picture of a hex back from the players. @returns {Promise<boolean>} */
 export const hideHexPicture = (scene, hex, id) => editHexShared(scene, (shared) => hidePicture(shared, hex, id));

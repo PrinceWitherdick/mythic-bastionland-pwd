@@ -10,6 +10,7 @@ import {
 	isRealmScene,
 	realmWritesSettled,
 	resumeExpansion,
+	resumeReroll,
 	syncRealmScene
 } from "../actions/realm.js";
 import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
@@ -280,10 +281,12 @@ export function registerRealmHooks() {
 		offerWaitingArrival();
 		// And, for a Realm with no Company on it, the button that hands the Referee one.
 		showCompanyButton();
-		// An expansion cut short, as by a browser closed part way, is finished first; then anything that drifted
-		// on the Scene's own layers is put right, quietly: it writes nothing on a Realm in order.
+		// An expansion cut short, as by a browser closed part way, is finished first, then a re-roll whose window
+		// was never closed; then anything that drifted on the Scene's own layers is put right, quietly: it writes
+		// nothing on a Realm in order.
 		const scene = canvas?.scene;
 		resumeExpansion(scene)
+			.then(() => resumeReroll(scene))
 			.then(() => syncRealmScene(scene))
 			.catch((error) => console.error(`${SYSTEM_ID} | Couldn't put the Realm Scene back in order`, error));
 	});

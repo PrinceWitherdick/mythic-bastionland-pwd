@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { askToKeepRealm, keepRealmLines } from "../../module/apps/keep-realm.js";
+import { ROWS_SHOWN, askToKeepRealm as openWindow, keepRealmLines, rowsHeight, topClearOf } from "../../module/apps/keep-realm.js";
 import { withBookText } from "../../module/rules/book-text.js";
 
 const root = join(import.meta.dirname, "../..");
@@ -39,7 +39,21 @@ function fakeWindow() {
 			press: () => Promise.all(nodes["[data-keep-again]"].clicks.map((handler) => handler()))
 		},
 		"[data-keep-tally]": fakeNode(),
-		"[data-keep-seed]": fakeNode()
+		"[data-keep-seed]": fakeNode(),
+		"[data-keep-rolls]": {
+			innerHTML: "",
+			attributes: {},
+			setAttribute: (name, value) => { nodes["[data-keep-rolls]"].attributes[name] = value; },
+			removeAttribute: (name) => { delete nodes["[data-keep-rolls]"].attributes[name]; },
+			style: {},
+			/** @type {Record<string, Function[]>} What listens on the pictures, by the kind of event. */
+			heard: {},
+			addEventListener: (type, handler) => (nodes["[data-keep-rolls]"].heard[type] ??= []).push(handler),
+			/** Something done to one of the pictures, or to nothing where `tile` is null. */
+			send: (type, tile, more = {}) => (nodes["[data-keep-rolls]"].heard[type] ?? []).map((handler) => handler({ target: { closest: () => tile }, ...more })),
+			// Clicking the picture at that place in the row waits on the Realm being laid, as a Referee clicking it can't.
+			pick: (index) => Promise.all(nodes["[data-keep-rolls]"].send("click", { dataset: { keepRoll: String(index) } }))
+		}
 	};
 	return {
 		nodes,
@@ -58,6 +72,9 @@ let options;
 /** Presses the Keep button, closing the window. */
 let keep;
 
+/** Opens the window with what every Realm laid needs, for the tests that ask nothing of it. */
+const askToKeepRealm = (given) => openWindow({ show: vi.fn(async (realm) => realm), sketch: () => "<svg></svg>", current: () => null, changedHook: "realmChanged", ...given });
+
 beforeEach(() => {
 	window_ = fakeWindow();
 	options = null;
@@ -71,6 +88,7 @@ beforeEach(() => {
 	globalThis.document = { getElementById: () => null };
 	globalThis.window = { innerHeight: 900 };
 	globalThis.game = { i18n: { localize: (key) => lookup(key) ?? key, format } };
+	globalThis.Hooks = { on: vi.fn(() => 1), off: vi.fn() };
 	globalThis.ui = { notifications: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } };
 	globalThis.foundry = {
 		applications: {
@@ -89,7 +107,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	for (const name of ["canvas", "document", "window", "game", "ui", "foundry"]) delete globalThis[name];
+	for (const name of ["canvas", "document", "window", "game", "ui", "foundry", "Hooks"]) delete globalThis[name];
 });
 
 describe("where the window stands in making a Realm", () => {
@@ -110,14 +128,15 @@ describe("where the window stands in making a Realm", () => {
 
 	// One roller, so a Realm rolled again from the window is the same in every way as one rerolled from the map.
 	it("rolls again the way the Realm tools' Reroll does", () => {
-		expect(creating).toContain("rolled = await rollRealmAgain(scene, { keepMyths: settled });");
+		expect(creating).toContain("roll: () => lay((options) => rollRealmAgain(scene, options)),");
 		expect(source.slice(source.indexOf("export async function rerollRealm"))).toContain("await rollRealmAgain(scene);");
 	});
 
 	// Myths settled by hand in the Myths window aren't thrown away by the next roll of the map.
 	it("keeps the Myths once the Referee has settled any of them, and keeps its tally up with them", () => {
 		expect(creating).toContain("settled ||= mythPicksKey(getRealm(scene)?.realm) !== mythPicksKey(rolled);");
-		expect(creating).toContain("changedHook: REALM_HISTORY_HOOK,");
+		expect(creating).toContain("rolled = await put({ keepMyths: settled });");
+		expect(source).toContain("changedHook: REALM_HISTORY_HOOK");
 		expect(source).toContain("if (keepMyths) realm.myths = keepMythPicks(freshRandom(), g, realm, current.myths);");
 	});
 });
@@ -241,6 +260,20 @@ describe("keeping a rolled Realm", () => {
 		await asked;
 	});
 
+	it("says what a Realm rolled in play needs said, in place of a new Realm's own words", async () => {
+		const asked = askToKeepRealm({ realm: fakeRealm(), roll: vi.fn(), hint: "Said of a Realm in play." });
+		await Promise.resolve();
+		expect(JSON.parse(options.content).hint).toBe("Said of a Realm in play.");
+		keep();
+		await asked;
+
+		const plain = askToKeepRealm({ realm: fakeRealm(), roll: vi.fn() });
+		await Promise.resolve();
+		expect(JSON.parse(options.content).hint).toBe(lookup("bastionland.realm.keep.hint"));
+		keep();
+		await plain;
+	});
+
 	it("stands at the foot of the map, clear of it and of the hotbar", async () => {
 		const asked = askToKeepRealm({ realm: fakeRealm(), roll: vi.fn() });
 		await Promise.resolve();
@@ -251,5 +284,405 @@ describe("keeping a rolled Realm", () => {
 		expect(window_.setPosition).toHaveBeenCalledWith({ left: 430, top: 678 });
 		keep();
 		await asked;
+	});
+});
+
+describe("going back to a Realm rolled earlier", () => {
+	/** A picture that only says which Realm it's of. */
+	const sketch = (realm) => `<svg data-seed="${realm.seed}"></svg>`;
+	/** Lays the Realm asked for, and gives it back as laid. */
+	const laying = () => vi.fn(async (realm) => realm);
+	/** @returns {string[]} The seed of each Realm pictured in the row, in order. */
+	const pictured = () => [...window_.nodes["[data-keep-rolls]"].innerHTML.matchAll(/data-seed="([^"]+)"/g)].map(([, seed]) => seed);
+	/** @returns {number} Which picture in the row is marked as the Realm on the map. */
+	const marked = () => window_.nodes["[data-keep-rolls]"].innerHTML.split("<button").slice(1).findIndex((button) => button.includes("is-shown"));
+
+	it("pictures every Realm rolled, the one on the map marked", async () => {
+		const roll = vi.fn().mockResolvedValueOnce(fakeRealm({ seed: "second" })).mockResolvedValueOnce(fakeRealm({ seed: "third1" }));
+		const asked = askToKeepRealm({ realm: fakeRealm({ seed: "first1" }), roll, show: laying(), sketch });
+		await Promise.resolve();
+		expect(JSON.parse(options.content)).toMatchObject({ intro: lookup("bastionland.realm.keep.intro") });
+		expect(pictured()).toEqual(["first1"]);
+		expect(marked()).toBe(0);
+
+		await window_.nodes["[data-keep-again]"].press();
+		await window_.nodes["[data-keep-again]"].press();
+		expect(pictured()).toEqual(["first1", "second", "third1"]);
+		expect(marked()).toBe(2);
+		// Each is a button named for the roll it was, pressed for the one on the map.
+		const row = window_.nodes["[data-keep-rolls]"].innerHTML;
+		expect(row).toContain('data-keep-roll="0" aria-pressed="false" aria-label="Roll 1"');
+		expect(row).toContain('data-keep-roll="2" aria-pressed="true" aria-label="Roll 3"');
+		keep();
+		await asked;
+	});
+
+	it("lays the Realm clicked back on the map, says what it holds, and keeps it", async () => {
+		const first = fakeRealm({ seed: "first1", landmarks: 13 });
+		const second = fakeRealm({ seed: "second", landmarks: 10 });
+		const show = laying();
+		const asked = askToKeepRealm({ realm: first, roll: vi.fn().mockResolvedValueOnce(second), show, sketch });
+		await Promise.resolve();
+		await window_.nodes["[data-keep-again]"].press();
+		expect(window_.nodes["[data-keep-seed]"].textContent).toBe("second");
+
+		await window_.nodes["[data-keep-rolls]"].pick(0);
+		expect(show).toHaveBeenCalledWith(first, { had: false });
+		expect(window_.nodes["[data-keep-seed]"].textContent).toBe("first1");
+		expect(window_.nodes["[data-keep-tally]"].textContent).toContain("13 Landmarks");
+		// The one rolled after it is still there to go forward to.
+		expect(pictured()).toEqual(["first1", "second"]);
+		expect(marked()).toBe(0);
+
+		await window_.nodes["[data-keep-rolls]"].pick(1);
+		expect(show).toHaveBeenLastCalledWith(second, { had: false });
+		expect(marked()).toBe(1);
+
+		await window_.nodes["[data-keep-rolls]"].pick(0);
+		keep();
+		expect(await asked).toBe(first);
+	});
+
+	it("rolls on from a Realm gone back to, the new one at the end of the row", async () => {
+		const roll = vi.fn().mockResolvedValueOnce(fakeRealm({ seed: "second" })).mockResolvedValueOnce(fakeRealm({ seed: "third1" }));
+		const asked = askToKeepRealm({ realm: fakeRealm({ seed: "first1" }), roll, show: laying(), sketch });
+		await Promise.resolve();
+		await window_.nodes["[data-keep-again]"].press();
+		await window_.nodes["[data-keep-rolls]"].pick(0);
+		await window_.nodes["[data-keep-again]"].press();
+		expect(pictured()).toEqual(["first1", "second", "third1"]);
+		expect(marked()).toBe(2);
+		keep();
+		expect((await asked).seed).toBe("third1");
+	});
+
+	it("keeps the Realm as it's laid, where laying it changed it", async () => {
+		const first = fakeRealm({ seed: "first1" });
+		const laid = fakeRealm({ seed: "first1", myths: 3 });
+		const asked = askToKeepRealm({ realm: first, roll: vi.fn().mockResolvedValueOnce(fakeRealm({ seed: "second" })), show: vi.fn(async () => laid), sketch });
+		await Promise.resolve();
+		await window_.nodes["[data-keep-again]"].press();
+		await window_.nodes["[data-keep-rolls]"].pick(0);
+		expect(window_.nodes["[data-keep-tally]"].textContent).toContain("3 Myths");
+		keep();
+		expect(await asked).toBe(laid);
+	});
+
+	it("keeps a Realm being left as it stands on the map, Myths settled since it was rolled and all", async () => {
+		const first = fakeRealm({ seed: "first1" });
+		const settled = fakeRealm({ seed: "first1", myths: 5 });
+		const show = laying();
+		// The Scene's own Realm: the first with its Myths settled, until another is rolled over it.
+		let onMap = settled;
+		const roll = vi.fn(async () => (onMap = fakeRealm({ seed: "second" })));
+		const asked = askToKeepRealm({ realm: first, roll, show, sketch, current: () => onMap });
+		await Promise.resolve();
+		await window_.nodes["[data-keep-again]"].press();
+		await window_.nodes["[data-keep-rolls]"].pick(0);
+		expect(show).toHaveBeenCalledWith(settled, { had: false });
+		keep();
+		await asked;
+	});
+
+	// Rolling clears the Scene's Undo, which calls the hook the window listens on while the new Realm is already on the map.
+	it("doesn't take the Realm being rolled for the one being left, when the Scene says it changed mid-roll", async () => {
+		const first = fakeRealm({ seed: "first1" });
+		const second = fakeRealm({ seed: "second" });
+		let changed;
+		globalThis.Hooks = { on: vi.fn((_name, heard) => { changed = heard; return 7; }), off: vi.fn() };
+		let onMap = first;
+		const roll = vi.fn(async () => {
+			onMap = second;
+			changed();
+			return second;
+		});
+		const show = laying();
+		const asked = askToKeepRealm({ realm: first, roll, show, sketch, current: () => onMap, changedHook: "realmChanged" });
+		await Promise.resolve();
+		await window_.nodes["[data-keep-again]"].press();
+		expect(pictured()).toEqual(["first1", "second"]);
+
+		// Myths settled with nothing being laid are still taken up.
+		const settled = fakeRealm({ seed: "second", myths: 4 });
+		onMap = settled;
+		changed();
+		expect(window_.nodes["[data-keep-tally]"].textContent).toContain("4 Myths");
+
+		await window_.nodes["[data-keep-rolls]"].pick(0);
+		expect(show).toHaveBeenCalledWith(first, { had: false });
+		keep();
+		await asked;
+		expect(globalThis.Hooks.off).toHaveBeenCalledWith("realmChanged", 7);
+	});
+
+	it("heads the row with the Realm that stood before the roll, and says so when it's gone back to", async () => {
+		const before = fakeRealm({ seed: "before" });
+		const first = fakeRealm({ seed: "first1" });
+		const show = laying();
+		const asked = askToKeepRealm({ realm: first, had: [before], roll: vi.fn(), show, sketch });
+		await Promise.resolve();
+		expect(pictured()).toEqual(["before", "first1"]);
+		expect(marked()).toBe(1);
+		expect(JSON.parse(options.content).intro).toBe(lookup("bastionland.realm.keep.introHad"));
+		const row = window_.nodes["[data-keep-rolls]"].innerHTML;
+		expect(row).toContain(`data-keep-roll="0" aria-pressed="false" aria-label="${lookup("bastionland.realm.keep.had")}"`);
+		expect(row).toContain('data-keep-roll="1" aria-pressed="true" aria-label="Roll 1"');
+
+		await window_.nodes["[data-keep-rolls]"].pick(0);
+		expect(show).toHaveBeenCalledWith(before, { had: true });
+		await window_.nodes["[data-keep-rolls]"].pick(1);
+		expect(show).toHaveBeenLastCalledWith(first, { had: false });
+		keep();
+		expect(await asked).toBe(first);
+	});
+
+	it("does nothing when the Realm already on the map is clicked", async () => {
+		const show = laying();
+		const asked = askToKeepRealm({ realm: fakeRealm(), roll: vi.fn(), show, sketch });
+		await Promise.resolve();
+		await window_.nodes["[data-keep-rolls]"].pick(0);
+		await window_.nodes["[data-keep-rolls]"].pick(7);
+		expect(show).not.toHaveBeenCalled();
+		keep();
+		await asked;
+	});
+
+	it("holds the row and the button while a Realm is laid, so two aren't set going at once", async () => {
+		const first = fakeRealm({ seed: "first1" });
+		let land;
+		const show = vi.fn((realm) => new Promise((resolve) => { land = () => resolve(realm); }));
+		const roll = vi.fn().mockResolvedValueOnce(fakeRealm({ seed: "second" }));
+		const asked = askToKeepRealm({ realm: first, roll, show, sketch });
+		await Promise.resolve();
+		await window_.nodes["[data-keep-again]"].press();
+
+		const button = window_.nodes["[data-keep-again]"];
+		const row = window_.nodes["[data-keep-rolls]"];
+		const picked = row.pick(0);
+		expect(button.disabled).toBe(true);
+		expect(row.attributes["aria-busy"]).toBe("true");
+		// The die turns only for a roll.
+		expect(button.classes.has("is-rolling")).toBe(false);
+		// A roll asked for meanwhile rides the Realm already being laid.
+		const pressed = button.press();
+		expect(roll).toHaveBeenCalledTimes(1);
+
+		// Closed while that Realm is still being written: what follows waits for it.
+		keep();
+		land();
+		await Promise.all([picked, pressed]);
+		expect(button.disabled).toBe(false);
+		expect(row.attributes["aria-busy"]).toBeUndefined();
+		expect(await asked).toBe(first);
+	});
+
+	it("keeps what's on the map when a Realm can't be brought back, and says so", async () => {
+		const second = fakeRealm({ seed: "second" });
+		const show = vi.fn(async () => { throw new Error("the Scene was deleted"); });
+		const asked = askToKeepRealm({ realm: fakeRealm({ seed: "first1" }), roll: vi.fn().mockResolvedValueOnce(second), show, sketch });
+		await Promise.resolve();
+		await window_.nodes["[data-keep-again]"].press();
+
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await window_.nodes["[data-keep-rolls]"].pick(0);
+		expect(ui.notifications.error).toHaveBeenCalledWith(lookup("bastionland.realm.keep.backFailed"));
+		expect(marked()).toBe(1);
+		keep();
+		expect(await asked).toBe(second);
+		vi.restoreAllMocks();
+	});
+});
+
+describe("pointing at a Realm's small picture", () => {
+	const sketch = (realm) => `<svg data-seed="${realm.seed}"></svg>`;
+	/** A small picture as it stands in the window, with a drawing to copy. */
+	const fakeTile = (seed) => {
+		const tile = { seed, querySelector: (selector) => (selector === "svg" ? { cloneNode: () => ({ copyOf: seed }) } : null), contains: (node) => node === tile, matches: () => false };
+		return tile;
+	};
+
+	beforeEach(() => {
+		globalThis.game.tooltip = { activate: vi.fn(), deactivate: vi.fn() };
+		globalThis.document.createElement = () => ({ className: "", children: [], append(...nodes) { this.children.push(...nodes); } });
+	});
+
+	it("has no words to show on hover, only a name for screen readers", async () => {
+		const asked = askToKeepRealm({ realm: fakeRealm(), roll: vi.fn(), show: vi.fn(), sketch });
+		await Promise.resolve();
+		const row = window_.nodes["[data-keep-rolls]"].innerHTML;
+		expect(row).not.toContain("data-tooltip");
+		expect(row).not.toContain("title=");
+		expect(row).toContain('aria-label="Roll 1"');
+		keep();
+		await asked;
+	});
+
+	it("shows that Realm larger, and puts it away when the pointer leaves", async () => {
+		const asked = askToKeepRealm({ realm: fakeRealm(), roll: vi.fn(), show: vi.fn(), sketch });
+		await Promise.resolve();
+		const row = window_.nodes["[data-keep-rolls]"];
+		const tile = fakeTile("first1");
+
+		row.send("pointerover", tile);
+		expect(game.tooltip.activate).toHaveBeenCalledTimes(1);
+		const [onto, { html, cssClass, text }] = game.tooltip.activate.mock.calls[0];
+		expect(onto).toBe(tile);
+		// A copy of the drawing, handed over as an element: as markup, Foundry would clean the drawing out.
+		expect(html.children).toEqual([{ copyOf: "first1" }]);
+		expect(cssClass).toBe("bastionland-realm-larger");
+		expect(text).toBeUndefined();
+
+		// Moving about inside the same picture shows it once.
+		row.send("pointerover", tile);
+		row.send("pointerout", tile, { relatedTarget: tile });
+		expect(game.tooltip.activate).toHaveBeenCalledTimes(1);
+		expect(game.tooltip.deactivate).not.toHaveBeenCalled();
+
+		row.send("pointerout", tile, { relatedTarget: {} });
+		expect(game.tooltip.deactivate).toHaveBeenCalledTimes(1);
+		// Pointed at the gap between two, nothing is shown.
+		row.send("pointerover", null);
+		expect(game.tooltip.activate).toHaveBeenCalledTimes(1);
+
+		const next = fakeTile("second");
+		row.send("pointerover", next);
+		expect(game.tooltip.activate).toHaveBeenLastCalledWith(next, expect.objectContaining({ cssClass: "bastionland-realm-larger" }));
+		keep();
+		await asked;
+		// Put away with the window.
+		expect(game.tooltip.deactivate).toHaveBeenCalledTimes(2);
+	});
+
+	it("shows it for the keyboard's focus, but not for the focus a click leaves", async () => {
+		const asked = askToKeepRealm({ realm: fakeRealm(), roll: vi.fn(), show: vi.fn(), sketch });
+		await Promise.resolve();
+		const row = window_.nodes["[data-keep-rolls]"];
+		const clicked = fakeTile("first1");
+		row.send("focusin", clicked);
+		expect(game.tooltip.activate).not.toHaveBeenCalled();
+
+		const tabbedTo = { ...fakeTile("first1"), matches: (selector) => selector === ":focus-visible" };
+		row.send("focusin", tabbedTo);
+		expect(game.tooltip.activate).toHaveBeenCalledTimes(1);
+		row.send("focusout", tabbedTo);
+		expect(game.tooltip.deactivate).toHaveBeenCalledTimes(1);
+		keep();
+		await asked;
+	});
+
+	it("puts the larger picture away when the pictures are drawn again", async () => {
+		const asked = askToKeepRealm({ realm: fakeRealm(), roll: vi.fn().mockResolvedValueOnce(fakeRealm({ seed: "second" })), show: vi.fn(), sketch });
+		await Promise.resolve();
+		window_.nodes["[data-keep-rolls]"].send("pointerover", fakeTile("first1"));
+		await window_.nodes["[data-keep-again]"].press();
+		expect(game.tooltip.deactivate).toHaveBeenCalledTimes(1);
+		keep();
+		await asked;
+		// Nothing left to put away.
+		expect(game.tooltip.deactivate).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("the row of Realms in the window", () => {
+	const template = readFileSync(join(root, "templates/dialogs/keep-realm.hbs"), "utf8");
+	const styles = readFileSync(join(root, "styles/chat.css"), "utf8");
+
+	// Foundry cleans a dialog's markup and drops any svg in it, so the pictures are drawn in once the window is up.
+	it("is drawn by the window, into a row the template only names", () => {
+		expect(template).toContain('data-keep-rolls role="group" aria-label="{{localize "bastionland.realm.keep.rolls"}}"');
+		expect(template).not.toContain("<svg");
+		expect(template.indexOf("data-keep-rolls")).toBeLessThan(template.indexOf("data-keep-again"));
+	});
+
+	it("wraps onto rows the window grows with, and scrolls past the height the window gives it", () => {
+		const rule = styles.slice(styles.indexOf(".bastionland-keep-realm__rolls {"));
+		const body = rule.slice(0, rule.indexOf("}"));
+		expect(body).toContain("flex-wrap: wrap;");
+		expect(body).toContain("overflow-y: auto;");
+		// In the window's column it keeps its own height rather than being squeezed.
+		expect(body).toContain("flex: none;");
+		const picture = styles.slice(styles.indexOf(".bastionland-dialog .bastionland-keep-realm__roll {"));
+		expect(picture.slice(0, picture.indexOf("}"))).toContain("flex: none;");
+	});
+
+	it("grows to four rows of pictures, measured from one of them", () => {
+		expect(ROWS_SHOWN).toBe(4);
+		// Four pictures 78.5 tall, three gaps of 5.6 between, and 3.2 of padding above and below.
+		expect(rowsHeight({ tile: 78.5, gap: 5.6, padding: 6.4 })).toBe(338);
+		expect(rowsHeight({ tile: 80 }, 2)).toBe(160);
+	});
+
+	it("moves a window that has grown up clear of the hotbar, and leaves one that stands clear", () => {
+		// Its foot 12 clear of a hotbar at 800 is as low as it goes.
+		expect(topClearOf({ top: 400, bottom: 788 }, 800)).toBeNull();
+		expect(topClearOf({ top: 400, bottom: 872 }, 800)).toBe(316);
+		// Never off the top of the screen.
+		expect(topClearOf({ top: 30, bottom: 900 }, 800)).toBe(0);
+		// A window not yet measured is left where it is.
+		expect(topClearOf({ width: 340, height: 210 }, 800)).toBeNull();
+	});
+
+	it("frames the larger picture as a panel floating over the map", () => {
+		const rule = styles.slice(styles.indexOf("#tooltip.bastionland-realm-larger {"));
+		const body = rule.slice(0, rule.indexOf("}"));
+		expect(body).toContain("max-width: none;");
+		expect(body).toContain("border-radius: 6px;");
+		expect(body).toContain("box-shadow: var(--bastionland-float);");
+	});
+
+	it("has words for each picture", () => {
+		for (const key of ["rolls", "roll", "had", "intro", "introHad", "hintReroll", "backFailed"]) expect(lookup(`bastionland.realm.keep.${key}`), key).toEqual(expect.any(String));
+		expect(lookup("bastionland.realm.keep.roll")).toContain("{number}");
+	});
+});
+
+describe("a Realm rolled again from the map's tools", () => {
+	const source = readFileSync(join(root, "module/actions/realm.js"), "utf8");
+	const reroll = source.slice(source.indexOf("export async function rerollRealm"), source.indexOf("async function readPlayersMarks"));
+
+	it("opens the same window, headed by the Realm the Scene had", () => {
+		expect(reroll).toContain("realm: await roll(),");
+		expect(reroll).toContain("had: [before],");
+		expect(reroll).toContain("...onTheMap(scene)");
+		expect(reroll.indexOf("askToKeepRealm")).toBeGreaterThan(reroll.indexOf("confirmDialog"));
+	});
+
+	// What each turn does is tried out in tests/actions/realm-reroll.test.js.
+	it("pictures and whispers the key only once a Realm is kept, and not at all back at the Realm it had", () => {
+		expect(reroll.indexOf("if (!turn.isBack()) await finishReroll(scene, seat);")).toBeGreaterThan(reroll.indexOf("await askToKeepRealm({"));
+		// Only a Realm laid counts: a roll or a return that fails leaves things as they were.
+		expect(reroll).toMatch(/const laid = await layKeptRealm\(scene, kept\);\r?\n\s*await \(had \? turn\.back\(\) : turn\.toNew\(\)\);/);
+		expect(reroll).toMatch(/const rolled = await rollRealmAgain\(scene\);\r?\n\s*await turn\.toNew\(\);/);
+	});
+
+	it("opens one window to a Scene, however often the tool is pressed", () => {
+		expect(reroll).toContain("|| lookingOver.has(scene.id)) return null;");
+		expect(reroll).toContain("await lookOver(scene, async () => {");
+	});
+
+	// Re-roll, beside Place the Company over the map (module/apps/CompanyButton.js).
+	it("goes straight to the window from the button over the map, unless the Realm is in play", () => {
+		expect(reroll).toContain("export async function rerollRealm(scene, { unasked = false } = {}) {");
+		expect(reroll).toContain("const inPlay = domains > 0 || Boolean(findCompanyToken(scene) || lastCompanyHex(scene));");
+		expect(reroll).toMatch(/if \(!unasked \|\| inPlay\) \{\r?\n\s*const confirmed = await confirmDialog\(/);
+		// Asked of both ways in at once, the second finds the window open.
+		expect(reroll).toMatch(/if \(!confirmed\) return null;[\s\S]*?if \(lookingOver\.has\(scene\.id\)\) return null;[\s\S]*?lookOver\(scene, /);
+	});
+
+	it("tells the button as the window opens and closes, from a new Realm as well", () => {
+		const looking = source.slice(source.indexOf("async function lookOver(scene, work)"), source.indexOf("function realmSketcher"));
+		// Told both ways, however the window is done with.
+		expect(looking).toMatch(/lookingOver\.add\(scene\.id\);\s*Hooks\.callAll\(REALM_REVIEW_HOOK, scene\.id\);[\s\S]*finally \{\s*lookingOver\.delete\(scene\.id\);\s*Hooks\.callAll\(REALM_REVIEW_HOOK, scene\.id\);/);
+		const creating = source.slice(source.indexOf("export async function createRealmScene"), source.indexOf("async function refreshThumbnail"));
+		expect(creating).toContain("await lookOver(scene, () => askToKeepRealm({");
+		// Nothing marks a Scene but the one that tells of it.
+		expect(source.match(/lookingOver\.(add|delete)\(/g)).toHaveLength(2);
+	});
+
+	it("lays a Realm back whole, under the ids its Tiles had", () => {
+		const laying = source.slice(source.indexOf("async function layKeptRealm"), source.indexOf("export function addNewRealmButton"));
+		expect(laying).toContain("await writeRealm(scene, realm, g, textures, { replacing: true });");
+		expect(laying).toContain("forgetRealmHistory(scene.id);");
+		expect(laying).toContain("return getRealm(scene)?.realm ?? realm;");
 	});
 });

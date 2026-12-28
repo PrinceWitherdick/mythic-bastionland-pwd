@@ -8,10 +8,17 @@ const css = readFileSync(join(root, "styles", "mythic-bastionland.css"), "utf8")
 /** The one rule what's held against a Realm's map is held by: Finish, and the bar Place the Company stands in. */
 const rule = /button\.bastionland-realm-drawing__finish,\s*\.bastionland-company-bar \{([\s\S]*?)\n\}/.exec(css);
 /** The look everything floating over the map shares: these and the combat ring's buttons. */
-const floating = /button\.bastionland-realm-drawing__finish,\s*button\.bastionland-company-button,\s*\.bastionland-company-tick,\s*#hud #bastionland-combat-ring \.bastionland-combat-ring__button \{([\s\S]*?)\n\}/.exec(css);
+const floating = /button\.bastionland-map-button,\s*\.bastionland-company-tick,\s*#hud #bastionland-combat-ring \.bastionland-combat-ring__button \{([\s\S]*?)\n\}/.exec(css);
 
 describe("the buttons held against a Realm's map", () => {
-	it("are Finish under the map and Place the Company over it, drawn alike", () => {
+	it("are drawn alike, each made with the one class their size and look are written on", () => {
+		const made = ["CompanyButton.js", "RealmDrawing.js"].flatMap((name) =>
+			[...readFileSync(join(root, "module", "apps", name), "utf8").matchAll(/className = "(bastionland bastionland-[^"]*(?:finish|company-button|company-reroll))"/g)].map(([, classes]) => classes));
+		expect(made).toHaveLength(3);
+		for (const classes of made) expect(classes).toMatch(/^bastionland bastionland-map-button /);
+	});
+
+	it("are Finish under the map and Place the Company over it, held in place alike", () => {
 		expect(rule, "the shared rule for both map buttons").not.toBeNull();
 		expect(rule[1]).toMatch(/position: fixed;/);
 	});
@@ -25,7 +32,7 @@ describe("the buttons held against a Realm's map", () => {
 });
 
 describe("Place the Company", () => {
-	// Its own rule, not the one it shares with Finish, where it follows a comma.
+	// Its own rule, not its hover's, whose list it ends.
 	const own = /(?<!,)\nbutton\.bastionland-company-button \{([\s\S]*?)\n\}/.exec(css);
 	const ring = /\nbutton\.bastionland-company-button::after \{([\s\S]*?)\n\}/.exec(css);
 	const frames = /@keyframes bastionland-company-call \{([\s\S]*?)\n\}/.exec(css);
@@ -56,6 +63,26 @@ describe("Place the Company", () => {
 	/** The setting's blanket rule stills what is inside a window; the ring is the button's own, on the body. */
 	it("holds still under the system's own Reduce Motion too", () => {
 		expect(css).toMatch(/:root\.bastionland-reduce-motion button\.bastionland-company-button::after \{\n\tcontent: none;/);
+	});
+});
+
+describe("Re-roll, left of Place the Company", () => {
+	const own = /(?<!,)\nbutton\.bastionland-company-reroll \{([\s\S]*?)\n\}/.exec(css);
+
+	it("hangs off the bar's left end, so Place the Company stays centred over the map", () => {
+		expect(own, "Re-roll's own rule").not.toBeNull();
+		expect(own[1]).toMatch(/position: absolute;/);
+		expect(own[1]).toMatch(/right: calc\(100% \+ 12px\);/);
+		// As far from the button as the bar's own gap.
+		expect(css).toMatch(/\n\.bastionland-company-bar \{\n\tdisplay: flex;\n\tgap: 12px;/);
+	});
+
+	it("is sized as the button is, and drawn as Finish is, in paper", () => {
+		expect(css).toMatch(/\nbutton\.bastionland-map-button \{\n\twidth: auto;/);
+		expect(floating, "the floating buttons' shared rule").not.toBeNull();
+		// The rubric and the ring are Place the Company's alone.
+		expect(own[1]).not.toMatch(/background|animation|padding|font-size/);
+		expect(css).toMatch(/\nbutton\.bastionland-map-button:hover,\s*button\.bastionland-map-button:focus-visible,/);
 	});
 });
 

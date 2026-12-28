@@ -195,6 +195,12 @@ async function offerPutBack(scene) {
 		warn("realm.expand.restore.unreadable");
 		return false;
 	}
+	// The window may have waited while something else began on this Realm.
+	const refused = await expansionRefused(scene);
+	if (refused) {
+		warn(`realm.expand.refused.${refused}`);
+		return false;
+	}
 	const done = await putRealmBack(scene, backup);
 	if (done) ui.notifications.info(words.done);
 	return done;

@@ -115,6 +115,8 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 - A shared button is `flex: 1 1 8rem`. Placed straight in a flex column, that basis becomes its height, so give it `flex: none` there.
 - A `<button>` with no class of its own still takes the Caps face at `1rem` and a `3px` corner, from one rule with no specificity near the top of `mythic-bastionland.css`; without it Foundry draws a plain button in its own sans face at 14px. It stays Foundry's 28px tall. Give a button `.bastionland-button` when it should be the full solid button.
 
+**Closing button** (`.bastionland-window-finish` in a `.bastionland-window-footer`): a window with one closing action, such as Realm Appearance's Apply, keeps it in a footer the page scrolls over. The solid button a size up: `2.375rem` high, `1.05rem` words. **A button over the map** takes `.bastionland-map-button`: paper, a `6px` corner and the lift.
+
 **Action line** (`.bastionland-toolbar--actions`): a sheet's actions in play, read as a line of the page. Small caps at `1.05rem` between two hairlines, rubric icons, a rubric lozenge between entries, no boxes. Hover reddens the entry and underlines its words. **[Knight]**
 
 - One-off setup actions (Knight a Squire) go in the window's title bar as header buttons, not in the action line. One that belongs to a block on the page goes at that block's foot instead, as Found a Domain does under Domain Posts. One that is rarely wanted, such as New Knight, goes in the menu under Toggle Controls instead (`_getHeaderControls`), where `HeaderMenuMixin` also puts Foundry's Copy Document UUID; a new document sheet takes that mixin. **[Knight]**

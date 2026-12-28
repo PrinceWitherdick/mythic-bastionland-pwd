@@ -42,9 +42,16 @@
 			</ol>
 
 			{{#if anyMyths}}
-			<button type="button" class="bastionland-button bastionland-myth-chooser__all" data-action="rollAll">
-				<i class="fa-solid fa-dice" inert></i> {{localize "bastionland.mythChooser.rollAll"}}
-			</button>
+			<div class="bastionland-myth-chooser__all">
+				<button type="button" class="bastionland-button" data-action="rollAll">
+					<i class="fa-solid fa-dice" inert></i> {{localize "bastionland.mythChooser.rollAll"}}
+				</button>
+				{{#if canShuffle}}
+				<button type="button" class="bastionland-button" data-action="shuffleMyths" data-tooltip="{{localize 'bastionland.mythChooser.shuffleTooltip'}}">
+					<i class="fa-solid fa-shuffle" inert></i> {{localize "bastionland.mythChooser.shuffle"}}
+				</button>
+				{{/if}}
+			</div>
 			{{/if}}
 		</section>
 

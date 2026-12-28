@@ -1,5 +1,8 @@
 <div class="bastionland-dialog__body bastionland-keep-realm">
-	<p>{{localize "bastionland.realm.keep.intro"}}</p>
+	<p>{{intro}}</p>
+
+	{{!-- Drawn by the window as each Realm is laid: every Realm rolled so far, to click back to. --}}
+	<div class="bastionland-keep-realm__rolls" data-keep-rolls role="group" aria-label="{{localize "bastionland.realm.keep.rolls"}}"></div>
 
 	<p class="bastionland-keep-realm__tally" data-keep-tally>{{tally}}</p>
 
@@ -19,5 +22,5 @@
 	</button>
 	{{/if}}
 
-	<p class="hint">{{localize "bastionland.realm.keep.hint"}}</p>
+	{{#if hint}}<p class="hint">{{hint}}</p>{{/if}}
 </div>
