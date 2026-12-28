@@ -39,7 +39,7 @@
 					{{#each picture.maps}}
 					<li class="bastionland-realm-drawing__map">
 						{{!-- The picture is its own button, opening it larger in a window of its own; its name is under it, as a caption. --}}
-						<button type="button" class="bastionland-realm-picture__enlarge" data-action="enlargeMap" data-map-src="{{src}}" data-map-label="{{label}}" data-tooltip="{{../picture.enlarge}}" aria-label="{{../picture.enlarge}}"><img src="{{src}}" alt=""></button>
+						<button type="button" class="bastionland-realm-picture__enlarge" data-action="enlargeMap" data-map-src="{{src}}" data-map-label="{{label}}" aria-label="{{../picture.enlarge}}"><img src="{{src}}" alt=""></button>
 						<span class="bastionland-realm-drawing__map-name">{{label}}</span>
 						<div class="bastionland-realm-drawing__map-actions">
 							<button type="button" class="bastionland-travel-rules__roll" data-action="lineUpMap" data-map-role="{{role}}" data-tooltip="{{../picture.lineUpHint}}">

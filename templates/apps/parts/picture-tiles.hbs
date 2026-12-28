@@ -7,7 +7,7 @@
 <ul class="bastionland-hex-pictures{{#if listClass}} {{listClass}}{{/if}}">
 	{{#each list}}
 	<li class="bastionland-hex-pictures__tile bastionland-reveal-host" data-picture="{{id}}">
-		<button type="button" class="bastionland-hex-pictures__open" data-action="openPicture" aria-label="{{localize "bastionland.pictures.open"}}" data-tooltip="{{localize "bastionland.pictures.open"}}"><img src="{{src}}" alt="{{caption}}" loading="lazy"></button>
+		<button type="button" class="bastionland-hex-pictures__open" data-action="openPicture" aria-label="{{localize "bastionland.pictures.open"}}"><img src="{{src}}" alt="{{caption}}" loading="lazy"></button>
 		<button type="button" class="bastionland-icon bastionland-hex-pictures__remove bastionland-reveal" data-action="removePicture" aria-label="{{localize "bastionland.pictures.remove"}}" data-tooltip="{{localize ../removeHint}}"><i class="fa-solid fa-xmark" inert></i></button>
 		<input type="text" class="bastionland-hex-pictures__caption" name="captions.{{id}}" value="{{caption}}" maxlength="{{../maxCaption}}" placeholder="{{localize "bastionland.pictures.captionPlaceholder"}}" aria-label="{{localize "bastionland.pictures.caption"}}">
 		{{#if shown}}

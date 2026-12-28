@@ -3,7 +3,7 @@
 <ul class="bastionland-hex-pictures">
 	{{#each pictures}}
 	<li class="bastionland-hex-pictures__tile" data-picture="{{id}}">
-		<button type="button" class="bastionland-hex-pictures__open" data-action="openPicture" data-viewable aria-label="{{localize "bastionland.pictures.open"}}" data-tooltip="{{localize "bastionland.pictures.open"}}"><img src="{{src}}" alt="{{caption}}" loading="lazy"></button>
+		<button type="button" class="bastionland-hex-pictures__open" data-action="openPicture" data-viewable aria-label="{{localize "bastionland.pictures.open"}}"><img src="{{src}}" alt="{{caption}}" loading="lazy"></button>
 		{{#if caption}}<p class="bastionland-hex-pictures__words">{{caption}}</p>{{/if}}
 	</li>
 	{{/each}}
