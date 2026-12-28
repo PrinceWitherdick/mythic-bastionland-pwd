@@ -2963,7 +2963,9 @@
 	font-size: var(--bastionland-font-text);
 }
 
-.bastionland-session-end__footer {
+/* The foot of a window with one closing action, kept in sight while the page scrolls over it: Ending a Session's
+   Finish, Realm Appearance's Apply and the Homebrew Skin maker's Save. */
+.bastionland-window-footer {
 	display: flex;
 	flex-shrink: 0;
 	justify-content: center;
@@ -2972,7 +2974,7 @@
 	background: var(--bastionland-paper-deep);
 }
 
-.bastionland-session-end__finish {
+.bastionland-window-finish {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -2990,12 +2992,12 @@
 	font-size: 1.05rem;
 }
 
-.bastionland-session-end__finish:not(:disabled):hover {
+.bastionland-window-finish:not(:disabled):hover {
 	background: var(--bastionland-ink);
 	color: var(--bastionland-paper);
 }
 
-.bastionland-session-end__finish:disabled {
+.bastionland-window-finish:disabled {
 	opacity: 0.5;
 }
 

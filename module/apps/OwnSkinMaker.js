@@ -34,7 +34,12 @@ export function realmPictureGroups(look, textures = realmTextures(look)) {
 		{
 			label: t("realm.panel.terrain"),
 			hexes: true,
-			pictures: TERRAIN.map((key, index) => picture(PICTURE_NAME.terrain(index + 1), textures.terrain[index + 1].src, `${index + 1}. ${t(`realm.terrain.${key}`)}`))
+			// A skin's own, each with the tint its Tile is drawn through, and its d12 number to find it by when the tint changes.
+			pictures: TERRAIN.map((key, index) => ({
+				...picture(PICTURE_NAME.terrain(index + 1), textures.terrain[index + 1].src, `${index + 1}. ${t(`realm.terrain.${key}`)}`),
+				tint: files[PICTURE_NAME.terrain(index + 1)] ? null : textures.terrain[index + 1].tint,
+				terrain: index + 1
+			}))
 		},
 		{
 			label: t("realm.look.features"),
@@ -76,7 +81,7 @@ export class OwnSkinMaker extends ArtPreviewMixin(HandlebarsApplicationMixin(App
 	static PREVIEWED_ART = ".bastionland-realm-appearance__group img";
 
 	static PARTS = {
-		maker: { template: templatePath("apps/own-skin-maker.hbs"), scrollable: [""] }
+		maker: { template: templatePath("apps/own-skin-maker.hbs"), scrollable: [".bastionland-realm-appearance"] }
 	};
 
 	/**

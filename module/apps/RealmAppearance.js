@@ -16,11 +16,13 @@ import {
 	FADED_ICONS,
 	REALM_PALETTES,
 	REALM_SKINS,
+	deepening,
 	normaliseRealmLook,
 	ownSkinLook,
 	ownSkinOf,
 	paletteSwatches,
 	realmSetDir,
+	terrainTints,
 	withOwnSkin,
 	withoutOwnSkin
 } from "../rules/realm-skins.js";
@@ -52,7 +54,7 @@ function showGridStrength(scene, alpha) {
 
 /**
  * The GM's window for how a Realm Scene looks: a skin, shipped or made of
- * their own pictures, and a colour set, and how strongly its icons and hex lines are drawn.
+ * their own pictures, a colour set and how far its colours are deepened, and how strongly its icons and hex lines are drawn.
  * Choices are tried out in the preview, and reach the Realm Scene being viewed when applied.
  * With no Realm Scene in view, they only change the look new Realms start with.
  */
@@ -77,7 +79,7 @@ export class RealmAppearance extends ArtPreviewMixin(HandlebarsApplicationMixin(
 	static PREVIEWED_ART = ".bastionland-realm-appearance__group img";
 
 	static PARTS = {
-		appearance: { template: templatePath("apps/realm-appearance.hbs"), scrollable: [""] }
+		appearance: { template: templatePath("apps/realm-appearance.hbs"), scrollable: [".bastionland-realm-appearance"] }
 	};
 
 	/** The Realm Scene being viewed, whose look this changes. Null for the look new Realms start with. */
@@ -183,6 +185,7 @@ export class RealmAppearance extends ArtPreviewMixin(HandlebarsApplicationMixin(
 			})),
 			paper: textures.colours.paper,
 			groups: realmPictureGroups(draft, textures),
+			deepen: { value: Math.round(draft.deepen * 100), closed: this.#deepenClosed() },
 			target: this.#scene ? t("realm.look.target.scene", { name: this.#scene.name }) : t("realm.look.target.none"),
 			// Fading belongs to one Realm, so there's none to set for the look new Realms start with.
 			fades: this.#scene ? [
@@ -237,6 +240,21 @@ export class RealmAppearance extends ArtPreviewMixin(HandlebarsApplicationMixin(
 		this.#tried();
 	}
 
+	/** @returns {string} Why the look being tried out can't have its colours deepened, or "" where it can. */
+	#deepenClosed() {
+		// Pictures of a GM's own are never tinted, so only the skin's are asked about.
+		const state = deepening(this.#draft.skin, this.#draft.palette);
+		return state === "open" ? "" : t(`realm.look.deepen.${state}`);
+	}
+
+	/** Show the Preview's terrain through the tints being tried out, as the map's Tiles are. */
+	#showTints() {
+		const tints = terrainTints(this.#draft);
+		for (const figure of this.element.querySelectorAll("figure[data-terrain]")) {
+			figure.style.setProperty("--bastionland-hex-tint", tints[Number(figure.dataset.terrain) - 1]);
+		}
+	}
+
 	/** The sliders: the number follows the handle, and letting go tries the strength out. */
 	#wireFades() {
 		for (const input of this.element.querySelectorAll("input[data-fade]")) {
@@ -249,12 +267,15 @@ export class RealmAppearance extends ArtPreviewMixin(HandlebarsApplicationMixin(
 	}
 
 	/**
-	 * @param {string} kind One of FADED_ICONS, or "grid" for the hex lines.
+	 * @param {string} kind One of FADED_ICONS, "grid" for the hex lines, or "deepen" for how far the colours are deepened.
 	 * @param {number} alpha 0 to 1.
 	 */
 	#setFade(kind, alpha) {
 		if (kind === "grid") this.#grid = alpha;
-		else if (FADED_ICONS.includes(kind)) this.#draft = normaliseRealmLook({ ...this.#draft, fade: { ...this.#draft.fade, [kind]: alpha } });
+		else if (kind === "deepen") {
+			this.#draft = normaliseRealmLook({ ...this.#draft, deepen: alpha });
+			this.#showTints();
+		} else if (FADED_ICONS.includes(kind)) this.#draft = normaliseRealmLook({ ...this.#draft, fade: { ...this.#draft.fade, [kind]: alpha } });
 		else return;
 		// Only the preview and the Apply button change, so the window isn't drawn again, and the slider keeps the keyboard's focus.
 		this.#tried();

@@ -5,7 +5,7 @@
  * shipped under assets/realm. Pure, so it can be tested without Foundry.
  */
 import { ART_ROOT } from "./book-art.js";
-import { mix } from "./colour.js";
+import { channels, contrast, mix, toHex } from "./colour.js";
 import { HOLDING_STYLES, LANDMARK_TYPES, MYTH_COUNT, RIVER_SHAPES, TERRAIN, isBlogLandmark } from "./realm.js";
 import { SHORE_SHAPES } from "./realm-rivers.js";
 import { fileName } from "./text.js";
@@ -199,8 +199,9 @@ const TERRAIN_GROUND = Object.freeze({
  * A colour set. The paper, rule and barrier colours also go on the Scene, as its
  * background, its hex lines and its Barriers. Each terrain is the paper tinted
  * toward its kind of ground, lightly for the pale hexes and strongly for the Seal.
+ * A set that gives both lists of fills itself needs no ground.
  */
-function palette({ key, paper, ink, rule, accent, water, ground, tint, strong, terrain }) {
+function palette({ key, paper, ink, rule, accent, water, ground, tint, strong, terrain, solid }) {
 	const tinted = (amount) => TERRAIN.map((name) => {
 		const colour = TERRAIN_GROUND[name] === "water" ? water : ground[TERRAIN_GROUND[name]];
 		return mix(paper, colour, Math.min(1, amount));
@@ -208,9 +209,15 @@ function palette({ key, paper, ink, rule, accent, water, ground, tint, strong, t
 	return Object.freeze({
 		key, paper, ink, rule, accent, water,
 		terrain: Object.freeze(terrain ?? tinted(tint)),
-		solid: Object.freeze(tinted(strong))
+		solid: Object.freeze(solid ?? tinted(strong))
 	});
 }
+
+/**
+ * A colour set that tells its terrains apart by colour: a strong fill of its own for each, in d12 order, on the
+ * map and wherever else the Realm is drawn.
+ */
+const bold = ({ fills, ...colours }) => palette({ ...colours, terrain: fills, solid: fills });
 
 /** Names under `bastionland.realm.look.palettes`. The first, parchment, is the default. */
 export const REALM_PALETTES = Object.freeze([
@@ -254,11 +261,23 @@ export const REALM_PALETTES = Object.freeze([
 		ground: { wet: "#8f9a9e", dry: "#b3ad9f", rock: "#858585", green: "#98a08d" },
 		tint: 0.3, strong: 0.8
 	}),
+	// The pigments of an illuminated page, a strong one to each terrain, so they're told apart from far off.
+	bold({
+		key: "illuminated",
+		paper: "#fbf6e9", ink: "#15120f", rule: "#4a443c", accent: "#8a1010", water: "#4f9fe8",
+		fills: ["#5fb8a4", "#cf8ad0", "#c48a72", "#a3adb8", "#55a650", "#bfdc6a", "#e39a45", "#8fd06a", "#9c9654", "#62a8e6", "#b9e6b0", "#f2cf4f"]
+	}),
 	palette({
 		key: "midnight",
 		paper: "#1d2230", ink: "#e8dcc0", rule: "#4b5368", accent: "#d8a24a", water: "#35587a",
 		ground: { wet: "#2f6a70", dry: "#6e5e38", rock: "#565664", green: "#3a6a44" },
 		tint: 0.45, strong: 0.85
+	}),
+	// The same told apart on a dark ground: each terrain a deep pane of its own, dark enough for pale ink.
+	bold({
+		key: "stainedglass",
+		paper: "#14161d", ink: "#f6eeda", rule: "#9aa2b5", accent: "#ffd166", water: "#3d8fd6",
+		fills: ["#136a78", "#6b3d85", "#7a3f2c", "#55607a", "#174d25", "#4f6b17", "#a04312", "#23762c", "#3d3b1f", "#1c4c9c", "#33725a", "#80640e"]
 	})
 ]);
 
@@ -275,6 +294,66 @@ export const realmPalette = (key) => REALM_PALETTES.find((entry) => entry.key ==
 export function sceneColours(key) {
 	const { paper, rule, accent } = realmPalette(key);
 	return { paper, grid: rule, barrier: accent };
+}
+
+/**
+ * The fill a skin draws a terrain's hex in, which scripts/lib/realm-drawings.js draws with too: most in the colour
+ * set's tint, the Atlas in a fainter wash of it, and the Wax Seal in its strongest.
+ * @param {string} skin
+ * @param {object} p A colour set.
+ * @param {number} index The terrain's place in TERRAIN, from 0.
+ * @returns {string}
+ */
+export function skinFill(skin, p, index) {
+	if (skin === "seal") return p.solid[index];
+	if (skin === "atlas") return mix(p.paper, p.terrain[index], 0.9);
+	return p.terrain[index];
+}
+
+const WHITE = "#ffffff";
+
+/** @returns {boolean} Whether a colour set is pale ink on a dark ground. */
+const onDark = (p) => contrast(p.paper, WHITE) > contrast(p.ink, WHITE);
+
+/**
+ * A picture is deepened on the map by a tint, which multiplies each of its colours by the tint's: this is the tint
+ * that takes `drawn` all the way to `full`. A tint can only darken, so where `full` is the lighter nothing changes.
+ * @param {string} drawn
+ * @param {string} full
+ * @returns {string}
+ */
+function deepestTint(drawn, full) {
+	const to = channels(full);
+	return toHex(channels(drawn).map((value, index) => (value ? Math.min(1, to[index] / value) * 255 : 255)));
+}
+
+/** @returns {string[]} For each terrain, the tint that deepens a skin's hex of it to the colour set's strongest. */
+const deepestTints = (skin, p) => TERRAIN.map((_, index) => deepestTint(skinFill(skin, p, index), p.solid[index]));
+
+/**
+ * Whether a look's terrain colours can be deepened: a tint darkens the ink with the hex, so it would only dim a
+ * set of pale ink on a dark ground, and a skin already drawn in the set's strongest has no further to go.
+ * @param {string} skin
+ * @param {string} paletteKey
+ * @returns {"open"|"dark"|"full"}
+ */
+export function deepening(skin, paletteKey) {
+	const p = realmPalette(paletteKey);
+	if (onDark(p)) return "dark";
+	// A twentieth off any colour is about the least that shows.
+	return deepestTints(skin, p).some((tint) => Math.min(...channels(tint)) < 243) ? "open" : "full";
+}
+
+/**
+ * @param {object} look
+ * @returns {string[]} The tint each terrain's hex is drawn through on the map, in d12 order: white, which changes
+ *   nothing, unless the look deepens its colours.
+ */
+export function terrainTints(look) {
+	const { skin, palette, deepen } = normaliseRealmLook(look);
+	const p = realmPalette(palette);
+	if (!deepen || deepening(skin, palette) !== "open") return TERRAIN.map(() => WHITE);
+	return deepestTints(skin, p).map((tint) => mix(WHITE, tint, deepen));
 }
 
 /**
@@ -306,6 +385,8 @@ export const realmSetDir = (skin, paletteKey) => `${REALM_SKIN_ROOT}/${REALM_SKI
  *   by picture name, from `folder`.
  * @property {RealmFade} fade How strongly each kind of icon is drawn on this Realm, 0 to 1.
  * @property {boolean} arms Whether each Holding a Domain rules shows its ruler's arms.
+ * @property {number} deepen How far its terrain's colours are deepened, from 0 as its skin draws them to 1, the
+ *   colour set's strongest.
  */
 
 /**
@@ -328,14 +409,16 @@ export const defaultRealmLook = () => ({
 	palette: REALM_PALETTES[0].key,
 	custom: { folder: "", terrainFit: "hex", files: {} },
 	fade: fullStrength(),
-	arms: true
+	arms: true,
+	deepen: 0
 });
 
 /**
  * @param {unknown} value
- * @returns {number} A strength from 0 to 1, in whole hundredths; full for anything that isn't a number.
+ * @param {number} [unreadable] What anything that isn't a number is read as: full, unless given.
+ * @returns {number} A strength from 0 to 1, in whole hundredths.
  */
-const strength = (value) => (typeof value === "number" && Number.isFinite(value) ? Math.round(Math.min(1, Math.max(0, value)) * 100) / 100 : 1);
+const strength = (value, unreadable = 1) => (typeof value === "number" && Number.isFinite(value) ? Math.round(Math.min(1, Math.max(0, value)) * 100) / 100 : unreadable);
 
 /**
  * The look a Realm starts with when this one was last applied: its fading belongs to the Realm it was set on, as
@@ -380,7 +463,8 @@ export function normaliseRealmLook(look) {
 		},
 		fade: Object.fromEntries(FADED_ICONS.map((kind) => [kind, strength(look?.fade?.[kind])])),
 		// Shown unless switched off, so looks saved before there were arms show them.
-		arms: look?.arms !== false
+		arms: look?.arms !== false,
+		deepen: strength(look?.deepen, 0)
 	};
 }
 

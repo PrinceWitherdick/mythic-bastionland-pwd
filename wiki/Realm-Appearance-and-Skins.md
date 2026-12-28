@@ -52,7 +52,17 @@ Two things only the **Blank Realm** skin does:
 
 ## The colours
 
-**Parchment** (the default), **Ink on White**, **Verdigris & Brass**, **Azure & Gules**, **Ochre & Oxblood**, **Ash & Iron** and **Candlelit Night**. Every skin comes in every set.
+**Parchment** (the default), **Ink on White**, **Verdigris & Brass**, **Azure & Gules**, **Ochre & Oxblood**, **Ash & Iron**, **Illuminated**, **Candlelit Night** and **Stained Glass**. Every skin comes in every set.
+
+Most sets tint each terrain lightly, so its drawing tells you what it is. **Illuminated** and **Stained Glass** give every terrain a strong colour of its own, with darker hex lines, so the land reads at a glance when you're zoomed out: Illuminated on pale paper, Stained Glass on a dark ground.
+
+**Deepen the colours**, the slider under the sets, strengthens a pale set's own colours instead.
+
+- At 0% each hex is as the skin draws it. At 100% it's the set's strongest colour, the one the **Wax Seal** skin uses.
+- **Let go of the slider** to see it on the map and in the Preview, for you only. **Apply** saves it for everyone.
+- Only the ground deepens, and a joined lake's water and shores with it. Rivers and icons keep their colours, and so does a terrain picture of your own.
+- It's greyed out where there's nothing to deepen: on **Candlelit Night** and **Stained Glass**, whose pale ink a stronger colour would only dim, and on **Illuminated** and the **Wax Seal** skin, which are at their strongest already.
+- New Realms start with the setting you last applied.
 
 ## Homebrew skins
 

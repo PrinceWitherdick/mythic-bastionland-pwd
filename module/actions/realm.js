@@ -22,6 +22,7 @@ import {
 	LEVEL_ID,
 	TILE_CORNERS_FLAG,
 	hiddenByHand,
+	meshOnly,
 	planChanges,
 	planRealmSync,
 	realmFlag,
@@ -525,9 +526,9 @@ async function showRealmLook(scene, look, { redraw, preview = false }) {
 	const entry = getRealm(scene);
 	if (!entry) return;
 	const onCanvas = scene === canvas?.scene;
-	// Each document changed, and whether only its alpha did, which Foundry shows without drawing the Tile again.
+	// Each document changed, and whether only its strength or tint did, which Foundry shows without drawing the Tile again.
 	const changed = new Map();
-	const note = (document, alphaOnly) => changed.set(document, (changed.get(document) ?? true) && alphaOnly);
+	const note = (document, mesh) => changed.set(document, (changed.get(document) ?? true) && mesh);
 	// What the last look tried hid comes back first, so the plan is made against the Scene as it's saved.
 	for (const [id, alpha] of previewAlpha.get(scene.id) ?? []) {
 		const tile = scene.tiles.get(id);
@@ -548,7 +549,7 @@ async function showRealmLook(scene, look, { redraw, preview = false }) {
 			if (!document) continue;
 			if (preview && type === "Tile" && "alpha" in changes) was.set(_id, document._source.alpha);
 			document.updateSource(changes);
-			note(document, type === "Tile" && Object.keys(changes).every((key) => key === "alpha"));
+			note(document, type === "Tile" && meshOnly(changes));
 		}
 	}
 	if (preview) {
@@ -568,7 +569,7 @@ async function showRealmLook(scene, look, { redraw, preview = false }) {
 	if (!redraw || !onCanvas) return;
 	// The paper and hex lines are only read as the Scene is drawn.
 	if (grid || paper) await canvas.draw();
-	else for (const [document, alphaOnly] of changed) document.object?.renderFlags.set(alphaOnly ? { refreshMesh: true } : { redraw: true });
+	else for (const [document, mesh] of changed) document.object?.renderFlags.set(mesh ? { refreshMesh: true } : { redraw: true });
 	if (preview && plan.Tile.create.length) await canvas.realm?.showLookTiles(plan.Tile.create);
 }
 

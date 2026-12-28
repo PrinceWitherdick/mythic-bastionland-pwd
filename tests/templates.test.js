@@ -230,6 +230,9 @@ describe("localization", () => {
 		...[...REALM_LAYOUTS.filter((key) => key !== BOOK_LAYOUT), BARE_MAP].map((key) => `realm.picture.layouts.names.${key}`),
 		...partsOf("realm.look.skins", REALM_SKINS, ["label", "hint"]),
 		...REALM_PALETTES.map(({ key }) => `realm.look.palettes.${key}`),
+		// Why a look's colours can't be deepened (deepening in realm-skins.js).
+		"realm.look.deepen.dark",
+		"realm.look.deepen.full",
 		...RIVER_SHAPES.map((shape) => `realm.look.rivers.${shape}`),
 		...TERRAIN_FITS.map((fit) => `realm.look.fits.${fit}`),
 		...REALM_PROBLEMS.map((reason) => `realm.problems.${reason}`),

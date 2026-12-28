@@ -595,7 +595,7 @@ describe("centring the letters", () => {
 		expect(rule("mythic-bastionland.css", ".bastionland-session-end .bastionland-button").height).toBe("var(--bastionland-button-height)");
 		const heights = [
 			...solid,
-			rule("chat.css", ".bastionland-session-end__finish").height,
+			rule("chat.css", ".bastionland-window-finish").height,
 			rule("chat.css", ".bastionland-ledger-window .bastionland-ledger__toolbar button").height
 		];
 		for (const height of heights) expect(pixels(height) % 2, height).toBe(0);

@@ -9981,10 +9981,24 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 }
 
 /* Realm Appearance: skins, colour sets and the GM's own pictures. */
-/* Two panes: the choices, and a column with the Preview and Apply that stays in view while
+/* The page scrolls over a footer that holds Apply, the window's one closing action, drawn as every window's is
+   (.bastionland-window-finish in chat.css). The Homebrew Skin maker is framed the same way, its Save in the footer. */
+.bastionland-realm-appearance-frame {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.bastionland-realm-appearance-frame > .bastionland-page {
+	min-height: 0;
+}
+
+/* Two panes: the choices, and a column with the Preview that stays in view while
    they scroll. The two share the width alike; a window narrowed by hand wraps the column
-   under the choices, full width. */
-.bastionland-page.bastionland-realm-appearance {
+   under the choices, full width. The Homebrew Skin maker shares the page's class and its frame without this one,
+   and is one column, its sections each the full width. */
+.bastionland-page.bastionland-realm-appearance--panes {
 	flex-direction: row;
 	flex-wrap: wrap;
 	align-items: flex-start;
@@ -10256,6 +10270,18 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 .bastionland-realm-appearance__group.is-hexes img {
 	width: 3.5rem;
 	height: 3.03rem;
+}
+
+/* A terrain's hex seen through its tint, as its Tile is on the map: the picture multiplies the colour laid behind it,
+   which is cut to the hex so none shows at the corners. */
+.bastionland-realm-appearance__group figure.is-tinted {
+	isolation: isolate;
+	background: var(--bastionland-hex-tint);
+	clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.bastionland-realm-appearance__group figure.is-tinted img {
+	mix-blend-mode: multiply;
 }
 
 .bastionland-realm-appearance__group figcaption {

@@ -6,7 +6,7 @@ import { edgeKey, hexAt, hexCentre, hexIndex, hexKey, realmGeometry } from "../.
 import { generateRealm } from "../../module/rules/realm-generator.js";
 import { normaliseRealmPicture } from "../../module/rules/realm-map.js";
 import { riverNetworkPieces } from "../../module/rules/realm-rivers.js";
-import { PICTURE_NAME, REALM_PALETTES, terrainExtraPictures } from "../../module/rules/realm-skins.js";
+import { PICTURE_NAME, REALM_PALETTES, terrainExtraPictures, terrainTints } from "../../module/rules/realm-skins.js";
 import { pictureCount } from "../../module/rules/realm-pictures.js";
 import {
 	GRID_ALPHA,
@@ -17,6 +17,7 @@ import {
 	hiddenByHand,
 	hiddenTilesIn,
 	isRealmDocument,
+	meshOnly,
 	openingScale,
 	planChanges,
 	planRealmSync,
@@ -98,7 +99,7 @@ describe("realmTextures", () => {
 
 	it("draws in the look's skin and colour set", () => {
 		const textures = realmTextures({ skin: "seal", palette: "midnight" });
-		expect(textures.terrain[5]).toEqual({ src: expect.stringMatching(/assets\/realm\/seal\/midnight\/terrain-forest\.svg$/), icon: false, givesWay: false });
+		expect(textures.terrain[5]).toEqual({ src: expect.stringMatching(/assets\/realm\/seal\/midnight\/terrain-forest\.svg$/), tint: "#ffffff", icon: false, givesWay: false });
 		expect(textures.myth[2].src).toMatch(/seal\/midnight\/myth-2\.svg$/);
 		expect(textures.colours).toEqual({ paper: "#1d2230", grid: "#4b5368", barrier: "#d8a24a" });
 	});
@@ -106,12 +107,25 @@ describe("realmTextures", () => {
 	it("puts the GM's own pictures before the skin's", () => {
 		const look = { skin: "woodcut", custom: { terrainFit: "icon", files: { "terrain-forest": "mine/forest.png", "holding-town": "mine/town.png", seat: "mine/crown.png" } } };
 		const textures = realmTextures(look);
-		expect(textures.terrain[5]).toEqual({ src: "mine/forest.png", icon: true, givesWay: true });
+		expect(textures.terrain[5]).toEqual({ src: "mine/forest.png", tint: "#ffffff", icon: true, givesWay: true });
 		expect(textures.terrain[6].src).toMatch(/woodcut\/parchment\/terrain-valley\.svg$/);
 		expect(textures.holding.town.src).toBe("mine/town.png");
 		expect(textures.seat.src).toBe("mine/crown.png");
 		expect(textures.holding.castle.src).toMatch(/woodcut\/parchment\/holding-castle\.svg$/);
 		expect(realmTextures({ custom: { files: { "terrain-marsh": "mine/marsh.png" } } }).terrain[1]).toMatchObject({ icon: false, givesWay: false });
+	});
+
+	it("gives each terrain the tint its look deepens it by, a joined lake's water and shores the Lake's, and a GM's own picture none", () => {
+		const look = { skin: "sheet", palette: "heraldic", deepen: 0.6, custom: { files: { "terrain-forest": "mine/forest.png" } } };
+		const tints = terrainTints(look);
+		const textures = realmTextures(look);
+		expect(new Set(tints).size).toBeGreaterThan(1);
+		for (const [index, key] of TERRAIN.entries()) expect(textures.terrain[index + 1].tint, key).toBe(key === "forest" ? "#ffffff" : tints[index]);
+		expect(textures.lake.water.tint).toBe(tints[LAKE - 1]);
+		expect(Object.values(textures.lake.shore).map(({ tint }) => tint)).toEqual(Object.values(textures.lake.shore).map(() => tints[LAKE - 1]));
+		// A river runs over the hex in its own water, and an icon is whatever colour a Referee gave it.
+		for (const picture of [textures.lake.mouth, textures.seat, ...Object.values(textures.river), ...Object.values(textures.holding)]) expect(picture).not.toHaveProperty("tint");
+		expect(Object.values(realmTextures().terrain).map(({ tint }) => tint)).toEqual(TERRAIN.map(() => "#ffffff"));
 	});
 
 	it("lists the Blank Realm's other pictures of a terrain after its own", () => {
@@ -644,6 +658,48 @@ describe("planRealmSync", () => {
 		expect(update).toContainEqual({ _id: holding._id, alpha: 0 });
 		expect(update).toContainEqual({ _id: seat._id, alpha: 0 });
 		expect(update.some(({ _id }) => _id === landmark._id)).toBe(false);
+	});
+
+	it("deepens a Realm's colours by tinting its ground, water and shores alone, and takes the tint off again", () => {
+		const { snapshot } = onScene("deepened");
+		const { realm } = realmFromDocuments(snapshot, g);
+		const tints = terrainTints({ deepen: 1 });
+		const { update, create, delete: gone } = planRealmSync(realm, g, realmTextures({ deepen: 1 }), snapshot).Tile;
+		expect([create, gone]).toEqual([[], []]);
+		expect(update.length).toBeGreaterThan(0);
+		for (const changes of update) {
+			const tile = snapshot.tiles.find(({ _id }) => _id === changes._id);
+			const { kind, terrain } = flagOf(tile);
+			expect(["terrain", "shore"]).toContain(kind);
+			expect(changes).toEqual({ _id: tile._id, texture: { tint: tints[(kind === "shore" ? LAKE : terrain) - 1] } });
+			expect(meshOnly({ texture: changes.texture })).toBe(true);
+		}
+		// Every hex whose terrain the colour set has a stronger colour for is among them.
+		const deepened = snapshot.tiles.filter((tile) => flagOf(tile).kind === "terrain" && tints[flagOf(tile).terrain - 1] !== "#ffffff");
+		expect(update.filter(({ _id }) => deepened.some((tile) => tile._id === _id))).toHaveLength(deepened.length);
+
+		const tinted = { ...snapshot, tiles: snapshot.tiles.map((tile) => ({ ...tile, texture: { ...tile.texture, ...update.find(({ _id }) => _id === tile._id)?.texture } })) };
+		expect(planChanges(planRealmSync(realm, g, realmTextures({ deepen: 1 }), tinted))).toBe(false);
+		const back = planRealmSync(realm, g, textures, tinted).Tile.update;
+		expect(back).toHaveLength(update.length);
+		for (const changes of back) expect(changes.texture).toEqual({ tint: "#ffffff" });
+	});
+
+	it("leaves an icon a Referee tinted by hand as it is", () => {
+		const { snapshot } = onScene();
+		const holding = snapshot.tiles.find((tile) => flagOf(tile).kind === "holding");
+		holding.texture.tint = "#ff0000";
+		const { realm } = realmFromDocuments(snapshot, g);
+		expect(planChanges(planRealmSync(realm, g, realmTextures({ deepen: 1 }), { ...snapshot, tiles: snapshot.tiles.filter((tile) => !["terrain", "shore"].includes(flagOf(tile).kind)) }))).toBe(true);
+		expect(planRealmSync(realm, g, textures, snapshot).Tile.update).toEqual([]);
+	});
+
+	it("tells a change to how a Tile's picture is drawn from one that needs the picture again", () => {
+		expect(meshOnly({ alpha: 0.5 })).toBe(true);
+		expect(meshOnly({ texture: { tint: "#c0ffee" } })).toBe(true);
+		expect(meshOnly({ alpha: 0, texture: { tint: "#c0ffee" } })).toBe(true);
+		expect(meshOnly({ texture: { tint: "#c0ffee", src: "other.svg" } })).toBe(false);
+		expect(meshOnly({ alpha: 1, rotation: 60 })).toBe(false);
 	});
 
 	it("unlocks a hidden Myth someone locked", () => {

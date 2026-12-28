@@ -7108,6 +7108,12 @@
           "myth": "Myths",
           "grid": "Hex lines"
         },
+        "deepen": {
+          "label": "Deepen the colours",
+          "hint": "Draws each terrain’s hex in a stronger colour, up to the strongest this colour set has.",
+          "dark": "A dark colour set keeps the strength it’s drawn in.",
+          "full": "This skin already draws these colours at their strongest."
+        },
         "arms": {
           "label": "Rulers’ arms on Holdings",
           "hint": "Each Holding a Domain rules shows that Domain’s arms on a small shield, as a lord’s banner flew over the gate. Everyone sees them, except on a Holding hidden from the players."
@@ -7145,7 +7151,9 @@
           "heraldic": "Azure & Gules",
           "ochre": "Ochre & Oxblood",
           "ashen": "Ash & Iron",
-          "midnight": "Candlelit Night"
+          "illuminated": "Illuminated",
+          "midnight": "Candlelit Night",
+          "stainedglass": "Stained Glass"
         },
         "rivers": {
           "straight": "Straight",
