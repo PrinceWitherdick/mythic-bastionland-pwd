@@ -27,6 +27,24 @@ export async function goodsDocuments({ name }, query = {}) {
 	}
 }
 
+/**
+ * What one of the Arms & Goods compendiums lists, without opening the documents
+ * themselves. None where goodsDocuments gives none.
+ * @param {{name: string}} pack One of GOODS_PACKS.
+ * @param {string[]} [fields] What to read of each besides its name and type, as `["system.guard"]`.
+ * @returns {Promise<object[]>}
+ */
+export async function goodsIndex({ name }, fields = []) {
+	const pack = game.packs?.get(`world.${name}`);
+	if (!pack?.visible) return [];
+	try {
+		return [...await pack.getIndex({ fields })];
+	} catch (error) {
+		console.error(`${SYSTEM_ID} | Couldn't list ${pack.collection}`, error);
+		return [];
+	}
+}
+
 /** The world setup step that gives a world its folders of Arms & Goods. */
 export const GOODS_FOLDERS_STEP = "goodsFolders";
 

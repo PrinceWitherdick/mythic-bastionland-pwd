@@ -1160,4 +1160,30 @@ describe("centring the letters", () => {
 			&& /(^|;|\s)(line-height|padding-(top|bottom|block)|vertical-align|top|transform|translate):/.test(body));
 		expect(nudged.map(({ selector }) => selector)).toEqual([]);
 	});
+
+	/*
+	 * Roll a Person's weapon and armour: a shared tick row, then a blank with the shared die, then a list. A blank's own
+	 * padding and fractional height left its words 1px over the label's capitals, and a fractional row gap left the list's
+	 * 1px under its label's. With a whole-pixel box and gap the offline gallery (fixture/roll-person-arms and its three
+	 * others, probe-person-arms.mjs) measured the words, die and list 0 off the label's capitals at 1x and 1.25x and 0.3
+	 * at 1.5x (2026-12-27).
+	 */
+	it("stands what a rolled person carries level with its tick box's label, in whole pixels", () => {
+		const window = readFileSync(join(root, "templates/apps/roll-person.hbs"), "utf8");
+		const arm = /<div class="bastionland-spark__arm[^"]*">([\s\S]*?)\n\t\t<\/div>/.exec(window)?.[1] ?? "";
+		expect(arm).toMatch(/<label class="bastionland-check"[^>]*>\s*<input type="checkbox"[^>]*>\s*<span class="bastionland-check__label">/);
+		expect(arm).toMatch(/<div class="form-fields">\s*<input class="bastionland-blank(?:\{\{#if short\}\} bastionland-blank--short\{\{\/if\}\})?" type="text"[^>]*>\s*<button type="button" class="bastionland-icon" data-action="rollArms"/);
+		const arms = rule("mythic-bastionland.css", ".bastionland-spark__arms");
+		expect(arms).toMatchObject({ display: "flex", "flex-wrap": "wrap", "align-items": "center" });
+		for (const gap of arms.gap.split(" ")) expect(Number.isInteger(pixels(gap)), `a ${gap} gap`).toBe(true);
+		const blank = rule("mythic-bastionland.css", ".bastionland-page .bastionland-spark__arm .bastionland-blank");
+		expect(Number.isInteger(pixels(blank.height))).toBe(true);
+		// As much over the words as the underline takes under them.
+		expect(blank.padding).toBe("1px 0.2rem 0");
+		expect(rule("mythic-bastionland.css", ".bastionland-page .bastionland-blank")["border-bottom"]).toMatch(/^1px /);
+		// Nothing else of the row's own moves a part of it up or down.
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-spark__(arms?|rarity)\b/.test(selector) && !/\.bastionland-blank$/.test(selector)));
+		const moved = own.filter(({ body }) => /(^|;|\s)(height|min-height|line-height|padding|padding-(top|bottom|block)|vertical-align|top|transform|translate):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
 });

@@ -8,15 +8,10 @@
 	{{> "bastionland.spark-entries"}}
 	{{/each}}
 	{{#each people}}
-	{{#if label}}<p class="bastionland-card__outcome">{{label}}</p>{{/if}}
-	<ul class="bastionland-card__entries">
-		{{#each traits}}
-		<li><strong>{{name}}:</strong> {{prompt}}</li>
-		{{/each}}
-		{{#if heard}}
-		<li>{{heard}}</li>
-		{{/if}}
-	</ul>
+	<div class="bastionland-card__person">
+		{{#if label}}<p class="bastionland-card__outcome">{{label}}</p>{{/if}}
+		{{> "bastionland.person-traits"}}
+	</div>
 	{{/each}}
 	{{#if note}}
 	<p class="bastionland-card__hint">{{note}}</p>

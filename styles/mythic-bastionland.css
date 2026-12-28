@@ -129,7 +129,8 @@
 	.bastionland-session-end__list--row,
 	.bastionland-timeline__axis,
 	.bastionland-omen-scenes,
-	.bastionland-hex-pictures
+	.bastionland-hex-pictures,
+	.bastionland-person__traits
 ) > li {
 	margin: 0;
 }
@@ -4068,6 +4069,62 @@ a.button:focus:not(:focus-visible) {
 	min-width: 0;
 }
 
+/* What Roll a Person's person carries: a tick box for each, its words and die beside it once ticked,
+   then how rare it may be. They wrap under each other in a narrow window. */
+.bastionland-spark__arms {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem 1.25rem;
+}
+
+.bastionland-spark__arm,
+.bastionland-spark__rarity {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+/* Only as wide as its words, so a click beside it doesn't tick it. */
+.bastionland-spark__arm .bastionland-check {
+	flex: none;
+}
+
+/* Ticked, it takes the room the line has left, so the longest of the book's weapons shows whole. */
+.bastionland-spark__arm:has(> .form-fields) {
+	flex: 1 1 20rem;
+}
+
+.bastionland-spark__arm .form-fields {
+	flex: 1 1 13rem;
+	min-width: 0;
+}
+
+/* A whole-pixel box with as much over its words as its underline takes under them, so they sit level with the
+   tick box's label: a blank's own padding leaves them a pixel high beside one. */
+.bastionland-page .bastionland-spark__arm .bastionland-blank {
+	height: 1.5rem;
+	padding: 1px 0.2rem 0;
+}
+
+/* A Guard is a number: its box holds two figures, and is no wider with room to spare. */
+.bastionland-spark__arm--short:has(> .form-fields),
+.bastionland-spark__arm--short .form-fields {
+	flex: 0 1 auto;
+}
+
+.bastionland-page .bastionland-spark__arm--short .bastionland-blank {
+	flex: 0 0 3.5rem;
+	width: 3.5rem;
+}
+
+:is(.bastionland-spark__arm, .bastionland-spark__rarity) select {
+	flex: none;
+	width: auto;
+}
+
 .bastionland-spark__grid {
 	display: grid;
 	flex: 1;
@@ -7896,11 +7953,9 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	line-height: 1;
 }
 
-/* A person kept in a hex (hex-spark.hbs): their name, then a row for each trait, the table's name beside what it
-   gave, rather than every trait run together in bold. The rows stack once the column is too narrow for both, and
-   pair off two to a row once it is wide. */
+/* A person kept in a hex (hex-spark.hbs): their name, then what's told of them (person-traits.hbs), which a chat
+   card shows too. */
 .bastionland-hex-lore__prompt {
-	container-type: inline-size;
 	min-width: 0;
 }
 
@@ -7938,52 +7993,121 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	font-size: 1.3rem;
 }
 
-.bastionland-person__traits {
-	display: grid;
-	grid-template-columns: max-content 1fr;
-	gap: 0.15rem 0.7rem;
-	margin: 0.25rem 0 0.2rem;
+/* What's told of a person, on two columns, in two lists. In the first a table whose words say two things takes a
+   whole row behind its mark, a word to each column after that column's heading. In the second a table whose words
+   read on as one takes half a row, so two sit side by side: kept apart from the first, so no word is taken for a
+   heading. The first column is wider by the mark's room, so the words have as much in each. How they look and
+   sound come first, the same size as the rest; the last looked for are paler. The parts are spaced by the gap,
+   whatever margins the page or a card gives. */
+.bastionland-person__told {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	margin: 0.2rem 0 0.15rem;
 }
 
-.bastionland-person__traits dt {
-	color: var(--bastionland-ink-soft);
-	font-family: var(--bastionland-font-caps);
-	font-size: var(--bastionland-font-note);
-	font-weight: normal;
-	letter-spacing: 0.03em;
-}
-
-/* Foundry colours every dd itself, light under its dark theme. */
-.bastionland-person__traits dd {
+.bastionland-person__told > * {
 	margin: 0;
+}
+
+.bastionland-person__traits {
+	--person-gap: 1rem;
+	/* A mark and the gap after it. */
+	--person-mark: 1.65rem;
+	--person-columns: minmax(0, calc((100% - var(--person-gap) + var(--person-mark)) / 2)) minmax(0, 1fr);
+	display: grid;
+	grid-template-columns: var(--person-columns);
+	gap: 0.15rem var(--person-gap);
+	padding: 0;
+	list-style: none;
+}
+
+/* Foundry colours a list's entries itself, light under its dark theme. */
+.bastionland-person__trait {
+	min-width: 0;
 	color: var(--bastionland-ink);
 	font-weight: normal;
 }
 
-@container (max-width: 18rem) {
+/* The same two columns and the same gap as the list's, so its second word stands where the list's second column does. */
+.bastionland-person__traits--keyed > .bastionland-person__trait {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: var(--person-columns);
+	gap: 0 var(--person-gap);
+}
+
+/* Words that couldn't be told apart, and one column's word alone, have the row to themselves. */
+.bastionland-person__traits--keyed .bastionland-person__part:only-child {
+	grid-column: 1 / -1;
+}
+
+.bastionland-person__trait.is-minor {
+	color: var(--bastionland-ink-soft);
+}
+
+.bastionland-person__part {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+/* Every mark has the same room, so the words line up down a column whatever the mark's width. */
+.bastionland-person__part > i {
+	flex: none;
+	width: calc(var(--person-mark) - 0.4rem);
+	color: var(--bastionland-ink-soft);
+	font-size: var(--bastionland-font-floor);
+	text-align: center;
+}
+
+/* A column's heading before its word, and the name of a table that has no mark before its row. */
+.bastionland-person__key {
+	flex: none;
+	color: var(--bastionland-ink-soft);
+	font-family: var(--bastionland-font-caps);
+	font-size: var(--bastionland-font-note);
+	letter-spacing: 0.03em;
+}
+
+.bastionland-person__words {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* A wide pane holds two tables to a row, four words across, with room enough for even columns. */
+@container (min-width: 40rem) {
 	.bastionland-person__traits {
-		grid-template-columns: 1fr;
-		gap: 0;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 
-	.bastionland-person__traits dd {
-		margin-bottom: 0.2rem;
+	.bastionland-person__traits--keyed > .bastionland-person__trait {
+		grid-column: span 2;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
-/* With room for two, the traits pair off across the row, read left to right, so a person is half as tall. */
-@container (min-width: 28rem) {
-	.bastionland-person__traits {
-		grid-template-columns: max-content 1fr max-content 1fr;
+/* Too narrow for two words side by side: everything one under another, in its order, a second word set in under the first. */
+@container (max-width: 15rem) {
+	.bastionland-person__traits,
+	.bastionland-person__traits--keyed > .bastionland-person__trait {
+		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.bastionland-person__traits dt:nth-of-type(even) {
-		padding-left: 1rem;
+	.bastionland-person__traits--keyed .bastionland-person__part:not(:first-child) {
+		padding-left: var(--person-mark);
 	}
+}
+
+/* Their Virtues, Guard and arms, where they were rolled any: one line, as the book sets a stranger's figures. */
+.bastionland-person__stats {
+	color: var(--bastionland-ink);
+	font-variant-numeric: lining-nums;
 }
 
 .bastionland-person__heard {
-	margin: 0 0 0.15rem;
 	color: var(--bastionland-ink-soft);
 	font-style: italic;
 }

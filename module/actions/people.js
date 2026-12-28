@@ -8,6 +8,7 @@ import {
 	dealSparkDice,
 	heardOfMyth,
 	holdingSparkSet,
+	personLayout,
 	personSpark,
 	personTraits,
 	sparkDiceCount,
@@ -15,6 +16,7 @@ import {
 } from "../rules/people.js";
 import { nearestMyths, placeFrom, vassalKnowsExactly } from "../rules/exploration.js";
 import { cleanSparkName } from "../rules/hex-lore.js";
+import { armsLabels, armsTraits } from "../rules/person-arms.js";
 import { rollKnightName } from "../rules/knight-names.js";
 import { featureAt, holdingName } from "../rules/realm.js";
 import { midSentence } from "../rules/text.js";
@@ -50,6 +52,18 @@ async function throwTables(tables, others = []) {
 
 /** @returns {string} Where a page of Spark Tables is, for a card. */
 const pageReference = (page) => t("spark.tagline", { page: page.name || t(`spark.pages.${page.key}`), number: page.page });
+
+/**
+ * A person's traits as a card lays them out: the ones that lead, the rest, and what they were rolled with.
+ * Each table's words stay apart, under the column each came from.
+ * @param {ReturnType<typeof personTraits>} traits
+ * @returns {ReturnType<typeof personLayout>}
+ */
+const laidOut = (traits) => personLayout(traits.map(({ name, prompt, results = [] }) => ({
+	label: name,
+	text: prompt,
+	parts: results.filter(({ entry }) => entry).map(({ column, entry }) => ({ key: column, text: entry }))
+})), armsLabels(t));
 
 /**
  * Names for people met in a hex, from the names the Knight chooser rolls:
@@ -104,7 +118,7 @@ export function postPerson({ page, traits, roll }, { hex = null, name = null, mo
 		title: name || t("people.title"),
 		target: hex,
 		tagline: pageReference(page),
-		people: [{ traits }]
+		people: [laidOut(traits)]
 	}, { rolls: roll ? [roll] : [], mode });
 }
 
@@ -117,12 +131,14 @@ export function postPerson({ page, traits, roll }, { hex = null, name = null, mo
  * @param {object} options.page The People page, as the art index holds it.
  * @param {(number|null)[][]} options.taken The row taken in each column of each table, from 1, or null.
  * @param {string} [options.name] What the Referee calls them; left blank, a name is rolled.
+ * @param {{label: string, text: string}[]} [options.arms] What they carry, such as a weapon, kept as traits after the tables'.
  * @returns {Promise<{name: string, traits: object[]}|null>} Null where nothing was kept.
  */
-export async function saveHexPerson({ scene, hex, page, taken, name: given = "" }) {
+export async function saveHexPerson({ scene, hex, page, taken, name: given = "", arms = [] }) {
 	if (!game.user.isGM || !isRealmScene(scene)) return null;
-	const traits = takenTraits(page.tables, taken);
-	if (!traits.length) return null;
+	const rolled = takenTraits(page.tables, taken);
+	if (!rolled.length) return null;
+	const traits = [...rolled, ...armsTraits(arms)];
 	const person = { page, traits, roll: null };
 	const name = cleanSparkName(given) || namesForHex(scene, hex, 1)[0];
 	await Promise.all([
@@ -249,7 +265,7 @@ export async function rollUpHolding({ scene, hex }) {
 		sparks: place.map(({ table, results, prompt }) => ({ name: table.name, reference, prompt, results: results.filter((result) => result.entry) })),
 		people: persons.map(({ number, name, traits, heardPage }) => ({
 			label: t("people.holding.personNamed", { name, number, count: folk }),
-			traits,
+			...laidOut(traits),
 			heard: heardPage
 		})),
 		note: myths.length ? null : t("people.holding.noMyths")

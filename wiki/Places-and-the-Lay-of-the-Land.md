@@ -117,7 +117,7 @@ Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows 
 
 | Tab | What it holds |
 | --- | --- |
-| **People** | The people met here, each with a name, their traits and who they have heard of. **Roll a Person** opens the Roll a Person window. |
+| **People** | The people met here, each with a name, their traits and who they have heard of. Each People table stands behind a small icon, how they look and sound first. Where a table's two words say two things, each follows its column's heading; under those, a relationship, a task, an ailment and their arms each read as a phrase. Point at one for the table's name. **Roll a Person** opens the Roll a Person window. |
 | **The Land** | Everything rolled for the land, each go side by side with its date. **Roll the Land** rolls the land, its weather and one feature on the Nature Spark Tables, keeps them, and whispers you a short card of what they gave. Then **Wilderness Roll here**, **Ask Somebody**, **Search the Hex** and **Find a Vantage Point**. |
 | **Landmark** (named by its kind) | The Landmark's **Name**, with a die to rename it, and what the Landmark offers. A Sanctum also has its Seer. |
 | **Myth** | The Myth and its page, the Omens seen with **-** and **+**, its Cast, **Open in the Toolkit**, and **Revealed** or **Hidden**. |
@@ -153,10 +153,14 @@ The **Ruler** row names the Knight and the Domain that rule it; each opens its s
 **Roll a Person** on the People tab opens a window of the People Spark Tables, all rolled as it opens.
 
 - **Name**, at the top, starts with a random medieval name. Click its die for another, or type your own. Left blank, they get a random name when you save.
-- **Reroll All** rolls every table again and leaves the name as it is.
+- **With Virtues**, under the name, rolls them VIG, CLA and SPI on d12+d6 each, as the book has the people who serve at a Holding rolled. Only you see the dice. Click its die to roll them again, or write your own over them.
+- **With Guard** gives them the Guard of one of the hirelings in your book, since the book gives a stranger none. The list beside it shows those hirelings and their Guard as examples: pick one to take its Guard, click the die for another, or type a number of your own.
+- **With a weapon** and **With armour**, beside those, hand them one of the common things in your book's Arms & Goods, with what it does. Click its die for another, or write your own over it. All four ticks stay as you leave them for the next person you roll.
+- **No rarer than**, shown once a weapon or armour is ticked, says how rare those may be. The book's only common armour is a Shield, so choose **Uncommon** for a Coat or a Helm as well.
+- **Reroll All** rolls every table again and leaves the name, and what they carry, as it is.
 - **Click a table's die** to reroll that table, or **a column's heading** to reroll that column.
 - **Click an entry** to choose it instead of what was rolled. Click it again to let it go.
-- **Save** keeps the person in the hex under that name, whispers you a card, and closes.
+- **Save** keeps the person in the hex under that name, with their Virtues, Guard, weapon and armour as rows of their own, whispers you a card, and closes.
 
 Nothing is kept until you save.
 

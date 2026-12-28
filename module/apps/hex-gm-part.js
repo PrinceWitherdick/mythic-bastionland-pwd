@@ -34,7 +34,7 @@ import { anySites, chooseSitesHere, sitesInHex } from "../actions/site-hex.js";
 import { newSite, readSite, siteFoundWords } from "../actions/sites.js";
 import { realmKnown, secretsKeptOn } from "../actions/solo.js";
 import { findCompany, wildernessRoll } from "../actions/wilderness.js";
-import { mythLookup, seerEntry, withPage } from "../book-art/art-index.js";
+import { mythLookup, seerEntry, sparkTablesOf, withPage } from "../book-art/art-index.js";
 import { t } from "../chat/cards.js";
 import { hexTarget, ringHexesOnHover } from "../chat/hex-target.js";
 import { isTableRoll } from "../rules/book-art.js";
@@ -163,7 +163,8 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 	// dated when it was made. Newest first, all of them.
 	const kept = record?.sparks ?? [];
 	const under = (tab) => kept.filter((spark) => sparkTab(spark, holding) === tab);
-	const people = under("people").map(sparkView).reverse();
+	const peopleTables = sparkTablesOf(index, PEOPLE_PAGE)?.tables ?? [];
+	const people = under("people").map((spark) => sparkView(spark, peopleTables)).reverse();
 	const land = keptRolls(under("land"));
 	const held = holding ? keptRolls(under("holding")) : null;
 	const shown = { people: true, land: true, myth: Boolean(myth), landmark: Boolean(landmark), holding };
@@ -381,7 +382,7 @@ function ruledFrom(scene, realm, g, hex) {
  */
 function keptRolls(sparks) {
 	const goes = sparkBatches(sparks).reverse().map((batch) => {
-		const shown = batch.map(sparkView).reverse();
+		const shown = batch.map((spark) => sparkView(spark)).reverse();
 		return { ids: shown.map(({ id }) => id).join(","), when: shown[0].when, sparks: shown };
 	});
 	return { goes, count: sparks.length };

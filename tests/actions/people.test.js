@@ -133,7 +133,10 @@ describe("rolling a person", () => {
 		const [, template, context, options] = vi.mocked(postCard).mock.calls[0];
 		expect(template).toBe("people");
 		expect(context.people).toHaveLength(1);
-		expect(context.people[0].traits.map(({ name }) => name)).toEqual(["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"]);
+		expect(context.people[0].keyed.map(({ label }) => label)).toEqual(["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"]);
+		// Each table's words stay apart on the card, under the column each came from.
+		expect(context.people[0].keyed[0]).toMatchObject({ label: "P0", text: "P0-a1 P0-b2", parts: [{ text: "P0-a1" }, { text: "P0-b2" }] });
+		expect(context.people[0].keyed[0].parts.every(({ key }) => typeof key === "string" && key)).toBe(true);
 		expect(options.rolls).toHaveLength(1);
 		expect(options.mode).toBeUndefined();
 	});
@@ -159,7 +162,7 @@ describe("saving a person chosen in Roll a Person", () => {
 		expect(spark.prompt.startsWith("P0: P0-a1 P0-b2 · P1: P1-a2 P1-b3")).toBe(true);
 		const [, , context, options] = vi.mocked(postCard).mock.calls[0];
 		expect(options).toMatchObject({ mode: "gm", rolls: [] });
-		expect(context.people[0].traits).toHaveLength(9);
+		expect(context.people[0].keyed).toHaveLength(9);
 	});
 
 	it("leaves out a column or a table with nothing taken", async () => {
@@ -205,6 +208,24 @@ describe("saving a person chosen in Roll a Person", () => {
 		expect(loreAt(lore, hex).sparks[0].name).toBe("Wren of the Ford");
 		expect(vi.mocked(postCard).mock.calls[0][2].title).toBe("Wren of the Ford");
 		expect(KNIGHT_NAMES).toContain(await named("   "));
+	});
+
+	it("keeps what they carry as traits after the tables', leaving out an empty one", async () => {
+		const arms = [{ label: "Weapon", text: "  Cudgel (d6) " }, { label: "Armour", text: "  " }];
+		const saved = await saveHexPerson({ scene, hex, page: await peopleTables(), taken: allTaken(), arms });
+		expect(saved.traits).toHaveLength(10);
+		const [spark] = loreAt(lore, hex).sparks;
+		expect(spark.entries).toHaveLength(10);
+		expect(spark.entries.at(-1)).toBe("Weapon: Cudgel (d6)");
+		expect(spark.traitCount).toBe(10);
+		expect(spark.rolls).toEqual(personDice());
+		expect(vi.mocked(postCard).mock.calls[0][2].people[0].keyed.at(-1)).toMatchObject({ label: "Weapon", text: "Cudgel (d6)" });
+	});
+
+	it("keeps nobody for what they carry alone", async () => {
+		const taken = allTaken().map((columns) => columns.map(() => null));
+		expect(await saveHexPerson({ scene, hex, page: await peopleTables(), taken, arms: [{ label: "Weapon", text: "Cudgel (d6)" }] })).toBeNull();
+		expect(keepHexSparkRecords).not.toHaveBeenCalled();
 	});
 
 	it("passes over the names it's told to, as well as those already there", async () => {

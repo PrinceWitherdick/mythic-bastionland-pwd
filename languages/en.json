@@ -3883,6 +3883,24 @@
         "hint": "For {hex}. Every table is rolled as this opens. Click a table’s die or a column’s heading to reroll just that, or click an entry to choose it instead. Nothing is kept in the hex until you save.",
         "name": "Name:",
         "namePlaceholder": "Blank for a random name",
+        "arms": {
+          "virtues": { "with": "With Virtues", "roll": "Roll their Virtues again", "trait": "Virtues", "hint": "Each rolled on d12+d6, as the book has hirelings rolled, and saved with them. Stays ticked for the next person." },
+          "guard": {
+            "with": "With Guard",
+            "roll": "Take another example’s Guard",
+            "trait": "Guard",
+            "hint": "The Guard of one of your book’s hirelings, since the book gives a stranger none, saved with them. Stays ticked for the next person.",
+            "placeholder": "GD",
+            "examples": "Examples",
+            "examplesHint": "What the hirelings in your book have. Pick one to take its Guard.",
+            "example": "{name}: {guard} GD"
+          },
+          "weapon": { "with": "With a weapon", "roll": "Roll another weapon", "trait": "Weapon" },
+          "armour": { "with": "With armour", "roll": "Roll other armour", "trait": "Armour" },
+          "hint": "Rolled from your book’s Arms & Goods and saved with them. Stays ticked for the next person.",
+          "placeholder": "Roll, or write your own",
+          "limit": "No rarer than"
+        },
         "rerollAll": "Reroll All",
         "rollTable": "Reroll {name}",
         "rollColumn": "Reroll {column}",

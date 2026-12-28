@@ -172,6 +172,17 @@
 	font-size: var(--bastionland-font-note);
 }
 
+/* Somebody rolled on the People tables (person-traits.hbs): under their name where the card tells of several. */
+.bastionland-card__person {
+	display: flex;
+	flex-direction: column;
+}
+
+/* A card has no width to spare the first column for its mark: even columns keep two words of a table together in either. */
+.bastionland-card__person .bastionland-person__traits {
+	--person-columns: repeat(2, minmax(0, 1fr));
+}
+
 .bastionland-card__entries {
 	display: flex;
 	flex-direction: column;

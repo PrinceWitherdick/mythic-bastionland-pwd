@@ -22,7 +22,8 @@ import {
 	takenEntries,
 	wildernessSparkSet
 } from "../rules/hex-lore.js";
-import { editedPerson, hexesWithPeople, personView } from "../rules/people.js";
+import { editedPerson, hexesWithPeople, personLayout, personView } from "../rules/people.js";
+import { armsLabels } from "../rules/person-arms.js";
 import { OMEN_COUNT, barriersAround, featureAt, hexSummary, holdingName } from "../rules/realm.js";
 import { hexKey } from "../rules/realm-geometry.js";
 import { liftRealmFog } from "./realm-fog.js";
@@ -49,9 +50,20 @@ export const sparkWhen = (spark) => (spark.when ? t("hexLore.when", { when: cale
  * A roll kept in a hex, as the hex’s lists show it: a person is read back into their name and traits,
  * and when it was rolled is the bare date, on a line under its table.
  * @param {import("../rules/hex-lore.js").HexSpark} spark
- * @returns {{id: string, table: string, prompt: string, when: string|null, person: ReturnType<typeof personView>}}
+ * @returns {{id: string, table: string, prompt: string, when: string|null, person: (ReturnType<typeof personView> & ReturnType<typeof personLayout>)|null}}
+ *   A person with their traits laid out as well, for reading at the table.
+ * @param {object[]} [tables] The People page's tables, as the art index holds them, which tell a person's words apart.
  */
-export const sparkView = (spark) => ({ id: spark.id, table: spark.table, prompt: spark.prompt, when: spark.when ? calendarLabel(spark.when) : null, person: personView(spark) });
+export function sparkView(spark, tables = []) {
+	const person = personView(spark);
+	return {
+		id: spark.id,
+		table: spark.table,
+		prompt: spark.prompt,
+		when: spark.when ? calendarLabel(spark.when) : null,
+		person: person && { ...person, ...personLayout(person.traits, armsLabels(t), tables) }
+	};
+}
 
 /**
  * What the Realm says stands in a hex, for GMs: its Holding, Myth, Landmark

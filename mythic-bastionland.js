@@ -22,6 +22,7 @@ import { registerStrangeKnights } from "./module/actions/strange-knights.js";
 import { registerDuplicateKnightGuard, registerDuplicateKnights } from "./module/actions/knights.js";
 import { registerSkyAndWeather } from "./module/actions/sky-weather.js";
 import { registerHomecoming } from "./module/actions/homecoming.js";
+import { registerPersonArmsSettings } from "./module/actions/person-arms.js";
 import { registerPhaseEndSettings } from "./module/actions/phase-end.js";
 import { fileWaitingKnights, registerKnightFolderHooks } from "./module/actions/knight-folders.js";
 import { openOfferedKnights, registerUnchosenKnightHooks } from "./module/actions/new-knight.js";
@@ -397,6 +398,7 @@ Hooks.once("init", () => {
 		"bastionland.travels-hex-detail": templatePath("apps/parts/travels-hex-detail.hbs"),
 		"bastionland.hex-heading": templatePath("apps/parts/hex-heading.hbs"),
 		"bastionland.hex-spark": templatePath("apps/parts/hex-spark.hbs"),
+		"bastionland.person-traits": templatePath("apps/parts/person-traits.hbs"),
 		"bastionland.spark-pick-tables": templatePath("apps/parts/spark-pick-tables.hbs"),
 		"bastionland.travels-tab": templatePath("actor/parts/travels-tab.hbs"),
 		"bastionland.timeline-thread": templatePath("apps/parts/timeline-thread.hbs"),
@@ -623,6 +625,8 @@ Hooks.once("init", () => {
 
 	// Whether a Spark Table roll runs its highlight, as each browser left the tick box.
 	registerSparkTablesSetting();
+	// Whether Roll a Person hands them a weapon or armour, and how rare, as each browser left it.
+	registerPersonArmsSettings();
 	// 6 opens them for the GM, ahead of the hotbar's own 6; players' 6 still runs their macro.
 	game.keybindings.register(SYSTEM_ID, "openSparkTables", {
 		name: "bastionland.spark.keybinding.name",
