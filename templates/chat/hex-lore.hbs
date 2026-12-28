@@ -1,7 +1,8 @@
+{{!-- What the Referee tells the players of a hex, under the same words their Places keeps it by. --}}
 <section class="bastionland-card bastionland-card--hex">
 	<header class="bastionland-card__header">
-		<h3 class="bastionland-card__title">{{> "bastionland.hex-target" hex heading=true}}</h3>
-		{{#if terrain}}<p class="bastionland-card__tagline">{{terrain}}{{#if features}} · {{features}}{{/if}}</p>{{/if}}
+		<h3 class="bastionland-card__title"><i class="fa-solid fa-comment" inert></i> {{localize "bastionland.travels.told.heading"}}</h3>
+		<p class="bastionland-card__tagline">{{> "bastionland.hex-target" hex}}{{#if terrain}} · {{terrain}}{{#if features}} · {{features}}{{/if}}{{/if}}</p>
 	</header>
 	<p class="bastionland-card__prose">{{note}}</p>
 </section>

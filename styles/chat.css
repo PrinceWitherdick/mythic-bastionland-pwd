@@ -98,6 +98,13 @@
 	line-height: 1.1;
 }
 
+/* Font Awesome's line stands an icon 1 to 2px over the middle of the Display
+   face's capitals. A Phase's or Season's card sizes and places its own. */
+.bastionland-card:not(.bastionland-card--painted) .bastionland-card__title > i {
+	position: relative;
+	top: 1px;
+}
+
 .bastionland-card__gloss {
 	margin: 0.15rem 0 0;
 	color: var(--bastionland-ink);
@@ -108,7 +115,10 @@
 	font-style: italic;
 }
 
-/* Whole pixels around whole pixels, as .bastionland-icon explains. */
+/* Whole pixels around whole pixels, as .bastionland-icon explains. The line is
+   whole too, not the card's 18.9px, which let the figure and the disc round
+   apart as the card moved up the log. The figure then stood a steady pixel low,
+   and the padding under it lifts it back: 7px above and below. */
 .bastionland-card__roll {
 	display: inline-grid;
 	place-items: center;
@@ -120,6 +130,8 @@
 	color: var(--bastionland-paper);
 	font-family: var(--bastionland-font-body);
 	font-size: 0.875rem;
+	line-height: 1.375rem;
+	padding-bottom: 0.125rem;
 	vertical-align: middle;
 }
 
@@ -251,8 +263,8 @@
 	margin-right: 0.2rem;
 }
 
-/* The hex as a card's title: the title's own letters, with the crosshair
-   before them to say it goes somewhere. */
+/* The hex as a card's title, which no card has now: kept for those already in
+   the chat log, whose markup is saved with them. */
 .bastionland-hex-target--heading {
 	display: inline;
 	margin: 0;

@@ -45,6 +45,7 @@ const { rollFreeMyth } = await import("../../module/actions/gm-toolkit.js");
 const { advancePhase, chooseCompany, virtueLoss } = await import("../../module/actions/time.js");
 const { restoreVirtueOfEach } = await import("../../module/actions/recovery.js");
 const { inputDialog } = await import("../../module/apps/ui.js");
+const { postCard } = await import("../../module/chat/cards.js");
 
 const at = { col: 4, row: 4 };
 const scene = { id: "s" };
@@ -70,6 +71,8 @@ describe("a Monument", () => {
 		await restoreAtMonument();
 		expect(vi.mocked(chooseCompany).mock.calls[0][0]).toMatchObject({ companions: true });
 		expect(restoreVirtueOfEach).toHaveBeenCalledWith([knight, steed], "spi", "landmark");
+		// Titled for where they rested, not with the button that was pressed.
+		expect(vi.mocked(postCard).mock.calls[0][2].title).toBe("realm.landmarks.monumentTitle");
 	});
 
 	it("takes one Phase, the one it was found in or not yet ended by hand", async () => {
@@ -112,7 +115,7 @@ describe("pushing through a Hazard", () => {
 		expect(asked.template).toBe("pick-one");
 		expect(asked.context.choices.map((each) => each.name)).toEqual(["virtues.vig.label", "virtues.cla.label", "virtues.spi.label"]);
 		expect(vi.mocked(chooseCompany).mock.calls[0][0]).toMatchObject({ companions: true });
-		expect(vi.mocked(virtueLoss).mock.calls[0].slice(0, 2)).toEqual([[knight, steed], "cla"]);
+		expect(vi.mocked(virtueLoss).mock.calls[0]).toEqual([[knight, steed], "cla", { title: "realm.landmarks.hazardTitle" }]);
 	});
 
 	it("does nothing when the list is closed", async () => {

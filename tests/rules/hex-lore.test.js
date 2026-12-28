@@ -14,6 +14,7 @@ import {
 	loreAt,
 	normaliseHexLore,
 	normaliseRecord,
+	promptAsSentence,
 	recordSpark,
 	renameSpark,
 	rollsOnArrival,
@@ -416,6 +417,13 @@ describe("latestWilderness", () => {
 		const undated = { ...spark("undated", "Sky"), when: null };
 		expect(ids({ note: "", sparks: [at("dated", "Ground", 1), undated] })).toEqual(["dated"]);
 		expect(ids({ note: "", sparks: [undated] })).toEqual(["undated"]);
+	});
+});
+
+describe("promptAsSentence", () => {
+	it("keeps only the first letter a capital", () => {
+		expect(promptAsSentence("Pale Mist")).toBe("Pale mist");
+		expect(promptAsSentence("Mist")).toBe("Mist");
 	});
 });
 

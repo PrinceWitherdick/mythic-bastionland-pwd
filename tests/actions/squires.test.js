@@ -154,6 +154,16 @@ describe("takeSquire", () => {
 		}
 	});
 
+	it("sets the equipment and the pony on the card as words, and only the scores at a score's size", async () => {
+		postCard.mockClear();
+		const sir = knight("k1");
+		game.actors = [sir];
+		await takeSquire(sir);
+		const { lines } = postCard.mock.calls.find(([, template]) => template === "creation")[2];
+		expect(lines.length).toBeGreaterThan(4);
+		for (const line of lines) expect(Boolean(line.text), line.label).toBe(typeof line.value !== "number");
+	});
+
 	it("has a hound follow a Squire whose telling gave them one, or rolls the Scar they had already", async () => {
 		game.settings = { get: (_scope, key) => key === "squireDetails" };
 		const dice = [4, 1];
@@ -805,7 +815,24 @@ describe("Squires in Any Company, the Referee's setting", () => {
 		const joined = third();
 		knights.push(joined);
 		await hooks.createActor(joined);
-		expect(postCard).toHaveBeenCalledWith(null, "note", expect.objectContaining({ text: expect.stringMatching(/^squire\.companyGrew /) }), { mode: "gm" });
+		expect(postCard).toHaveBeenCalledWith(null, "report", expect.objectContaining({
+			title: "squire.largeTitle",
+			tagline: `squire.companyGrew.tagline ${JSON.stringify({ count: 3 })}`,
+			hint: "squire.companyGrew.hint"
+		}), { mode: "gm" });
+	});
+
+	it("lists each Squire with the Knight they serve, said once where their name says it already", async () => {
+		const toA = `squire.name ${JSON.stringify({ knight: "Sir a" })}`;
+		game.actors.push(squire("s2"), squire("s3", { serves: "Actor.a" }, { name: toA }));
+		const joined = third();
+		knights.push(joined);
+		await hooks.createActor(joined);
+		expect(postCard.mock.calls[0][2].entries).toEqual([
+			{ name: "Squire s1", pursuit: toA },
+			{ name: "Squire s2", pursuit: "squire.companyGrew.servesNobody" },
+			{ name: toA, pursuit: null }
+		]);
 	});
 
 	it("counts a Knight the Referee adds, whom no player owns, once they're added and while they live", async () => {

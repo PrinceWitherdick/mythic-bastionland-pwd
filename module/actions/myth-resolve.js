@@ -1,5 +1,6 @@
 import { loadArtIndex, mythLookup, pageNote } from "../book-art/art-index.js";
 import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
+import { hexTarget } from "../chat/hex-target.js";
 import { placeFeature } from "../rules/realm-edits.js";
 import { resolvedMyths } from "../rules/gm-toolkit.js";
 import { mythGloryFor, mythNoteFor } from "../rules/myth-notes.js";
@@ -7,7 +8,6 @@ import { oncePerKey } from "../rules/queue.js";
 import { completedMythId } from "../rules/season-log.js";
 import { awardGloryTo, takeBackGlory } from "./glory.js";
 import { rollFreeMyth } from "./gm-toolkit.js";
-import { hexLabel } from "./hex-names.js";
 import { editMythNote, getMythNotes } from "./myth-notes.js";
 import { editRealm, getRealm, isRealmScene } from "./realm.js";
 import { keptFromMe } from "./solo.js";
@@ -144,8 +144,8 @@ export async function replaceMyth(scene, myth, index = null) {
 	// Played alone, the new Myth is met as the others were: by its first Omen.
 	if (keptFromMe()) {
 		await postCard(null, "omen", {
-			title: t("solo.newMythTitle", { number: myth.number }),
-			tagline: null,
+			title: t("gmToolkit.myths.newMythTitle"),
+			tagline: t("solo.newMythNumber", { number: myth.number }),
 			img: null,
 			omen: t("solo.newMythText"),
 			text: null,
@@ -156,10 +156,11 @@ export async function replaceMyth(scene, myth, index = null) {
 	}
 	const { name, page, entry } = mythLookup(index ?? (await loadArtIndex()), rolled);
 	await postCard(null, "omen", {
-		title: `${myth.number}. ${name}`,
-		tagline: pageNote(page),
+		title: t("gmToolkit.myths.newMythTitle"),
+		target: hexTarget(myth.hex, scene),
+		tagline: [`${myth.number}. ${name}`, pageNote(page)].filter(Boolean).join(", "),
 		img: entry?.path ?? null,
-		omen: t("gmToolkit.myths.newMythRolled", { hex: hexLabel(myth.hex, scene) }),
+		omen: t("gmToolkit.myths.newMythRolled"),
 		text: null,
 		hint: t("gmToolkit.myths.newMythHint")
 	}, { rolls, mode: "gm" });

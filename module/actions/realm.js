@@ -1782,7 +1782,7 @@ async function postRealmKey(scene) {
 	const where = ({ col, row }) => hexTarget({ col, row }, scene);
 
 	return postCard(null, "realm-key", {
-		title: scene.name,
+		name: scene.name,
 		seed: realm.seed,
 		custom: Boolean(realm.setup),
 		myths: realm.myths.map((myth) => {

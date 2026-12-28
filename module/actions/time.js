@@ -1157,7 +1157,8 @@ export async function rollAging(actor, age) {
 			const aged = agedScore(scores[key], roll.total, step);
 			lines.push({
 				label: t("time.aging.line", { age: t(`age.${step}`), virtue: t(`virtues.${key}.abbr`) }),
-				value: t("time.aging.value", { rolled: roll.total, from: scores[key].max, to: aged.max })
+				value: t("time.aging.value", { rolled: roll.total, from: scores[key].max, to: aged.max }),
+				text: true
 			});
 			scores[key] = aged;
 		}

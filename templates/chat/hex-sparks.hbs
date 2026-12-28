@@ -1,9 +1,13 @@
+{{!-- What was rolled for a wilderness hex: a line for each table, and where they're printed. --}}
 <section class="bastionland-card bastionland-card--spark">
 	<header class="bastionland-card__header">
-		<h3 class="bastionland-card__title">{{> "bastionland.hex-target" hex heading=true}}</h3>
-		<p class="bastionland-card__tagline">{{localize "bastionland.hexLore.title"}}</p>
+		<h3 class="bastionland-card__title"><i class="fa-solid fa-map-location-dot" inert></i> {{localize "bastionland.hexLore.title"}}</h3>
+		<p class="bastionland-card__tagline">{{> "bastionland.hex-target" hex}}</p>
 	</header>
-	{{#each sparks}}
-	{{> "bastionland.spark-entries"}}
-	{{/each}}
+	<ul class="bastionland-card__entries">
+		{{#each lines}}
+		<li><strong>{{table}}:</strong> {{prompt}}.</li>
+		{{/each}}
+	</ul>
+	<p class="bastionland-card__hint">{{reference}}</p>
 </section>

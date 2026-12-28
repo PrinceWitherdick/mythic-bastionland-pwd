@@ -67,7 +67,7 @@ export async function rollNpcVirtues(actor) {
 	}
 	await actor.update(update);
 	await postCard(actor, "creation", {
-		title: t("npc.rollVirtues"),
+		title: t("npc.virtuesRolled"),
 		tagline: t("npc.rollVirtuesTagline"),
 		lines: VIRTUES.map((key) => ({ label: t(`virtues.${key}.abbr`), value: String(scores[key]) }))
 	}, { rolls });

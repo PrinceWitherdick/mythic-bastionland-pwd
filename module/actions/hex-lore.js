@@ -11,6 +11,7 @@ import {
 	forgetSpark,
 	normaliseHexLore,
 	normaliseRecord,
+	promptAsSentence,
 	recordSpark,
 	renameSpark,
 	rollsOnArrival,
@@ -213,23 +214,21 @@ const sparkPage = async (key) => sparkPageOf(await loadArtIndex(), key);
  * for the lot.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
- * @param {{page: object, table: object, results: {column: string, roll: number, entry: string|null}[]}[]} made
+ * @param {object} page The Nature page, which every table stands on.
+ * @param {{table: object, results: {column: string, roll: number, entry: string|null}[]}[]} made
  * @param {Roll[]} [rolls] The dice behind them, for the card to carry.
  * @returns {Promise<object[]>} What was kept.
  */
-async function keepSparks(scene, hex, made, rolls = []) {
-	const cards = [];
-	const sparks = [];
-	for (const { page, table, results } of made) {
-		const spark = sparkNow({ page, table, results });
-		if (!spark) continue;
-		sparks.push(spark);
-		const taken = results.filter((result) => result.entry);
-		cards.push({ name: table.name, reference: t("spark.tagline", { page: page.name, number: page.page }), prompt: spark.prompt, results: taken });
-	}
-	if (sparks.length) await keepHexSparkRecords(scene, hex, sparks);
-	if (cards.length) await postCard(null, "hex-sparks", { hex: hexTarget(hex, scene), sparks: cards }, { rolls, mode: "gm" });
-	return cards;
+async function keepSparks(scene, hex, page, made, rolls = []) {
+	const sparks = made.map(({ table, results }) => sparkNow({ page, table, results })).filter(Boolean);
+	if (!sparks.length) return [];
+	await keepHexSparkRecords(scene, hex, sparks);
+	await postCard(null, "hex-sparks", {
+		hex: hexTarget(hex, scene),
+		lines: sparks.map(({ table, prompt }) => ({ table, prompt: promptAsSentence(prompt) })),
+		reference: t("spark.tagline", { page: page.name, number: page.page })
+	}, { rolls, mode: "gm" });
+	return sparks;
 }
 
 /**
@@ -237,19 +236,20 @@ async function keepSparks(scene, hex, made, rolls = []) {
  * card for the lot.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
- * @param {{page: object, table: object}[]} chosen
+ * @param {object} page The Nature page.
+ * @param {object[]} tables Those of its tables to roll.
  * @returns {Promise<object[]>} What was rolled.
  */
-async function rollInto(scene, hex, chosen) {
+async function rollInto(scene, hex, page, tables) {
 	const rolls = [];
 	const made = [];
 	// The dice are thrown one table at a time, so they land in the order the card reads.
-	for (const { page, table } of chosen) {
+	for (const table of tables) {
 		const { roll, results } = await rollSpark(table);
 		rolls.push(roll);
-		made.push({ page, table, results });
+		made.push({ table, results });
 	}
-	return keepSparks(scene, hex, made, rolls);
+	return keepSparks(scene, hex, page, made, rolls);
 }
 
 /**
@@ -294,7 +294,7 @@ export async function rollHexSparkSet({ scene, hex }) {
 	if (!game.user.isGM || !isRealmScene(scene)) return [];
 	const tables = await wildernessHexTables();
 	if (!tables) return [];
-	return rollInto(scene, hex, tables.set.map(({ table }) => ({ page: tables.page, table })));
+	return rollInto(scene, hex, tables.page, tables.set.map(({ table }) => table));
 }
 
 /** Whether a missing Nature page has been mentioned yet, so the word is said once and not at every hex. */
@@ -327,7 +327,7 @@ export async function rollFirstArrival({ scene, hex }) {
 	}
 	// Looked at again now the page is in, in case another arrival filled the hex meanwhile.
 	if (getHexRecord(scene, hex)) return [];
-	return rollInto(scene, hex, set.map(({ table }) => ({ page, table })));
+	return rollInto(scene, hex, page, set.map(({ table }) => table));
 }
 
 /**
@@ -341,7 +341,7 @@ export async function rollFirstArrival({ scene, hex }) {
  */
 export async function keepHexSparks({ scene, hex, page, taken }) {
 	if (!game.user.isGM || !isRealmScene(scene)) return [];
-	return keepSparks(scene, hex, taken.map(({ table, rows }) => ({ page, table, results: takenEntries(table, rows) })));
+	return keepSparks(scene, hex, page, taken.map(({ table, rows }) => ({ table, results: takenEntries(table, rows) })));
 }
 
 /**

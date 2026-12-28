@@ -193,7 +193,7 @@ export async function addCrisis(domain) {
 
 	await domain.update({ "system.crises": [...domain.system.crises, choice] });
 	await postCard(domain, "report", {
-		title: t("domain.addCrisis"),
+		title: t("domain.newCrisis"),
 		tagline: domain.name,
 		entries: [crisisEntry(choice)],
 		hint: misruleWarning(domain)

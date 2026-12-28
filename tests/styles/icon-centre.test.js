@@ -76,6 +76,18 @@ describe("the badges that centre a glyph or a figure", () => {
 	});
 
 	/*
+	 * A chat card's roll took the card's 18.9px line, so its figure stood 7px or
+	 * 8px under the disc's top by where the card lay in the log. Measured offline
+	 * with probe-card-roll.mjs: 7px above and below at every position.
+	 */
+	it("stands a chat card's roll in the middle of its disc", () => {
+		const roll = rule("chat.css", ".bastionland-card__roll");
+		expect(pixels(roll["line-height"]) % 1).toBe(0);
+		expect(pixels(roll["padding-bottom"])).toBe(2);
+		expect(pixels(roll["line-height"]) + pixels(roll["padding-bottom"])).toBe(pixels(roll.height));
+	});
+
+	/*
 	 * A Site's points were numbered in a box that grew with its digits, which
 	 * drew the ring around them as an ellipse. Only the bar's dropdown, which
 	 * has a caret to house, is allowed to stretch.
@@ -225,6 +237,15 @@ describe("centring the letters", () => {
 		const icon = rule("chat.css", ".bastionland-rail-dialog__banner:not(:has(.bastionland-rail-dialog__sub)) > i");
 		expect(icon).toMatchObject({ position: "relative", top: `calc(-0.1 * ${title["font-size"]})` });
 		expect(rule("chat.css", ".bastionland-rail-dialog__banner > i")).not.toHaveProperty("top");
+	});
+
+	/*
+	 * A chat card's title icon stood 0.7 to 2px over its capitals, and is within
+	 * a pixel once lowered by one (probe-title-ink.mjs at 1x, 1.25x and 1.5x,
+	 * 2026-12-27).
+	 */
+	it("lowers a card title's icon to the middle of its capitals", () => {
+		expect(rule("chat.css", ".bastionland-card:not(.bastionland-card--painted) .bastionland-card__title > i")).toEqual({ position: "relative", top: "1px" });
 	});
 
 	/*

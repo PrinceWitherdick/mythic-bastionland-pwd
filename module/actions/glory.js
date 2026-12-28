@@ -135,9 +135,8 @@ export async function awardGloryTo(key) {
 export async function takeBackGlory(key, given) {
 	const living = given.filter(gainsGlory);
 	if (!game.user.isGM || !GLORY_AWARDS.includes(key) || !living.length) return [];
-	const title = t("glory.takeBack.title");
 	const company = await chooseCompany({
-		title,
+		title: t("glory.takeBack.title"),
 		icon: "fa-solid fa-crown",
 		intro: t("glory.takeBack.intro", { award: t(`glory.awards.${key}.label`) }),
 		ok: t("glory.takeBack.ok"),
@@ -147,6 +146,6 @@ export async function takeBackGlory(key, given) {
 	});
 	if (!company?.length) return [];
 	const entries = await Promise.all(company.map(async ({ actor }) => ({ name: actor.name, lines: await adjustGlory(actor, -1) })));
-	await postCard(null, "report", { title, tagline: calendarLabel(getCalendar()), entries });
+	await postCard(null, "report", { title: t("glory.takeBack.card"), tagline: calendarLabel(getCalendar()), entries });
 	return company.map(({ actor }) => actor);
 }

@@ -319,7 +319,7 @@ export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicatio
 	#place() {
 		if (!game.user.isGM) return null;
 		const place = siteHex(this.document);
-		return place ? { ...hexTarget(place.hex, place.scene), label: siteHexWords(place, canvas?.scene) } : {};
+		return place ? hexTarget(place.hex, place.scene, siteHexWords(place, canvas?.scene)) : {};
 	}
 
 	/**

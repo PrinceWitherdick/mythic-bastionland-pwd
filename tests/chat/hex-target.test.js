@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../module/actions/hex-names.js", () => ({ hexLabel: (hex) => `Column ${hex.col}, Row ${hex.row}` }));
@@ -59,9 +60,31 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
+describe("a card that names a hex", () => {
+	const cards = new URL("../../templates/chat/", import.meta.url);
+	const files = readdirSync(cards).filter((file) => file.endsWith(".hbs"));
+	const titleOf = (html) => html.match(/<h3 class="bastionland-card__title">.*?<\/h3>/s)?.[0] ?? "";
+
+	it("is titled for what it is, never for the hex", () => {
+		expect(files.length).toBeGreaterThan(20);
+		for (const file of files) expect(titleOf(readFileSync(new URL(file, cards), "utf8")), file).not.toContain("hex-target");
+	});
+
+	it.each(["hex-sparks.hbs", "hex-lore.hbs"])("has the hex as a chip under its title: %s", (file) => {
+		const html = readFileSync(new URL(file, cards), "utf8");
+		expect(titleOf(html)).toContain('<i class="fa-solid fa-');
+		expect(html).toContain('<p class="bastionland-card__tagline">{{> "bastionland.hex-target" hex}}');
+	});
+});
+
 describe("hexTarget", () => {
 	it("gives a card the hex's key, its Realm and its label", () => {
 		expect(hexTarget({ col: 5, row: 7 }, realm)).toEqual({ key: "5,7", scene: "realm", label: "Column 5, Row 7", smallCaps: false });
+	});
+
+	it("centres a chip for the words it shows, where they aren't the hex's own label", () => {
+		expect(hexTarget({ col: 5, row: 7 }, realm, "MILL, The Green Realm")).toMatchObject({ label: "MILL, The Green Realm", smallCaps: true });
+		expect(hexTarget({ col: 5, row: 7 }, realm, "The Old Mill, Realm 2")).toMatchObject({ label: "The Old Mill, Realm 2", smallCaps: false });
 	});
 
 	it("draws a name in small capitals, but a label with figures on its capitals", () => {

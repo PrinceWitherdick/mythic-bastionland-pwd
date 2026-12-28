@@ -217,6 +217,7 @@ A sheet with pages uses the shared icon rail (`templates/actor/tab-rail.hbs`, `m
 
 - A card's template opens with an element carrying `bastionland-card`; the message itself takes the card's paper, so the colour fills the box. Guarded by `tests/styles/card-fill.test.js`.
 - One title in the Display face at `1.5rem`, a hairline under the header, body at 15px.
+- A card's title says what the card is, never which hex it's about. The hex is a chip on the line under it, from the `bastionland.hex-target` partial. **[Owner]**, guarded by `tests/chat/hex-target.test.js`.
 - No `svg`, `canvas` or `path` in a card: the server strips them. Dice are drawn by the `die-face` partial with a CSS mask (`tests/styles/chat-dice.test.js`).
 - A card painted in a Phase's or Season's colours sets its own paper, ink, soft ink and rule, and takes parchment's other inks.
 

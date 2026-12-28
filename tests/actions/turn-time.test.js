@@ -77,7 +77,7 @@ vi.mock("../../module/actions/myth-notes.js", () => ({ getMythNotes: () => ({}) 
 vi.mock("../../module/actions/realm.js", () => ({ getRealm: () => ({ realm: { myths: [] } }), isRealmScene: () => false }));
 vi.mock("../../module/actions/afflictions.js", () => ({ burnMorningAfflictions: vi.fn(), sufferMorningAfflictions: vi.fn(async () => null) }));
 
-const { advancePhase, journeyToDistantRealm, turnAge, turnSeason, weeksPass } = await import("../../module/actions/time.js");
+const { advancePhase, journeyToDistantRealm, rollAging, turnAge, turnSeason, weeksPass } = await import("../../module/actions/time.js");
 const { postCard } = await import("../../module/chat/cards.js");
 const { rollRefereeTable, forgetWeatherRun } = await import("../../module/actions/referee-rolls.js");
 const { askPhaseEnd, forgetDeprived, takeMorningLosses } = await import("../../module/actions/phase-end.js");
@@ -136,6 +136,15 @@ afterEach(() => {
 	delete globalThis.ui;
 	delete globalThis.Roll;
 	delete globalThis.Actor;
+});
+
+describe("growing older", () => {
+	it("sets each Virtue's roll on the card as words, not at a score's size", async () => {
+		await rollAging(someone("Sir Ash"), "old");
+		const { lines } = vi.mocked(postCard).mock.calls.find(([, template]) => template === "creation")[2];
+		expect(lines).toHaveLength(6);
+		expect(lines.every((line) => line.text)).toBe(true);
+	});
 });
 
 describe("the Season's turn, for the Company", () => {

@@ -38,6 +38,7 @@ vi.mock("../../module/apps/ui.js", () => ({ inputDialog: vi.fn() }));
 
 const { echoRuin } = await import("../../module/actions/landmarks.js");
 const { rollFreeMyth } = await import("../../module/actions/gm-toolkit.js");
+const { postCard } = await import("../../module/chat/cards.js");
 
 const at = { col: 4, row: 4 };
 
@@ -85,5 +86,6 @@ describe("a Ruin's echo", () => {
 		const echo = await echoRuin({ id: "s" }, at);
 		expect(rollFreeMyth).not.toHaveBeenCalled();
 		expect(echo).toMatchObject({ d6: 2, d12: 3 });
+		expect(vi.mocked(postCard).mock.calls.at(-1)[2]).toMatchObject({ title: "realm.landmarks.ruinEcho", tagline: "A Myth" });
 	});
 });

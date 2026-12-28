@@ -20,6 +20,7 @@ import { featureAt, holdingName } from "../rules/realm.js";
 import { midSentence } from "../rules/text.js";
 import { getCalendar } from "./calendar.js";
 import { getHexRecord, keepHexSparkRecords } from "./hex-lore.js";
+import { hexName } from "./hex-names.js";
 import { liveRealm } from "./myth-notes.js";
 import { wayItLies, whereItLies } from "./told-where.js";
 import { getRealm, isRealmScene, sceneGeometry } from "./realm.js";
@@ -241,8 +242,9 @@ export async function rollUpHolding({ scene, hex }) {
 	await keepHexSparkRecords(scene, hex, sparks);
 
 	await postCard(null, "people", {
-		title: holdingName(here, t),
-		lead: t("people.holding.tagline"),
+		title: t("people.holding.title"),
+		// A hex named for its Holding says so on its chip already.
+		lead: hexName(scene, hex) === holdingName(here, t) ? null : holdingName(here, t),
 		target: hexTarget(hex, scene),
 		sparks: place.map(({ table, results, prompt }) => ({ name: table.name, reference, prompt, results: results.filter((result) => result.entry) })),
 		people: persons.map(({ number, name, traits, heardPage }) => ({

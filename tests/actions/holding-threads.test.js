@@ -214,8 +214,9 @@ describe("the Thread Roll", () => {
 			name: "holdingThreads.roll.name",
 			page: null,
 			d6: 3,
+			target: expect.objectContaining({ label: "9.9" }),
 			lead: "Old Feud",
-			hint: 'holdingThreads.roll.at {"hex":"9.9"}',
+			hint: "holdingThreads.roll.at",
 			result: 'holdingThreads.roll.results.omen {"seat":"2.2"} holdingThreads.card.omen {"number":1,"text":"One"}',
 			mode: "gm"
 		}]);
@@ -268,8 +269,9 @@ describe("the Progress Roll", () => {
 		expect(getHoldingThreads(scene).holdings.town).toMatchObject(thread("Old Feud", 3, undefined, when(9)));
 		expect(cards()[0]).toMatchObject({
 			name: "holdingThreads.progress.name",
+			target: expect.objectContaining({ label: "9.9" }),
 			lead: "Old Feud",
-			hint: 'holdingThreads.progress.at {"hex":"9.9"}',
+			hint: "holdingThreads.progress.at",
 			result: 'holdingThreads.progress.results.two holdingThreads.card.omen {"number":2,"text":"Two"} holdingThreads.card.omen {"number":3,"text":"Three"}',
 			mode: "gm"
 		});

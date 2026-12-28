@@ -1,7 +1,7 @@
 <section class="bastionland-card bastionland-card--realm-key">
 	<header class="bastionland-card__header">
-		<h3 class="bastionland-card__title">{{title}}</h3>
-		<p class="bastionland-card__tagline">{{#if custom}}{{localize "bastionland.realm.key.taglineCustom" seed=seed}}{{else}}{{localize "bastionland.realm.key.tagline" seed=seed}}{{/if}}</p>
+		<h3 class="bastionland-card__title">{{localize "bastionland.realm.key.title"}}</h3>
+		<p class="bastionland-card__tagline">{{name}} · {{#if custom}}{{localize "bastionland.realm.key.taglineCustom" seed=seed}}{{else}}{{localize "bastionland.realm.key.tagline" seed=seed}}{{/if}}</p>
 	</header>
 
 	{{#if myths.length}}

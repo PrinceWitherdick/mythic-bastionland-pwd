@@ -64,7 +64,7 @@ Nothing else happens until you keep one. Then the Scene's thumbnail is drawn, th
 
 ### The Realm Key
 
-The Realm Key is a chat card only Referees see. It names the seed, each Myth with its page, each Holding (marking the Seat of Power), and the Seer at each Sanctum, with a hex chip beside each one. Point at a chip to ring that hex on the map; click it to go there. A Realm you draw or import posts its Key when you finish it, and **Reroll the Realm** posts a new one. In [solo play](Solo-Play) no Key is posted.
+The Realm Key is a chat card only Referees see. It names the Realm's Scene and its seed, each Myth with its page, each Holding (marking the Seat of Power), and the Seer at each Sanctum, with a hex chip beside each one. Point at a chip to ring that hex on the map; click it to go there. A Realm you draw or import posts its Key when you finish it, and **Reroll the Realm** posts a new one. In [solo play](Solo-Play) no Key is posted.
 
 ## Drawing a Realm by hand
 

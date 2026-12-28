@@ -25,7 +25,7 @@ import {
 	squireSystem
 } from "../rules/squires.js";
 import { rollKnightName } from "../rules/knight-names.js";
-import { escapeHTML, listed } from "../rules/text.js";
+import { escapeHTML } from "../rules/text.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { read } from "../client-settings.js";
@@ -114,11 +114,24 @@ async function recountCompany() {
 	// An NPC Knight's Squire is the Referee's, not the Company's.
 	const squires = worldKnights((actor) => actor.system.isSquire && !servesNpcKnight(actor));
 	if (!squires.length) return null;
-	const names = listed(squires.map((squire) => squire.name), game.i18n.lang);
-	return postCard(null, "note", {
+	return postCard(null, "report", {
 		icon: "fa-solid fa-people-group",
-		text: t("squire.companyGrew", { count: lastCompanyCount, squires: names })
+		title: t("squire.largeTitle"),
+		tagline: t("squire.companyGrew.tagline", { count: lastCompanyCount }),
+		entries: squires.map((squire) => ({ name: squire.name, pursuit: whomServed(squire) })),
+		hint: t("squire.companyGrew.hint")
 	}, { mode: "gm" });
+}
+
+/**
+ * @param {Actor} squire
+ * @returns {string|null} Whose Squire they are, for beside their name; null where an unnamed Squire's name says it already.
+ */
+function whomServed(squire) {
+	const master = linkedActor(squire.system.serves);
+	if (!master) return t("squire.companyGrew.servesNobody");
+	const said = t("squire.name", { knight: master.name });
+	return said === squire.name ? null : said;
 }
 
 /**
@@ -451,7 +464,7 @@ async function makeSquire(knight) {
 	const equipmentRoll = await new Roll("1d6").evaluate();
 	rolls.push(equipmentRoll);
 	const names = { dagger: t("chooser.kit.dagger"), ...Object.fromEntries(SQUIRE_EQUIPMENT.map(({ key }) => [key, t(`squire.equipment.${key}`)])) };
-	lines.push({ label: t("squire.equipmentRoll", { roll: equipmentRoll.total }), value: names[squireEquipment(equipmentRoll.total).key] });
+	lines.push({ label: t("squire.equipmentRoll", { roll: equipmentRoll.total }), value: names[squireEquipment(equipmentRoll.total).key], text: true });
 
 	// Players who can see the Knight can see their Squire. Only a GM may hand ownership to others.
 	const shared = { folder: knight.folder?.id ?? null, ...madeOwnership(knight) };
@@ -473,7 +486,7 @@ async function makeSquire(knight) {
 		await pony?.delete();
 		return null;
 	}
-	if (pony) lines.push({ label: t("steed.label"), value: pony.name });
+	if (pony) lines.push({ label: t("steed.label"), value: pony.name, text: true });
 	if (more) lines.push(more.line, ...more.followerLines);
 	// A beast or kin who came with them follow the Squire, not the Knight.
 	const followers = more?.followers.length

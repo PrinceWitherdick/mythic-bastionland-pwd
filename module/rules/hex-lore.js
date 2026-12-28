@@ -267,6 +267,13 @@ export function sparkFromRoll({ page, table, results, id, when = null }) {
 }
 
 /**
+ * What a table gave, as a chat card's line reads it: a sentence, with only its first letter a capital.
+ * @param {string} prompt
+ * @returns {string}
+ */
+export const promptAsSentence = (prompt) => prompt.charAt(0) + prompt.slice(1).toLocaleLowerCase();
+
+/**
  * The hex a roll on the Spark Tables window is kept in: the one the Lay of the
  * Land is open on, or else the one the Company stands in.
  * @template T

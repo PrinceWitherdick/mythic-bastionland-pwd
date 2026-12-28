@@ -34,7 +34,7 @@
       "unknownMythHint": "Nothing is known of it until one of its Omens is met.",
       "mythsKept": "While you play alone, the Realm’s Myths window stays shut: it names every Myth and shows where each lies.",
       "mythFound": "The Company has found the hex of Myth {number}.",
-      "newMythTitle": "Myth {number}",
+      "newMythNumber": "Myth {number}",
       "newMythText": "A new Myth stirs in the Realm. It will be known by its first Omen.",
       "somethingThere": "something",
       "panelLocked": "While playing alone, what stands in a hex isn't changed here, so nothing still to be found is given away.",
@@ -1093,7 +1093,7 @@
       "roll": {
         "name": "Thread Roll",
         "hint": "Roll a d6 as a Morning ends here. On a 1, news comes of the next Omen of the Seat of Power’s Thread. On 2–3, this Holding’s next Omen comes to pass. Otherwise court is quiet.",
-        "at": "Made at the Holding at {hex}, as the Morning ends.",
+        "at": "Made at the Holding as the Morning ends.",
         "results": {
           "seat": "News arrives from the Seat of Power at {seat}: the next Omen of its Thread has come to pass.",
           "seatHere": "This Holding is the Seat of Power, and the next Omen of its own Thread comes to pass.",
@@ -1106,7 +1106,7 @@
       "progress": {
         "name": "Progress Roll",
         "hint": "Roll a d6 when the Company comes back after more than a few days away. On a 1, the Thread’s next two Omens came to pass meanwhile. On 2–3, the next one did. Otherwise none did.",
-        "at": "Made at the Holding at {hex}, as the Company comes back.",
+        "at": "Made at the Holding as the Company comes back.",
         "results": {
           "two": "The next two Omens came to pass while the Company was away, and it is told of them now.",
           "one": "The next Omen came to pass while the Company was away, and it is told of it now.",
@@ -1384,6 +1384,7 @@
       "nobody": "Nobody was ticked, so no Glory is awarded.",
       "takeBack": {
         "title": "Take Back the Glory?",
+        "card": "Glory Taken Back",
         "intro": "Those ticked gained 1 Glory for “{award}”, which is now taken back. Untick anyone who keeps it. Closing this keeps everyone’s Glory.",
         "ok": "Take It Back"
       },
@@ -1529,7 +1530,11 @@
       "largeCompanyPlayer": "Squires are for a Company of 2 Knights or fewer, and this one has {count}. Ask the Referee.",
       "largeCompanyHint": "The Company has {count} Knights, and Squires are for a Company of 2 or fewer.",
       "largeCompanyHintGM": "The Company has {count} Knights, and Squires are for a Company of 2 or fewer. As Referee you may grant one anyway.",
-      "companyGrew": "The Company now has {count} Knights, and Squires are for a Company of 2 or fewer. Squires in this world: {squires}. Whether they stay is the Referee’s call.",
+      "companyGrew": {
+        "tagline": "Now {count} Knights. Squires are for 2 or fewer.",
+        "servesNobody": "Serves no Knight",
+        "hint": "Whether they stay is the Referee’s call."
+      },
       "anyCompany": {
         "setting": {
           "name": "Squires in Any Company",
@@ -3323,6 +3328,7 @@
       "rolledThisSeason": "The Crisis Roll has been made this Season ({season}).",
       "notRolledThisSeason": "The Crisis Roll hasn’t been made this Season yet ({season}).",
       "addCrisis": "Add Crisis",
+      "newCrisis": "A New Crisis",
       "addCrisisIntro": "Which Crisis does {name} face?",
       "allCrises": "{name} already faces every Crisis.",
       "resolve": "Resolve this Crisis",
@@ -3889,7 +3895,7 @@
       "holding": {
         "roll": "Roll Up This Holding",
         "rollHint": "Roll the Holding on the Civilisation Spark Tables, two or three people there, and the Myth nearest here that each has heard of, and keep it all in this hex.",
-        "tagline": "Rolled up at",
+        "title": "A Holding Rolled Up",
         "personNamed": "{name}, {number} of {count}",
         "kept": "Someone here, {number} of {count} (p181)",
         "noMyths": "This Realm has no Myths left unresolved, so nobody here has heard of one.",
@@ -4264,7 +4270,8 @@
         "newMythTooltip": "Roll d6 and d12 on the Myths table for the Myth that replaces this one, in the same hex and under the same number.",
         "choose": "Choose the Myths",
         "chooseTooltip": "Which six Myths the Realm holds: roll one again, roll them all again, or choose them from the book’s table.",
-        "newMythRolled": "A new Myth in {hex}, replacing one resolved",
+        "newMythTitle": "A New Myth",
+        "newMythRolled": "It takes the place of one resolved.",
         "newMythHint": "Its Omens start again from the first. Undo on the Realm takes the roll back, with your notes on the old Myth.",
         "table": "The Myth’s table",
         "rollTable": "Roll the Table",
@@ -5817,6 +5824,7 @@
       },
       "rollVirtues": "Roll Virtues",
       "rollVirtuesHint": "Roll each Virtue on d12+d6, as the book has hirelings rolled.",
+      "virtuesRolled": "Virtues Rolled",
       "rollVirtuesTagline": "Each Virtue rolled on d12+d6",
       "rollVirtuesAgain": "{name} already has Virtues of their own. Roll new ones on d12+d6?",
       "name": "Name",
@@ -6543,8 +6551,9 @@
         }
       },
       "key": {
-        "tagline": "Realm Key for seed {seed}. Only Referees see this.",
-        "taglineCustom": "Realm Key for seed {seed}, set up your own way. Only Referees see this.",
+        "title": "Realm Key",
+        "tagline": "Seed {seed}. Only Referees see this.",
+        "taglineCustom": "Seed {seed}, set up your own way. Only Referees see this.",
         "myths": "Myths",
         "holdings": "Holdings",
         "sanctums": "Seers at the Sanctums",
@@ -7007,6 +7016,9 @@
       "nobody": "Nobody was ticked, so nothing happens here.",
       "monumentIntro": "A Phase spent at the Monument restores {virtue} in full, as a Sacrament would. Tick everybody who takes part.",
       "phaseOverFirst": "The Company met this as the {phase} ended, so the {phase} ends first and the {next} is what it takes.",
+      "monumentTitle": "At the Monument",
+      "monumentTagline": "A Phase spent to restore {virtue}",
+      "hazardTitle": "Through the Hazard",
       "monumentHint": "The Phase is spent here, so its end comes next.",
       "hazardWhich": "Pushing through costs d6 of a Virtue, most often VIG. Which does this Hazard take?",
       "hazardPick": "Choose who pushes through",
@@ -7017,6 +7029,7 @@
         "unknown": "The Company’s way here isn’t known, so move its token back by hand."
       },
       "hazardIntro": "Everybody who pushes through loses d6 {virtue}.",
+      "ruinEcho": "The Ruin’s Echo",
       "ruinEchoes": "The ruin echoes this Myth, which the Realm isn’t playing out now.",
       "ruinPrompt": "Its page suggests a ruin: {prompt}.",
       "promptFrom": "Named from the prompts on {myth}’s page (p{page}). Rename it in the hex’s Lay of the Land in Places.",

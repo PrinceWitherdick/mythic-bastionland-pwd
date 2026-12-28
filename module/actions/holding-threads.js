@@ -7,6 +7,7 @@
  */
 import { inputDialog } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
+import { hexTarget } from "../chat/hex-target.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { deletionEntry, replacementEntry } from "../compat.js";
 import {
@@ -209,16 +210,17 @@ const omensSaid = (omens) => omens.map(({ number, text }) => t("holdingThreads.c
  * Post a roll's card to the Referees, who tell the table what it brings.
  * @param {string} key "roll" or "progress".
  * @param {Roll} roll
- * @param {{hex: string, result: string, thread?: string|null}} said `hex` as the card calls the Holding's;
+ * @param {{target: ReturnType<typeof hexTarget>, result: string, thread?: string|null}} said `target` the Holding's hex;
  *   `thread` the name of the Thread that moved on, where one did.
  * @returns {Promise<ChatMessage>}
  */
-const postThreadCard = (key, roll, { hex, result, thread = null }) => postCard(null, "referee-roll", {
+const postThreadCard = (key, roll, { target, result, thread = null }) => postCard(null, "referee-roll", {
 	name: t(`holdingThreads.${key}.name`),
 	page: null,
+	target,
 	d6: roll.total,
 	lead: thread,
-	hint: t(`holdingThreads.${key}.at`, { hex }),
+	hint: t(`holdingThreads.${key}.at`),
 	result
 }, { rolls: [roll], mode: "gm" });
 
@@ -249,7 +251,7 @@ export async function threadRoll(scene, hex, when = getCalendar()) {
 		return changes;
 	});
 	await postThreadCard("roll", roll, {
-		hex: hexLabel(holding.hex, scene),
+		target: hexTarget(holding.hex, scene),
 		thread: read.moves ? moved.thread.name || null : null,
 		result: [t(`holdingThreads.roll.results.${read.outcome}`, { seat: seatHolding ? hexLabel(seatHolding.hex, scene) : "" }), omensSaid(read.omens)].filter(Boolean).join(" ")
 	});
@@ -275,7 +277,7 @@ export async function progressRoll(scene, hex, when = getCalendar()) {
 		return mine ? { [holding.id]: { ...steppedThread(mine, read.omens.length), seen: { ...when } } } : {};
 	});
 	await postThreadCard("progress", roll, {
-		hex: hexLabel(holding.hex, scene),
+		target: hexTarget(holding.hex, scene),
 		thread: thread.name || null,
 		result: [t(`holdingThreads.progress.results.${read.outcome}`), omensSaid(read.omens)].filter(Boolean).join(" ")
 	});

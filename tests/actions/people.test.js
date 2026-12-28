@@ -272,7 +272,7 @@ describe("rolling up a Holding", () => {
 
 		const [, template, context, options] = vi.mocked(postCard).mock.calls[0];
 		expect(template).toBe("people");
-		expect(context.title).toBe("Oakwall");
+		expect(context).toMatchObject({ title: "people.holding.title", lead: "Oakwall" });
 		expect(context.sparks).toHaveLength(4);
 		expect(context.people.map(({ heard }) => heard)).toEqual([
 			'people.heardOfPage {"name":"the Myth 5","page":37,"where":"way 2"}',

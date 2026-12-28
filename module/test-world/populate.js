@@ -1689,7 +1689,7 @@ class TestGame {
 		const equipment = await new Roll("1d6").evaluate();
 		rolls.push(equipment);
 		const names = { dagger: t("chooser.kit.dagger"), ...Object.fromEntries(SQUIRE_EQUIPMENT.map(({ key }) => [key, t(`squire.equipment.${key}`)])) };
-		lines.push({ label: t("squire.equipmentRoll", { roll: equipment.total }), value: names[squireEquipment(equipment.total).key] });
+		lines.push({ label: t("squire.equipmentRoll", { roll: equipment.total }), value: names[squireEquipment(equipment.total).key], text: true });
 
 		const folder = knight.folder?.id ?? this.folders.Actor.id;
 		const ponyName = t("squire.pony", { name: SQUIRE_NAME });
@@ -1709,7 +1709,7 @@ class TestGame {
 			},
 			items: squireItems(equipment.total, names)
 		});
-		lines.push({ label: t("steed.label"), value: pony.name });
+		lines.push({ label: t("steed.label"), value: pony.name, text: true });
 		await knight.update({ "system.squire": squire.uuid });
 		await timelineSquireTaken(knight, squire);
 		this.squire = squire;

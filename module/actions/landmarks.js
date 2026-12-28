@@ -126,8 +126,8 @@ export async function restoreAtMonument(scene = null, hex = null) {
 
 	const entries = await restoreVirtueOfEach(company, virtue, "landmark");
 	await postCard(null, "report", {
-		title: t("realm.landmarks.effects.monument.offer"),
-		tagline: t("realm.landmarks.monument"),
+		title: t("realm.landmarks.monumentTitle"),
+		tagline: t("realm.landmarks.monumentTagline", { virtue: abbr }),
 		entries,
 		hint: t("realm.landmarks.monumentHint")
 	});
@@ -166,7 +166,7 @@ export async function pushThroughHazard() {
 	});
 	if (!company) return null;
 	// No hardship of the book's list, but the same d6 in a Virtue (p14).
-	return virtueLoss(company, virtue, { title: t("realm.landmarks.effects.hazard.offer") });
+	return virtueLoss(company, virtue, { title: t("realm.landmarks.hazardTitle") });
 }
 
 /**
@@ -237,8 +237,8 @@ export async function echoRuin(scene, hex = null) {
 
 	const { prompt, myth, page, entry } = await spreadPrompt(await loadArtIndex(), echo, "ruin");
 	await postCard(null, "omen", {
-		title: myth,
-		tagline: pageNote(page),
+		title: t("realm.landmarks.ruinEcho"),
+		tagline: [myth, pageNote(page)].filter(Boolean).join(", "),
 		img: entry?.path ?? null,
 		omen: t("realm.landmarks.ruinEchoes"),
 		text: prompt ? t("realm.landmarks.ruinPrompt", { prompt }) : null,
