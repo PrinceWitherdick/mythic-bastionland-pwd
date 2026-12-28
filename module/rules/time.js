@@ -95,7 +95,7 @@ export const AGING_VIRTUE_ROLL = "1d12 + 1d6";
 /** What the Old lose in VIG as each Age ends. */
 export const OLD_AGE_LOSS = "1d12";
 
-export const DEFAULT_CALENDAR = Object.freeze({ age: 1, year: 1, season: SEASONS[0], day: 1, phase: PHASES[0] });
+export const DEFAULT_CALENDAR = Object.freeze({ age: 1, year: 1, ageYear: 1, season: SEASONS[0], day: 1, phase: PHASES[0] });
 
 const isCount = (value) => Number.isInteger(value) && value >= 1;
 
@@ -104,6 +104,9 @@ const isCount = (value) => Number.isInteger(value) && value >= 1;
  * @property {number} age    Counted from 1.
  * @property {number} year   Counted from 1 across the whole game, and never shown: it goes up
  *   each time Winter gives way to Spring, or an Age turns, so one Spring can be told from the next.
+ *   It keeps the Seasons in order rather than counting the years gone by: an Age's turn, some
+ *   twenty years on (p203), moves it by one.
+ * @property {number} ageYear The `year` the Age began in, so its first Spring can be told from the later ones.
  * @property {string} season One of SEASONS.
  * @property {number} day    Counted from 1 within the Season, and never shown.
  * @property {string} phase  One of PHASES.
@@ -126,14 +129,27 @@ export const isCalendar = (value) =>
 	PHASES.includes(value.phase);
 
 /**
+ * The year an Age began, for a calendar that doesn't say: one written down
+ * before it was kept, or whose Age was set by hand. The first Age began with
+ * the game; any other is taken to have begun this year.
+ * @param {number} age
+ * @param {number} year
+ * @returns {number}
+ */
+const ageYearUnsaid = (age, year) => (age === DEFAULT_CALENDAR.age ? DEFAULT_CALENDAR.year : year);
+
+/**
  * A calendar with anything missing or unreadable set to where a game begins.
  * @param {object|null|undefined} raw As stored.
  * @returns {Calendar}
  */
 export function normalizeCalendar(raw) {
+	const age = isCount(raw?.age) ? raw.age : DEFAULT_CALENDAR.age;
+	const year = isCount(raw?.year) ? raw.year : DEFAULT_CALENDAR.year;
 	return {
-		age: isCount(raw?.age) ? raw.age : DEFAULT_CALENDAR.age,
-		year: isCount(raw?.year) ? raw.year : DEFAULT_CALENDAR.year,
+		age,
+		year,
+		ageYear: isCount(raw?.ageYear) && raw.ageYear <= year ? raw.ageYear : ageYearUnsaid(age, year),
 		season: SEASONS.includes(raw?.season) ? raw.season : DEFAULT_CALENDAR.season,
 		day: isCount(raw?.day) ? raw.day : DEFAULT_CALENDAR.day,
 		phase: PHASES.includes(raw?.phase) ? raw.phase : DEFAULT_CALENDAR.phase
@@ -178,11 +194,45 @@ export function nextSeason(calendar) {
 
 /**
  * @param {Calendar} calendar
- * @returns {Calendar} The next Age, which begins in the next year's Spring.
+ * @returns {Calendar} The next Age, which begins in Spring, some twenty years on (p203). The
+ *   year count only goes up by one, enough to put its Seasons after the last Age's.
  */
 export function nextAge(calendar) {
 	const now = normalizeCalendar(calendar);
-	return { age: now.age + 1, year: now.year + 1, season: SEASONS[0], day: 1, phase: PHASES[0] };
+	const year = now.year + 1;
+	return { age: now.age + 1, year, ageYear: year, season: SEASONS[0], day: 1, phase: PHASES[0] };
+}
+
+/**
+ * @param {Calendar} calendar
+ * @returns {boolean} Whether it stands on the first Morning of its Season.
+ */
+export function seasonBegins(calendar) {
+	const { day, phase } = normalizeCalendar(calendar);
+	return day === 1 && phase === PHASES[0];
+}
+
+/**
+ * Whether it stands on the first Morning of its Age. An Age sees many Springs,
+ * and only its first begins it.
+ * @param {Calendar} calendar
+ * @returns {boolean}
+ */
+export function ageBegins(calendar) {
+	const { year, ageYear, season } = normalizeCalendar(calendar);
+	return year === ageYear && season === SEASONS[0] && seasonBegins(calendar);
+}
+
+/**
+ * Whether something due falls in a later year of the Age it is now, so that
+ * its Season alone would read as the one already gone by.
+ * @param {Calendar} due
+ * @param {Calendar} now
+ * @returns {boolean}
+ */
+export function laterYearOfAge(due, now) {
+	const [then, today] = [normalizeCalendar(due), normalizeCalendar(now)];
+	return then.age === today.age && then.year > today.year;
 }
 
 /**

@@ -31,7 +31,7 @@ const {
 
 const seatHex = { col: 2, row: 2 };
 const townHex = { col: 9, row: 9 };
-const when = (day, more = {}) => ({ age: 1, year: 1, season: "spring", day, phase: "morning", ...more });
+const when = (day, more = {}) => ({ age: 1, year: 1, ageYear: 1, season: "spring", day, phase: "morning", ...more });
 const thread = (name, met, omens = ["One", "Two", "Three"], seen = null) => ({ name, omens, met, seen });
 
 /** A Realm Scene that keeps its flag as the writes leave it, whichever way a record is written over or deleted. */

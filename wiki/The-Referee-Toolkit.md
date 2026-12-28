@@ -45,7 +45,7 @@ The banner across the top shows which Realm the pages are about and where the Co
 
 - **Season** and **Phase** are dropdowns. Picking one sets the calendar by hand: nothing that happens between Phases or Seasons is carried out. Use the Time page's buttons for that.
 - **Hover the Age** to read the date in full, the way a chronicle would write it.
-- **Click the Age box** to open **The Age**: turn the Age with **A Year Passes**, or **Set the Age** by hand, which only puts the number right.
+- **Click the Age box** to open **The Age**: turn the Age with **Years Pass**, or **Set the Age** by hand, which only puts the number right.
 - **The weather** sits under the Phase when the FXMaster module is active. Click it to pick the weather drawn on the Scene the players are on. You can hide the button from the Settings page.
 
 The Season, Phase, Age and weather are covered on [Time, Phases and Seasons](Time-Phases-and-Seasons).
@@ -162,7 +162,7 @@ Type in **Search the places...** to hide every row that doesn't match. The searc
 
 ## Time
 
-The Time page holds the calendar's working parts: **This Season** with its events and **Weeks Pass**, your notes on the Season, the **Move Time On** buttons (**Next Phase**, **Months Pass**, **A Year Passes**, **Journey to a Distant Realm**, **End the Session**), **Thrown Off Course** when the Company is, **Crisis Rolls Due** for every Domain that hasn't made its roll this Season, **Myths to Replace** with **Roll the New Myth**, the **Glory** awards (**Myth Resolved**, **Tournament Won**, **Battle Won**), and **Past Seasons**, folded by Age.
+The Time page holds the calendar's working parts: **This Season** with its events and **Weeks Pass**, your notes on the Season, the **Move Time On** buttons (**Next Phase**, **Months Pass**, **Years Pass**, **Journey to a Distant Realm**, **End the Session**), **Thrown Off Course** when the Company is, **Crisis Rolls Due** for every Domain that hasn't made its roll this Season, **Myths to Replace** with **Roll the New Myth**, the **Glory** awards (**Myth Resolved**, **Tournament Won**, **Battle Won**), and **Past Seasons**, folded by Age.
 
 See [Time, Phases and Seasons](Time-Phases-and-Seasons) for what each does, [Ending a Session](Ending-a-Session) for the end-of-session window, and [Domains and Courts](Domains-and-Courts) for the Crisis Roll.
 

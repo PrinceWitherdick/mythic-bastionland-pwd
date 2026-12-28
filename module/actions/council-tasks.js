@@ -18,7 +18,7 @@ import { seatHolders } from "../rules/court.js";
 import { COUNCIL_SEATS, isSameName } from "../rules/dominion.js";
 import { readRefereeTable } from "../rules/referee-rolls.js";
 import { escapeHTML } from "../rules/text.js";
-import { normalizeCalendar } from "../rules/time.js";
+import { laterYearOfAge, normalizeCalendar } from "../rules/time.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { knightChoices, seatLabel, slainKnight } from "./court.js";
@@ -263,6 +263,7 @@ export async function setTaskAside(domain, id) {
  */
 function dueLine(due, calendar) {
 	const now = normalizeCalendar(calendar);
+	if (laterYearOfAge(due, now)) return t("domain.tasks.dueNextSeason", { season: t(`time.seasons.${due.season}`) });
 	if (due.age !== now.age || due.season !== now.season) return t("domain.tasks.dueAt", { when: calendarLabel(due) });
 	const phase = t(`time.phases.${due.phase}`);
 	return t(due.day === now.day ? "domain.tasks.dueBy" : "domain.tasks.dueNext", { phase });

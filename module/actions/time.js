@@ -91,7 +91,6 @@ import { captureAdvance } from "./time-capture.js";
  * @param {string} options.intro
  * @param {string} options.ok
  * @param {Actor[]} [options.present]
- * @param {Actor[]} [options.others] Listed unticked, for the Referee to tick any that take part.
  * @param {Actor[]} [options.later] Listed unticked after the Company's Knights, such as the Referee's NPC Knights.
  * @param {(actor: Actor) => boolean} [options.include] Who may be offered at all, of everybody
  *   listed above: isKnight for Knights alone, gainsGlory (actions/glory.js) for those who can gain Glory.
@@ -106,7 +105,7 @@ import { captureAdvance } from "./time-capture.js";
  * @returns {Promise<{actor: Actor, included: boolean, pursuit: string|null, making: string|null, older: boolean}[]|null>}
  *   Those ticked, or null if closed. `making` is one of the pursuit's PURSUIT_MAKINGS, or null where not said yet.
  */
-export async function chooseCompany({ title, icon, intro, ok, present = [], others = [], later = [], pursuits = [], include = () => true, aging = false, onlyGiven = false, companions = false, wholeCompany = false, everybody = false }) {
+export async function chooseCompany({ title, icon, intro, ok, present = [], later = [], pursuits = [], include = () => true, aging = false, onlyGiven = false, companions = false, wholeCompany = false, everybody = false }) {
 	const candidates = [];
 	// Everybody weighed, those `include` leaves out among them, whose steeds and followers may still be listed.
 	const weighed = [];
@@ -123,7 +122,6 @@ export async function chooseCompany({ title, icon, intro, ok, present = [], othe
 	const selected = onlyGiven ? [] : selectedActors();
 	for (const actor of present) add(actor, true, true);
 	for (const actor of selected) add(actor, true);
-	for (const actor of others) add(actor, false, true);
 	if (!onlyGiven) for (const actor of companyKnights()) add(actor, inCompany(actor));
 	for (const actor of later) add(actor, false, true);
 	if (companions) {
@@ -768,7 +766,7 @@ async function npcsOldAge(company) {
  * A new Age of the world (p17): those ticked to grow a stage older, Young to
  * Mature or Mature to Old, reroll their Virtues for it, whether or not they
  * took part in the turn. Anybody else in the world given an Age is asked about
- * afterwards, only where there is somebody.
+ * afterwards, ticked, only where there is somebody.
  * @param {Actor[]} actors Those who grow older, as ticked on their rows when the Age turned.
  * @param {Set<Actor>} company Everybody in the Company, whom the Age's turn has seen to already.
  * @param {Set<Actor>} asked Those left out of the turn whose rows already asked, so they aren't asked about again.
@@ -776,14 +774,14 @@ async function npcsOldAge(company) {
 async function growOlder(actors, company, asked) {
 	await npcsOldAge(company);
 	const npcs = othersOfAge(company).filter((actor) => olderAge(actor.system.age) && !asked.has(actor));
-	// Offered, not ticked, so a new Age doesn't reroll the whole world by default.
+	// Ticked, since some twenty years have gone by for them too (p203). The Referee unticks any who stay as they were.
 	const others = npcs.length
 		? await chooseCompany({
 			title: t("time.aging.title"),
 			icon: "fa-solid fa-hourglass-half",
 			intro: t("time.aging.newAgeOthers"),
 			ok: t("time.aging.roll"),
-			others: npcs,
+			present: npcs,
 			onlyGiven: true
 		})
 		: [];

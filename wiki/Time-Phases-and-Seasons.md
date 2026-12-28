@@ -14,7 +14,7 @@ A bar at the top centre of the screen shows the **Phase**, the **Season** and th
 
 For the Referee, each part of the bar is a button:
 
-- **Click the Phase, Season or Age** to let down the time menu under the bar: **Next Phase** across the top, then **Weeks Pass**, **Months Pass** and **A Year Passes**, and **End the Session** across the foot.
+- **Click the Phase, Season or Age** to let down the time menu under the bar: **Next Phase** across the top, then **Weeks Pass**, **Months Pass** and **Years Pass**, and **End the Session** across the foot.
 - **Next Phase** ends the Phase through the same window as the Time page's button (see [below](#next-phase-and-the-phases-end-window)). Hover it to see which Phase ends and which comes next.
 - **Hover Weeks Pass** to see which seasonal event it carries the Company on to.
 - **Click anywhere else, or press Escape,** to put the menu away.
@@ -30,7 +30,7 @@ From the top, the page holds:
 | Section | What it is for |
 | --- | --- |
 | **This Season: Spring** (or the Season you are in) | The Season's three events, a **Weeks Pass** button, and **Your notes on this Season**. |
-| **Move Time On** | **Next Phase**, **Months Pass**, **A Year Passes**, **Journey to a Distant Realm** and **End the Session**. |
+| **Move Time On** | **Next Phase**, **Months Pass**, **Years Pass**, **Journey to a Distant Realm** and **End the Session**. |
 | **Off course** | Shown only while a Curse's blight still follows the Company. See [Myths and Omens](Myths-and-Omens). |
 | **Crisis Rolls Due** | Every Domain that hasn't made this Season's Crisis Roll, each with a **Crisis Roll** button. |
 | **Myths to Replace** | Resolved Myths waiting for a new one. See [Myths and Omens](Myths-and-Omens). |
@@ -128,9 +128,11 @@ Pilgrimage's **Where a Myth lies** and **Where a Landmark lies** show one the pl
 - A Season card goes to chat in the new Season's colours: each Knight on one line, then what is now due: Crisis Rolls, Drama in Court, Myths to replace (with a button for each), empty Council seats, finished Grand Designs, Council tasks and Knights' tables.
 - The turn is written into **Past Seasons** and onto [The Campaign Timeline](The-Campaign-Timeline).
 
-## A Year Passes: turning the Age
+## Years Pass: turning the Age
 
-**Click A Year Passes** (on the Time page or the bar). The same kind of window opens, with the Age's pursuits (Duty, Succession, Legacy). A Knight with a stage of life to grow into also has a **Grows Mature** or **Grows Old** tick, ticked to start with. It counts whether or not the Knight is ticked to take part, and anyone with a row here isn't asked about again afterwards.
+An Age is a stage of life, some twenty years long, not a single year. A year is three Seasons, and an Age can see as many of them as you like: after Winter, **Months Pass** goes on to the next Spring of the same Age.
+
+**Click Years Pass** (on the Time page or the bar). The same kind of window opens, with the Age's pursuits (Duty, Succession, Legacy). A Knight with a stage of life to grow into also has a **Grows Mature** or **Grows Old** tick, ticked to start with. It counts whether or not the Knight is ticked to take part, and anyone with a row here isn't asked about again afterwards.
 
 On top of everything a Season's turn does:
 
@@ -140,7 +142,7 @@ On top of everything a Season's turn does:
 - **Duty** offers what came of it, as a Season's pursuits do. **A grand project begun** starts one under Grand Designs on the Domain the Knight rules, to be named there. **A Holding added to the map** takes up the Holding brush.
 - **Succession** asks the Knight to name a successor, and offers to Knight one who is still a Squire. **Legacy** gives the successor half the Knight's Glory, asking for a successor if none is named or the named one is Slain. A Squire can't hold Glory, so a Squire successor is offered Knighting first; declined, the Glory is lost. Squires themselves are offered only Duty. See [Scars, Death and Successors](Scars-Death-and-Successors).
 - NPCs and Referee-played Knights who are Old lose their VIG too, on one card.
-- Knights ticked to grow older reroll their Virtues for it. Then a second window offers every NPC with an Age, unticked, so you choose who else grows older.
+- Knights ticked to grow older reroll their Virtues for it. Then a second window lists every NPC with an Age who can grow a stage older, ticked: untick any who stay as they are. Closing it leaves them all as they were.
 
 ## Journey to a Distant Realm
 
@@ -148,7 +150,7 @@ On top of everything a Season's turn does:
 
 ## Undoing a time advance
 
-Pressed Next Phase, Weeks Pass, Months Pass, A Year Passes or Journey to a Distant Realm by mistake? Take it back with **Undo**. You'll find it in two places:
+Pressed Next Phase, Weeks Pass, Months Pass, Years Pass or Journey to a Distant Realm by mistake? Take it back with **Undo**. You'll find it in two places:
 
 - at the top of the menu under the bar at the top of the screen, named for what it takes back, such as **Undo Next Phase**;
 - on the card the advance posted (the Phase card, the Season's card or the event's card).
@@ -181,7 +183,7 @@ The cards it posted are deleted, and one short card tells the table time was tur
 The Toolkit's banner holds the calendar at its right end: the **Season** over the **Age**, then the **Phase** with the weather under it. Use these to fix a mistake or start a game partway through, not to play out time. To take back an advance pressed by mistake, use **Undo** instead (see above): setting the calendar by hand only moves the date.
 
 - **Pick a Season or Phase from its drop-down** to set it by hand. A new Phase still posts its Phase card, but no Phase's end window opens, nothing is rolled and nobody loses anything. A Season set by hand turns nothing and records nothing in Past Seasons.
-- **Click the Age number** to open **The Age**. **A Year Passes** turns the Age properly; **Set the Age** (the default) only changes the number.
+- **Click the Age number** to open **The Age**. **Years Pass** turns the Age properly; **Set the Age** (the default) only changes the number.
 - **Hover the Age** to read the full date.
 
 ## Crisis Rolls due and long absences
@@ -225,7 +227,7 @@ Without FXMaster, no button is shown. A Referee whose world doesn't have it gets
 
 ### Dire Weather
 
-The world setting **Dire Weather** says when the land suffers it: **Never**, **In Winter, as in most Realms** (the default) or **All year round**. While it applies, the Dire Weather table is rolled each time Next Phase begins a new Phase, unless the Company is in a Holding or isn't on a Realm. Two looming results in a row count as dire, but only when the second is rolled in the Phase straight after the first. A Phase with no roll, such as one spent in a Holding, breaks the run, and so do Weeks Pass, Months Pass, A Year Passes and a journey to a distant Realm. Those time skips roll the table for the Morning they land on, when it's due. A dire result rolled during a Night means nobody outdoors gets proper sleep, which The Night Ends lists in its rules.
+The world setting **Dire Weather** says when the land suffers it: **Never**, **In Winter, as in most Realms** (the default) or **All year round**. While it applies, the Dire Weather table is rolled each time Next Phase begins a new Phase, unless the Company is in a Holding or isn't on a Realm. Two looming results in a row count as dire, but only when the second is rolled in the Phase straight after the first. A Phase with no roll, such as one spent in a Holding, breaks the run, and so do Weeks Pass, Months Pass, Years Pass and a journey to a distant Realm. Those time skips roll the table for the Morning they land on, when it's due. A dire result rolled during a Night means nobody outdoors gets proper sleep, which The Night Ends lists in its rules.
 
 You can also roll it by hand: **Roll Dire Weather** in the travel rules beside the map, or **Referee Rolls** at the top of the Roll Tables sidebar.
 

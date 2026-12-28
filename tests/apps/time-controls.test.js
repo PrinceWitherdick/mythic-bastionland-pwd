@@ -81,6 +81,15 @@ describe("pickAge", () => {
 		expect(calendar).toMatchObject({ age: 5, year: 3 });
 	});
 
+	it("forgets the year the last Age began when the Age is set by hand, but not when only the Season is", async () => {
+		calendar.ageYear = 2;
+		await setCalendarByHand({ season: "spring" });
+		expect(calendar.ageYear).toBe(2);
+		choice = { age: "5" };
+		await pickAge();
+		expect(calendar.ageYear).toBeUndefined();
+	});
+
 	it("does nothing when closed", async () => {
 		expect(await pickAge()).toBeNull();
 		expect(setCalendar).not.toHaveBeenCalled();

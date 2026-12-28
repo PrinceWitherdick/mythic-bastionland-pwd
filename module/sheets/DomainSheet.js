@@ -20,7 +20,7 @@ import { t } from "../chat/cards.js";
 import { RETAINER_SEATS, SERVES_A_SEAT, circleKnights, courtMembers, retainerChoices, seatHolder, seatOf, unworthyPosts } from "../rules/court.js";
 import { DESIGN_ICONS, DESIGN_SCALES, designDone, designReady, grandDesigns } from "../rules/grand-designs.js";
 import { COUNCIL_SEATS, crisisRolledThisSeason, emptySeats, isInTurmoil, namesItsDomain } from "../rules/dominion.js";
-import { seasonKey } from "../rules/time.js";
+import { laterYearOfAge, seasonKey } from "../rules/time.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { HeaderMenuMixin } from "./header-menu.js";
 import { TabRailMixin } from "./tab-rail.js";
@@ -183,7 +183,7 @@ export class DomainSheet extends TimelineTabMixin(TabRailMixin(HandlebarsApplica
 				icon: DESIGN_ICONS[design.scale],
 				scale: t(`domain.designs.scales.${design.scale}.label`),
 				done,
-				when: done ? t("domain.designs.done") : t("domain.designs.readyBy", { season: t(`time.seasons.${ready.season}`), age: ready.age })
+				when: done ? t("domain.designs.done") : t(laterYearOfAge(ready, calendar) ? "domain.designs.readyByNext" : "domain.designs.readyBy", { season: t(`time.seasons.${ready.season}`), age: ready.age })
 			};
 		});
 	}

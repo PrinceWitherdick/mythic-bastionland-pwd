@@ -240,9 +240,24 @@ describe("the Age's turn", () => {
 		await turnAge();
 		expect(written(away)).toMatchObject({ "system.age": "mature" });
 		expect(written(stays)["system.age"]).toBeUndefined();
-		// Each had a row of their own in A Year Passes, so Growing Older has nobody left to ask about.
+		// Each had a row of their own in Years Pass, so Growing Older has nobody left to ask about.
 		const { inputDialog } = await import("../../module/apps/ui.js");
 		expect(vi.mocked(inputDialog).mock.calls.filter(([options]) => options.template === "company").map(([options]) => options.context.members.map((member) => member.name))).toEqual([["Sir Away", "Sir Stays"]]);
+	});
+
+	it("lists the NPCs given an Age ticked to grow older, and leaves alone any the Referee unticks (p17, p203)", async () => {
+		const grows = someone("Guide", { type: "npc" });
+		const stays = someone("Hermit", { type: "npc" });
+		const ageless = someone("Boar", { type: "npc", age: "" });
+		for (const actor of [grows, stays, ageless]) actor.uuid = `Actor.${actor.name}`;
+		game.actors = [grows, stays, ageless];
+		ticked = ["Guide"];
+		await turnAge();
+		const { inputDialog } = await import("../../module/apps/ui.js");
+		const asked = vi.mocked(inputDialog).mock.calls.map(([options]) => options).find(({ context }) => context?.intro === "time.aging.newAgeOthers");
+		expect(asked.context.members.map(({ name, included }) => [name, included])).toEqual([["Guide", true], ["Hermit", true]]);
+		expect(written(grows)).toMatchObject({ "system.age": "mature" });
+		expect(written(stays)["system.age"]).toBeUndefined();
 	});
 
 	it("gives every living Knight 1 Glory, ticked or not, the Referee's NPC Knights too, but no Squire or the Slain (p6, p17)", async () => {

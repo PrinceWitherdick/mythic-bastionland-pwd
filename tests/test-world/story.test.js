@@ -474,7 +474,7 @@ describe.each([["with the book imported", true], ["without it", false]])("the te
 
 		it("plays five Seasons to the Afternoon of Harvest in Age 2, and says it's done", async () => {
 			expect(ui.notifications.error).not.toHaveBeenCalled();
-			expect(world.calendar).toEqual({ age: 2, year: expect.any(Number), season: "harvest", day: expect.any(Number), phase: "afternoon" });
+			expect(world.calendar).toEqual({ age: 2, year: expect.any(Number), ageYear: expect.any(Number), season: "harvest", day: expect.any(Number), phase: "afternoon" });
 			expect(ui.notifications.info).toHaveBeenLastCalledWith(expect.stringContaining("The test world is ready"));
 			expect(world.toolkit.sheet.render).toHaveBeenCalledWith({ force: true, tab: "places" });
 		});

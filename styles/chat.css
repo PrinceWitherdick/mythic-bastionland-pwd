@@ -2478,7 +2478,7 @@
 	border-right: 1px solid var(--bastionland-rule);
 }
 
-/* Next Phase across the head, Weeks Pass, Months Pass and A Year Passes, and End the Session across the foot, let down under the middle of the bar by a GM's press on it. */
+/* Next Phase across the head, Weeks Pass, Months Pass and Years Pass, and End the Session across the foot, let down under the middle of the bar by a GM's press on it. */
 .bastionland-time-banner__moves {
 	position: absolute;
 	top: calc(100% + 0.4rem);

@@ -9,7 +9,7 @@
 Only a Referee can open it. There are three ways in:
 
 - **The hotbar.** Every Referee gets an **End the Session** macro in the slot labelled **0** at the end of the hotbar. Players don't get it. See [Macros and Hotkeys](Macros-and-Hotkeys).
-- **The Phase banner.** Click any part of the calendar banner at the top of the screen to let down the **Move Time On** buttons: **Next Phase**, **Weeks Pass**, **Months Pass**, **A Year Passes** and **End the Session**. See [Time, Phases and Seasons](Time-Phases-and-Seasons).
+- **The Phase banner.** Click any part of the calendar banner at the top of the screen to let down the **Move Time On** buttons: **Next Phase**, **Weeks Pass**, **Months Pass**, **Years Pass** and **End the Session**. See [Time, Phases and Seasons](Time-Phases-and-Seasons).
 - **The Referee Toolkit.** The **Time** page has an **End the Session** button among the ways of moving time on. See [The Referee Toolkit](The-Referee-Toolkit).
 
 There is only ever one window. Opening it again while it is open brings the same window forward, so a session can't be ended twice at once.
@@ -34,7 +34,7 @@ The group decides, and you click the matching pill. Hover a pill to see what it 
 - **None**: nothing moves. The next session picks up where this one stopped.
 - **Weeks**: on to the Season's next event, exactly as the **Weeks Pass** button does. If the next event is the Realm's collection at the Season's end, this turns the Season instead.
 - **Months**: the Season turns, as **Months Pass** does.
-- **Years**: the Age turns and the new one begins in Spring, as **A Year Passes** does.
+- **Years**: some twenty years go by. The Age turns and the new one begins in Spring, as **Years Pass** does.
 
 **Click Uncertain** when the group can't agree. It rolls the Passage of Time table (the card goes to chat) and the window shows the result under the pills and picks the step for you:
 

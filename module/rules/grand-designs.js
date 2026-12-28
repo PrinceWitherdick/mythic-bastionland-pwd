@@ -11,7 +11,7 @@
  * one line at a time. Pure, so it can be tested without Foundry.
  */
 import { trimmedText } from "./text.js";
-import { compareCalendars, nextAge, nextSeason, normalizeCalendar, PHASES, SEASONS } from "./time.js";
+import { ageBegins, compareCalendars, nextAge, nextSeason, normalizeCalendar, seasonBegins } from "./time.js";
 
 /** How big the work is, in the order the book gives them. */
 export const DESIGN_SCALES = Object.freeze(["works", "building", "grand"]);
@@ -67,9 +67,6 @@ export function grandDesigns(designs) {
  */
 export const newDesign = (scale, started, at) => normalizeDesign({ what: "", scale, started, at });
 
-/** @param {import("./time.js").Calendar} calendar */
-const seasonsFirstMorning = ({ day, phase }) => day === 1 && phase === PHASES[0];
-
 /**
  * When a work is done: the first Morning of the Season or Age it's finished by.
  * @param {GrandDesign} design
@@ -82,10 +79,10 @@ export function designReady({ scale, started }) {
 			return nextSeason(begun);
 		case "building":
 			// A whole Season of work, so one begun partway through takes the next Season too.
-			return seasonsFirstMorning(begun) ? nextSeason(begun) : nextSeason(nextSeason(begun));
+			return seasonBegins(begun) ? nextSeason(begun) : nextSeason(nextSeason(begun));
 		default:
-			// A whole Age, likewise: an Age begins on Spring's first Morning.
-			return seasonsFirstMorning(begun) && begun.season === SEASONS[0] ? nextAge(begun) : nextAge(nextAge(begun));
+			// A whole Age, likewise: an Age begins on its first Spring's first Morning, not every Spring's.
+			return ageBegins(begun) ? nextAge(begun) : nextAge(nextAge(begun));
 	}
 }
 

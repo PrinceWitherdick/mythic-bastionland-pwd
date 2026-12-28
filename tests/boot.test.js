@@ -488,7 +488,7 @@ describe("system boot", () => {
 			scope: "world",
 			config: false,
 			type: Object,
-			default: { age: 1, year: 1, season: "spring", day: 1, phase: "morning" }
+			default: { age: 1, year: 1, ageYear: 1, season: "spring", day: 1, phase: "morning" }
 		}));
 	});
 

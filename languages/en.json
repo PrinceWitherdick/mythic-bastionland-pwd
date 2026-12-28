@@ -2690,7 +2690,7 @@
         "phase": "Next Phase",
         "weeks": "Weeks Pass",
         "season": "Months Pass",
-        "age": "A Year Passes",
+        "age": "Years Pass",
         "distant": "the Journey to a Distant Realm"
       },
       "banner": "Undo {kind}",
@@ -2809,8 +2809,8 @@
         "weeksHint": "Continue on to the next seasonal event ({event}).",
         "months": "Months Pass",
         "monthsHint": "On to the next Season.",
-        "year": "A Year Passes",
-        "yearHint": "A new Age, starting in Spring."
+        "year": "Years Pass",
+        "yearHint": "Some twenty years on: a new Age, starting in Spring."
       },
       "ordinal": {
         "one": "{n}st",
@@ -2845,7 +2845,7 @@
         "turn": "Turning the Age begins Age {next} in Spring. Each Knight taking part has their Virtues restored and chooses a pursuit, every living Knight gains 1 Glory, and Old Knights lose d12 VIG.",
         "set": "Set the Age",
         "setHint": "Setting the Age only puts the number right. Nothing that comes between Ages happens.",
-        "change": "A Year Passes, or set the Age by hand"
+        "change": "Years Pass, or set the Age by hand"
       },
       "company": "Who takes part",
       "pursuit": "Pursuit",
@@ -3101,7 +3101,7 @@
         "oldNpcs": "The Old Grow Frailer",
         "grows": "Grows {age}",
         "growsHint": "A new Age makes them a stage older. Each Virtue is rolled again on d12+d6: turning Mature keeps the higher result, turning Old the lower.",
-        "newAgeOthers": "A new Age begins for the rest of the world too. Tick anybody else given an Age who grows a stage older. Each Virtue is rolled again on d12+d6: someone turning Mature keeps the higher result, someone turning Old the lower (p17).",
+        "newAgeOthers": "A new Age begins for the rest of the world too. Everybody ticked grows a stage older: untick any who don’t. Each Virtue is rolled again on d12+d6: someone turning Mature keeps the higher result, someone turning Old the lower (p17).",
         "roll": "Roll Virtues",
         "skip": "Just change Age",
         "mature": "Becoming Mature keeps the higher",
@@ -3290,6 +3290,7 @@
         "setAsideConfirm": "Is “{what}” taken back out of the {seat}’s hands? Nothing comes of it, and what was written goes with it.",
         "dueNow": "Due now",
         "dueAt": "Due {when}",
+        "dueNextSeason": "Due next {season}",
         "dueBy": "Due by {phase}",
         "dueNext": "Due the next {phase}",
         "dueNotice": "{name}: {count} Council tasks are due.",
@@ -3394,6 +3395,7 @@
         "what": "What’s being built",
         "whatPlaceholder": "What’s being built…",
         "readyBy": "Ready by {season}, Age {age}",
+        "readyByNext": "Ready by next {season}",
         "done": "Done",
         "remove": "Strike it off",
         "removeTitle": "Strike It Off?",
@@ -4850,7 +4852,7 @@
           },
           "years": {
             "label": "Years",
-            "hint": "A new Age, starting in Spring.",
+            "hint": "Some twenty years on: a new Age, starting in Spring.",
             "card": "Years pass, and a new Age begins in Spring."
           }
         }
@@ -8212,7 +8214,7 @@
             },
             "seasons": {
               "title": "Weeks, Seasons and Ages",
-              "text": "Open the Referee Toolkit at Time. Weeks pass to the next feast, months to the next Season, a year to the next Age, each with what it brings to the Knights and the Realm."
+              "text": "Open the Referee Toolkit at Time. Weeks pass to the next feast, months to the next Season, years to the next Age, each with what it brings to the Knights and the Realm."
             }
           }
         },

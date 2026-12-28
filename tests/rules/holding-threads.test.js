@@ -5,7 +5,7 @@ import {
 	rehomedThreads, strandedThreads, threadHexKey, threadOf, withThread
 } from "../../module/rules/holding-threads.js";
 
-const when = (day, more = {}) => ({ age: 1, year: 1, season: "spring", day, phase: "morning", ...more });
+const when = (day, more = {}) => ({ age: 1, year: 1, ageYear: 1, season: "spring", day, phase: "morning", ...more });
 const thread = (met = 0, omens = ["One", "Two", "Three"]) => ({ name: "A Sickly Court", omens, met, seen: null });
 
 describe("normaliseThread", () => {

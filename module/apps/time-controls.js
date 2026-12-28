@@ -113,11 +113,14 @@ export async function setCalendarByHand({ season, phase, age }) {
 	if (!game.user.isGM) return undefined;
 	const calendar = getCalendar();
 	const count = (value, fallback) => (Number.isInteger(Number(value)) && Number(value) >= 1 ? Number(value) : fallback);
+	const newAge = age === undefined ? calendar.age : count(age, calendar.age);
 	const changed = {
 		...calendar,
 		season: SEASONS.includes(season) ? season : calendar.season,
 		phase: PHASES.includes(phase) ? phase : calendar.phase,
-		age: age === undefined ? calendar.age : count(age, calendar.age)
+		age: newAge,
+		// Another Age began in another year, which normalizeCalendar works out.
+		...(newAge === calendar.age ? {} : { ageYear: undefined })
 	};
 	const result = await setCalendar(changed);
 	if (changed.phase !== calendar.phase) await announcePhase(changed);

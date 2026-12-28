@@ -19,7 +19,7 @@ import {
 import { COUNCIL_SEATS } from "../../module/rules/dominion.js";
 import { VIRTUES } from "../../module/rules/virtues.js";
 
-const day = (day, phase = "morning", season = "spring", age = 1, year = 1) => ({ age, year, season, day, phase });
+const day = (day, phase = "morning", season = "spring", age = 1, year = 1) => ({ age, year, ageYear: 1, season, day, phase });
 
 const task = (seat, extra = {}) => ({
 	seat,
@@ -73,7 +73,7 @@ describe("normalizeTask", () => {
 
 	it("keeps the calendar the work began on, however bad", () => {
 		expect(normalizeTask({ seat: "envoy", started: { age: 2, season: "winter", day: 4, phase: "night" } }).started)
-			.toEqual({ age: 2, year: 1, season: "winter", day: 4, phase: "night" });
+			.toEqual({ age: 2, year: 1, ageYear: 1, season: "winter", day: 4, phase: "night" });
 		expect(normalizeTask({ seat: "envoy", started: "yesterday" }).started).toEqual(day(1));
 	});
 });

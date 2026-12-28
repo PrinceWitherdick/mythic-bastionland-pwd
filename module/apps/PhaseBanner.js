@@ -5,7 +5,7 @@
  * Morning, amber for Afternoon, dark for Night, green for Spring, gold for
  * Harvest, pale blue for Winter. They turn with the calendar on every client,
  * and a GM can press any of them to let down the ways of moving time on under
- * the bar: Next Phase, Weeks Pass, Months Pass and A Year Passes, and an
+ * the bar: Next Phase, Weeks Pass, Months Pass and Years Pass, and an
  * Undo for the last of them, should it have been pressed by mistake.
  */
 import { CALENDAR_HOOK, chronicleLabel, getCalendar, ordinalLabel } from "../actions/calendar.js";
@@ -44,7 +44,7 @@ let menu = null;
  * @property {() => unknown} phase        Next Phase: the Phase ends, through its end-of-Phase window.
  * @property {() => unknown} weeks        Weeks pass: on to the next seasonal event.
  * @property {() => unknown} months       Months pass: the Season turns.
- * @property {() => unknown} year         A year passes: the Age turns, and the new one begins in Spring.
+ * @property {() => unknown} year         Years pass: the Age turns, and the new one begins in Spring.
  * @property {() => unknown} end          End the Session: the book's end-of-session window.
  * @property {() => string|null} nextEvent The next seasonal event's name, or null once every one has passed.
  * @property {() => unknown} [undo]       Take back the newest time advance.

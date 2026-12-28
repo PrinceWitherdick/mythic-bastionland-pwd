@@ -80,7 +80,7 @@ describe("chooseCompany", () => {
 		const boar = { uuid: "Actor.boar", name: "Boar", type: "npc", isOwner: true, system: { virtues: {} } };
 		canvas.tokens.controlled = [{ actor: game.actors[0] }];
 		answer = {};
-		await chooseCompany({ title: "", icon: "", intro: "", ok: "", others: [boar], onlyGiven: true });
+		await chooseCompany({ title: "", icon: "", intro: "", ok: "", later: [boar], onlyGiven: true });
 		expect(asked.context.members.map(({ name }) => name)).toEqual(["Boar"]);
 		expect(asked.render).toBeUndefined();
 	});
@@ -116,8 +116,8 @@ describe("chooseCompany", () => {
 		const carrier = { uuid: "Actor.carrier", name: "Carrier", type: "npc", isOwner: true, system: { virtues: {} } };
 		const brand = { ...knight("brand", "Sir Brand"), type: "npcKnight", hasPlayerOwner: false };
 		answer = {};
-		await chooseCompany({ title: "", icon: "", intro: "", ok: "", present: [carrier], others: [brand] });
-		expect(asked.context.members.map(({ name, included }) => [name, included])).toEqual([["Carrier", true], ["Sir Brand", false], ["Tal", true], ["Moss", true]]);
+		await chooseCompany({ title: "", icon: "", intro: "", ok: "", present: [carrier], later: [brand] });
+		expect(asked.context.members.map(({ name, included }) => [name, included])).toEqual([["Carrier", true], ["Tal", true], ["Moss", true], ["Sir Brand", false]]);
 	});
 });
 
@@ -192,7 +192,7 @@ describe("chooseCompany, include", () => {
 		const guide = { ...boar, uuid: "Actor.guide", name: "Guide" };
 		riding = { tal: [bayard] };
 		answer = {};
-		await chooseCompany({ title: "", icon: "", intro: "", ok: "", present: [carrier, brand()], others: [boar], later: [guide], companions: true, include: isKnight });
+		await chooseCompany({ title: "", icon: "", intro: "", ok: "", present: [carrier, brand()], later: [boar, guide], companions: true, include: isKnight });
 		expect(asked.context.members.map(({ name, included }) => [name, included])).toEqual([["Sir Brand", true], ["Tal", true], ["Moss", true]]);
 	});
 
@@ -208,7 +208,7 @@ describe("chooseCompany, include", () => {
 	it("is asked of the selected Tokens and the world's Knights too, not only those given", async () => {
 		canvas.tokens.controlled = [{ actor: game.actors[1] }];
 		answer = {};
-		await chooseCompany({ title: "", icon: "", intro: "", ok: "", others: [boar], include: (actor) => actor.name !== "Moss" && actor.name !== "Boar" });
+		await chooseCompany({ title: "", icon: "", intro: "", ok: "", later: [boar], include: (actor) => actor.name !== "Moss" && actor.name !== "Boar" });
 		expect(asked.context.members.map(({ name }) => name)).toEqual(["Tal"]);
 	});
 
