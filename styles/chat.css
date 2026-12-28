@@ -282,17 +282,88 @@
 	vertical-align: 0.1em;
 }
 
+/* A band in blood, for what a card was posted to say: the Damage dealt, or what became of one of the table. */
+.bastionland-card__result,
 .bastionland-card__damage {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	font-family: var(--bastionland-font-caps);
+	border-left: 5px solid var(--bastionland-blood);
+	border-radius: 3px;
+	background: color-mix(in srgb, var(--bastionland-blood) 12%, transparent);
 }
 
-.bastionland-card__damage strong {
-	font-family: var(--bastionland-font-body);
-	font-size: 1.8rem;
+/*
+ * The Damage is what everybody at the table is waiting for, so it stands in a
+ * band of its own, in blood, with how it was come by beside the number. A
+ * settled Attack keeps it: the number is still what was dealt.
+ */
+.bastionland-card__damage {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.4rem 0.6rem;
+}
+
+.bastionland-card__damage-total {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.4rem;
+	color: var(--bastionland-blood);
+}
+
+.bastionland-card__damage-total i {
+	font-size: 1.5rem;
 	line-height: 1;
+}
+
+/* The figures' line box centres a pixel under their middle at this size, so they're lifted by it.
+   A card posted before the band was made holds the number straight in it, with no burst. */
+.bastionland-card__damage > strong,
+.bastionland-card__damage-total strong {
+	position: relative;
+	top: -1px;
+	color: var(--bastionland-blood);
+	font-size: 2.5rem;
+	line-height: 1;
+}
+
+.bastionland-card__damage-words {
+	min-width: 0;
+}
+
+.bastionland-card__damage-label {
+	display: block;
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.15rem;
+	letter-spacing: 0.04em;
+	line-height: 1.2;
+}
+
+/* Ink, not soft ink: the wash behind takes some of the contrast. */
+.bastionland-card__damage-words .bastionland-card__hint {
+	color: var(--bastionland-ink);
+	line-height: 1.25;
+}
+
+/* What a card was posted to say of one of the table, such as who drew the short straw or won at Seerbones: the Damage's band, with their name for the number.
+   Less under the words than over them, so the name's capitals and the last line's foot stand as far from the band's edges. */
+.bastionland-card__result {
+	padding: 0.5rem 0.6rem 0.25rem;
+}
+
+.bastionland-card__result-who {
+	display: block;
+	color: var(--bastionland-blood);
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.5rem;
+	font-weight: normal;
+	line-height: 1.75rem;
+	overflow-wrap: anywhere;
+}
+
+.bastionland-card__result-what {
+	display: block;
+	font-size: 1.125rem;
+	line-height: 1.5rem;
 }
 
 .bastionland-card--damage.is-mortal .bastionland-card__outcome,

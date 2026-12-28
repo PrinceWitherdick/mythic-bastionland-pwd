@@ -61,7 +61,7 @@ When the Company has to settle who is stuck with something, such as the night wa
 1. **Tick the Knights who draw.** Every living Knight of the Company starts ticked. Squires are listed too, unticked. It takes at least two.
 2. **A cup of straws comes up in the middle of every screen**, over a darkened map, so nobody misses it. The Knights are called on one at a time, in a random order.
 3. **Whoever's turn it is drags a straw up out of the cup.** Let go before it comes free and it drops back in, so they can change their mind and try another. Pulled far enough, it is taken. Everyone else watches it move.
-4. **Each straw pulled stands beside the cup at its full length.** The draw ends when someone pulls the short one, and a card in chat records who it was.
+4. **Each straw pulled stands beside the cup at its full length.** The draw ends when someone pulls the short one, and a card in chat records who it was, their name large in a red band.
 
 - **You can pull for anyone.** If a player is away, drag a straw yourself on their Knight's turn.
 - **Call It Off** ends a draw early, with no card. Starting Draw Straws again while a draw is under way offers to call that one off first. Once a draw has ended, **Put the Cup Away** clears the cup from every screen. A player can put it away on their own screen too.

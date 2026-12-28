@@ -200,7 +200,7 @@ async function announce(over) {
 	await postCard(game.actors.get(winner.actorId) ?? null, "report", {
 		icon: ICON,
 		title: t("seerbones.title"),
-		tagline: t(`seerbones.won.${over.how}`, { name: winner.name }),
+		result: { who: winner.name, what: t(`seerbones.card.${over.how}`) },
 		description: t(`seerbones.games.${over.kind}.name`),
 		entries: others,
 		hint: t("seerbones.credit")

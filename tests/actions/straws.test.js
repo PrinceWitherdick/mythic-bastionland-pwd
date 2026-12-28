@@ -240,7 +240,8 @@ describe("pullStraw", () => {
 		const [speaker, template, context, options] = postCard.mock.calls[0];
 		expect(speaker.id).toBe("b");
 		expect(template).toBe("report");
-		expect(context.tagline).toBe('straws.card.short {"name":"Sir b"}');
+		expect(context.result).toEqual({ who: "Sir b", what: "straws.card.short" });
+		expect(context.tagline).toBeUndefined();
 		expect(context.hint).toBe('straws.card.long {"names":"Sir a"}');
 		expect(options).toEqual({ mode: "public" });
 	});

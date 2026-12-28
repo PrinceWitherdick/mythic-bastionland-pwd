@@ -100,20 +100,22 @@
 	{{#if unharmed}}
 	<p class="bastionland-card__warning">{{unharmed}}</p>
 	{{else}}
-	<p class="bastionland-card__damage">
-		<span>{{localize "bastionland.attack.damage"}}</span>
-		<strong>{{damage}}</strong>
-	</p>
+	<div class="bastionland-card__damage">
+		<span class="bastionland-card__damage-total"><i class="fa-solid fa-burst" inert></i> <strong>{{damage}}</strong></span>
+		<div class="bastionland-card__damage-words">
+			<span class="bastionland-card__damage-label">{{localize "bastionland.attack.damage"}}</span>
+			{{#if barredNote}}
+			<p class="bastionland-card__hint">{{barredNote}}</p>
+			{{/if}}
+			{{#if breakdown}}
+			<p class="bastionland-card__hint">{{breakdown}}</p>
+			{{/if}}
+			{{#unless settled}}
+			<p class="bastionland-card__hint">{{localize "bastionland.attack.damageNote"}}</p>
+			{{/unless}}
+		</div>
+	</div>
 	{{/if}}
-	{{#if barredNote}}
-	<p class="bastionland-card__hint">{{barredNote}}</p>
-	{{/if}}
-	{{#if breakdown}}
-	<p class="bastionland-card__hint">{{breakdown}}</p>
-	{{/if}}
-	{{#unless settled}}
-	<p class="bastionland-card__hint">{{localize "bastionland.attack.damageNote"}}</p>
-	{{/unless}}
 
 	{{#each setAside}}
 	<p class="bastionland-card__warning">{{this}}</p>

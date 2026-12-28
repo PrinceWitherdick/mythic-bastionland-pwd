@@ -72,7 +72,7 @@ async function announce(draw) {
 	await postCard(game.actors.get(short.actorId) ?? null, "report", {
 		icon: ICON,
 		title: t("straws.title"),
-		tagline: t("straws.card.short", { name: short.name }),
+		result: { who: short.name, what: t("straws.card.short") },
 		hint: others.length ? t("straws.card.long", { names: others.join(", ") }) : null
 	}, { mode: "public" });
 }

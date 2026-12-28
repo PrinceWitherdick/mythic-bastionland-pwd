@@ -228,7 +228,8 @@ describe("playing", () => {
 		expect(postCard).toHaveBeenCalledOnce();
 		const [actor, template, context, options] = vi.mocked(postCard).mock.calls[0];
 		expect([actor.id, template, options]).toEqual(["b", "report", { mode: "public" }]);
-		expect(context).toMatchObject({ tagline: 'seerbones.won.killer {"name":"Sir b"}', entries: [{ name: 'seerbones.lost {"name":"Sir a"}' }] });
+		expect(context).toMatchObject({ result: { who: "Sir b", what: "seerbones.card.killer" }, entries: [{ name: 'seerbones.lost {"name":"Sir a"}' }] });
+		expect(context.tagline).toBeUndefined();
 	});
 
 	it("lets anybody playing give up, and only a Referee stop it for everybody", async () => {

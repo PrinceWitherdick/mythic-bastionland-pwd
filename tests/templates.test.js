@@ -197,7 +197,7 @@ describe("localization", () => {
 		...Object.entries(LANDMARK_VARIANTS).flatMap(([type, variants]) => partsOf(`realm.landmarks.variants.${type}`, [...variants], ["label", "text"])),
 		...["bone", "shell", "acorn", "ring", "die"].flatMap((piece) => [`seerbones.pieces.${piece}`, `seerbones.thePieces.${piece}`]),
 		...SEERBONES_OUTCOMES.map((outcome) => `seerbones.outcomes.${outcome}`),
-		...["killer", "most", "last", "gaveUp"].map((how) => `seerbones.won.${how}`),
+		...["won", "card"].flatMap((group) => ["killer", "most", "last", "gaveUp"].map((how) => `seerbones.${group}.${how}`)),
 		...["hands", "handWords", "pickHand"].flatMap((group) => ["left", "right"].map((hand) => `seerbones.${group}.${hand}`)),
 		...partsOf("seerbones.games", ["hunter", "apprentice"], ["name", "detail", "rules"]),
 		...["killer", "deal", "hide", "pick"].map((phase) => `seerbones.turn.${phase}.theirs`),

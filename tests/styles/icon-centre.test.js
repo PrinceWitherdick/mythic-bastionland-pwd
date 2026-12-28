@@ -103,6 +103,26 @@ describe("the badges that centre a glyph or a figure", () => {
 		for (const selector of stretched) expect(selector).toContain("select.bastionland-site__number");
 	});
 
+	/* Measured: without the pixel, the Attack card's Damage sat 0.4 to 1.7px under the burst beside it. */
+	it("lifts the Damage's figures level with the burst beside them", () => {
+		const total = ".bastionland-card__damage-total";
+		expect(rule("chat.css", total)["align-items"]).toBe("center");
+		expect(rule("chat.css", `${total} i`)["line-height"]).toBe("1");
+		const figures = rule("chat.css", `${total} strong`);
+		expect(figures["line-height"]).toBe("1");
+		expect(figures.position).toBe("relative");
+		expect(figures.top).toBe("-1px");
+		expect(pixels(figures["font-size"]) % 1).toBe(0);
+	});
+
+	/* Measured: 10px over the name's capitals and 10px under the last line's foot, at 1x, 1.25x and 1.5x. */
+	it("stands who a card is about in the middle of their band", () => {
+		const band = ".bastionland-card__result";
+		expect(rule("chat.css", band).padding).toBe("0.5rem 0.6rem 0.25rem");
+		expect(rule("chat.css", `${band}-who`)).toMatchObject({ "font-size": "1.5rem", "line-height": "1.75rem" });
+		expect(rule("chat.css", `${band}-what`)).toMatchObject({ "font-size": "1.125rem", "line-height": "1.5rem" });
+	});
+
 	it("keeps the round icon buttons square, with room around the glyph", () => {
 		const icon = rule("mythic-bastionland.css", ".bastionland-icon");
 		expect(icon.width).toBe(icon.height);

@@ -750,6 +750,12 @@
         "last": "{name} wins with all five pieces.",
         "gaveUp": "{name} wins, the last one left playing."
       },
+      "card": {
+        "killer": "Wins by the killer",
+        "most": "Wins with the most pieces",
+        "last": "Wins with all five pieces",
+        "gaveUp": "Wins, the last one left playing"
+      },
       "lost": "{name} lost.",
       "extra": "One more",
       "isOut": "Out",
@@ -4776,7 +4782,7 @@
         "go": "Draw Straws"
       },
       "card": {
-        "short": "{name} drew the short straw.",
+        "short": "Drew the short straw",
         "long": "Drew long straws: {names}."
       },
       "refereeOnly": "Only the Referee can start a draw of straws.",

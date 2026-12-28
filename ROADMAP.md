@@ -312,6 +312,13 @@ Kept out of sight until it's finished. To try these, turn it on for the world as
 ### The large Company card 2026-12-27
 - [ ] **T-364** **A Large Company**: with a Squire in the world and **Squires in Any Company** off, add a third Knight to the Company. The Referee alone gets a card headed **A Large Company**, with how many Knights there are, a line for each Squire naming the Knight they serve (or **Serves no Knight**), and that whether they stay is the Referee's call.
 
+### The Damage on an Attack's card 2026-12-27
+- [ ] **T-365** **The Damage stands out**: roll an Attack: the Damage is in a red band above the buttons, with a burst and a large number, and how it was come by beside it. Bolster it: the sum is in the band. Apply it: the band stays, with the number alone. An Attack card posted before the update has the band and the large number too, without the burst.
+
+### Who drew the short straw 2026-12-27
+- [ ] **T-370** **The short straw stands out**: finish a draw with Draw Straws. The card in chat has the name of whoever drew the short straw large in a red band, **Drew the short straw** under it, and the long straws in small print below. A card posted before the update stays as it was.
+- [ ] **T-371** **The winner at Seerbones stands out**: finish a game of each kind. The card in chat has the game's name under its title, the winner's name large in a red band with how they won under it, and who lost below. Give up in a game for two: it says the winner was the last one left playing.
+
 ### The Lay of the Land's card 2026-12-27
 - [ ] **T-366** **A shorter card**: in Places, press **Roll the Land** in a wilderness hex. The card is headed **The Lay of the Land** beside a map, with the hex as a chip under it, and has **Land**, **Weather** and **Feature** on a line each, the name in bold and what it gave in plain type, then the Spark Table and its page once in italics. Letting the Company rest in a new hex posts the same card without the weather. **Tell the players** posts one headed **What the Referee Told You**, with the hex as a chip under it too, then its terrain and what stands there.
 
