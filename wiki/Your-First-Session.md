@@ -70,7 +70,7 @@ If the Token is ever deleted, a card whispered to the Referees offers **Put them
 The system uses Foundry's Tours to point at the buttons you need first.
 
 - **Your First Realm** plays when you first close the Welcome, if no Realm exists yet. It opens the Scenes tab and points at **New Realm**.
-- **The Realm's Buttons** plays once the world's first Realm is made. It points at the two buttons beside the sidebar: the footprints (**Mark the Hexes Visited**) and **Places**.
+- **The Realm's Buttons** plays once the world's first Realm is made. It points first at the crown in the scene controls, opening the Realm tools beside it, then at the two buttons beside the sidebar: the footprints (**Mark the Hexes Visited**) and **Places**. When it ends, the controls you had in hand come back.
 
 The second Tour waits until you have finished placing the Company, so its overlay never takes that click. Tick **Skip the Tours** in the Welcome to stop them starting by themselves; the choice is kept in this browser, for every world you open in it. Either Tour can be played at any time from Foundry's **Tour Management** window.
 

@@ -96,7 +96,7 @@ You don't need to run it after a system update. When an update reads more of the
 
 The copy every world keeps is saved at the same place, `mythic-bastionland-art/mythic-bastionland.pdf`. When a world with no book loads and finds that file already there, kept by another world:
 
-- **A new world** points itself at it. The Welcome says **We already have your rulebook**, and imports the art and tables by itself while you watch. There is nothing to choose; **Choose a different PDF** is there if you want another.
+- **A new world** points itself at it. The Welcome says **Your rulebook is already on this server**, and imports the art and tables by itself while you watch. There is nothing to choose; **Choose a different PDF** is there if you want another.
 - **A world already in play** points itself at it on the next load, says so in a notice, and imports the art and tables, ending on the same report.
 
 A world whose Referee pressed **Forget It** stays without a book, even though the file is still there. Choosing a book again undoes that.

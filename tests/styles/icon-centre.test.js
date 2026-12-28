@@ -352,6 +352,24 @@ describe("centring the letters", () => {
 	});
 
 	/*
+	 * The welcome window's ticks stand in a column of their own on the first
+	 * line, which they centre on by taking its line height, and the button to
+	 * read the book is a cell of the grid, not a word in the sentence that
+	 * wraps with it. Measured offline (probe-welcome.mjs): within 0.6px.
+	 */
+	it("keeps the welcome window's ticks on their first line and its path and button out of the sentence", () => {
+		const row = ".bastionland-welcome :is(.bastionland-welcome__found, .bastionland-welcome__done)";
+		expect(rule("mythic-bastionland.css", row)).toMatchObject({ display: "flex", "align-items": "flex-start" });
+		expect(rule("mythic-bastionland.css", `${row} > i`)).toMatchObject({ flex: "none", "line-height": "inherit" });
+
+		expect(rule("mythic-bastionland.css", ".bastionland-welcome__copy")).toMatchObject({ display: "grid", "align-items": "center" });
+		const welcome = readFileSync(join(root, "templates/apps/welcome.hbs"), "utf8");
+		const sentences = [...welcome.matchAll(/<p class="bastionland-welcome__done">([\s\S]*?)<\/p>/g)].map((match) => match[1]);
+		expect(sentences.length).toBeGreaterThan(0);
+		for (const sentence of sentences) expect(sentence).not.toMatch(/<(code|button)/);
+	});
+
+	/*
 	 * The Phase's end stacks its two buttons. In a column a button's flex basis
 	 * is its height, and Foundry's would draw it at that whatever its label
 	 * needs. Measured offline (probe-phase-end.mjs): 0 findings.

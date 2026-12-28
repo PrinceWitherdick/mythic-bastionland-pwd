@@ -27,7 +27,7 @@
 					{{#if artDone}}
 					<p class="bastionland-welcome__done">
 						<i class="fa-solid fa-circle-check" inert></i>
-						{{#if importedOn}}{{localize "bastionland.welcome.book.art.doneOn" date=importedOn}}{{else}}{{localize "bastionland.welcome.book.art.done"}}{{/if}}
+						<span>{{#if importedOn}}{{localize "bastionland.welcome.book.art.doneOn" date=importedOn}}{{else}}{{localize "bastionland.welcome.book.art.done"}}{{/if}}</span>
 					</p>
 					{{/if}}
 				</div>
@@ -36,15 +36,18 @@
 				<i class="fa-solid fa-book-open bastionland-welcome__always" inert></i>
 				<div>
 					<span class="bastionland-welcome__label">{{localize "bastionland.welcome.book.keep.label"}}</span>
-					<p class="hint">{{localize "bastionland.welcome.book.keep.hint" dir=dir}}</p>
+					<p class="hint">{{localize "bastionland.welcome.book.keep.hint"}}</p>
 					{{#if path}}
-					<p class="bastionland-welcome__done">
-						<i class="fa-solid fa-circle-check" inert></i>
-						<span>{{localize "bastionland.welcome.book.keep.done"}} <code>{{path}}</code></span>
+					<div class="bastionland-welcome__copy">
+						<p class="bastionland-welcome__done">
+							<i class="fa-solid fa-circle-check" inert></i>
+							<span>{{localize "bastionland.welcome.book.keep.done"}}</span>
+						</p>
+						<code>{{path}}</code>
 						<button type="button" class="bastionland-welcome__read" data-action="read">
 							<i class="fa-solid fa-book-open" inert></i> {{localize "bastionland.rulebook.setup.read"}}
 						</button>
-					</p>
+					</div>
 					{{/if}}
 				</div>
 			</li>

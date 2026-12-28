@@ -5,10 +5,11 @@ import { SYSTEM_ID } from "../system-id.js";
 /**
  * Foundry Tours for a new world's GM. The first shows where Realms are made:
  * the Scenes tab, then the New Realm button at its top. A new world starts it
- * when its Welcome is first closed. The second shows the two buttons a Realm
- * puts beside the sidebar, and starts once the world's first Realm is made.
- * After that both wait in Foundry's Tours window, under the system's name, to
- * be played again.
+ * when its Welcome is first closed. The second shows the Realm tools under
+ * the crown in Foundry's scene controls, then the two buttons a Realm puts
+ * beside the sidebar, and starts once the world's first Realm is made. After
+ * that both wait in Foundry's Tours window, under the system's name, to be
+ * played again.
  */
 
 /**
@@ -73,13 +74,55 @@ export const REALM_BUTTONS_TOUR = "realmButtons";
 /** The column of buttons travels-controls.js puts beside the sidebar on a Realm. */
 const REALM_BUTTONS = "#bastionland-travels-buttons";
 
-/** The second Tour: Mark the Hexes Visited, then Places, beside the sidebar. */
+/** The Realm control group RealmLayer puts among Foundry's scene controls, and the layer it works. */
+const REALM_CONTROL = "realm";
+
+/**
+ * The tools of the control in hand, which Foundry lists right of the controls
+ * themselves. Each button, not their column: on a short screen they wrap into
+ * a second, which the column's own box doesn't grow to take in.
+ */
+const SCENE_TOOLS = "#scene-controls-tools [data-tool]";
+
+/**
+ * How far off what it points at Foundry opens a tooltip, where its own
+ * TooltipManager can't be asked.
+ */
+const TOOLTIP_MARGIN_PX = 5;
+
+/** How far past what it lights core's fade is cut: half its Tour.HIGHLIGHT_PADDING. */
+const LIT_PAD_PX = 5;
+
+/** The corners of core's fade, and the grey it dims the screen with (.tour-fadeout). */
+const LIT_CORNER_PX = 4;
+const FADE = "rgba(33, 33, 33, 0.6)";
+
+/** Further than any screen runs. */
+const FAR_PX = 100000;
+
+/**
+ * The second Tour: the crown that holds the Realm tools, then Mark the Hexes
+ * Visited and Places, beside the sidebar.
+ */
 export const REALM_BUTTONS_TOUR_CONFIG = Object.freeze({
 	title: "bastionland.realmButtonsTour.title",
 	description: "bastionland.realmButtonsTour.description",
 	restricted: true,
 	display: true,
 	steps: [
+		{
+			id: "tools",
+			selector: `#scene-controls [data-control='${REALM_CONTROL}']`,
+			// Opens the Realm tools beside the crown, as core's CanvasTour reads the same key.
+			layer: REALM_CONTROL,
+			// Not whichever tool was last in hand: picking up the brush would open its palette.
+			tool: "inspect",
+			// What the step opens beside the crown: lit with it, and its words stand clear of them.
+			beside: SCENE_TOOLS,
+			tooltipDirection: "RIGHT",
+			title: "bastionland.realmButtonsTour.tools.title",
+			content: "bastionland.realmButtonsTour.tools.content"
+		},
 		{
 			id: "marks",
 			selector: `${REALM_BUTTONS} [data-action='visitedMarks']`,
@@ -113,22 +156,118 @@ export async function showSidebarTab(name) {
 }
 
 /**
- * Foundry's own sidebar Tour opens each step's tab only for its own steps, so
- * this one does it for the Realm's.
+ * Open a group of Foundry's scene controls, so its tools stand beside it to be
+ * told of. Nothing is done where the group isn't listed, as the Realm's isn't
+ * off a Realm, nor where it's already the one in hand.
+ * @param {string} [name] The control group, e.g. "realm".
+ * @param {string} [tool] The tool of it to pick up; left out, the one last in hand.
+ * @returns {Promise<{control: string, tool?: string}|null>} The control and tool that were in hand, to hand
+ *   back afterwards; null if nothing was changed.
+ */
+export async function showSceneControl(name, tool) {
+	const controls = ui.controls;
+	if (!name || !controls?.controls?.[name]) return null;
+	const before = controls.control?.name;
+	if (!before || before === name) return null;
+	const held = { control: before, tool: controls.tool?.name };
+	await controls.activate({ control: name, tool });
+	return held;
+}
+
+/**
+ * Hand back the scene controls a step took, unless the group that was in hand
+ * has gone since.
+ * @param {{control: string, tool?: string}|null} held What showSceneControl returned.
+ * @returns {Promise<void>}
+ */
+export async function handBackSceneControl(held) {
+	if (!held || !ui.controls?.controls?.[held.control]) return;
+	await ui.controls.activate(held);
+}
+
+/**
+ * @param {{left: number, top: number, right: number, bottom: number}} box
+ * @returns {string} The box with core's rounded corners, as an SVG path.
+ */
+function boxPath(box) {
+	const [l, t, r, b] = [box.left, box.top, box.right, box.bottom].map((edge) => Math.round(edge * 100) / 100);
+	const q = LIT_CORNER_PX;
+	return `M${l + q} ${t}H${r - q}Q${r} ${t} ${r} ${t + q}V${b - q}Q${r} ${b} ${r - q} ${b}H${l + q}Q${l} ${b} ${l} ${b - q}V${t + q}Q${l} ${t} ${l + q} ${t}Z`;
+}
+
+/**
+ * Light what a step opened beside the thing it points at, as well as the thing
+ * itself. Core's fade is one box whose wide shadow dims the rest of the screen,
+ * so it can light only one place. Here it's spread over the whole screen and
+ * cut through at both.
+ * @param {HTMLElement|undefined} fade Core's fade, already drawn about the target.
+ * @param {HTMLElement|null} target What the step points at.
+ * @param {DOMRect[]} boxes What stands beside it, to its right.
+ */
+export function lightBeside(fade, target, boxes) {
+	if (!fade?.style || !target || !boxes.length) return;
+	const lit = (box) => ({ left: box.left - LIT_PAD_PX, top: box.top - LIT_PAD_PX, right: box.right + LIT_PAD_PX, bottom: box.bottom + LIT_PAD_PX });
+	const spot = lit(target.getBoundingClientRect());
+	const side = lit({
+		left: Math.min(...boxes.map((box) => box.left)),
+		top: Math.min(...boxes.map((box) => box.top)),
+		right: Math.max(...boxes.map((box) => box.right)),
+		bottom: Math.max(...boxes.map((box) => box.bottom))
+	});
+	// Two lights that crossed would dim each other where they met, so the second starts where the first ends.
+	const level = side.top < spot.bottom && side.bottom > spot.top;
+	if (level && side.left < spot.right && side.right > spot.right) side.left = spot.right;
+	Object.assign(fade.style, {
+		top: "0",
+		left: "0",
+		width: "100vw",
+		height: "100vh",
+		borderRadius: "0",
+		boxShadow: "none",
+		background: FADE,
+		clipPath: `path(evenodd, "M0 0H${FAR_PX}V${FAR_PX}H0Z${boxPath(spot)}${boxPath(side)}")`
+	});
+}
+
+/**
+ * Foundry's own sidebar Tour opens each step's tab only for its own steps, and
+ * its canvas Tour each step's controls, so this one does both for the Realm's.
  * @param {typeof foundry.nue.Tour} Tour
  */
 const realmTourClass = (Tour) => class RealmTour extends Tour {
+	/** The scene controls a step took from the Referee's hand, handed back as it ends. */
+	#held = null;
+
 	/** @override */
 	async _preStep() {
 		await super._preStep();
 		await showSidebarTab(this.currentStep?.sidebarTab);
+		this.#held = await showSceneControl(this.currentStep?.layer, this.currentStep?.tool);
+	}
+
+	/** @override */
+	async _postStep() {
+		await super._postStep();
+		const held = this.#held;
+		this.#held = null;
+		await handBackSceneControl(held);
 	}
 
 	/** @override */
 	async _renderStep() {
 		await super._renderStep();
+		const step = this.currentStep;
+		const tooltip = game.tooltip?.tooltip;
+		if (!step?.selector || !tooltip) return;
 		// Marks the step as one of ours, for its spacing. Core clears the tooltip's classes each time it shows one.
-		if (this.currentStep?.selector) game.tooltip?.tooltip?.classList.add("bastionland-tour");
+		tooltip.classList.add("bastionland-tour");
+		const beside = step.beside
+			? [...document.querySelectorAll(step.beside)].map((element) => element.getBoundingClientRect()).filter((box) => box.width > 0)
+			: [];
+		if (!beside.length) return;
+		// Core opens it hard against what it points at, which here is over the tools the step opened.
+		tooltip.style.left = `${Math.ceil(Math.max(...beside.map((box) => box.right)) + TOOLTIP_MARGIN_PX)}px`;
+		lightBeside(this.fadeElement, this.targetElement, beside);
 	}
 };
 
@@ -175,8 +314,8 @@ export async function showWhereRealmsAreMade() {
 }
 
 /**
- * Show the GM the buttons beside the sidebar once the world's first Realm is
- * made and in view. Not for a second Realm, nor while the buttons are hidden
+ * Show the GM the Realm tools and the buttons beside the sidebar once the
+ * world's first Realm is made and in view. Not for a second Realm, nor while the buttons are hidden
  * because another Scene is in view, nor over another Tour still on screen,
  * nor once the GM has turned the Tours off.
  */

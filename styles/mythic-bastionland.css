@@ -10321,6 +10321,17 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	margin: 0;
 }
 
+/* No single word left on a paragraph's last line. */
+.bastionland-welcome :is(p, dd) {
+	text-wrap: pretty;
+}
+
+/* A tick box's hint stands close under its label, in line with the words. */
+.bastionland-welcome .bastionland-check + .hint {
+	margin-top: -0.35rem;
+	padding-left: 1.65rem;
+}
+
 .bastionland-welcome__masthead {
 	display: flex;
 	flex-direction: column;
@@ -10378,7 +10389,7 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	flex-direction: column;
 	gap: 0.6rem;
 	margin: 0;
-	padding: 0.6rem 0.75rem;
+	padding: 0.6rem;
 	border: 1px solid var(--bastionland-rule);
 	border-radius: 3px;
 	background: rgb(var(--bastionland-sheen-rgb) / calc(0.25 * var(--bastionland-sheen)));
@@ -10389,11 +10400,12 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	align-items: start;
-	gap: 0.5rem;
+	gap: 0.4rem;
 }
 
+/* As wide as the widest of the marks, so none reaches its label. */
 .bastionland-welcome__always {
-	width: 13px;
+	width: 1.25rem;
 	margin-top: 0.2rem;
 	color: var(--bastionland-verdigris);
 	font-size: var(--bastionland-font-note);
@@ -10419,12 +10431,35 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	color: var(--bastionland-verdigris);
 }
 
-.bastionland-welcome__found > i,
-.bastionland-welcome__done > i {
-	margin-right: 0.25rem;
+/* The mark in a column of its own, on the first line, so words that wrap stay clear of it. */
+.bastionland-welcome :is(.bastionland-welcome__found, .bastionland-welcome__done) {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.4rem;
 }
 
-.bastionland-welcome__done code {
+.bastionland-welcome :is(.bastionland-welcome__found, .bastionland-welcome__done) > i {
+	flex: none;
+	line-height: inherit;
+}
+
+/* Where the copy is read from: the button at the end of the line that says so,
+   and the path on a line to itself, as it's nearly the width of the column. */
+.bastionland-welcome__copy {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.3rem 0.4rem;
+	margin-top: 0.3rem;
+}
+
+.bastionland-welcome__copy > .bastionland-welcome__done {
+	margin-top: 0;
+}
+
+.bastionland-welcome__copy > code {
+	grid-area: 2 / 1 / auto / -1;
+	justify-self: start;
 	overflow-wrap: anywhere;
 	white-space: normal;
 }
@@ -10434,9 +10469,9 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	display: inline-flex;
 	align-items: center;
 	gap: 0.3rem;
+	grid-area: 1 / 2;
 	width: auto;
-	margin-left: 0.4rem;
-	vertical-align: middle;
+	margin: 0;
 	height: 1.5rem;
 	padding: 0 0.5rem;
 	font-family: var(--bastionland-font-caps);
@@ -10524,7 +10559,8 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 }
 
 .bastionland-welcome__where dt i {
-	width: 1.1rem;
+	flex: none;
+	width: 1.25rem;
 	color: var(--bastionland-rubric);
 	text-align: center;
 }
@@ -10532,10 +10568,17 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 @container (width < 30rem) {
 	.bastionland-welcome__where {
 		grid-template-columns: minmax(0, 1fr);
+		row-gap: 0.1rem;
 	}
 
+	/* Under its name's words, past the icon, and closer to it than to the next name. */
 	.bastionland-welcome__where dd {
-		margin-bottom: 0.3rem;
+		margin-bottom: 0.45rem;
+		padding-left: 1.65rem;
+	}
+
+	.bastionland-welcome__where dd:last-of-type {
+		margin-bottom: 0;
 	}
 }
 
@@ -10707,6 +10750,12 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
    the button. Core anchors it by `right`, so a right margin moves it further out. */
 #tooltip.bastionland-tour.text-left {
 	margin-right: 12px;
+}
+
+/* The same for a step that opens to the right, which core anchors by `left`:
+   the crown's, moved past the Realm tools opened beside it. */
+#tooltip.bastionland-tour.text-right {
+	margin-left: 12px;
 }
 
 /* The Visited Marks window (module/apps/VisitedMarks.js): each mark beside a

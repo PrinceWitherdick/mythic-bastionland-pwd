@@ -5,7 +5,7 @@ import { ART_ROOT, EXPECTED_PAGES } from "../rules/book-art.js";
 import { COMPANY_MAX, COMPANY_MIN, clampCompany, suggestedCompany } from "../rules/welcome-company.js";
 import { openRulebook } from "../rulebook/BookReader.js";
 import { bringInRulebook, importFoundRulebook } from "../rulebook/bring-in.js";
-import { RULEBOOK_DIR, RULEBOOK_HOOK, foundRulebook, rulebookPath } from "../rulebook/store.js";
+import { RULEBOOK_HOOK, foundRulebook, rulebookPath } from "../rulebook/store.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { hasHadSetup, isSetupDone } from "../world-setup.js";
 import { TOURS_SETTING, showWhereRealmsAreMade, toursShown, worldHasRealm } from "./realm-tour.js";
@@ -147,7 +147,6 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 		return Object.assign(context, {
 			pages: EXPECTED_PAGES,
 			root: ART_ROOT,
-			dir: RULEBOOK_DIR,
 			artDone: !!index,
 			importedOn: importDate(index?.importedAt),
 			path,

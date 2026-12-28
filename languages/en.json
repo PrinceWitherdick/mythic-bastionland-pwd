@@ -28,7 +28,7 @@
       },
       "welcome": {
         "label": "Solo Play",
-        "hint": "The Realm's Myths, Landmarks and Barriers stay hidden from you too, and turn up as the Company travels. You can change this later in the Toolkit's Settings."
+        "hint": "Hides Myths, Landmarks and Barriers from you too, until the Company finds them. Change it later in the Toolkit’s Settings."
       },
       "unknownMyth": "A Myth not yet met",
       "unknownMythHint": "Nothing is known of it until one of its Omens is met.",
@@ -8363,12 +8363,16 @@
       },
       "welcome": {
         "label": "Skip the Tours",
-        "hint": "Once this window is closed, a Tour shows where Realms are made, and another shows the Realm’s buttons once the first is made. Skipped, both wait in the Tours window to play when you like, here and in any new world you open in this browser."
+        "hint": "Two Tours show how to make a Realm and use its buttons. Skipping applies to new worlds in this browser too; play them any time from the Tours window."
       }
     },
     "realmButtonsTour": {
       "title": "The Realm’s Buttons",
-      "description": "The two buttons beside the sidebar on a Realm: Mark the Hexes Visited, and Places.",
+      "description": "The Realm tools under the crown, and the two buttons beside the sidebar: Mark the Hexes Visited, and Places.",
+      "tools": {
+        "title": "The Realm Tools",
+        "content": "The crown holds your tools for this Realm. Only the Referee has it, and only on a Realm.\nInspect hexes opens a hex in Places. Paint the Realm is one brush for terrain, rivers, Barriers, Holdings and Landmarks.\nThe rest make the Wilderness Roll, reroll the Realm, and change its look, its Fog of War, its map picture and its size."
+      },
       "marks": {
         "title": "Mark the Hexes Visited",
         "content": "The footprints mark every hex the Company has been to on the map, or hide the marks again. Each player chooses for their own browser.\nRight-click them to choose the mark: a pencilled ring, a tick, a cross or the hex’s edge, each in a colour of your choosing."
@@ -8386,27 +8390,27 @@
       "lead": "A game of Knights, Seers and Myths, by Chris McDowall.",
       "book": {
         "heading": "Your Rulebook",
-        "intro": "The rulebook doesn’t come with this system. If you own the PDF, the {pages}-page one, choose it here and this world is filled in from it.",
+        "intro": "The rulebook doesn’t come with this system. If you own the {pages}-page PDF, choose it here to fill in this world.",
         "choose": "Choose the PDF",
         "chooseAnother": "Choose a different PDF",
         "found": {
-          "pending": "We already have your rulebook: the PDF you brought into another world is on this server, so there’s nothing to choose. What this world needs from it is imported by itself.",
-          "importing": "We already have your rulebook: the PDF you brought into another world is on this server, so there’s nothing to choose. Importing what this world needs from it now…",
-          "done": "We already had your rulebook: the PDF you brought into another world is on this server, and what this world needs from it has been imported. There was nothing to choose."
+          "pending": "Your rulebook is already on this server, from another world. It will be imported here too.",
+          "importing": "Your rulebook is already on this server, from another world. Importing it here now…",
+          "done": "Your rulebook was already on this server, from another world. It’s been imported here too."
         },
         "art": {
           "label": "The art and tables",
-          "hint": "Every Knight’s, Seer’s and Myth’s picture, the text the choosers fill characters in from, the Spark Tables, and compendiums of Arms & Goods. The PDF is read in your browser, and what’s taken from it is saved to {root} in your Foundry data folder.",
+          "hint": "The book’s pictures, character text, Spark Tables, and Arms & Goods. Saved to {root} in your Foundry data folder.",
           "done": "Already imported.",
           "doneOn": "Imported on {date}."
         },
         "keep": {
           "label": "A copy to read in Foundry",
-          "hint": "Always kept. Opens with B, or the Rulebook button in the Journal tab, with its chapters and search. It’s copied to {dir} in your Foundry data folder, which anyone signed into the world can fetch if they know the path.",
-          "done": "This world reads its rulebook from"
+          "hint": "Press B to open it, or use the Rulebook button in the Journal tab. Anyone signed in can fetch the file if they know its path.",
+          "done": "Kept at"
         },
         "busy": "Importing…",
-        "later": "Later on, Import PDF on the hotbar and the Rulebook button in the Journal tab both do this again."
+        "later": "To do this again, use Import PDF on the hotbar."
       },
       "company": {
         "heading": "The Company",
@@ -8415,8 +8419,8 @@
         "more": "One Knight more",
         "button": "Knight Those Subjects",
         "busy": "Knighting…",
-        "waiting": "Signed in and waiting for a Knight: {names}. Each is given one, and it opens on their screen for them to choose.",
-        "nobody": "No players are signed in yet. The count follows them as they join; Knights nobody is signed in for wait in the Actors tab, where Played by on the sheet gives them to a player.",
+        "waiting": "Waiting for a Knight: {names}. Each is given one, which opens on their screen.",
+        "nobody": "No players are signed in yet. Spare Knights wait in the Actors tab; use Played by on the sheet to give one to a player.",
         "made": "Knighted {count}.",
         "given": "Given to {names}.",
         "left": "Still in the Actors tab for a player: {count}.",
@@ -8428,23 +8432,23 @@
         "heading": "Where Things Are",
         "knights": {
           "term": "Knights",
-          "text": "Create Actor in the Actors tab makes a Knight, then offers to roll or pick one from the book."
+          "text": "Create Actor in the Actors tab: roll one, or pick from the book."
         },
         "realms": {
           "term": "Realms",
-          "text": "New Realm in the Scenes tab draws a Realm map to explore, hex by hex."
+          "text": "New Realm in the Scenes tab: a map to explore hex by hex."
         },
         "sites": {
           "term": "Sites",
-          "text": "New Site in the Journal tab, or on the hotbar, maps a Site that players see as they explore it."
+          "text": "New Site in the Journal tab or on the hotbar: a map revealed as players explore."
         },
         "referee": {
           "term": "The Referee’s Tables",
-          "text": "Referee Rolls, Spark Tables, Time and the Referee Toolkit, where the Myths and their Omens are kept, wait in the Roll Tables tab."
+          "text": "In the Roll Tables tab, with Time and the Referee Toolkit, which holds the Myths and Omens."
         },
         "tutorial": {
           "term": "The Tutorial",
-          "text": "Lessons played with the real sheet, map and Toolkit, for you and your players, on a practice ground that touches nothing in your game. It is on everybody’s hotbar."
+          "text": "Lessons with the real sheet, map and Toolkit, for you and your players. Nothing in your game is touched. It’s on everybody’s hotbar."
         }
       },
       "finish": "Done",
