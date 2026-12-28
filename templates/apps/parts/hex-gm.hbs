@@ -265,6 +265,7 @@
 		<li class="bastionland-hex-lore__hint">{{localize "bastionland.hexGm.myth.noOmen"}}</li>
 		{{/each}}
 	</ul>
+	{{#if omensNote}}<p class="bastionland-hex-lore__hint">{{omensNote}}</p>{{/if}}
 	{{#if cast.length}}
 	<div class="bastionland-hex-lore__cast">
 		<span class="bastionland-hex-lore__omen-label">{{localize "bastionland.gmToolkit.cast.title"}}</span>

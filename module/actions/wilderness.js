@@ -374,6 +374,8 @@ function resultContext({ index, outcome, revealLandmark, scene, city, named, pha
 			complete: outcome.complete,
 			omen: t("realm.wilderness.omen", { omen: outcome.omen, count: OMEN_COUNT }),
 			omenText: outcome.complete ? null : entry?.omens?.[outcome.omen - 1] ?? null,
+			// A rule the page sets on all its Omens, such as where the Company must be to meet them.
+			omensNote: outcome.complete ? null : entry?.omensNote || null,
 			// The Scenes the Referee linked to the Omen just met, each to be activated from the card.
 			scenes: outcome.complete ? [] : omenSceneChips(omenSceneIds(scene, outcome.myth, { entry })[outcome.omen - 1])
 		};

@@ -309,6 +309,8 @@ function mythContext(scene, myth, index) {
 		none: myth.omen <= 0,
 		all: myth.omen >= OMEN_COUNT,
 		omens,
+		// A rule about all its Omens; played alone, unread until the first of them is met.
+		omensNote: solo && myth.omen <= 0 ? null : entry?.omensNote || null,
 		// Each of the Cast by name, opening the first actor made of them; anyone dropped in by hand after them.
 		cast: [
 			...members.map((member) => ({ name: member.name, uuid: member.actors[0]?.uuid ?? null })),

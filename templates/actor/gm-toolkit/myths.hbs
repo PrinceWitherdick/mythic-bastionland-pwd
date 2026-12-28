@@ -67,6 +67,7 @@
 			      it and crosses out the ones before it; clicking it again takes it
 			      back. The one playing out and the one to come are written out;
 			      each other is cut to a line, which hovering reads in full. --}}
+			{{#if omensNote}}<p class="bastionland-hint">{{omensNote}}</p>{{/if}}
 			<ol class="bastionland-gm-toolkit__omens">
 				{{#each omens}}
 				<li class="bastionland-gm-toolkit__omen{{#if past}} is-past{{/if}}{{#if current}} is-current{{/if}}{{#if next}} is-next{{/if}}{{#if cut}} is-cut{{/if}}" data-action="markOmen" data-omen="{{number}}">

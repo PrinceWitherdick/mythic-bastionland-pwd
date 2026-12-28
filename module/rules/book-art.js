@@ -29,8 +29,8 @@ export const INDEX_FILE = "index.json";
  * on to a second sentence. 17 stopped reading dice that count something in a Seer's trait as an attack,
  * so the Seers compendium is made again without it. 18 added a picture of each Knight's whole page.
  * 19 added the book's words for the Basic Rules shown while the game is paused. 20 files everything in the
- * compendiums under its own folder, where some had been given each other's. 21 kept a Cast's line whole
- * where it runs on after a parenthesis.
+ * compendiums under its own folder, where some had been given each other's. 21 added what a page says above a
+ * Myth's Omens about all of them, and kept a Cast's line whole where it runs on after a parenthesis.
  */
 export const INDEX_VERSION = 21;
 
@@ -483,8 +483,9 @@ const OMEN_START = /^(\d+)\.\s*(.*)$/;
  * A Myth's Omens and Cast. The Omens fill the left column and the Cast the
  * right, above a table and the prompts along the foot.
  * @param {object[]} items From `page.getTextContent()`.
- * @returns {{verse: string[]|null, omens: string[], cast: CastEntry[], castNote: string, table: MythTable|null, prompts: {label: string, value: string}[]|null}|null}
- *   `verse` is the couplet under the Myth's name, one line each. `castNote` is
+ * @returns {{verse: string[]|null, omens: string[], omensNote: string, cast: CastEntry[], castNote: string, table: MythTable|null, prompts: {label: string, value: string}[]|null}|null}
+ *   `verse` is the couplet under the Myth's name, one line each. `omensNote` is
+ *   a rule about all its Omens, printed above the first of them, and `castNote`
  *   text about the whole Cast, printed above the first entry. `prompts` are
  *   the Landmark prompts along the foot, "Dwelling: …" to "Ruin: …". Null when
  *   the columns can't be found.
@@ -504,10 +505,10 @@ export function mythTextFromItems(items) {
 		return y < top && y > bottom && inColumn(x);
 	}));
 
-	const omens = readOmens(column((x) => x < split));
+	const { omens, omensNote } = readOmens(column((x) => x < split));
 	const { cast, castNote } = readCast(column((x) => x >= split));
 	if (!omens.length && !cast.length) return null;
-	return { verse: mythVerseFromItems(items, { runs }), omens, cast, castNote, table: mythTableFromItems(items, { runs, lines }), prompts: promptsFromItems(items) };
+	return { verse: mythVerseFromItems(items, { runs }), omens, omensNote, cast, castNote, table: mythTableFromItems(items, { runs, lines }), prompts: promptsFromItems(items) };
 }
 
 /**
@@ -669,16 +670,18 @@ export function mythTableFromItems(items, { runs = textRuns(items), lines: pageL
 
 /**
  * @param {ReturnType<typeof textLines>} lines The Omens column.
- * @returns {string[]} Each numbered Omen, in order.
+ * @returns {{omens: string[], omensNote: string}} Each numbered Omen, in order, and the text above the first.
  */
 function readOmens(lines) {
 	const omens = [];
+	const notes = [];
 	for (const { text } of lines) {
 		const start = OMEN_START.exec(text);
 		if (start) omens.push(start[2]);
 		else if (omens.length) omens.push(joinLines(omens.pop(), text));
+		else notes.push(text);
 	}
-	return omens;
+	return { omens, omensNote: logicalLines(notes).join(" ") };
 }
 
 /**
@@ -825,7 +828,7 @@ export function indexEntry({ kind, d6, d12, page, name = null, file, path = null
 		case "seer":
 			return { ...entry, stats: text?.stats ?? null, lines: text?.lines ?? null, prompts: text?.prompts ?? null };
 		case "myth":
-			return { ...entry, verse: text?.verse ?? null, omens: text?.omens ?? null, cast: text?.cast ?? null, castNote: text?.castNote ?? null, table: text?.table ?? null, prompts: text?.prompts ?? null };
+			return { ...entry, verse: text?.verse ?? null, omens: text?.omens ?? null, omensNote: text?.omensNote || null, cast: text?.cast ?? null, castNote: text?.castNote ?? null, table: text?.table ?? null, prompts: text?.prompts ?? null };
 		default:
 			return entry;
 	}

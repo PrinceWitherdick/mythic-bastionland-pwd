@@ -648,6 +648,8 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			// Clicking a row marks that Omen; clicking the one playing out takes
 			// it back, so what each does is said where the pointer is.
 			omens: solo ? omens.filter((omen) => omen.met) : omens,
+			// A rule about all its Omens; played alone, unread until the first of them is met.
+			omensNote: solo && myth.omen <= 0 ? null : entry?.omensNote || null,
 			pips: omens,
 			complete: myth.omen >= OMEN_COUNT,
 			resolved: kept.resolved,
