@@ -1,0 +1,74 @@
+<div class="bastionland-dialog__body bastionland-battlefield">
+	{{!-- A new Battlefield (newBattlefield in module/actions/battlefield.js): its name, who of the Company fights,
+	      whom they face and how many of each, and how the fight begins. --}}
+	<div class="form-group">
+		<label for="bastionland-battlefield-name">{{localize "bastionland.battlefield.nameLabel"}}</label>
+		<div class="form-fields">
+			<input id="bastionland-battlefield-name" type="text" name="name" value="{{name}}" autocomplete="off">
+		</div>
+	</div>
+
+	{{#if company.length}}
+	<fieldset class="bastionland-battlefield__company">
+		<legend>{{localize "bastionland.battlefield.company"}}</legend>
+		{{#each company}}
+		<label class="bastionland-check bastionland-battlefield__row{{#if step}} bastionland-battlefield__row--squire{{/if}}">
+			<input type="checkbox" name="who-{{id}}" checked>
+			<span class="bastionland-check__label">{{name}}</span>
+		</label>
+		{{/each}}
+	</fieldset>
+	{{else}}
+	<p class="bastionland-empty">{{localize "bastionland.battlefield.noCompany"}}</p>
+	{{/if}}
+
+	<input type="search" class="bastionland-battlefield__search" placeholder="{{localize "bastionland.battlefield.search"}}" aria-label="{{localize "bastionland.battlefield.search"}}" autocomplete="off">
+
+	<div class="bastionland-battlefield__lists">
+		<div class="bastionland-battlefield__heads">
+			<span>{{localize "bastionland.battlefield.foes"}}</span>
+			<span>{{localize "bastionland.battlefield.howMany"}}</span>
+		</div>
+		{{#each sections}}
+		<fieldset class="bastionland-battlefield__list" data-search-section>
+			<legend>{{legend}}</legend>
+			{{#each rows}}
+			<label class="bastionland-check bastionland-battlefield__row" data-search="{{search}}">
+				<input type="checkbox" name="foe-{{index}}" {{checked checked}}>
+				<span class="bastionland-check__label">
+					<strong>{{name}}</strong>
+					{{#if detail}}<span class="bastionland-check__detail">{{detail}}</span>{{/if}}
+				</span>
+				<input type="number" class="bastionland-battlefield__count" name="count-{{index}}" value="1" min="1" max="{{../../countMax}}" step="1" aria-label="{{localize "bastionland.battlefield.howMany"}}: {{name}}">
+			</label>
+			{{/each}}
+		</fieldset>
+		{{/each}}
+		{{#unless sections.length}}
+		<p class="bastionland-empty">{{localize "bastionland.battlefield.noFoes"}}</p>
+		{{/unless}}
+		<p class="bastionland-empty bastionland-battlefield__none" hidden>{{localize "bastionland.battlefield.noMatch"}}</p>
+	</div>
+
+	<fieldset>
+		<legend>{{localize "bastionland.battlefield.begins"}}</legend>
+		<label class="bastionland-check">
+			<input type="checkbox" name="unready">
+			<span class="bastionland-check__label">{{localize "bastionland.battlefield.unready"}}</span>
+		</label>
+		<p class="hint">{{localize "bastionland.battlefield.unreadyHint"}}</p>
+		<label class="bastionland-check">
+			<input type="checkbox" name="hidden">
+			<span class="bastionland-check__label">{{localize "bastionland.battlefield.hidden"}}</span>
+		</label>
+		<label class="bastionland-check">
+			<input type="checkbox" name="steeds" checked>
+			<span class="bastionland-check__label">{{localize "bastionland.battlefield.steeds"}}</span>
+		</label>
+	</fieldset>
+
+	<label class="bastionland-check">
+		<input type="checkbox" name="go" checked>
+		<span class="bastionland-check__label">{{localize "bastionland.battlefield.go"}}</span>
+	</label>
+</div>

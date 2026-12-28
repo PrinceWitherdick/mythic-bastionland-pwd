@@ -131,3 +131,48 @@ describe("uncertain initiative, a lever from the author's blog", () => {
 		delete globalThis.Hooks;
 	});
 });
+
+describe("a Battlefield made with the Company caught unready", () => {
+	const battlefield = (kept) => ({
+		getFlag: (scope, key) => (scope === SYSTEM_ID && key === "battlefield" ? kept : undefined),
+		update: vi.fn(async (changes) => { kept.unready = changes[`flags.${SYSTEM_ID}.battlefield.unready`]; })
+	});
+
+	it("opens the Surprise window as its fight begins, with the Company's side ticked", async () => {
+		const { registerSurpriseHooks } = await import("../../module/actions/surprise.js");
+		const hooks = {};
+		globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
+		registerSurpriseHooks();
+		delete globalThis.Hooks;
+		const combat = fight({ started: false, round: 0, turnOf: null });
+		combat.combatants[0].actor.hasPlayerOwner = true;
+		combat.scene = battlefield({ from: "realm", unready: true });
+		hooks.combatStart(combat);
+		await Promise.resolve();
+		expect(inputDialog.mock.calls.at(-1)[0].context).toMatchObject({
+			uncertain: false,
+			combatants: [{ name: "Moss", checked: true }, { name: "Bandit", checked: false }]
+		});
+		// Kept for another fight, the page doesn't catch them unready twice.
+		expect(combat.scene.update).toHaveBeenCalledOnce();
+		inputDialog.mockClear();
+		const second = fight({ started: false, round: 0, turnOf: null });
+		second.scene = combat.scene;
+		hooks.combatStart(second);
+		expect(inputDialog).not.toHaveBeenCalled();
+	});
+
+	it("opens nothing for one made with the Company ready, nor for any other Scene", async () => {
+		const { registerSurpriseHooks } = await import("../../module/actions/surprise.js");
+		const hooks = {};
+		globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
+		registerSurpriseHooks();
+		delete globalThis.Hooks;
+		const combat = fight({ started: false, round: 0, turnOf: null });
+		for (const scene of [battlefield({ from: "realm", unready: false }), battlefield(undefined), null]) {
+			combat.scene = scene;
+			hooks.combatStart(combat);
+		}
+		expect(inputDialog).not.toHaveBeenCalled();
+	});
+});

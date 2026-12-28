@@ -32,10 +32,22 @@ function viewCentre(scene) {
  * @param {number} grid The Scene's grid size.
  * @returns {object}
  */
-function tokenAt(token, centre, grid) {
+export function tokenAt(token, centre, grid) {
 	const corner = { x: centre.x - ((token.width ?? 1) * grid) / 2, y: centre.y - ((token.height ?? 1) * grid) / 2 };
 	const { x, y } = token.getSnappedPosition?.(corner) ?? corner;
 	return { ...token.toObject(), x: Math.round(x), y: Math.round(y) };
+}
+
+/**
+ * Add Tokens to a Combat, those hidden from the players fighting hidden too.
+ * @param {Combat} combat
+ * @param {TokenDocument[]} tokens
+ * @param {Scene} scene The Scene they stand on.
+ * @returns {Promise<void>}
+ */
+export async function joinCombat(combat, tokens, scene) {
+	if (!tokens.length) return;
+	await combat.createEmbeddedDocuments("Combatant", tokens.map((token) => ({ tokenId: token.id, sceneId: scene.id, actorId: token.actorId, hidden: token.hidden })));
 }
 
 /**
@@ -101,9 +113,7 @@ async function bringToFight(actors, scene, { already, hidden = false }) {
 	const ids = new Set(actors.map((actor) => actor.id));
 	const theirs = scene.tokens.filter((token) => ids.has(token.actorId));
 	const joining = absentFrom(theirs, combat.combatants.map((combatant) => combatant.tokenId));
-	if (joining.length) {
-		await combat.createEmbeddedDocuments("Combatant", joining.map((token) => ({ tokenId: token.id, sceneId: scene.id, actorId: token.actorId, hidden: token.hidden })));
-	}
+	await joinCombat(combat, joining, scene);
 
 	// Everyone brought: those placed on the Scene, and those already on it who only joined the fight.
 	const brought = [...new Map([...placed, ...joining].map((token) => [token.id, token])).values()];
@@ -113,26 +123,31 @@ async function bringToFight(actors, scene, { already, hidden = false }) {
 }
 
 /**
- * Add the button to the Combat tracker's controls, in the tracker's own dress.
+ * Add a Referee's button to the Combat tracker's controls, in the tracker's
+ * own dress, unless it is there already.
  * @param {HTMLElement|{0: HTMLElement}} html The tracker as drawn.
+ * @param {object} button
+ * @param {string} button.action What marks it, so it is added once.
+ * @param {string} button.icon Font Awesome classes.
+ * @param {string} button.label Said on hover, and to a screen reader.
+ * @param {() => unknown} button.onClick
  */
-function addMusterButton(html) {
+export function addTrackerButton(html, { action, icon, label, onClick }) {
 	const root = html instanceof HTMLElement ? html : html?.[0];
-	if (!game.user.isGM || !root || root.querySelector(`[data-action="${MUSTER_ACTION}"]`)) return;
+	if (!game.user.isGM || !root || root.querySelector(`[data-action="${action}"]`)) return;
 	const controls = root.querySelector(".encounter-controls");
 	const left = controls?.querySelector(".control-buttons.left");
 	if (!left) return;
 	const button = document.createElement("button");
 	button.type = "button";
-	button.className = "inline-control combat-control icon fa-solid fa-chess-knight";
-	button.dataset.action = MUSTER_ACTION;
-	const label = t("muster.button");
+	button.className = `inline-control combat-control icon ${icon}`;
+	button.dataset.action = action;
 	button.dataset.tooltip = label;
 	button.setAttribute("aria-label", label);
 	button.addEventListener("click", (event) => {
 		event.preventDefault();
 		event.stopPropagation();
-		return bringCompany();
+		return onClick();
 	});
 	left.append(button);
 	// The round's title stays in the middle: the other side gets a blank of the same width.
@@ -143,5 +158,10 @@ function addMusterButton(html) {
 
 /** Called during init. */
 export function registerMuster() {
-	Hooks.on("renderCombatTracker", (_app, html) => addMusterButton(html));
+	Hooks.on("renderCombatTracker", (_app, html) => addTrackerButton(html, {
+		action: MUSTER_ACTION,
+		icon: "fa-solid fa-chess-knight",
+		label: t("muster.button"),
+		onClick: () => bringCompany()
+	}));
 }

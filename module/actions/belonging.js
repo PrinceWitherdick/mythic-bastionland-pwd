@@ -29,6 +29,15 @@ export function linkedActor(uuid) {
 }
 
 /**
+ * @param {Actor} actor
+ * @returns {Actor|null} The steed they ride, while it lives.
+ */
+export function livingSteedOf(actor) {
+	const steed = linkedActor(actor.system?.steed);
+	return steed && !steed.system?.slain ? steed : null;
+}
+
+/**
  * The arms a Knight's or Squire's shield shows, on their sheet and their
  * Token: their own, or, for a Squire who has painted none, those of the Knight
  * they serve (rules/squires.js armsBorne).

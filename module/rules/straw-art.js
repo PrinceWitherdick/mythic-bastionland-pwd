@@ -5,6 +5,7 @@
  * without Foundry.
  */
 import { SYSTEM_PATH } from "../system-id.js";
+import { artCredits } from "./art-credits.js";
 import { createRandom } from "./random.js";
 
 /** Where the pictures are served from. */
@@ -132,14 +133,8 @@ export function lipAt(x) {
 }
 
 /** @returns {string} The credits file, an entry for each picture. */
-export function strawArtCredits() {
-	const entries = STRAW_ART_CREDITS.flatMap(({ files, title, byline, date, source, url, licence, licenceUrl, changes }) => [
-		`## ${files.map((file) => `\`${file}\``).join(", ")}`,
-		"",
-		`[${title}](${url}), ${byline}, ${date}. ${source}. [${licence}](${licenceUrl}).`,
-		"",
-		changes,
-		""
-	]);
-	return ["# Draw Straws pictures", "", "The cup and the straw Draw Straws is played with, and the banners that hang beside them. None is this system's own work. All are free of copyright, so none asks for a credit; they are credited here all the same, with what was changed in each.", "", ...entries].join("\n");
-}
+export const strawArtCredits = () => artCredits(
+	"Draw Straws pictures",
+	"The cup and the straw Draw Straws is played with, and the banners that hang beside them. None is this system's own work. All are free of copyright, so none asks for a credit; they are credited here all the same, with what was changed in each.",
+	STRAW_ART_CREDITS
+);

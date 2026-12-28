@@ -14,7 +14,7 @@ import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { makeFreshKnight } from "./new-knight.js";
 import { canRise, riseFromDeath } from "./knight-powers.js";
-import { COMPANION_FLAG, linkedActor } from "./belonging.js";
+import { COMPANION_FLAG, livingSteedOf } from "./belonging.js";
 import { knightSquire } from "./squires.js";
 import { COMPANY_KNIGHT_FLAG, addedToCompany, inCompany, playersOf, worldKnights } from "./knights.js";
 import { timelineFallen, timelineTookUp } from "./timeline-events.js";
@@ -56,8 +56,7 @@ export const worldCompanions = ({ players = true } = {}) => game.actors.map((act
  */
 export function companionsOf(knight, { companions } = {}) {
 	const held = { uuid: knight.uuid, id: knight.id, squire: knight.system.squire, steed: knight.system.steed };
-	const linked = linkedActor(knight.system.steed);
-	const steed = linked && !linked.system?.slain ? linked : null;
+	const steed = livingSteedOf(knight);
 	const actors = companions ?? worldCompanions({ players: false });
 	const followers = followersOf(held, actors, squireOf(held, actors)).map((entry) => entry.actor);
 	return steed ? [steed, ...followers] : followers;

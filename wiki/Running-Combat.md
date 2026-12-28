@@ -2,6 +2,26 @@
 
 This page is the Referee's side of a fight: setting up the turn order and Surprise, attacking with NPCs, answering the players' Gambits and Denies, applying Damage, Morale, Warbands, afflictions and the effects drawn on the map. The Attack dialog and the Attack card work the same for everyone, and are explained on [Combat for Players](Combat-for-Players). How to build an NPC's stat block is on [NPCs, Structures and Compendiums](NPCs-Structures-and-Compendiums).
 
+## A Battlefield
+
+A fight here needs no map. The **scroll button** at the top of the Combat Tracker, beside the knight that brings the Company onto the Scene you're looking at, makes a **Battlefield**: a page of parchment with no grid, as if the fight were stepping out of a manuscript.
+
+A window asks first:
+
+- **Name:** what the page is called. It names the Scene and is written at the page's head.
+- **The Company:** everyone who rides with it, all ticked, each Squire under their Knight. Untick whoever isn't in this fight.
+- **Foes:** everyone else in the world, then everything in the NPCs and Beasts & Hirelings compendiums once the rulebook is imported. Search by name or by folder. Tick who is fought, and set **How many** beside each: three of one wolf come as three Tokens, numbered. One ticked from a compendium is brought into the world as the page is made, and joins its Myth's Cast.
+- **The Company is caught unready:** as the first fight there begins, the Surprise window opens with the Company ticked.
+- **Foes hidden to start:** their Tokens and their rows in the tracker start hidden from the players.
+- **Steeds beside their riders:** each steed stands behind its rider, out of the turn order.
+- **Take everyone there now:** untick it to set a fight out ahead of time. The Battlefield then waits in the Scenes list, in a **Battlefields** folder, until you activate it.
+
+The Company stands down the left of the page and their foes down the right, and the tracker holds all of them with the Company first. Press **Begin Combat** when you're ready.
+
+Ending the encounter asks whether to put the Battlefield away. Yes takes everyone back to the Scene they came from and deletes the page, with the Tokens on it. No keeps it for another fight. Whoever was brought into the world to fight stays in the Actors list.
+
+Each Myth's Cast in the [Referee Toolkit](The-Referee-Toolkit) has a **New Battlefield** button at its foot, which opens the same window with that Cast listed first, whoever of it the world has already ticked, and the page named for the Myth.
+
 ## Turn order and Surprise
 
 Nobody rolls initiative. As a character joins a Combat, the system places it: everyone a player owns goes ahead of everybody else, and the players sort out their own order among themselves. **Roll Initiative** in the Combat Tracker, for one combatant or for all, only puts them back in their side's place. In [Solo Play](Solo-Play) every Knight is on the players' side, whoever owns it.

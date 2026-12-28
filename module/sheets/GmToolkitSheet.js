@@ -24,6 +24,7 @@ import { hexStoreFlags, realmSceneChanges } from "../actions/scene-changes.js";
 import { viewAndShowHex } from "../actions/travels.js";
 import { CITY_CAST, addToCast, castActors, castKey, couldJoinCast, makeCastMember, removeFromCast } from "../actions/myth-cast.js";
 import { bringCast } from "../actions/muster.js";
+import { newBattlefield } from "../actions/battlefield.js";
 import { editMythNote, getMythNotes } from "../actions/myth-notes.js";
 import { awardMythGlory, replaceMyth, resolveMyth, unresolveMyth } from "../actions/myth-resolve.js";
 import { markMythOmen } from "../actions/omens.js";
@@ -218,6 +219,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			leaveCompany: GmToolkitSheet.#onLeaveCompany,
 			dropFromCast: GmToolkitSheet.#onDropFromCast,
 			bringCastActor: GmToolkitSheet.#onBringCastActor,
+			fightCast: GmToolkitSheet.#onFightCast,
 			...TIME_ACTIONS,
 			crisisRoll: GmToolkitSheet.#onCrisisRoll,
 			leaveOpen: GmToolkitSheet.#onLeaveOpen,
@@ -688,7 +690,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	 */
 	#castContext({ key, fold, cast, note, missingText, img = null, myth, actors, labels }) {
 		const { members, extras, made } = gatherCast(cast, actors, key);
-		this.#casts.set(key, { img, myth, members });
+		this.#casts.set(key, { img, myth, members, extras });
 		return {
 			key,
 			fold,
@@ -1678,6 +1680,18 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 	static #onBringCastActor(event, target) {
 		const actor = GmToolkitSheet.#documentFrom(target);
 		return actor ? bringCast([actor], { hidden: Boolean(event.altKey) }) : null;
+	}
+
+	/**
+	 * Set out a Battlefield against a Cast: whoever of it the world has comes ticked.
+	 * @this {GmToolkitSheet}
+	 */
+	static #onFightCast(_event, target) {
+		const key = target.closest("[data-cast-key]")?.dataset.castKey;
+		const cast = key ? this.#casts.get(key) : null;
+		if (!cast) return null;
+		const actors = [...cast.members.flatMap((member) => member.actors), ...cast.extras].map(({ uuid }) => fromUuidSync(uuid)).filter(Boolean);
+		return newBattlefield({ name: cast.myth, cast: { key, name: cast.myth, actors } });
 	}
 
 	/**

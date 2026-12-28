@@ -424,14 +424,15 @@ function drawWhenIdle(app) {
  * @param {HTMLElement|null|undefined} page
  * @param {string} term As typed.
  * @param {string} [noMatch] The selector of a line saying nothing was found, shown only then.
+ * @param {(row: HTMLElement) => boolean} [keep] Which rows are shown whatever the search, such as those already ticked.
  * @returns {number} How many rows are shown.
  */
-export function filterBySearch(page, term, noMatch = null) {
+export function filterBySearch(page, term, noMatch = null, keep = () => false) {
 	if (!page) return 0;
 	const words = searchable(String(term ?? "").trim());
 	let found = 0;
 	for (const row of page.querySelectorAll("[data-search]")) {
-		row.hidden = Boolean(words) && !row.dataset.search.includes(words);
+		row.hidden = Boolean(words) && !row.dataset.search.includes(words) && !keep(row);
 		if (!row.hidden) found++;
 	}
 	for (const section of page.querySelectorAll("[data-search-section]")) {
@@ -448,10 +449,11 @@ export function filterBySearch(page, term, noMatch = null) {
  * @param {HTMLInputElement|null|undefined} box
  * @param {HTMLElement|null|undefined} list What filterBySearch looks through.
  * @param {string} [noMatch] The selector of the line saying nothing was found.
+ * @param {(row: HTMLElement) => boolean} [keep] As filterBySearch takes it.
  */
-export function wireSearchBox(box, list, noMatch = null) {
+export function wireSearchBox(box, list, noMatch = null, keep = undefined) {
 	if (!box || !list) return;
-	box.addEventListener("input", () => filterBySearch(list, box.value, noMatch));
+	box.addEventListener("input", () => filterBySearch(list, box.value, noMatch, keep));
 	box.addEventListener("keydown", (event) => {
 		if (event.key === "Enter") event.preventDefault();
 	});

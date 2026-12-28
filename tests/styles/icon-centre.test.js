@@ -824,6 +824,36 @@ describe("centring the letters", () => {
 		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
 	});
 
+	// So is the button at a Cast's foot that sets a Battlefield out against it.
+	it("draws a Cast's Battlefield button as the sheet's own button", () => {
+		const cast = readFileSync(join(root, "templates/actor/gm-toolkit/cast.hbs"), "utf8");
+		expect(cast).toMatch(/<button type="button" class="bastionland-button bastionland-gm-toolkit__cast-fight" data-action="fightCast"[^>]*><i class="[^"]+" inert><\/i> /);
+		expect(rule("gm-toolkit.css", ".bastionland-page .bastionland-gm-toolkit__cast-fight").flex).toBe("none");
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-gm-toolkit__cast-fight")));
+		const moved = own.filter(({ body }) => /(^|;|\s)(display|height|min-height|line-height|padding|padding-(top|bottom|block)|align-items|vertical-align):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
+	 * The window that makes a Battlefield lists its ticks as every dialog does
+	 * (.bastionland-check), striped: a row's own rules pad it alike above and
+	 * below and move its words by nothing else, and the number beside a foe is
+	 * centred on the row, not on the name's first line.
+	 */
+	it("pads a Battlefield's rows alike above and below, and centres the number beside a foe on its row", () => {
+		const dialog = readFileSync(join(root, "templates/dialogs/battlefield.hbs"), "utf8");
+		const rows = [...dialog.matchAll(/<label class="([^"]*bastionland-battlefield__row[^"]*)"/g)].map(([, classes]) => classes.replace(/\{\{.*?\}\}.*$/, "").trim());
+		expect(rows.length).toBeGreaterThan(0);
+		for (const classes of rows) expect(classes.split(" ")).toContain("bastionland-check");
+		const [block, inline] = rule("chat.css", ".bastionland-battlefield__row").padding.split(/\s+/);
+		expect(block).toBe("0.2rem");
+		expect(inline).toBe("0.35rem");
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-battlefield__row(?![\w-])/.test(selector) && !selector.includes("__count")));
+		const moved = own.filter(({ body }) => /(^|;|\s)(display|height|min-height|line-height|padding-(top|bottom|block)|align-items|vertical-align):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+		expect(rule("chat.css", ".bastionland-dialog .bastionland-battlefield__count")).toMatchObject({ flex: "none", "align-self": "center" });
+	});
+
 	// A Chronicle's or notes' words stand as far from the frame above as at the sides.
 	it("insets the words of rich text on a sheet alike at the top and the sides", () => {
 		expect(rule("mythic-bastionland.css", ".bastionland-page prose-mirror").padding).toBe("0");

@@ -167,6 +167,9 @@ describe("system boot", () => {
 		expect(game.system.api.openGmToolkit).toBeTypeOf("function");
 		// Draw Straws, for the Referee's macro.
 		expect(game.system.api.drawStraws).toBeTypeOf("function");
+		// A Battlefield, for a macro: the Combat tracker's own button is added as the tracker is drawn.
+		expect(game.system.api.newBattlefield).toBeTypeOf("function");
+		expect(hooks.renderCombatTracker).toBeTypeOf("function");
 	});
 
 	it("makes the GM Toolkit each GM's character, so core's own C opens it, and keeps their chat their own", () => {

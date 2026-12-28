@@ -31,6 +31,7 @@ import { KNIGHT_TOKEN_NAMES_STEP, registerKnightTokenNames, showExistingKnightNa
 import { FOLLOWER_TOKEN_LINK_STEP, KNIGHT_TOKEN_LINK_STEP, STEED_TOKEN_LINK_STEP, linkExistingFollowerTokens, linkExistingKnightTokens, linkExistingSteedTokens, registerCompanionTokenLink, registerKnightTokenLink } from "./module/actions/knight-token-link.js";
 import { registerThreadsWatch } from "./module/actions/threads.js";
 import { registerMuster } from "./module/actions/muster.js";
+import { newBattlefield, registerBattlefield } from "./module/actions/battlefield.js";
 import { markTheSlain, SLAIN_STEP } from "./module/actions/slain.js";
 import { COUNCIL_RETAINERS_STEP, seatCouncilRetainers } from "./module/actions/court.js";
 import { registerLedgerHooks } from "./module/actions/ledger.js";
@@ -237,6 +238,8 @@ const API = Object.freeze({
 	// Draw Straws among the Company's Knights, for the Referee's macro.
 	drawStraws,
 	newSite,
+	// A page of parchment for a fight, the Company down one side and their foes down the other.
+	newBattlefield,
 	newOwnMyth,
 	newOwnKnight,
 	openGmToolkit,
@@ -707,6 +710,8 @@ Hooks.once("init", () => {
 	registerCompanionTokenLink();
 	// The Combat tracker's button that brings the Company onto the Scene and into the fight.
 	registerMuster();
+	// And the one beside it that sets a fight out on a page of parchment, with whoever is to be in it.
+	registerBattlefield();
 	// What's left open is drawn again on every client once the Toolkit's list of it changes.
 	registerThreadsWatch();
 

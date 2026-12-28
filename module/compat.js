@@ -220,11 +220,14 @@ export function FrameButtonsMixin(Base) {
  * @param {string} levelId
  * @param {string} name
  * @param {string} paper
+ * @param {string|null} [picture] A picture laid over the paper, as a Battlefield's page is: the Level's
+ *   background on v14, the Scene's own on v13.
  * @returns {object}
  */
-export function paperSceneData(levelId, name, paper) {
-	if (isV13()) return { backgroundColor: paper };
-	return { levels: [{ _id: levelId, name, background: { color: paper } }], initialLevel: levelId };
+export function paperSceneData(levelId, name, paper, picture = null) {
+	const src = picture ? { src: picture } : {};
+	if (isV13()) return { backgroundColor: paper, ...(picture ? { background: src } : {}) };
+	return { levels: [{ _id: levelId, name, background: { color: paper, ...src } }], initialLevel: levelId };
 }
 
 /**

@@ -8,6 +8,7 @@ import { CAST_FLAG, CITY_CAST } from "../rules/myth-cast.js";
 import { ownMythKey } from "../rules/own-myths.js";
 import { mythReference } from "../rules/realm.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { findFlaggedFolder, flaggedFolder } from "./folders.js";
 import { castData } from "./npc.js";
 
 export { CITY_CAST };
@@ -58,21 +59,7 @@ export function castActors() {
  * @param {string|null} name What to call the folder: the Myth's name.
  * @returns {Promise<Folder|null>}
  */
-async function castFolder(key, name) {
-	const found = game.folders.find((folder) => folder.type === "Actor" && folder.getFlag(SYSTEM_ID, CAST_FLAG) === key);
-	if (found) return found;
-	if (!name) return null;
-	try {
-		return await foundry.utils.getDocumentClass("Folder").create({
-			name,
-			type: "Actor",
-			flags: { [SYSTEM_ID]: { [CAST_FLAG]: key } }
-		});
-	} catch (error) {
-		console.error(`${SYSTEM_ID} | Couldn't make a folder for the Cast of ${name}`, error);
-		return null;
-	}
-}
+export const castFolder = async (key, name) => (name ? flaggedFolder("Actor", CAST_FLAG, key, { name }) : findFlaggedFolder("Actor", CAST_FLAG, key));
 
 /**
  * Make one of a Cast: an NPC, or a Structure for a stat block that is one,

@@ -916,17 +916,22 @@
 }
 
 /* Striped as a stock list is, the first name under the headings washed. */
+.bastionland-phase-end__row,
+.bastionland-battlefield__row {
+	padding: 0.2rem 0.35rem;
+	border-radius: 2px;
+}
+
+.bastionland-phase-end__row:nth-child(even),
+.bastionland-battlefield__row:nth-of-type(even) {
+	background: color-mix(in srgb, var(--bastionland-ink) 6%, transparent);
+}
+
 .bastionland-phase-end__row {
 	display: grid;
 	grid-column: 1 / -1;
 	grid-template-columns: subgrid;
 	align-items: center;
-	padding: 0.2rem 0.35rem;
-	border-radius: 2px;
-}
-
-.bastionland-phase-end__row:nth-child(even) {
-	background: color-mix(in srgb, var(--bastionland-ink) 6%, transparent);
 }
 
 /* Sized to its glyph with a .bastionland-check's, below. */
@@ -1745,13 +1750,16 @@
 	overflow-y: auto;
 }
 
-.bastionland-grant__none {
+.bastionland-grant__none,
+.bastionland-pick-one__none,
+.bastionland-battlefield__none {
 	margin: 0;
 }
 
 /* A pick-one list long enough to want a search, such as Start from a book
    Knight's 72: the box over the list, which still scrolls on its own. */
-.bastionland-pick-one__search {
+.bastionland-pick-one__search,
+.bastionland-battlefield__search {
 	flex: none;
 	width: 100%;
 }
@@ -1762,8 +1770,46 @@
 	gap: 0.5rem;
 }
 
-.bastionland-pick-one__none {
-	margin: 0;
+/* A new Battlefield: the Company's ticks, then whoever might be fought, every
+   list of them scrolling as one under the search, each row with how many. */
+.bastionland-battlefield__lists {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	max-height: 20rem;
+	overflow-y: auto;
+}
+
+/* Over the two columns: the names, and how many of each. Set in as far as a
+   row is inside its list: the list's border and padding, then the row's own. */
+.bastionland-battlefield__heads {
+	display: flex;
+	justify-content: space-between;
+	padding: 0 calc(1.05rem + 1px);
+	font-size: var(--bastionland-font-text);
+	font-weight: bold;
+}
+
+/* Striped as the Phase's end is, with no gap between the rows. */
+.bastionland-dialog :is(.bastionland-battlefield__company, .bastionland-battlefield__list) {
+	gap: 0;
+}
+
+/* A Squire sits under their Knight, set in a step. */
+.bastionland-battlefield__row--squire {
+	padding-left: 1.75rem;
+}
+
+.bastionland-dialog .bastionland-battlefield__count {
+	flex: none;
+	align-self: center;
+	width: 3.25rem;
+	text-align: center;
+}
+
+/* Only whoever is ticked says how many. */
+.bastionland-battlefield__row:not(:has(> input[type="checkbox"]:checked)) > .bastionland-battlefield__count {
+	visibility: hidden;
 }
 
 /* A choice that belongs to the one above it, such as a weapon's specialist die. */

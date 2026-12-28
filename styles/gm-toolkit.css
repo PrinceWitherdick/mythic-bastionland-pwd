@@ -1043,6 +1043,12 @@
 	color: var(--bastionland-blood);
 }
 
+/* At a Cast's foot: a Battlefield set out against it. */
+.bastionland-page .bastionland-gm-toolkit__cast-fight {
+	flex: none;
+	margin-top: 0.5rem;
+}
+
 /* The line about dropping one in sits under the Cast, out of the way. */
 .bastionland-gm-toolkit__cast-hint {
 	margin: 0.35rem 0 0;

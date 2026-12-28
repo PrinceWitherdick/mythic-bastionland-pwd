@@ -1,8 +1,10 @@
 import { inputDialog } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import { contextMenuEntry } from "../compat.js";
+import { BATTLEFIELD_FLAG, battlefieldOf } from "../rules/battlefield.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { uncertainInitiativeOn } from "./big-companies.js";
+import { sidesWithCompany } from "./knights.js";
 import { evaluateSave, saveContext } from "./saves.js";
 
 /**
@@ -10,9 +12,12 @@ import { evaluateSave, saveContext } from "./saves.js";
  * turn (Surprise, p8). The GM ticks who was caught unready, and one card
  * shows every Save. GMs only.
  * @param {Combat|null} [combat] The encounter. Defaults to the active one.
+ * @param {object} [options]
+ * @param {(actor: Actor) => boolean} [options.caught] Who comes ticked as the window opens, as the Company does on
+ *   a Battlefield made with them caught unready.
  * @returns {Promise<{name: string, actor: Actor, save: import("./saves.js").SaveResult}[]|null>}
  */
-export async function rollSurprise(combat = game.combat) {
+export async function rollSurprise(combat = game.combat, { caught = null } = {}) {
 	if (!game.user.isGM) return null;
 
 	// One entry per character, even if they have more than one Combatant.
@@ -36,7 +41,11 @@ export async function rollSurprise(combat = game.combat) {
 		template: "surprise",
 		// With initiative uncertain, the players' own come ticked: in a plain fight each Saves or misses the first turn (actions/big-companies.js).
 		context: {
-			combatants: combatants.map(({ name, actor }, index) => ({ index, name, checked: uncertain && Boolean(actor.hasPlayerOwner) })),
+			combatants: combatants.map(({ name, actor }, index) => ({
+				index,
+				name,
+				checked: (uncertain && Boolean(actor.hasPlayerOwner)) || Boolean(caught?.(actor))
+			})),
 			uncertain
 		},
 		ok: { label: t("surprise.roll"), icon: "fa-solid fa-dice" }
@@ -91,9 +100,16 @@ export function registerSurpriseHooks() {
 		if (game.users.activeGM?.isSelf) skipSurprised(combat);
 	});
 	// With initiative uncertain, every fight opens on the Surprise window, for the Referee who began it: Foundry
-	// calls this in their browser alone, whether or not they're the active GM.
+	// calls this in their browser alone, whether or not they're the active GM. So does a fight on a Battlefield
+	// made with the Company caught unready, with the Company ticked: its first alone, as the page may be kept for another.
 	Hooks.on("combatStart", (combat) => {
-		if (uncertainInitiativeOn() && game.user.isGM) rollSurprise(combat);
+		if (!game.user.isGM) return;
+		const caught = Boolean(battlefieldOf(combat?.scene)?.unready);
+		if (caught) {
+			combat.scene.update({ [`flags.${SYSTEM_ID}.${BATTLEFIELD_FLAG}.unready`]: false })
+				.catch((error) => console.error(`${SYSTEM_ID} | Couldn't note that the Battlefield's first fight has begun`, error));
+		}
+		if (caught || uncertainInitiativeOn()) rollSurprise(combat, { caught: caught ? sidesWithCompany : null });
 	});
 }
 

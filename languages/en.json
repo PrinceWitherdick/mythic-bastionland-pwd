@@ -5977,6 +5977,38 @@
       "castHere": "They are already on this Scene and in the fight.",
       "noScene": "Open a Scene first: they are brought onto the Scene being looked at."
     },
+    "battlefield": {
+      "button": "New Battlefield",
+      "title": "New Battlefield",
+      "name": "Battlefield",
+      "folder": "Battlefields",
+      "nameLabel": "Name",
+      "company": "The Company",
+      "noCompany": "No Knight rides with the Company yet.",
+      "search": "Search for a foe",
+      "foes": "Foes",
+      "howMany": "How many",
+      "castOf": "The Cast of {name}",
+      "world": "In this world",
+      "noFoes": "Nobody to fight has been made yet.",
+      "noMatch": "Nobody by that name.",
+      "begins": "How it begins",
+      "unready": "The Company is caught unready",
+      "unreadyHint": "As the fight begins, each makes a CLA Save or misses the first turn.",
+      "hidden": "Foes hidden to start",
+      "steeds": "Steeds beside their riders",
+      "go": "Take everyone there now",
+      "make": "Make the Battlefield",
+      "nobody": "Tick somebody to fight first.",
+      "waiting": "{name} is set out and waits in the Scenes list. Activate it to take everyone there.",
+      "fight": "New Battlefield",
+      "fightTooltip": "Set out a Battlefield against this Cast",
+      "putAway": {
+        "title": "Put the Battlefield Away",
+        "ask": "The fight is over. Delete <strong>{name}</strong> and the Tokens on it?",
+        "back": "Everyone goes back to {name}."
+      }
+    },
     "npcKnight": {
       "toggle": {
         "label": "NPC",
