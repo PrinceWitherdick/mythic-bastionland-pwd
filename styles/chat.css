@@ -2043,7 +2043,8 @@
 	--bastionland-card-icon: #e8dfa8;
 	--bastionland-paper: #1c2038;
 	--bastionland-rule: #4d4f7c;
-	background: linear-gradient(160deg, #262b4a, #11142a);
+	--bastionland-night-sky: linear-gradient(160deg, #262b4a, #11142a);
+	background: var(--bastionland-night-sky);
 }
 
 /*
@@ -2056,9 +2057,18 @@
  * bar has one shadow and rounds only its two outer corners. It sits in
  * Foundry's middle column, which scales it with the interface already.
  */
+
+/* How far a part reaches over the one before it, which for the Season is further over Night. A registered length, so it can grow and shrink as Night comes and goes. */
+@property --bastionland-banner-seam {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 40px;
+}
+
 #ui-top > .bastionland-time-banner {
-	/* How far each part fades in over the one before it. */
+	/* How far each part fades in over the one before it, and how far the Season does over Night, the one dark part. */
 	--bastionland-banner-blend: 2.5rem;
+	--bastionland-banner-dawn: 5rem;
 
 	order: -1;
 	display: inline-flex;
@@ -2121,17 +2131,52 @@
 
 /* Each later part lies over the end of the one before it and fades in from nothing, so the two lights blend. */
 .bastionland-time-banner__tab + .bastionland-time-banner__tab {
-	margin-left: calc(-1 * var(--bastionland-banner-blend));
-	mask-image: linear-gradient(to right, transparent, #000 var(--bastionland-banner-blend));
+	--bastionland-banner-seam: var(--bastionland-banner-blend);
+
+	margin-left: calc(-1 * var(--bastionland-banner-seam));
+	padding-left: calc(var(--bastionland-banner-seam) + 0.5rem);
+	mask-image: linear-gradient(to right, transparent, #000 var(--bastionland-banner-seam));
+}
+
+/*
+ * Night is nearly black and every Season nearly white, so the fade the other
+ * parts share reads as an edge between those two. Over Night the Season fades
+ * in across twice the length, slowly at either end, and Night lightens to a
+ * dusky blue beneath it. What the Season gains on its left it reaches back
+ * over Night, so neither its word nor the bar's width moves.
+ */
+.bastionland-time-banner__tab + .bastionland-time-banner__tab--season {
+	min-width: calc(13rem + var(--bastionland-banner-seam) - var(--bastionland-banner-blend));
+	/* As long as a new Phase takes to slide in, which is when the tab's value turns. */
+	transition: --bastionland-banner-seam 0.7s ease-out;
+}
+
+.bastionland-time-banner__tab[data-value="night"] + .bastionland-time-banner__tab--season {
+	--bastionland-banner-seam: var(--bastionland-banner-dawn);
+
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		rgb(0 0 0 / 0.06) calc(0.15 * var(--bastionland-banner-seam)),
+		rgb(0 0 0 / 0.22) calc(0.3 * var(--bastionland-banner-seam)),
+		rgb(0 0 0 / 0.5) calc(0.5 * var(--bastionland-banner-seam)),
+		rgb(0 0 0 / 0.78) calc(0.7 * var(--bastionland-banner-seam)),
+		rgb(0 0 0 / 0.94) calc(0.85 * var(--bastionland-banner-seam)),
+		#000 var(--bastionland-banner-seam)
+	);
+}
+
+.bastionland-time-banner__tab--phase.bastionland-card--night,
+.bastionland-time-banner__tab--phase > .bastionland-time-banner__face.bastionland-card--night {
+	padding-right: calc(var(--bastionland-banner-dawn) + 0.5rem);
+	background:
+		linear-gradient(to right, transparent calc(100% - var(--bastionland-banner-dawn)), #6a76a8),
+		var(--bastionland-night-sky);
 }
 
 /* Each wide enough for its longest word (Afternoon, Harvest, a two-figure Age), so no tab changes width as time goes round. */
 .bastionland-time-banner__tab--phase {
 	min-width: 13.5rem;
-}
-
-.bastionland-time-banner__tab--season {
-	min-width: 13rem;
 }
 
 .bastionland-time-banner__tab--age {
@@ -2225,6 +2270,8 @@
 
 .bastionland-time-banner__tab--phase > .bastionland-time-banner__face {
 	left: -1px;
+	/* Its own, not the tab's, which sets a word further left while it's Night. */
+	padding-right: calc(var(--bastionland-banner-blend) + 0.5rem);
 	border-left: 1px solid var(--bastionland-rule);
 }
 
