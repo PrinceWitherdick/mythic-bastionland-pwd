@@ -17,7 +17,7 @@ import {
 import { hexJournalsOn, openHexJournal } from "../actions/hex-journals.js";
 import { hideHexPicture } from "../actions/hex-shared.js";
 import { addHexPicture, hexPicturesContext, removeHexPicture, showHexPictureToPlayers, writeHexPictureCaption } from "../actions/hex-pictures.js";
-import { domainsRuling, grantHolding, rulersOf } from "../actions/holding-ruler.js";
+import { domainsRuling, grantHolding, isVacant, openHoldingDomain, rulersOf } from "../actions/holding-ruler.js";
 import { holdingThreadView, progressRoll, stepHoldingThread, threadRoll, writeHoldingThread } from "../actions/holding-threads.js";
 import { getHexVisits, heldBackFrom, markHexVisited } from "../actions/journey.js";
 import { landmarkOfferView, markBridgeWon, renameLandmark, rerollLandmarkName, takeLandmarkOffer } from "../actions/landmarks.js";
@@ -236,7 +236,7 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 		// A Holding's Local Mood is rolled as the Company arrives (p18), and what it last was is kept to read again.
 		holding: held,
 		mood: holding ? moodContext(record?.mood) : null,
-		// Who rules the Holding (p20), and the offer to grant it to a Knight.
+		// Who rules the Holding (p20), its Domain's sheet, and the offer to grant it to a Knight.
 		ruler: holding ? rulerContext(scene, holdingHere) : null,
 		// What unfolds at the Holding while the Company is at court, where Holding Threads are in use.
 		thread: holding ? holdingThreadView(scene, holdingHere) : null,
@@ -340,16 +340,23 @@ function seerContext(seer, index) {
  * or else by the ruler its sheet names.
  * @param {Scene} scene
  * @param {{id: string|null}} holding
- * @returns {{rulers: object[], grant: string}|null} Null for a Holding not yet on the map as a Tile, which nothing can be given.
+ * @returns {{rulers: object[], domain: {label: string, hint: string}, grant: string}|null} Null for a Holding not yet on the map as a Tile, which nothing can be given.
  */
 function rulerContext(scene, holding) {
 	if (!holding.id) return null;
-	const rulers = rulersOf(scene, holding).map(({ domain, knight }) => ({
+	const ruling = rulersOf(scene, holding);
+	const rulers = ruling.map(({ domain, knight }) => ({
 		domain: { uuid: domain.uuid, name: domain.name },
 		knight: knight ? { uuid: knight.uuid, name: knight.name } : null,
 		named: knight ? null : String(domain.system.ruler ?? "").trim() || null
 	}));
-	return { rulers, grant: t(rulers.length ? "hexGm.ruler.change" : "hexGm.ruler.grant") };
+	return {
+		rulers,
+		domain: rulers.length
+			? { label: t("hexGm.ruler.openDomain"), hint: t("hexGm.ruler.openDomainHint") }
+			: { label: t("hexGm.ruler.makeDomain"), hint: t("hexGm.ruler.makeDomainHint") },
+		grant: t(ruling.every(isVacant) ? "hexGm.ruler.grant" : "hexGm.ruler.change")
+	};
 }
 
 /**
@@ -733,6 +740,8 @@ export const HEX_GM_ACTIONS = Object.freeze({
 	threadStep: ({ scene, hex }, target) => stepHoldingThread(scene, hex, Number(target.dataset.step) || 0),
 	threadRoll: ({ scene, hex, state }) => rollOnce(state, () => threadRoll(scene, hex)),
 	progressRoll: ({ scene, hex, state }) => rollOnce(state, () => progressRoll(scene, hex)),
+	// The sheet of the Domain ruling the Holding here, made first where it has none. Two clicks make one.
+	openDomain: ({ scene, hex, state }) => rollOnce(state, () => openHoldingDomain(scene, hex)),
 	// Grant the Holding here to a Knight, through their Domain (p20).
 	grantHolding: ({ scene, hex }) => grantHolding(scene, hex),
 	// A sheet named in the part: one of the Cast, or the Knight or Domain ruling a Holding.

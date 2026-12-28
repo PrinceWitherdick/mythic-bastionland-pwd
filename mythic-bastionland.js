@@ -21,6 +21,7 @@ import { registerRefereeExtras } from "./module/actions/referee-extras.js";
 import { registerStrangeKnights } from "./module/actions/strange-knights.js";
 import { registerDuplicateKnightGuard, registerDuplicateKnights } from "./module/actions/knights.js";
 import { registerSkyAndWeather } from "./module/actions/sky-weather.js";
+import { registerFounding } from "./module/actions/found-domain.js";
 import { registerHomecoming } from "./module/actions/homecoming.js";
 import { registerPersonArmsSettings } from "./module/actions/person-arms.js";
 import { registerPhaseEndSettings } from "./module/actions/phase-end.js";
@@ -696,6 +697,7 @@ Hooks.once("init", () => {
 	registerDuplicateKnightGuard();
 	// A ruler back at their Holding from a long absence makes the Crisis Roll.
 	registerHomecoming();
+	registerFounding();
 
 	// Players may make their own Knights, and Create Actor offers them nothing else.
 	registerPlayerKnightDialog();

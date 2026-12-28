@@ -109,7 +109,13 @@ let heldActors = [];
 vi.mock("../../module/actions/myth-cast.js", () => ({ castActors: () => heldActors, castKey: () => "1-01" }));
 let heldRulers = [];
 const grantHolding = vi.fn();
-vi.mock("../../module/actions/holding-ruler.js", () => ({ grantHolding: (...args) => grantHolding(...args), rulersOf: () => heldRulers }));
+const openHoldingDomain = vi.fn();
+vi.mock("../../module/actions/holding-ruler.js", () => ({
+	grantHolding: (...args) => grantHolding(...args),
+	isVacant: ({ domain, knight }) => !knight && !domain.system.ruler.trim(),
+	openHoldingDomain: (...args) => openHoldingDomain(...args),
+	rulersOf: () => heldRulers
+}));
 const openSeerChooser = vi.fn();
 vi.mock("../../module/apps/SeerChooser.js", () => ({ openSeerChooser: (...args) => openSeerChooser(...args) }));
 const showMyth = vi.fn();
@@ -469,7 +475,13 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 			{ domain: { uuid: "Actor.d2", name: "The Old Claim" }, knight: null, named: "Dame Wren" }
 		]);
 		expect(ruler.grant).toBe("hexGm.ruler.change");
+		expect(ruler.domain.label).toBe("hexGm.ruler.openDomain");
+		// A Domain nobody rules yet is there to open, and the Holding still to grant to a first Knight.
+		heldRulers = [{ domain: { uuid: "Actor.d1", name: "Ashford", system: { ruler: "" } }, knight: null }];
+		const vacant = hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler;
+		expect([vacant.domain.label, vacant.grant]).toEqual(["hexGm.ruler.openDomain", "hexGm.ruler.grant"]);
 		heldRulers = [];
+		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler.domain.label).toBe("hexGm.ruler.makeDomain");
 		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler.grant).toBe("hexGm.ruler.grant");
 		// A Holding not yet drawn as a Tile has nothing a Domain can name.
 		heldRealm.holdings[0].id = null;
@@ -483,6 +495,18 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(openSeerChooser).toHaveBeenCalledWith({ scene, hex });
 		HEX_GM_ACTIONS.grantHolding({ scene, hex });
 		expect(grantHolding).toHaveBeenCalledWith(scene, hex);
+	});
+
+	it("opens the Holding's Domain, once for two clicks", async () => {
+		let made;
+		openHoldingDomain.mockReturnValueOnce(new Promise((resolve) => { made = resolve; }));
+		const at = { scene, hex, state: hexGmState() };
+		const first = HEX_GM_ACTIONS.openDomain(at);
+		await HEX_GM_ACTIONS.openDomain(at);
+		made({});
+		await first;
+		expect(openHoldingDomain).toHaveBeenCalledTimes(1);
+		expect(openHoldingDomain).toHaveBeenCalledWith(scene, hex);
 	});
 
 	it("steps the Myth's Omens, rolls the Seer, and opens the Myth in the Toolkit", async () => {

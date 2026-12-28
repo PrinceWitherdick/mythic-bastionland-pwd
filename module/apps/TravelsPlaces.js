@@ -1,4 +1,5 @@
 import { renameHex } from "../actions/hex-names.js";
+import { rulerChangeShows } from "../actions/holding-ruler.js";
 import { keepClearOfCompany } from "./clear-of-company.js";
 import { TRAVELS_CHANGED_HOOK, forgetHexBarrierMet, forgetHexPartyNote, forgetHexTold, writePartyNote } from "../actions/hex-shared.js";
 import { openHexPicture } from "../actions/hex-pictures.js";
@@ -634,7 +635,16 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 			["deleteJournalEntry", Hooks.on("deleteJournalEntry", siteMade)]
 		);
 		// What's left open in the hex shown, changed here, in the Toolkit or by another Referee: the GM's alone to see.
-		if (game.user?.isGM) this.#hooks.push([THREADS_CHANGED_HOOK, Hooks.on(THREADS_CHANGED_HOOK, () => redraw(null))]);
+		if (game.user?.isGM) {
+			this.#hooks.push([THREADS_CHANGED_HOOK, Hooks.on(THREADS_CHANGED_HOOK, () => redraw(null))]);
+			// The Domain ruling the Holding shown: made, deleted, renamed, or given another Holding or ruler.
+			const domainMade = (actor) => rulerChangeShows(actor) && redraw(null);
+			this.#hooks.push(
+				["createActor", Hooks.on("createActor", domainMade)],
+				["updateActor", Hooks.on("updateActor", (actor, changes) => rulerChangeShows(actor, changes) && redraw(null))],
+				["deleteActor", Hooks.on("deleteActor", domainMade)]
+			);
+		}
 	}
 
 	/** @override */

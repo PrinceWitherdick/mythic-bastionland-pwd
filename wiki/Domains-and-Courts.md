@@ -12,6 +12,7 @@ There are several ways a Domain comes about. Whichever you use, the Domain is an
 - **The Found a Domain window** asks for the **Holding** it rules (any Holding on any Realm map, or **None on the map yet**), a **Name** (left blank, it takes the Holding's name, or "*Knight*'s Domain" with no Holding), and which other Knights sit **In the Circle**. Press **Found It**. The Domain is made in the Knight's folder, the Knight is written in as its ruler, and a Referee founding it gives it the same owners as the Knight. Founding needs permission to create actors; a player without it is told to ask the Referee.
 - **Drag a Domain onto a Knight's sheet** from the Actors tab to make it the one they rule. A Domain with no ruler written in takes the Knight's name. Dragging from a compendium is refused.
 - **From the map.** On a Holding's hex, the Referee's part of the Places window has a **Ruler** line with **Grant to a Knight**. See [Places and the Lay of the Land](Places-and-the-Lay-of-the-Land). A Knight of the book's table who isn't in the world yet is made as an NPC Knight with a Domain ruling the Holding. Made to rule the Seat of Power, they start with 9 Glory, as a Knight-Dominant worthy of it.
+- **From a Holding with no ruler.** **Make a Domain**, on the same tab, makes the Holding's Domain before any Knight rules it and opens its sheet. Only the Referee sees it. **Grant to a Knight** later hands that Domain, with all that's on it, to a Knight who has none. So does founding a Domain at that Holding from a Knight's sheet, though a player doing so needs a Referee logged in. Once a Holding has a Domain the button reads **Open the Domain**.
 - **From the Company's Start.** When a Realm is made for a **Ruler** Start, the Referee is asked **Who Rules?** and the Found a Domain window opens with the rest of the Company ticked into the Circle. A **Courtier** Start seats the Knights as Courtiers in the Court of the Domain ruling the Seat of Power, making that Domain if none rules it. If the Knights aren't made yet, the Referee gets a whispered card with **Seat the Knights at Court** for later. See [Making a Realm](Making-a-Realm).
 - **By hand.** Create an actor of type **Domain** in the Actors tab.
 
@@ -44,6 +45,8 @@ The square at the head of the sheet shows the ruling Knight's heraldry as a shie
 - **Click the shield** to choose what it shows: **The ruler's arms** (it follows whoever rules), **Another Knight's arms** (picked from a list; choosing from the list ticks the option for you), or **A picture**, which opens the file picker and shows the image square instead of a shield.
 - The shield redraws by itself while the sheet is open when a Knight's arms, name or Domain change.
 - The ruling Knight is the one linked to the Domain, or else the Knight whose name matches the **Ruler** field. A chosen Knight who is deleted, or a picture that is cleared, falls back to the ruler's arms.
+
+A Domain with no ruler can fly arms too: choose **Another Knight's arms** or **A picture**.
 
 How to paint arms is on [Heraldry](Heraldry).
 

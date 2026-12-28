@@ -302,7 +302,7 @@
 		<div class="form-fields bastionland-hex-lore__rulers">
 			{{#each rulers}}
 			<span class="bastionland-hex-lore__ruler">
-				{{#if knight}}<button type="button" class="bastionland-hex-lore__sheet" data-action="openActor" data-uuid="{{knight.uuid}}">{{knight.name}}</button>{{else if named}}{{named}}{{/if}}
+				{{#if knight}}<button type="button" class="bastionland-hex-lore__sheet" data-action="openActor" data-uuid="{{knight.uuid}}">{{knight.name}}</button>{{else if named}}{{named}}{{else}}<span class="bastionland-hex-lore__hint">{{localize "bastionland.hexGm.ruler.none"}}</span>{{/if}}
 				<button type="button" class="bastionland-hex-lore__sheet is-domain" data-action="openActor" data-uuid="{{domain.uuid}}" data-tooltip="{{localize "bastionland.hexGm.ruler.openDomain"}}">{{domain.name}}</button>
 			</span>
 			{{else}}
@@ -360,6 +360,7 @@
 		{{/unless}}
 		<button type="button" data-action="mood" data-tooltip="{{localize "bastionland.refereeRolls.tables.mood.hint"}}"><i class="fa-solid fa-masks-theater" inert></i> {{localize "bastionland.refereeRolls.tables.mood.name"}}</button>
 		{{#with ruler}}
+		<button type="button" data-action="openDomain" data-tooltip="{{domain.hint}}"><i class="fa-solid fa-shield-halved" inert></i> {{domain.label}}</button>
 		<button type="button" data-action="grantHolding" data-tooltip="{{localize "bastionland.hexGm.ruler.grantHint"}}"><i class="fa-solid fa-crown" inert></i> {{grant}}</button>
 		{{/with}}
 	</div>

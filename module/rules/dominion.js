@@ -251,6 +251,12 @@ export function holdingRulers(realms, domains, sceneId, holdingId) {
 }
 
 /**
+ * @param {{domain: {system: {ruler?: string}}, knight: object|null}} ruler A Domain and the Knight ruling it (rulingKnightOf).
+ * @returns {boolean} Whether nobody rules the Domain: no Knight of the world, and nobody its sheet names.
+ */
+export const isVacant = ({ domain, knight }) => !knight && !String(domain.system.ruler ?? "").trim();
+
+/**
  * Whether time passing leaves a Domain's ruler away long enough that
  * "returning from a long absence" brings the Crisis Roll (p20): Weeks or a
  * Season passed while the Company was somewhere other than the Holding.

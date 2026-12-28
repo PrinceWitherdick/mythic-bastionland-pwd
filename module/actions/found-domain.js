@@ -1,18 +1,24 @@
 import { inputDialog } from "../apps/ui.js";
 import { t } from "../chat/cards.js";
 import { courtKnight, courtMembers } from "../rules/court.js";
-import { canHoldPost, holdingRef, holdingRulers, parseHoldingRef } from "../rules/dominion.js";
+import { canHoldPost, holdingRef, holdingRulers, isSameName, isVacant, parseHoldingRef, rulingKnightOf } from "../rules/dominion.js";
+import { holdingName } from "../rules/realm.js";
 import { escapeHTML } from "../rules/text.js";
 import { addCourtMember } from "./court.js";
-import { linkKnightDomain, worldDomains } from "./dominion.js";
-import { FOUNDED_OPTION, holdingOptions, realmHoldings } from "./homecoming.js";
+import { changeRuler, linkKnightDomain, worldDomains } from "./dominion.js";
+import { FOUNDED_OPTION, holdingOptions, openToFound, realmHoldings } from "./homecoming.js";
 import { realmSeats } from "../rules/realm.js";
 import { getRealm } from "./realm.js";
 import { companyTokenHex } from "./company.js";
 import { sameHex } from "../rules/realm-geometry.js";
 import { inCompany, playersOf, seenOrChosen, worldKnights } from "./knights.js";
 import { timelineFounded } from "./timeline-events.js";
-import { domainOwnership, shareMade } from "./belonging.js";
+import { domainOwnership, handedOn, shareMade, sharedOwnership } from "./belonging.js";
+import { askActiveGMOrWarn } from "../ask-gm-warn.js";
+import { gmAsker } from "../gm-asker.js";
+import { registerQuery } from "../queries.js";
+import { isKnight } from "../rules/knight-types.js";
+import { SYSTEM_ID } from "../system-id.js";
 
 /**
  * Founding a Knight's Domain (Dominion, p20): which Holding it rules, what it's
@@ -33,8 +39,82 @@ function holdingAt(ref) {
 }
 
 /**
+ * The Domain standing ready at a Holding with nobody to rule it, as the
+ * Referee makes one from the map (holding-ruler.js openHoldingDomain).
+ * @param {string} ref From holdingRef.
+ * @returns {Actor|null}
+ */
+function vacantDomainAt(ref) {
+	const parsed = parseHoldingRef(ref);
+	if (!parsed) return null;
+	const knights = worldKnights();
+	return holdingRulers(realmHoldings(), worldDomains(), parsed.sceneId, parsed.holdingId)
+		.find((domain) => isVacant({ domain, knight: rulingKnightOf(domain, knights) })) ?? null;
+}
+
+/**
+ * Put a Knight in charge of a Domain that stood ready, keeping its arms,
+ * Council, Court and Crises, with these Knights joining its Circle. GMs only.
+ * @param {Actor} domain
+ * @param {Actor} knight
+ * @param {object} details
+ * @param {string} details.name A new name for it, or "" to keep its own.
+ * @param {string} details.holding From holdingRef.
+ * @param {boolean} details.seat Whether that Holding is a Seat of Power.
+ * @param {string[]} details.circle The ids of the Knights joining its Circle.
+ * @returns {Promise<Actor>}
+ */
+async function takeVacantDomain(domain, knight, { name, holding, seat, circle }) {
+	const seated = circle.map((id) => game.actors.get(id)).filter(Boolean);
+	// Its new ruler no longer sits in its Circle, which sits alongside them (p20).
+	const sits = [...new Set([...(domain.system.council?.circle ?? []), ...circle])].filter((entry) => entry !== knight.id && !isSameName(entry, knight.name));
+	await changeRuler(domain, { name: knight.name, knight }, {
+		...(name ? { name } : {}),
+		"system.holding": holding,
+		"system.seat": seat,
+		"system.council.circle": sits,
+		...sharedOwnership(domain, { ownership: domainOwnership(knight, seated) })
+	});
+	await timelineFounded(knight, domain, game.scenes?.get(parseHoldingRef(holding)?.sceneId) ?? null);
+	return domain;
+}
+
+/** The query a player sends to found their Domain at a Holding whose Domain stands ready, which only a GM can hand over. */
+const TAKE_VACANT_QUERY = `${SYSTEM_ID}.takeVacantDomain`;
+
+/**
+ * A player's Knight put in charge of a Domain that stood ready, by the GM who
+ * was asked: only a Knight the asker owns, and only one open to founding.
+ * @param {{knightId?: string, holding?: string, name?: string, circle?: string[]}} data
+ * @param {object} context
+ * @returns {Promise<string|false>} The Domain's id, or false where it wasn't handed over.
+ */
+export async function onTakeVacantQuery(data = {}, context = {}) {
+	const asker = gmAsker(context);
+	const knight = game.actors.get(String(data?.knightId ?? ""));
+	if (!asker || !isKnight(knight) || !canHoldPost(knight) || !knight.testUserPermission(asker, "OWNER")) return false;
+	const holding = String(data?.holding ?? "");
+	const ruled = holdingAt(holding);
+	const domain = ruled ? vacantDomainAt(holding) : null;
+	if (!domain || !openToFound(domain)) return false;
+	const circle = (Array.isArray(data?.circle) ? data.circle : []).map(String).filter((id) => {
+		const other = game.actors.get(id);
+		return isKnight(other) && canHoldPost(other);
+	});
+	await takeVacantDomain(domain, knight, { name: String(data?.name ?? "").trim(), holding, seat: Boolean(ruled.seat), circle });
+	return domain.id;
+}
+
+/** Answer players founding a Domain where one stands ready. Called during init. */
+export function registerFounding() {
+	registerQuery(TAKE_VACANT_QUERY, onTakeVacantQuery);
+}
+
+/**
  * Ask which Holding a Knight's new Domain rules and who sits in its Circle,
- * then found it beside them in the Actors directory and make it theirs.
+ * then found it beside them in the Actors directory and make it theirs. Where
+ * the Holding has a Domain nobody rules yet, that one is theirs instead, with
+ * whatever the Referee kept on it.
  * @param {Actor} knight
  * @param {object} [options]
  * @param {string} [options.holding] The Holding offered first, from holdingRef.
@@ -65,7 +145,19 @@ export async function foundDomain(knight, { holding = "", circle = [] } = {}) {
 	const choice = foundry.utils.expandObject(data);
 	const ruled = holdingAt(choice.holding);
 	const seated = others.filter((actor) => choice.circle?.[actor.id]).map((actor) => actor.id);
-	const name = String(choice.name ?? "").trim() || ruled?.name || t("domain.newName", { knight: knight.name });
+	const written = String(choice.name ?? "").trim();
+	const vacant = ruled ? vacantDomainAt(choice.holding) : null;
+	if (vacant) {
+		if (game.user.isGM) return takeVacantDomain(vacant, knight, { name: written, holding: choice.holding, seat: Boolean(ruled.seat), circle: seated });
+		const id = await askActiveGMOrWarn(
+			TAKE_VACANT_QUERY,
+			{ knightId: knight.id, holding: choice.holding, name: written, circle: seated },
+			`Couldn't take on the Domain at ${choice.holding}`,
+			{ absent: "domain.vacantNeedsReferee", refused: "domain.vacantRefused", data: { name: holdingName(ruled, t) } }
+		);
+		return id ? game.actors.get(id) ?? null : null;
+	}
+	const name = written || ruled?.name || t("domain.newName", { knight: knight.name });
 	return createDomain(knight, { name, holding: ruled ? choice.holding : "", seat: Boolean(ruled?.seat), circle: seated });
 }
 
@@ -81,20 +173,41 @@ export async function foundDomain(knight, { holding = "", circle = [] } = {}) {
  */
 export async function createDomain(knight, { name, holding = "", seat = false, circle = [] }) {
 	// Players who can see the Knight can see their Domain, and those whose Knights sit in its Circle look on.
-	// Only a GM may hand ownership to others, so a player asks the Referee to once it's made.
+	// Only a GM may hand ownership to others, so a player gives it what everybody has of the Knight, and asks
+	// the Referee for the rest once it's made.
 	const seated = circle.map((id) => game.actors.get(id)).filter(Boolean);
+	const ownership = handedOn(domainOwnership(knight, seated));
 	const domain = await Actor.implementation.create({
 		name,
 		type: "domain",
 		folder: knight.folder?.id ?? null,
 		system: { ruler: knight.name, holding, seat, council: { circle } },
-		...(game.user.isGM ? { ownership: domainOwnership(knight, seated) } : {})
+		...(ownership ? { ownership } : {})
 	}, { [FOUNDED_OPTION]: true });
 	if (!domain) return null;
 	await linkKnightDomain(knight, domain);
 	await shareMade([domain], knight);
 	await timelineFounded(knight, domain, game.scenes?.get(parseHoldingRef(holding)?.sceneId) ?? null);
 	return domain;
+}
+
+/**
+ * Make a Domain for a Holding nobody the Company knows of rules yet, the
+ * Referee's to run until a Knight is granted it.
+ * @param {object} details
+ * @param {string} details.name
+ * @param {string} details.holding The Holding it rules, from holdingRef.
+ * @param {boolean} [details.seat] Whether that Holding is a Seat of Power.
+ * @param {Record<string, number>} [details.ownership] Who may look at it; nobody but the Referee where left out.
+ * @returns {Promise<Actor|null>}
+ */
+export async function createVacantDomain({ name, holding, seat = false, ownership }) {
+	return await Actor.implementation.create({
+		name,
+		type: "domain",
+		system: { ruler: "", holding, seat },
+		...(ownership ? { ownership } : {})
+	}) ?? null;
 }
 
 /**
@@ -169,12 +282,7 @@ export async function seatCourtiers(scene) {
 	if (!seat || !knights.length) return null;
 	const holding = holdingRef(scene.id, seat.id);
 	const ruling = holdingRulers(realmHoldings(), worldDomains(), scene.id, seat.id)[0];
-	const domain = ruling ?? await Actor.implementation.create({
-		name: seatName(seat),
-		type: "domain",
-		system: { ruler: "", holding, seat: true },
-		ownership: courtiersLook(knights)
-	});
+	const domain = ruling ?? await createVacantDomain({ name: seatName(seat), holding, seat: true, ownership: courtiersLook(knights) });
 	if (!domain) return null;
 	// Each is seated as their Knight, so one renamed since is still known and not seated twice.
 	const everyKnight = worldKnights();

@@ -533,9 +533,9 @@ export async function onRulerQuery(data = {}, context = {}) {
  * here; the other still names them its ruler.
  * @param {Actor} domain
  * @param {{name: string, knight: Actor|null}} ruler
- * @param {object} update More changes for the Domain.
+ * @param {object} [update] More changes for the Domain.
  */
-async function changeRuler(domain, ruler, update) {
+export async function changeRuler(domain, ruler, update = {}) {
 	const circle = domain.system.council?.circle ?? [];
 	const seated = circle.filter((entry) => entry !== ruler.knight?.id && !isSameName(entry, ruler.name));
 	const before = ruler.knight ? knightDomain(ruler.knight) : null;

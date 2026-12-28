@@ -148,6 +148,28 @@ describe("holdingChoices", () => {
 	});
 });
 
+describe("a Holding whose Domain stands ready with nobody to rule it", () => {
+	const realms = [{ sceneId: "s1", holdings: [{ id: "t1", hex: HOME, name: "Hollowmere" }] }];
+	const ref = "Scene.s1.Tile.t1";
+
+	beforeEach(() => {
+		game.user.isGM = false;
+	});
+
+	it("is offered to a player founding a Domain, but not to one moving theirs, which would take it from that Domain", () => {
+		game.actors.push(makeDomain({ ruler: " ", holding: ref }));
+		expect(holdingOptions("", realms).map(({ value }) => value)).toEqual([ref]);
+		const mine = { ...makeDomain({ holding: "" }), name: "Mine" };
+		expect(holdingOptions("", realms, { domain: mine })).toEqual([]);
+	});
+
+	it("isn't where the Company sits at its Court, as in a Courtier Start (p6)", () => {
+		const court = { c1: { role: "courtier", name: "Eve", knight: "k1" } };
+		game.actors = [{ ...eve, id: "k1" }, makeDomain({ ruler: "", holding: ref, court })];
+		expect(holdingOptions("", realms)).toEqual([]);
+	});
+});
+
 describe("a ruler away (p14, p20)", () => {
 	it("leaves a Slain ruler out, since theirs is Succession's business", async () => {
 		game.actors = [{ ...eve, system: { domain: "", slain: true } }];

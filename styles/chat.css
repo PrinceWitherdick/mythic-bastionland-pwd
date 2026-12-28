@@ -1916,7 +1916,7 @@
 	margin: 0;
 }
 
-/* Granting a Holding: the Knights with Domains, the book's 72 and any others
+/* Granting a Holding: the Knights in the world, then every Knight there is,
    scroll as one list under the search, rather than each in a box of its own. */
 .bastionland-grant__search {
 	width: 100%;
@@ -1928,6 +1928,12 @@
 	gap: 0.6rem;
 	max-height: 24rem;
 	overflow-y: auto;
+}
+
+/* A Knight's roll on the table, or that they're homebrew, on the line of their name. */
+.bastionland-grant__mark {
+	color: var(--bastionland-ink-soft);
+	font-size: var(--bastionland-font-note);
 }
 
 .bastionland-grant__none,
