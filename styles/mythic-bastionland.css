@@ -495,7 +495,6 @@
 	.bastionland-travels__fold,
 	.bastionland-travels-journey__place,
 	.bastionland-squire-card__attack,
-	.bastionland-unchosen__by-hand,
 	.bastionland-chooser__start,
 	.bastionland-chooser__group,
 	.bastionland-knight-chooser__search-toggle,
@@ -2535,6 +2534,16 @@ a.button:focus:not(:focus-visible) {
 	margin: 0;
 }
 
+/*
+ * Said to the Referee once they've set the Knight and given them to a player:
+ * nothing is left for them to do, so it stands where the chooser's button was.
+ */
+.bastionland-unchosen__ready {
+	margin: 0;
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.25rem;
+}
+
 .bastionland-page .bastionland-unchosen__choose {
 	flex: 0 0 auto;
 	height: 2.75rem;
@@ -2542,15 +2551,20 @@ a.button:focus:not(:focus-visible) {
 	font-size: 1.25rem;
 }
 
-.bastionland-page .bastionland-unchosen__by-hand {
-	color: var(--bastionland-ink-soft);
-	font-size: var(--bastionland-font-note);
-	cursor: pointer;
+/*
+ * The other ways to fill the Knight in, as ordinary buttons side by side under
+ * the chooser's: filling in by hand, and, on the page a Referee hands over,
+ * rolling them in the player's place. Each keeps its label's width.
+ */
+.bastionland-unchosen__others {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
 }
 
-.bastionland-page .bastionland-unchosen__by-hand:hover {
-	color: var(--bastionland-ink);
-	text-decoration: underline;
+.bastionland-page .bastionland-unchosen__others .bastionland-button {
+	flex: 0 0 auto;
 }
 
 /*

@@ -1661,10 +1661,13 @@
       "hintViewer": "Nobody has claimed this Knight yet.",
       "hintNpc": "Choose this NPC Knight from the book, rolled as a Ruler, or fill in the sheet yourself.",
       "hintPreset": "The Referee has made you the {knight} Knight. Roll your Virtues and Guard, and name them.",
-      "hintPresetGM": "This is to be the {knight} Knight. Whoever plays them rolls their Virtues and Guard, and names them.",
+      "hintPresetGM": "This is to be the {knight} Knight. Pick who plays them under Played by.",
+      "hintPresetAlone": "This is to be the {knight} Knight. Roll their Virtues and Guard, and name them.",
+      "hintPresetGiven": "{player} rolls the {knight} Knight’s Virtues and Guard, and names them.",
       "hintPresetViewer": "This is to be the {knight} Knight.",
+      "ready": "Ready for {player}",
       "become": "Become the {knight} Knight",
-      "make": "Make the {knight} Knight",
+      "rollYourself": "Roll them yourself",
       "byHand": "Fill in the sheet by hand",
       "knight": "Their Knight",
       "theirChoice": "Theirs to choose",
@@ -6000,6 +6003,9 @@
     },
     "companionTokenLink": {
       "differed": "The tokens of a Knight’s steed and followers now share their sheets. These tokens had marks of their own that no longer show, so check their sheets: {names}."
+    },
+    "knightsSeen": {
+      "shown": "Every player can now look at the Company’s Knights, with their steeds, Squires, followers, Domains and Warbands. Configure Ownership on a sheet changes it for that one."
     },
     "muster": {
       "button": "Bring the Company onto this Scene and into the fight",

@@ -24,12 +24,13 @@ import { registerSkyAndWeather } from "./module/actions/sky-weather.js";
 import { registerHomecoming } from "./module/actions/homecoming.js";
 import { registerPersonArmsSettings } from "./module/actions/person-arms.js";
 import { registerPhaseEndSettings } from "./module/actions/phase-end.js";
-import { fileWaitingKnights, registerKnightFolderHooks } from "./module/actions/knight-folders.js";
+import { fileWaitingKnights, registerKnightCreateDialog, registerKnightFolderHooks } from "./module/actions/knight-folders.js";
 import { openOfferedKnights, registerUnchosenKnightHooks } from "./module/actions/new-knight.js";
 import { watchTableRenewals } from "./module/actions/knight-tables.js";
 import { watchRestocks } from "./module/actions/restock.js";
 import { KNIGHT_TOKEN_NAMES_STEP, registerKnightTokenNames, showExistingKnightNames } from "./module/actions/knight-token-names.js";
 import { FOLLOWER_TOKEN_LINK_STEP, KNIGHT_TOKEN_LINK_STEP, STEED_TOKEN_LINK_STEP, linkExistingFollowerTokens, linkExistingKnightTokens, linkExistingSteedTokens, registerCompanionTokenLink, registerKnightTokenLink } from "./module/actions/knight-token-link.js";
+import { KNIGHTS_SEEN_STEP, registerKnightsSeen, showExistingKnights } from "./module/actions/knights-seen.js";
 import { registerThreadsWatch } from "./module/actions/threads.js";
 import { registerMuster } from "./module/actions/muster.js";
 import { newBattlefield, registerBattlefield } from "./module/actions/battlefield.js";
@@ -700,6 +701,8 @@ Hooks.once("init", () => {
 	registerPlayerKnightDialog();
 	// A Referee's Create Actor offers NPC Knight as a choice under Knight, not as a type beside NPC.
 	registerNpcKnightCreateChoice();
+	// A player's Knight is filed in the Company, so Create Actor offers them no folder.
+	registerKnightCreateDialog();
 	// Foundry's own windows that come up in play (Create, Delete, User Configuration, hex and Site journals) wear the parchment.
 	registerCoreWindowSkin();
 
@@ -712,6 +715,8 @@ Hooks.once("init", () => {
 	registerKnightTokenLink();
 	// So are the Tokens of the steed they ride and of their followers.
 	registerCompanionTokenLink();
+	// Every player may look at a Knight of the Company's, read only.
+	registerKnightsSeen();
 	// The Combat tracker's button that brings the Company onto the Scene and into the fight.
 	registerMuster();
 	// And the one beside it that sets a fight out on a page of parchment, with whoever is to be in it.
@@ -887,7 +892,10 @@ const WORLD_SETUP = Object.freeze([
 	{ key: SQUIRE_PONY_NAMES_STEP, run: renameSquirePonies },
 	// Last, so every step before it still finds the Referee's Knights as Knights: worlds from before NPC
 	// Knights were an Actor type, whose Knights in the NPCs folder are played by the Referee.
-	{ key: NPC_KNIGHTS_STEP, run: convertNpcKnights }
+	{ key: NPC_KNIGHTS_STEP, run: convertNpcKnights },
+	// After it, so the Referee's own Knights are told from the Company's: Knights made while only their player could
+	// open their sheet. Once only, so a Knight the Referee hides again under Configure Ownership stays hidden.
+	{ key: KNIGHTS_SEEN_STEP, run: showExistingKnights }
 ]);
 
 Hooks.once("ready", async () => {

@@ -16,7 +16,7 @@ const createActor = vi.fn(async (data) => ({ id: "a1", ...data }));
 const makeCompanions = vi.fn(async () => ({ made: ["steed actor"], steed: "Actor.steed", gone: new Set() }));
 const markCompanions = vi.fn();
 
-vi.mock("../../module/system-id.js", () => ({ SYSTEM_ID: "mythic-bastionland" }));
+vi.mock("../../module/system-id.js", () => ({ SYSTEM_ID: "mythic-bastionland", SYSTEM_PATH: "systems/mythic-bastionland" }));
 const warn = vi.fn();
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key, warn: (...args) => warn(...args) }));
 vi.mock("../../module/actions/abilities.js", () => ({ kitWeaponNames: () => ({}) }));
@@ -118,11 +118,13 @@ describe("an NPC Knight", () => {
  * @param {object} details
  * @returns {object}
  */
-function worldKnight({ id = "k1", name = "Sir Brand", type = "knight", folder = null, isSquire = false, hasPlayerOwner = false, flags = {} } = {}) {
+function worldKnight({ id = "k1", name = "Sir Brand", type = "knight", folder = null, isSquire = false, hasPlayerOwner = false, flags = {}, ownership = {} } = {}) {
 	const actor = {
 		id,
+		uuid: `Actor.${id}`,
 		name,
 		type,
+		ownership,
 		folder: folder && { id: folder },
 		hasPlayerOwner,
 		system: { isSquire, knightType: "Silk", toObject: () => ({ isSquire, knightType: "Silk" }) },
@@ -151,6 +153,26 @@ describe("changing a Knight's kind", () => {
 		expect(actor.update.mock.calls[0][0].type).toBe("knight");
 		const given = worldKnight({ type: "npcKnight", hasPlayerOwner: true });
 		expect(await setKnightKind(given, false)).toBe(true);
+	});
+
+	// Every player may look at a Knight of the Company's; an NPC Knight is the Referee's alone (knights-seen.js).
+	it("hides them from the table as an NPC Knight, with their steed, and shows them again in the Company", async () => {
+		const steed = { id: "h1", uuid: "Actor.h1", documentName: "Actor", ownership: { default: 2 }, system: {} };
+		globalThis.fromUuidSync = (uuid) => (uuid === "Actor.h1" ? steed : null);
+		game.actors = [steed];
+		Actor.implementation.updateDocuments = vi.fn(async () => []);
+		const actor = worldKnight({ ownership: { default: 2 } });
+		actor.system.steed = "Actor.h1";
+		expect(await setKnightKind(actor, true)).toBe(true);
+		expect(actor.update.mock.calls[0][0]["ownership.default"]).toBe(0);
+		expect(Actor.implementation.updateDocuments).toHaveBeenLastCalledWith([{ _id: "h1", "ownership.default": 0 }]);
+		steed.ownership.default = 0;
+		const rival = worldKnight({ type: "npcKnight", ownership: { default: 0 } });
+		rival.system.steed = "Actor.h1";
+		expect(await setKnightKind(rival, false)).toBe(true);
+		expect(rival.update.mock.calls[0][0]["ownership.default"]).toBe(2);
+		expect(Actor.implementation.updateDocuments).toHaveBeenLastCalledWith([{ _id: "h1", "ownership.default": 2 }]);
+		delete globalThis.fromUuidSync;
 	});
 
 	it("leaves a Squire, a player's Knight and one already of that kind alone, and is the Referee's to do", async () => {

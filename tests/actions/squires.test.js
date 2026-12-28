@@ -554,6 +554,13 @@ describe("sharing what a player made, as the Referee would have", () => {
 		expect(domainOwnership(sir, [moss])).toEqual({ default: 0, alys: 3, ben: 2 });
 	});
 
+	// The user's ask, 2026-12-28: a Domain follows its ruler, so whoever can look at the Knight can look at it.
+	it("carries what everybody has of the ruler on to their Domain", () => {
+		const moss = knight("k2", { ownership: { default: 2, ben: 3 } });
+		expect(domainOwnership(knight("k1", { ownership: { default: 2, alys: 3 } }), [moss])).toEqual({ default: 2, alys: 3, ben: 2 });
+		expect(domainOwnership(knight("k1", { ownership: { default: 3 } }), [])).toEqual({ default: 3 });
+	});
+
 	it("shares only what the asker owns and belongs with a Knight they own, as far as the Knight is shared", async () => {
 		const sir = knight("k1", { ownership: { alys: 3, ben: 3 }, system: { squire: "Actor.s1", steed: "Actor.h1" } });
 		const ned = squire("s1", { serves: "Actor.k1", steed: "Actor.p1" }, { ownership: { alys: 3 } });
@@ -601,12 +608,16 @@ describe("sharing what a player made, as the Referee would have", () => {
 		expect(Actor.implementation.updateDocuments).toHaveBeenCalledWith([{ _id: "h1", ownership: { default: 1, alys: 3 } }]);
 	});
 
-	it("leaves the default of one who was already in the world", async () => {
-		const sir = knight("k1", { ownership: { default: 1, alys: 3, ben: 3 }, system: { steed: "Actor.h1" } });
+	// The user's ask, 2026-12-28: whoever can look at a Knight can look at their steed and Squire.
+	it("gives one who was already in the world the table's look at their Knight, and no more than a look", async () => {
+		const sir = knight("k1", { ownership: { default: 3, alys: 3, ben: 3 }, system: { steed: "Actor.h1" } });
 		const bayard = actor({ id: "h1", name: "Bayard", type: "npc", uuid: "Actor.h1", ownership: { default: 0, alys: 3 } });
 		game.actors = withGet(sir, bayard);
 		expect(await onShareQuery({ fromId: "k1", actorIds: ["h1"], taken: true }, { user: { id: "alys" } })).toBe(true);
-		expect(Actor.implementation.updateDocuments).toHaveBeenCalledWith([{ _id: "h1", ownership: { default: 0, alys: 3, ben: 3 } }]);
+		expect(Actor.implementation.updateDocuments).toHaveBeenLastCalledWith([{ _id: "h1", ownership: { default: 2, alys: 3, ben: 3 } }]);
+		sir.ownership.default = 1;
+		expect(await onShareQuery({ fromId: "k1", actorIds: ["h1"], taken: true }, { user: { id: "alys" } })).toBe(true);
+		expect(Actor.implementation.updateDocuments).toHaveBeenLastCalledWith([{ _id: "h1", ownership: { default: 1, alys: 3, ben: 3 } }]);
 	});
 
 	it("asks nothing of the Referee for a GM, or where nobody more would see it", async () => {

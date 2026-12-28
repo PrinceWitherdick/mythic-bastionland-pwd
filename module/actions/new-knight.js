@@ -12,9 +12,10 @@ import { SCORES, clampVirtue } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rookieStart } from "./big-companies.js";
 import { COMPANY_KNIGHT_FLAG, inCompany, worldKnights } from "./knights.js";
-import { makeCompanions, markCompanions } from "./property.js";
+import { COMPANION_FLAG, makeCompanions, markCompanions } from "./property.js";
 import { timelineJoined } from "./timeline-events.js";
 import { KNIGHT_TYPE, isKnight } from "../rules/knight-types.js";
+import { seenByTable } from "./knights-seen.js";
 
 /**
  * Roll each Virtue in order, then GD, with a Start's dice.
@@ -46,7 +47,8 @@ export async function rollStartScores(start) {
  * @returns {Promise<Actor|null>}
  */
 export async function createKnightWithCompanions({ name, update, items, folder = null, type = KNIGHT_TYPE }) {
-	const { made, steed, gone } = await makeCompanions(items, { folder });
+	// A Knight of the Company's is made for the whole table to look at (knights-seen.js), and so is who rides with them.
+	const { made, steed, gone } = await makeCompanions(items, { folder, ...(type === KNIGHT_TYPE ? { ownership: seenByTable() } : {}) });
 	if (steed) update["system.steed"] = steed;
 	const created = await Actor.implementation.create({ name, type, folder, ...foundry.utils.expandObject(update), items: items.filter((item) => !gone.has(item)) });
 	if (created) await markCompanions(made, created);
@@ -112,7 +114,8 @@ export async function fillKnightByHand(actor) {
  * other character can become that Knight meanwhile, and one another character
  * already is gets refused as it is anywhere (registerDuplicateKnightGuard).
  * The page stays empty: whoever plays them still rolls their Virtues in the
- * chooser, which then offers no other Knight.
+ * chooser, which then offers no other Knight. The sheet calls this through
+ * setTheirKnight (knight-gear.js), which gives them that Knight's Property too.
  * @param {Actor} actor A Knight still to be chosen.
  * @param {string} knightType Such as "Lantern" or "The Lantern Knight", or "" to leave the choice to the player.
  * @returns {Promise<boolean>} Whether they're now set as asked.
@@ -137,7 +140,8 @@ export function knightPlayer(actor) {
 /**
  * Give a Knight to one player, in place of whoever held them, for them to
  * choose. They're made that player's character unless the player already has
- * one, and their sheet opens for them, now or when they next join.
+ * one, and their sheet opens for them, now or when they next join. The steed
+ * and the like already made for them (knight-gear.js) go to the same player.
  * @param {Actor} actor
  * @param {string} userId The player, or "" to take the Knight back.
  * @returns {Promise<void>}
@@ -148,8 +152,9 @@ export async function giveKnightTo(actor, userId) {
 	const previous = knightPlayer(actor);
 	if (previous === userId) return;
 	const ownership = ownershipGivenTo(actor.ownership, userId, users, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
+	const theirs = game.actors.filter((npc) => npc.getFlag(SYSTEM_ID, COMPANION_FLAG) === actor.id);
 	// Replaced whole, so the players who held them lose it rather than keep it by the merge.
-	await actor.update({ ownership }, { diff: false, recursive: false });
+	await Actor.implementation.updateDocuments([actor, ...theirs].map(({ id }) => ({ _id: id, ownership })), { diff: false, recursive: false });
 	await actor.update({ [`flags.${SYSTEM_ID}.${OFFERED_FLAG}`]: userId });
 	const was = game.users.get(previous);
 	if (was?.character?.id === actor.id) await was.update({ character: null });

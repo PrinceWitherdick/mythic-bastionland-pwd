@@ -29,6 +29,7 @@ import { keepPartyNote, recordBarriersMet } from "../actions/hex-shared.js";
 import { recordHexVisits } from "../actions/journey.js";
 import { fillKnightFromBook, rollKnightTable } from "../actions/knight-tables.js";
 import { echoRuin } from "../actions/landmarks.js";
+import { seenByTable } from "../actions/knights-seen.js";
 import { castKey } from "../actions/myth-cast.js";
 import { editMythNote } from "../actions/myth-notes.js";
 import { replaceMyth, resolveMyth } from "../actions/myth-resolve.js";
@@ -395,12 +396,6 @@ const WEATHER_NOW = "rain";
 const isTestDocument = (document) => document?.flags?.[SYSTEM_ID]?.[TEST_FLAG] === true;
 
 const testFlags = () => ({ [SYSTEM_ID]: { [TEST_FLAG]: true } });
-
-/**
- * Seen by every player, as a played Knight is by their own: so their Timeline
- * threads aren't kept from the players, and the Company's rows name them.
- */
-const seenByAll = () => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER });
 
 /** @returns {boolean} Whether the world holds a test world already. */
 export function hasTestWorld() {
@@ -960,7 +955,8 @@ class TestGame {
 				type: "knight",
 				folder: this.folders.Actor.id,
 				flags: testFlags(),
-				ownership: seenByAll(),
+				// Seen by the table, as a played Knight is: their Timeline threads aren't kept from the players, and the Company's rows name them.
+				ownership: seenByTable(),
 				...foundry.utils.expandObject(update),
 				items: [...items, ...knightItems({ ...knight, property: [] }, kitNames)]
 			});
@@ -1700,7 +1696,7 @@ class TestGame {
 			img: SQUIRE_IMAGE,
 			folder,
 			flags: testFlags(),
-			ownership: seenByAll(),
+			ownership: seenByTable(),
 			system: {
 				...squireSystem(virtues),
 				serves: knight.uuid,
@@ -1739,7 +1735,7 @@ class TestGame {
 			img: DOMAIN_IMAGE,
 			folder: this.folders.Actor.id,
 			flags: testFlags(),
-			ownership: seenByAll(),
+			ownership: seenByTable(),
 			system: {
 				holding: this.holdingOf(holding),
 				seat: false,

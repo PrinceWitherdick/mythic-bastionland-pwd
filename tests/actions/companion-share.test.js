@@ -60,6 +60,12 @@ describe("makeCompanions", () => {
 		expect(askActiveGM).toHaveBeenCalledWith(`${SYSTEM_ID}.shareOwnership`, { fromId: "k1", actorIds: ["n0"] }, expect.any(String));
 	});
 
+	// Foundry lets whoever makes an actor say what everybody has of it, so the table's look needs no Referee.
+	it("has a player give what they make the look every player has at the Knight, as it's made", async () => {
+		await makeCompanions([{ type: "misc", name: "Charger" }], { folder: null, ownership: { default: 2, alys: 3, ben: 3 }, id: knight.id });
+		expect(Actor.implementation.create.mock.calls[0][0][0].ownership).toEqual({ default: 2 });
+	});
+
 	it("gives the Knight's ownership straight away when the Referee makes them, asking nobody", async () => {
 		game.user.isGM = true;
 		await makeCompanions([{ type: "misc", name: "Charger" }], { folder: null, ownership: knight.ownership, id: knight.id });

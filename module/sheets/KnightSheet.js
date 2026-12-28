@@ -8,12 +8,14 @@ import { takeDamage } from "../actions/damage.js";
 import { fillKnightFromBook, knightTableRenewal, withTableSentences } from "../actions/knight-tables.js";
 import { openKnighthood } from "../actions/knighthood.js";
 import { knightEntries, takenEntries } from "../actions/knight-index.js";
-import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer, presetKnight, presetTypeOf } from "../actions/new-knight.js";
+import { setTheirKnight } from "../actions/knight-gear.js";
+import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer, presetTypeOf } from "../actions/new-knight.js";
 import { isRaider, raiderStanding } from "../actions/raiders.js";
 import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js";
 import { changesKind, setKnightKind } from "../actions/npc-knights.js";
 import { canHandOver, isOwnKnightEntry } from "../actions/own-knights.js";
 import { makeSeer } from "../actions/seers.js";
+import { keptFromMe } from "../actions/solo.js";
 import { claimSquire, companySizeNow, dismissSquire, isChoosingKnight, knightSquire, squireBarred, steedNameShown, takeSquire } from "../actions/squires.js";
 import { COMPANION_FLAG, armsOf, linkedActor, servingSquire } from "../actions/belonging.js";
 import { companionsOf } from "../actions/fallen.js";
@@ -425,8 +427,11 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	 * What the empty page of a Knight made blank says, and, for a GM, the
 	 * players they can give the Knight to for choosing (p6) and the Knights they
 	 * can say this one is. Once the GM has said which, the page says so, and its
-	 * button is for rolling the rest.
-	 * @returns {Promise<{hint: string, choose: string, players: {id: string, name: string, selected: boolean}[], knights: object|null}>}
+	 * button is for rolling the rest. That's the player's to do, so the GM's own
+	 * page then hands the Knight over: it says who they're ready for, and rolling
+	 * them there is a lesser link. With nobody to hand them to, as in a game
+	 * played alone, the Referee rolls them there.
+	 * @returns {Promise<{hint: string, choose: string, handing: boolean, ready: string, players: {id: string, name: string, selected: boolean}[], knights: object|null}>}
 	 *   `hint` is HTML: the Knight's name in it is marked as a name, so its words get no rule popup.
 	 */
 	async #unchosenContext() {
@@ -434,15 +439,19 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		const gm = game.user.isGM;
 		// The Knight the Referee set them to be, if any: "Silk".
 		const set = presetTypeOf(this.actor);
-		const reader = !this.isEditable ? "Viewer" : gm ? "GM" : "";
+		const holder = gm && !npc ? knightPlayer(this.actor) : "";
+		const players = gm && !npc ? game.users.filter((user) => !user.isGM).map((user) => ({ id: user.id, name: user.name, selected: user.id === holder })) : [];
+		// Set by the Referee, they're a player's to roll: the Referee's page hands them over, where there's a player to have them.
+		const handing = Boolean(set) && players.length > 0 && !keptFromMe();
+		const player = handing ? game.users.get(holder) ?? null : null;
+		const reader = !this.isEditable ? "Viewer" : player ? "Given" : gm ? (set && !handing ? "Alone" : "GM") : "";
 		const key = npc && this.isEditable ? "hintNpc" : `hint${set ? "Preset" : ""}${reader}`;
-		const hint = t(`unchosen.${key}`, { knight: asNamed(set) });
-		const choose = set && !npc ? t(gm ? "unchosen.make" : "unchosen.become", { knight: set }) : t("chooser.title");
+		const hint = t(`unchosen.${key}`, { knight: asNamed(set), player: foundry.utils.escapeHTML(player?.name ?? "") });
+		const choose = handing ? t("unchosen.rollYourself") : set && !npc ? t("unchosen.become", { knight: set }) : t("chooser.title");
 		// An NPC Knight is the Referee's to play, never given to a player to choose.
-		if (!gm || npc) return { hint, choose, players: [], knights: null };
-		const holder = knightPlayer(this.actor);
-		const players = game.users.filter((user) => !user.isGM).map((user) => ({ id: user.id, name: user.name, selected: user.id === holder }));
-		return { hint, choose, players, knights: await this.#presetContext() };
+		if (!gm || npc) return { hint, choose, handing, ready: "", players: [], knights: null };
+		const ready = player ? t("unchosen.ready", { player: player.name }) : "";
+		return { hint, choose, handing, ready, players, knights: await this.#presetContext() };
 	}
 
 	/** @type {object|null|undefined} The art index the Knights to set are listed from: not read yet while undefined. */
@@ -535,11 +544,12 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			event.stopPropagation();
 			giveKnightTo(this.actor, event.currentTarget.value);
 		});
-		// Nor is the Knight the Referee says they are: the page stays empty until their Virtues are rolled.
+		// Nor is the Knight the Referee says they are: the page stays empty until their Virtues are rolled,
+		// though their Property and steed are made there and then.
 		this.element.querySelector(".bastionland-unchosen__knight select")?.addEventListener("change", async (event) => {
 			event.stopPropagation();
 			// Refused, as where another character became that Knight meanwhile, the list goes back to who they are.
-			if (!(await presetKnight(this.actor, event.currentTarget.value))) this.render();
+			if (!(await setTheirKnight(this.actor, event.currentTarget.value))) this.render();
 		});
 		if (context.travels?.sceneId) this.#travels.realm = context.travels.sceneId;
 		wireTravelsList(this.element.querySelector('.tab[data-tab="travels"]'), this.#travels, () => this.render());

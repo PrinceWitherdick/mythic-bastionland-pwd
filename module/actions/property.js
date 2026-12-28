@@ -7,7 +7,7 @@ import { BREED_FLAG, steedBreedShown } from "../rules/steeds.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { worldKnights, writableKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
-import { COMPANION_FLAG, madeLinked, shareMade } from "./belonging.js";
+import { COMPANION_FLAG, handedOn, madeLinked, shareMade } from "./belonging.js";
 
 /**
  * The world setup step that reads older Knights' Property into weapons and
@@ -81,7 +81,7 @@ export const FOLLOWER_FLAG = "follower";
  * @param {{type: string, name: string, system?: object}[]} items The Knight's items, saved or still item data.
  * @param {object} knight Where the NPCs belong; nothing when the Knight isn't made yet.
  * @param {string|null} [knight.folder] The id of the Knight's folder.
- * @param {object} [knight.ownership] The Knight's ownership, which a GM hands on.
+ * @param {object} [knight.ownership] The Knight's ownership, handed on as far as whoever makes them may (handedOn).
  * @param {string} [knight.id] The Knight's id, when already made. Otherwise mark the NPCs with `markCompanions`.
  * @param {object} [options]
  * @param {boolean} [options.steedOnly] Only the steed.
@@ -97,8 +97,8 @@ export async function makeCompanions(items, { folder = null, ownership, id } = {
 		return none;
 	}
 
-	// A player who makes an actor owns it already; only a GM hands it on.
-	const handed = game.user.isGM && ownership ? foundry.utils.deepClone(ownership) : undefined;
+	// A player who makes an actor owns it already; only a GM hands it on to the Knight's other players.
+	const handed = handedOn(ownership);
 	const made = await Actor.implementation.create(carried.map(({ companion, steed }) => ({
 		...companionActorData(companion, { trampleName: t("steed.trample") }),
 		// Its own name only: whose companion it is, its sheet says.

@@ -1,5 +1,6 @@
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
+import { OWNERSHIP } from "../rules/hex-journal.js";
 import { COMPANION_FLAG, armsBorne, stillServes } from "../rules/squires.js";
 import { isKnight } from "../rules/knight-types.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -78,13 +79,32 @@ export function servingSquire(knight, options) {
 }
 
 /**
+ * As much of an ownership as whoever is making an actor may give it. A GM gives
+ * all of it. A player gives only what everybody has, the default, which Foundry
+ * lets an actor's maker set as it's made and never after: so what a player
+ * makes for a Knight the whole table can look at (knights-seen.js) is looked
+ * at too, with no Referee there to ask.
+ * @param {Record<string, number>} [ownership]
+ * @returns {Record<string, number>|null} Null where there's nothing to give.
+ */
+export function handedOn(ownership) {
+	if (!ownership) return null;
+	if (game.user.isGM) return foundry.utils.deepClone(ownership);
+	return ownership.default > 0 ? { default: ownership.default } : null;
+}
+
+/**
  * The ownership a Squire, steed, follower or Warband is made with: whatever the
  * Knight or Domain it belongs with has, so those who see them see it. Only a GM
- * may hand ownership to others; a player who makes one asks after (shareMade).
+ * may hand ownership to others; a player who makes one gives it what everybody
+ * has, and asks after for the rest (shareMade).
  * @param {Actor} from The Knight or Domain it belongs with.
- * @returns {{ownership?: object}} Part of the creation data, empty for a player.
+ * @returns {{ownership?: object}} Part of the creation data.
  */
-export const madeOwnership = (from) => (game.user.isGM ? { ownership: foundry.utils.deepClone(from.ownership) } : {});
+export function madeOwnership(from) {
+	const ownership = handedOn(from.ownership);
+	return ownership ? { ownership } : {};
+}
 
 /**
  * A steed or follower is one creature, so its Token is its sheet from the
@@ -97,31 +117,34 @@ export const madeLinked = (prototypeToken) => ({ prototypeToken: { ...prototypeT
 /**
  * The ownership a Knight's companion is given when the Referee links them:
  * what they had, raised to whatever the Knight's players have, so a player
- * can see and play the Squire, steed or follower their Knight was given.
+ * can see and play the Squire, steed or follower their Knight was given, and
+ * the rest of the table can look at them where it can look at the Knight.
  * @param {Actor} companion
  * @param {Actor} knight
  * @returns {object} An update, empty for a player, who can't hand ownership on.
  */
 export function sharedOwnership(companion, knight) {
 	if (!game.user.isGM) return {};
-	const ownership = raisedOwnership(companion.ownership, knight.ownership);
+	const ownership = raisedOwnership(companion.ownership, knight.ownership, true);
 	return ownership ? { ownership } : {};
 }
 
 /**
  * Ownership raised so each user has at least what another gives them. Someone
- * already in the world keeps their default, so being linked to a Knight doesn't
- * show them to everybody who can see that Knight.
+ * already in the world has their default raised no further than a look: riding
+ * with a Knight shows them to whoever can look at that Knight, and hands them
+ * to nobody but the Knight's own players.
  * @param {Record<string, number>} [ownership]
  * @param {Record<string, number>} [to]
- * @param {boolean} [withDefault] Raise the default too, for one just made, as madeOwnership gives it.
+ * @param {boolean} [taken] They were already in the world, rather than just made, whose default madeOwnership gives whole.
  * @returns {Record<string, number>|null} The raised ownership, or null where nobody rises.
  */
-function raisedOwnership(ownership = {}, to = {}, withDefault = false) {
+function raisedOwnership(ownership = {}, to = {}, taken = false) {
 	const raised = { ...ownership };
 	let changed = false;
-	for (const [user, level] of Object.entries(to ?? {})) {
-		if ((user === "default" && !withDefault) || (raised[user] ?? 0) >= level) continue;
+	for (const [user, given] of Object.entries(to ?? {})) {
+		const level = user === "default" && taken ? Math.min(given, OWNERSHIP.OBSERVER) : given;
+		if ((raised[user] ?? 0) >= level) continue;
 		raised[user] = level;
 		changed = true;
 	}
@@ -137,6 +160,8 @@ const circleKnights = (domain) => (domain.system?.council?.circle ?? []).map((id
 /**
  * The ownership a Domain is founded with: its ruler's, and a look for the
  * players of each Knight in its Circle, who sit alongside the ruler (p20).
+ * What everybody has of the ruler is carried too, so a Domain is looked at by
+ * whoever can look at the Knight who rules it (knights-seen.js).
  * @param {Actor} knight The ruler.
  * @param {Actor[]} circle
  * @returns {Record<string, number>}
@@ -157,7 +182,7 @@ export function domainOwnership(knight, circle) {
  * @param {Actor} from
  * @returns {boolean}
  */
-function belongsWith(actor, from) {
+export function belongsWith(actor, from) {
 	if (from.type === "domain") return actor.getFlag?.(SYSTEM_ID, MUSTERED_FLAG) === from.id;
 	if (!isKnight(from)) return false;
 	if (actor.type === "domain") return from.system.domain === actor.uuid;
@@ -176,7 +201,7 @@ function belongsWith(actor, from) {
  */
 function ownershipFrom(actor, from, taken = false) {
 	const to = actor.type === "domain" ? domainOwnership(from, circleKnights(actor)) : from.ownership;
-	return raisedOwnership(actor.ownership, to, !taken);
+	return raisedOwnership(actor.ownership, to, taken);
 }
 
 /** The query a player sends for what they've made, so it's shared as the Referee would have shared it. */
@@ -190,7 +215,7 @@ const SHARE_QUERY = `${SYSTEM_ID}.shareOwnership`;
  * @param {(Actor|null)[]} actors Those made or taken, each belonging with `from`.
  * @param {Actor|null} from The Knight or Domain they belong with.
  * @param {object} [options]
- * @param {boolean} [options.taken] They were already in the world, so they keep their default.
+ * @param {boolean} [options.taken] They were already in the world, so their default rises no further than a look.
  * @returns {Promise<boolean>} Whether all there was to share was shared.
  */
 export async function shareMade(actors, from, { taken = false } = {}) {

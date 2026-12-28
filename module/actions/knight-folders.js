@@ -1,7 +1,7 @@
 import { t } from "../chat/cards.js";
 import { deletionEntry } from "../compat.js";
 import { changesKept, keptWith, wantsOwnFolder } from "../rules/knight-folders.js";
-import { isCompanyKnight, isKnight, isNpcKnight } from "../rules/knight-types.js";
+import { KNIGHT_TYPE, isCompanyKnight, isKnight, isNpcKnight } from "../rules/knight-types.js";
 import { serialWrites } from "../rules/queue.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { findFlaggedFolder, flaggedFolder } from "./folders.js";
@@ -159,6 +159,54 @@ export function registerKnightFolderHooks() {
 		else if (isNpcKnight(actor) && !actor.folder && !actor.pack) enqueue(() => fileNpcKnight(actor));
 	});
 	Hooks.on("updateActor", onUpdate);
+}
+
+/** Marks Create Actor opened on the world's own Actors, where Knights are filed: a compendium keeps its folders. */
+export const WORLD_CREATE_CLASS = "bastionland-create-world-actor";
+
+/**
+ * A Knight made for a player is one of the Company, so they go in a folder of
+ * their own inside the Company's, which is only made for a Knight with no
+ * folder chosen. Create Actor therefore offers no folder while its type is
+ * Knight, and drops the one it opened on: the row comes back, with what it
+ * held, for an NPC Knight or any other type.
+ * @param {foundry.applications.api.ApplicationV2} dialog
+ * @param {HTMLElement} element
+ */
+export function knightNeedsNoFolder(dialog, element) {
+	if (!element?.classList?.contains(WORLD_CREATE_CLASS)) return;
+	const type = element.querySelector('select[name="type"]');
+	const folder = element.querySelector('select[name="folder"]');
+	if (!type || !folder) return;
+	const row = folder.closest(".form-group") ?? folder;
+	let hidden = false;
+	let chosen = folder.value;
+	const sync = () => {
+		const knight = type.value === KNIGHT_TYPE;
+		if (knight === hidden) return;
+		if (knight) chosen = folder.value;
+		hidden = knight;
+		// Set straight, as a skin's own display would win over the hidden attribute.
+		row.style.display = knight ? "none" : "";
+		folder.value = knight ? "" : chosen;
+		dialog?.setPosition?.({ height: "auto" });
+	};
+	// The form hears the type change and, after the list itself has, who plays a Knight (npc-knights.js).
+	(type.form ?? element).addEventListener("change", sync);
+	// Once every hook on the window has run, so the type is as the others leave it.
+	queueMicrotask(sync);
+}
+
+/** Leave the folder out of Create Actor for a player's Knight. Called during init. */
+export function registerKnightCreateDialog() {
+	// On Actor itself, so a module's subclass of it inherits the same.
+	const createDialog = Actor.createDialog;
+	Actor.createDialog = function (data, createOptions, options = {}, ...rest) {
+		const world = !createOptions?.pack && !createOptions?.parent;
+		const marked = world ? { ...options, classes: [...(options?.classes ?? []), WORLD_CREATE_CLASS] } : options;
+		return createDialog.call(this, data, createOptions, marked, ...rest);
+	};
+	Hooks.on("renderDialogV2", knightNeedsNoFolder);
 }
 
 /**

@@ -71,6 +71,7 @@ describe("the hooks", () => {
 		delete globalThis.CONST;
 		delete globalThis.foundry;
 		delete globalThis.game;
+		delete globalThis.Actor;
 	});
 
 	it("marks a Knight made blank, but not one made in a compendium or brought whole", () => {
@@ -105,10 +106,17 @@ describe("the hooks", () => {
 			{ ...ann, character: { id: "k1" }, update: vi.fn() },
 			{ ...bob, character: null, update: vi.fn() }
 		];
-		globalThis.game = { user: { isGM: true }, users: { contents: users, get: (id) => users.find((user) => user.id === id) } };
+		// The steed the Referee already made for them, a hawk that follows them, and another Knight's steed.
+		const npc = (id, companionOf) => ({ id, getFlag: (scope, key) => (scope === SYSTEM_ID && key === "companionOf" ? companionOf : undefined) });
+		const actors = [npc("steed", "k1"), npc("hawk", "k1"), npc("other", "k2")];
+		const updateDocuments = vi.fn();
+		globalThis.Actor = { implementation: { updateDocuments } };
+		globalThis.game = { user: { isGM: true }, actors, users: { contents: users, get: (id) => users.find((user) => user.id === id) } };
 		const actor = knight({ [UNCHOSEN_FLAG]: true }, { default: 0, gm: OWNER, ann: OWNER });
 		await giveKnightTo(actor, "bob");
-		expect(actor.update).toHaveBeenCalledWith({ ownership: { default: 0, gm: OWNER, bob: OWNER } }, { diff: false, recursive: false });
+		// What was made for them goes to the same player, in place of whoever had it.
+		const theirs = { default: 0, gm: OWNER, bob: OWNER };
+		expect(updateDocuments).toHaveBeenCalledWith([{ _id: "k1", ownership: theirs }, { _id: "steed", ownership: theirs }, { _id: "hawk", ownership: theirs }], { diff: false, recursive: false });
 		expect(actor.update).toHaveBeenCalledWith({ [`flags.${SYSTEM_ID}.${OFFERED_FLAG}`]: "bob" });
 		expect(users[1].update).toHaveBeenCalledWith({ character: null });
 		expect(users[2].update).toHaveBeenCalledWith({ character: "k1" });
@@ -116,9 +124,12 @@ describe("the hooks", () => {
 
 	it("leaves a player's own character where it is, and lets only a GM give", async () => {
 		const users = [{ ...bob, character: { id: "theirs" }, update: vi.fn() }];
-		globalThis.game = { user: { isGM: false }, users: { contents: users, get: (id) => users.find((user) => user.id === id) } };
+		globalThis.game = { user: { isGM: false }, actors: [], users: { contents: users, get: (id) => users.find((user) => user.id === id) } };
+		const updateDocuments = vi.fn();
+		globalThis.Actor = { implementation: { updateDocuments } };
 		const actor = knight({ [UNCHOSEN_FLAG]: true });
 		await giveKnightTo(actor, "bob");
+		expect(updateDocuments).not.toHaveBeenCalled();
 		expect(actor.update).not.toHaveBeenCalled();
 		game.user.isGM = true;
 		await giveKnightTo(actor, "bob");
@@ -318,12 +329,12 @@ describe("the Referee's rows on the empty page", () => {
 	});
 
 	it("are a Referee's alone, and never an NPC Knight's, who is theirs to play", () => {
-		expect(sheet).toContain("if (!gm || npc) return { hint, choose, players: [], knights: null };");
+		expect(sheet).toContain('if (!gm || npc) return { hint, choose, handing, ready: "", players: [], knights: null };');
 	});
 
 	it("set the Knight without writing a field of the form's, and draw the list again where it was refused", () => {
 		expect(sheet).toContain('this.element.querySelector(".bastionland-unchosen__knight select")?.addEventListener("change", async (event) => {');
-		expect(sheet).toContain("if (!(await presetKnight(this.actor, event.currentTarget.value))) this.render();");
+		expect(sheet).toContain("if (!(await setTheirKnight(this.actor, event.currentTarget.value))) this.render();");
 	});
 
 	it("are told apart by class, so picking a Knight never gives them to a player of that name", () => {
@@ -355,25 +366,53 @@ describe("the Referee's rows on the empty page", () => {
 describe("the empty page of a Knight the Referee set", () => {
 	it("says which Knight they are, to the player, the Referee and anyone looking on", () => {
 		expect(sheet).toContain('const set = presetTypeOf(this.actor);');
-		expect(sheet).toContain('const reader = !this.isEditable ? "Viewer" : gm ? "GM" : "";');
+		expect(sheet).toContain('const reader = !this.isEditable ? "Viewer" : player ? "Given" : gm ? (set && !handing ? "Alone" : "GM") : "";');
 		expect(sheet).toContain('npc && this.isEditable ? "hintNpc" : `hint${set ? "Preset" : ""}${reader}`;');
 		for (const key of ["hint", "hintGM", "hintViewer", "hintNpc"]) expect(lang.unchosen[key]).toBeTruthy();
-		for (const key of ["hintPreset", "hintPresetGM", "hintPresetViewer", "become", "make"]) expect(lang.unchosen[key]).toContain("the {knight} Knight");
+		for (const key of ["hintPreset", "hintPresetGM", "hintPresetAlone", "hintPresetGiven", "hintPresetViewer", "become"]) expect(lang.unchosen[key]).toContain("the {knight} Knight");
 		expect(lang.unchosen.hintPreset).toMatch(/^The Referee has made you /);
 	});
 
 	it("marks their name as a name, so its words get no rule popup", () => {
-		expect(sheet).toContain("const hint = t(`unchosen.${key}`, { knight: asNamed(set) });");
+		expect(sheet).toContain("const hint = t(`unchosen.${key}`, { knight: asNamed(set), player: foundry.utils.escapeHTML(player?.name ?? \"\") });");
 		expect(page).toContain('<p class="bastionland-hint">{{{unchosen.hint}}}</p>');
 	});
 
-	it("turns the chooser's button into rolling the rest of them", () => {
+	it("turns the player's button into rolling the rest of them", () => {
 		expect(page).toContain('<i class="fa-solid fa-chess-knight" inert></i> {{unchosen.choose}}');
-		expect(sheet).toContain('const choose = set && !npc ? t(gm ? "unchosen.make" : "unchosen.become", { knight: set }) : t("chooser.title");');
+		expect(sheet).toContain('const choose = handing ? t("unchosen.rollYourself") : set && !npc ? t("unchosen.become", { knight: set }) : t("chooser.title");');
+	});
+
+	it("hands them over on the Referee's own page: no large button to make them, only one the size of filling in by hand", () => {
+		// Only where there's a player to have them: with none, or played alone, the Referee rolls them with the large button.
+		expect(sheet).toContain("const players = gm && !npc ? game.users.filter((user) => !user.isGM)");
+		expect(sheet).toContain("const handing = Boolean(set) && players.length > 0 && !keptFromMe();");
+		expect(lang.unchosen.hintPresetAlone).not.toContain(lang.unchosen.player);
+		expect(page).toMatch(/\{\{#unless unchosen\.handing\}\}\s*<button type="button" class="bastionland-button bastionland-unchosen__choose" data-action="chooseFresh">/);
+		// Beside filling in by hand, each an ordinary button with its picture.
+		expect(page).toMatch(/<div class="bastionland-unchosen__others">\s*\{\{#if unchosen\.handing\}\}\s*<button type="button" class="bastionland-button" data-action="chooseFresh"><i class="fa-solid fa-dice" inert><\/i> \{\{unchosen\.choose\}\}<\/button>\s*\{\{\/if\}\}\s*<button type="button" class="bastionland-button" data-action="fillByHand"><i class="fa-solid fa-pen-nib" inert><\/i> /);
+		expect(styles).toMatch(/\.bastionland-unchosen__others \{\s*display: flex;\s*flex-wrap: wrap;\s*justify-content: center;\s*gap: 0\.5rem;\s*\}/);
+		// The base button would grow to fill the row.
+		expect(styles).toMatch(/\.bastionland-page \.bastionland-unchosen__others \.bastionland-button \{\s*flex: 0 0 auto;\s*\}/);
+		expect(styles).not.toContain("bastionland-unchosen__by-hand");
+		expect(lang.unchosen.rollYourself).toBe("Roll them yourself");
+		expect(lang.unchosen.make).toBeUndefined();
+	});
+
+	it("says who they're ready for once the Referee has given them to a player, and that the rest is that player's", () => {
+		expect(sheet).toContain("const player = handing ? game.users.get(holder) ?? null : null;");
+		expect(sheet).toContain('const ready = player ? t("unchosen.ready", { player: player.name }) : "";');
+		// Above the hint, and escaped as any name is.
+		expect(page).toMatch(/\{\{#if unchosen\.ready\}\}<p class="bastionland-unchosen__ready">\{\{unchosen\.ready\}\}<\/p>\{\{\/if\}\}\s*<p class="bastionland-hint">/);
+		expect(lang.unchosen.ready).toBe("Ready for {player}");
+		expect(lang.unchosen.hintPresetGiven).toMatch(/^\{player\} rolls /);
+		// Until then, the page points at the list that gives them.
+		expect(lang.unchosen.hintPresetGM).toContain(lang.unchosen.player);
+		expect(styles).toMatch(/\.bastionland-unchosen__ready \{\s*margin: 0;\s*font-family: var\(--bastionland-font-caps\);\s*font-size: 1\.25rem;\s*\}/);
 	});
 
 	it("names no page of the book, and says Referee", () => {
-		const words = ["hintPreset", "hintPresetGM", "hintPresetViewer", "become", "make", "knight", "theirChoice"].map((key) => lang.unchosen[key]);
+		const words = ["hintPreset", "hintPresetGM", "hintPresetGiven", "hintPresetViewer", "ready", "become", "rollYourself", "knight", "theirChoice"].map((key) => lang.unchosen[key]);
 		for (const text of [...words, lang.chooser.presetHint, lang.chooser.presetHintGM]) {
 			expect(text).toBeTruthy();
 			expect(text).not.toMatch(/\bp\d+|\bGM\b/);

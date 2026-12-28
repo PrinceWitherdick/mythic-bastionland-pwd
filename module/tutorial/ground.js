@@ -13,6 +13,7 @@
 import { COMPANION_FLAG, linkedActor } from "../actions/belonging.js";
 import { setCompanyHex } from "../actions/company.js";
 import { deleteHexJournals } from "../actions/hex-journals.js";
+import { seenByTable } from "../actions/knights-seen.js";
 import { createRealmScene, getRealm } from "../actions/realm.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
@@ -161,9 +162,6 @@ export async function setOutGround() {
 	}
 }
 
-/** What everybody may see and travel: a Scene a player can go to without the Referee sending them. */
-const seenByAll = () => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER });
-
 /**
  * Roll the practice Realm and stand the Company at its Seat of Power.
  * @param {Folder} folder
@@ -173,7 +171,8 @@ async function makeRealm(folder) {
 	// Left off the map as it's rolled, so nothing offers to place the Company before it's stood there below.
 	const scene = await createRealmScene({ name: t("tutorial.ground.realm"), seed: PRACTICE_SEED, companyLeftOff: true });
 	if (!scene) throw new Error("The practice Realm couldn't be made");
-	await scene.update({ folder: folder.id, navigation: true, ownership: seenByAll(), flags: practiceFlags("realm") });
+	// Seen by everybody, a Scene is one a player can go to without the Referee sending them.
+	await scene.update({ folder: folder.id, navigation: true, ownership: seenByTable(), flags: practiceFlags("realm") });
 	const { realm } = getRealm(scene);
 	const seat = realm.holdings.find((holding) => holding.seat) ?? realm.holdings[0];
 	await setCompanyHex(scene, seat?.hex ?? { col: 1, row: 1 }, { name: t("tutorial.ground.company") });
@@ -207,7 +206,7 @@ const makePlainScene = (role, { grid, width, paper }, height, folder, more = {})
  * @param {string|null} folder The practice Scenes' folder.
  * @returns {Promise<Scene>} The yard, which everybody may see.
  */
-const makeYard = (folder) => makePlainScene("yard", YARD, YARD.top * 2 + YARD.lane * Math.max(4, game.users.size), folder, { ownership: seenByAll() });
+const makeYard = (folder) => makePlainScene("yard", YARD, YARD.top * 2 + YARD.lane * Math.max(4, game.users.size), folder, { ownership: seenByTable() });
 
 /**
  * @param {string|null} folder The practice Scenes' folder.

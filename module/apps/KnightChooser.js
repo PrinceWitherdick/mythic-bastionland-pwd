@@ -1,11 +1,10 @@
-import { kitWeaponNames } from "../actions/abilities.js";
 import { drawOne } from "../actions/draw-one.js";
 import { createKnightWithCompanions, knightJoined, presetTypeOf, rollStartScores } from "../actions/new-knight.js";
+import { bookKnightItems, gearOfForgotten, hasGearOf, standardKitNames, swapCompanions, swapItems } from "../actions/knight-gear.js";
 import { isOwnKnightEntry, newOwnKnight, openOwnKnight } from "../actions/own-knights.js";
-import { clearCompanions, knightOwner, makeCompanions } from "../actions/property.js";
-import { knightWithLists, peekVerseForEntry } from "../book-art/myth-tables.js";
+import { knightOwner, makeCompanions } from "../actions/property.js";
+import { peekVerseForEntry } from "../book-art/myth-tables.js";
 import { postCard, t, warn } from "../chat/cards.js";
-import { PROPERTY_TYPES } from "../config.js";
 import { KNIGHT_VERSE_VERSION } from "../rules/book-art.js";
 import { COMPANY_START_FLAG, realmStart } from "../rules/company.js";
 import { replacementGlory } from "../rules/fallen.js";
@@ -14,9 +13,7 @@ import { ownIdOf } from "../rules/knight-refs.js";
 import { CHOOSING_FLAG, isSquireName, itemsGained, knightedChoice } from "../rules/squires.js";
 import {
 	DEFAULT_START,
-	STANDARD_KIT,
 	STARTS,
-	knightItems,
 	knightUpdate,
 	presetEntry,
 	scoresMissing,
@@ -31,9 +28,6 @@ import { confirmDialog, renderWhenIdle } from "./ui.js";
 import { knightEntries, takenEntries } from "../actions/knight-index.js";
 import { worldKnights } from "../actions/knights.js";
 import { NPC_KNIGHT_START, isKnight, isNpcKnight } from "../rules/knight-types.js";
-
-/** Items a chosen Knight's Property, Ability and Passion replace. Scars stay. */
-const REPLACED_TYPES = Object.freeze([...PROPERTY_TYPES, "ability", "passion"]);
 
 /**
  * How many pixels wider the window grows to show the Knights to pick from. Their
@@ -592,11 +586,10 @@ export class KnightChooser extends BastionlandChooser {
 		// Where they join a well-established Company, the Glory offered in place of the Start's (p195).
 		const offer = this.#gloryOffer();
 		if (offer) update["system.glory"] = this.#glory ?? offer.suggested;
-		const kitNames = Object.fromEntries(STANDARD_KIT.map(({ key }) => [key, t(`chooser.kit.${key}`)]));
-		const items = knightItems(await knightWithLists(this.index, entry.knight), kitNames, kitWeaponNames());
 
 		const actor = this.actor;
 		if (!actor) {
+			const items = await bookKnightItems(this.index, entry.knight);
 			const created = await createKnightWithCompanions({ name, update, items });
 			created?.sheet.render({ force: true });
 			await knightJoined(created);
@@ -617,16 +610,14 @@ export class KnightChooser extends BastionlandChooser {
 		// Chosen now, so the empty page a Knight made blank shows gives way to the sheet.
 		if (actor.getFlag(SYSTEM_ID, UNCHOSEN_FLAG)) update[`flags.${SYSTEM_ID}.${UNCHOSEN_FLAG}`] = false;
 
-		// Every piece of gear is replaced, so the companions are all among the new items,
-		// and those made from the old gear go with it.
-		const replaced = actor.items.filter((item) => REPLACED_TYPES.includes(item.type)).map((item) => item.id);
-		const cleared = await clearCompanions(actor);
-		const { steed, gone } = await makeCompanions(items, knightOwner(actor));
-		if (steed) update["system.steed"] = steed;
-		else if (cleared.includes(actor.system.steed)) update["system.steed"] = "";
+		// The Referee who said which Knight they are gave them that Knight's Property then, steed and all:
+		// it's kept as it stands, so the steed in their folder is the one they ride.
+		const given = hasGearOf(actor, entry.knight);
+		const swap = given ? null : await swapCompanions(actor, await bookKnightItems(this.index, entry.knight));
+		if (swap) Object.assign(update, swap.update);
+		Object.assign(update, gearOfForgotten(actor));
 		await actor.update(update);
-		if (replaced.length) await actor.deleteEmbeddedDocuments("Item", replaced);
-		await actor.createEmbeddedDocuments("Item", items.filter((item) => !gone.has(item)));
+		if (swap) await swapItems(actor, swap);
 		await knightJoined(actor);
 		return this.close();
 	}
@@ -652,9 +643,7 @@ export class KnightChooser extends BastionlandChooser {
 		if (actor.prototypeToken.name === actor.name) update["prototypeToken.name"] = name;
 		update[`flags.${SYSTEM_ID}.${CHOOSING_FLAG}`] = false;
 
-		const kitNames = Object.fromEntries(STANDARD_KIT.map(({ key }) => [key, t(`chooser.kit.${key}`)]));
-		const book = await knightWithLists(this.index, entry.knight);
-		const items = itemsGained(knightItems(book, kitNames, kitWeaponNames()), actor.items.contents, Object.values(kitNames));
+		const items = itemsGained(await bookKnightItems(this.index, entry.knight), actor.items.contents, Object.values(standardKitNames()));
 		const { steed, gone } = await makeCompanions(items, knightOwner(actor));
 		if (steed) update["system.steed"] = steed;
 		await actor.update(update);

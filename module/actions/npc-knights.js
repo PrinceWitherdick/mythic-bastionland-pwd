@@ -1,18 +1,18 @@
 import { gmAsker } from "../gm-asker.js";
-import { knightWithLists } from "../book-art/myth-tables.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { t } from "../chat/cards.js";
 import { deletionEntry, replacementEntry } from "../compat.js";
-import { STANDARD_KIT, knightItems, knightUpdate, startFor } from "../rules/creation.js";
+import { knightUpdate, startFor } from "../rules/creation.js";
 import { KNIGHT_TYPE, NPC_KNIGHT_START, NPC_KNIGHT_TYPE, becomesNpcKnight, isKnight, isNpcKnight, kindStamp } from "../rules/knight-types.js";
 import { rollKnightName } from "../rules/knight-names.js";
 import { findByRef } from "../rules/knight-refs.js";
 import { oncePerKey } from "../rules/queue.js";
 import { escapeHTML } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { kitWeaponNames } from "./abilities.js";
 import { findFlaggedFolder, flaggedFolder } from "./folders.js";
+import { bookKnightItems } from "./knight-gear.js";
 import { COMPANY_KNIGHT_FLAG, worldKnights } from "./knights.js";
+import { kindSight, retinueSight } from "./knights-seen.js";
 import { withoutLedger } from "./ledger.js";
 import { createKnightWithCompanions, rollStartScores } from "./new-knight.js";
 import { registerQuery } from "../queries.js";
@@ -56,8 +56,7 @@ export async function makeNpcKnight(roll, index, { glory } = {}) {
 	const start = Number.isInteger(glory) && glory > ruler.glory ? { ...ruler, glory } : ruler;
 	const { scores } = await rollStartScores(start);
 	const update = knightUpdate({ start, virtues: scores, guard: scores.guard, knight, seer });
-	const kitNames = Object.fromEntries(STANDARD_KIT.map(({ key }) => [key, t(`chooser.kit.${key}`)]));
-	const items = knightItems(await knightWithLists(index, knight), kitNames, kitWeaponNames());
+	const items = await bookKnightItems(index, knight);
 	const folder = (await npcFolder())?.id ?? null;
 	const name = rollKnightName(Math.random, worldKnights().map((actor) => actor.name));
 	return createKnightWithCompanions({ name, update, items, folder, type: NPC_KNIGHT_TYPE });
@@ -76,7 +75,9 @@ export const changesKind = (actor) => Boolean(game.user?.isGM) && isKnight(actor
 /**
  * Make a Knight an NPC Knight, or an NPC Knight a Knight, keeping everything
  * they have, their Squire among them. Their folder follows, by the
- * Knight-filing hooks.
+ * Knight-filing hooks, and so does who may look at them and at whoever rides
+ * with them: every player at a Knight of the Company's, only the Referee at
+ * their own (knights-seen.js).
  * @param {Actor} actor
  * @param {boolean} npc Whether they're to be an NPC Knight.
  * @returns {Promise<boolean>} Whether they changed.
@@ -90,8 +91,10 @@ export async function setKnightKind(actor, npc) {
 	await actor.update(Object.fromEntries([
 		["type", npc ? NPC_KNIGHT_TYPE : KNIGHT_TYPE],
 		replacementEntry("system", system),
-		deletionEntry(`flags.${SYSTEM_ID}.${COMPANY_KNIGHT_FLAG}`)
+		deletionEntry(`flags.${SYSTEM_ID}.${COMPANY_KNIGHT_FLAG}`),
+		...Object.entries(kindSight(actor, npc))
 	]), withoutLedger());
+	await retinueSight(actor, npc);
 	return true;
 }
 

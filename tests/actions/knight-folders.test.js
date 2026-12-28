@@ -6,7 +6,7 @@ vi.mock("../../module/compat.js", () => ({ deletionEntry: (path) => [path, null]
 vi.mock("../../module/actions/knights.js", () => ({ worldKnights: () => [] }));
 vi.mock("../../module/actions/npc-knights.js", () => ({ npcFolder: vi.fn(async () => null) }));
 
-const { registerKnightFolderHooks } = await import("../../module/actions/knight-folders.js");
+const { WORLD_CREATE_CLASS, knightNeedsNoFolder, registerKnightCreateDialog, registerKnightFolderHooks } = await import("../../module/actions/knight-folders.js");
 
 /** The hooks registered, by name, and whether the Company's folder can be made. */
 let hooks;
@@ -84,5 +84,101 @@ describe("a Knight made an NPC Knight", () => {
 		hooks.get("updateActor")(knight, { type: "npcKnight" });
 		await vi.waitFor(() => expect(own.delete).toHaveBeenCalled());
 		expect(updateDocuments.mock.calls[0][0].map(({ _id }) => _id)).toEqual(["k1", "h1", "s1", "p1"]);
+	});
+});
+
+describe("Create Actor, for a Knight", () => {
+	/**
+	 * A Create Actor window as far as knightNeedsNoFolder reads it: the type and
+	 * folder lists, the folder's row, and the form that hears a change.
+	 * @param {object} [made]
+	 * @param {string} [made.type] The type it opens on.
+	 * @param {string} [made.folder] The folder it opens on.
+	 * @param {boolean} [made.world] Whether it's the world's own, not a compendium's.
+	 * @param {boolean} [made.folders] Whether the world has any folder to offer.
+	 */
+	const createWindow = ({ type = "knight", folder = "", world = true, folders = true } = {}) => {
+		const listeners = [];
+		const form = { addEventListener: (_name, fn) => listeners.push(fn) };
+		const row = { style: { display: "" } };
+		const typeSelect = { value: type, form };
+		const folderSelect = { value: folder, closest: () => row };
+		const element = {
+			classList: { contains: (name) => world && name === WORLD_CREATE_CLASS },
+			querySelector: (selector) => ({ 'select[name="type"]': typeSelect, 'select[name="folder"]': folders ? folderSelect : null })[selector] ?? null
+		};
+		const dialog = { setPosition: vi.fn() };
+		/** Choose a type, or who plays the Knight, as a click does. */
+		const pick = (value) => {
+			typeSelect.value = value;
+			for (const fn of listeners) fn();
+		};
+		return { element, dialog, row, folderSelect, pick, listeners };
+	};
+	/** Once every hook on the window has run. */
+	const drawn = () => new Promise((resolve) => queueMicrotask(resolve));
+
+	it("offers no folder, and drops the one the window opened on, so the Knight gets their own in the Company", async () => {
+		const made = createWindow({ folder: "company" });
+		knightNeedsNoFolder(made.dialog, made.element);
+		await drawn();
+		expect(made.row.style.display).toBe("none");
+		expect(made.folderSelect.value).toBe("");
+		expect(made.dialog.setPosition).toHaveBeenCalledWith({ height: "auto" });
+	});
+
+	it("gives the folder back, with what it held, for an NPC Knight or another type", async () => {
+		const made = createWindow({ folder: "villains" });
+		knightNeedsNoFolder(made.dialog, made.element);
+		await drawn();
+		made.pick("npcKnight");
+		expect(made.row.style.display).toBe("");
+		expect(made.folderSelect.value).toBe("villains");
+		made.folderSelect.value = "court";
+		made.pick("knight");
+		expect(made.row.style.display).toBe("none");
+		expect(made.folderSelect.value).toBe("");
+		made.pick("npc");
+		expect(made.folderSelect.value).toBe("court");
+	});
+
+	it("goes by the type as the window's other hooks leave it", async () => {
+		// Opened on a Knight the Referee plays: the list under Knight makes the type NPC Knight after this hook.
+		const made = createWindow({ type: "knight", folder: "villains" });
+		knightNeedsNoFolder(made.dialog, made.element);
+		made.pick("npcKnight");
+		await drawn();
+		expect(made.row.style.display).toBe("");
+		expect(made.folderSelect.value).toBe("villains");
+	});
+
+	it("leaves a compendium's window alone, and one with no folders to offer", async () => {
+		const packed = createWindow({ world: false, folder: "f1" });
+		knightNeedsNoFolder(packed.dialog, packed.element);
+		const bare = createWindow({ folders: false });
+		knightNeedsNoFolder(bare.dialog, bare.element);
+		await drawn();
+		expect(packed.row.style.display).toBe("");
+		expect(packed.folderSelect.value).toBe("f1");
+		expect(packed.listeners).toHaveLength(0);
+		expect(bare.listeners).toHaveLength(0);
+	});
+
+	it("marks only the world's own Create Actor, and keeps the classes it was given", () => {
+		const createDialog = vi.fn();
+		globalThis.Actor = { createDialog };
+		try {
+			registerKnightCreateDialog();
+			expect(hooks.get("renderDialogV2")).toBe(knightNeedsNoFolder);
+			Actor.createDialog({ name: "A" }, {}, { classes: ["bastionland-dialog"] });
+			expect(createDialog).toHaveBeenLastCalledWith({ name: "A" }, {}, { classes: ["bastionland-dialog", WORLD_CREATE_CLASS] });
+			Actor.createDialog({}, undefined);
+			expect(createDialog).toHaveBeenLastCalledWith({}, undefined, { classes: [WORLD_CREATE_CLASS] });
+			const inPack = { classes: ["bastionland-dialog"] };
+			Actor.createDialog({}, { pack: "world.knights" }, inPack);
+			expect(createDialog).toHaveBeenLastCalledWith({}, { pack: "world.knights" }, inPack);
+		} finally {
+			delete globalThis.Actor;
+		}
 	});
 });

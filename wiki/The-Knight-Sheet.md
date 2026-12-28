@@ -4,6 +4,8 @@ The Knight sheet is laid out after the printed character sheet: your Knight's na
 
 A brand new Knight opens on an empty page until they're chosen. See [Choosing a Knight](Choosing-a-Knight).
 
+Every player can open the sheet of any Knight of the Company, and of their steed, Squire and followers, their Domain and its Warbands, to read it. Only whoever plays them, and the Referee, can change it. The Referee can hide one again, or share it further, under **Configure Ownership** on that sheet. [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights) are the Referee's alone to see.
+
 ## The pages
 
 ![Dame Isolde Marrow's sheet on the Knight page: portrait, name lines, verse and shield across the top, the Attack bar, Virtues, Conditions, Recovery, Age and Rank, her Successor and Posts on the left, and Ability, Passion, Feats, Gambits and Scars](images/the-knight-sheet-knight-tab.webp)
