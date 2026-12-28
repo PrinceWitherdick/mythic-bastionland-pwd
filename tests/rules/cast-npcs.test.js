@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { spreads } from "../../module/rules/book-art.js";
 import { CITY_QUEST_PAGES } from "../../module/rules/city-quest.js";
 import { fingerprint } from "../../module/rules/book-text.js";
-import { BORROWED_ATTACKS, FIGHTS_ON_CAST, WARBAND_CAST, borrowedUpdates, castActor, castBlockData, castDetailUpdates, castEntryFor, castNotes, cityCastActors, countDocuments, documentsIn, eitherUpdates, fieldedAsWarband, fightsOnByBook, leaderLineUpdates, mythCastFolders, rangedUpdates, withBorrowedAttacks } from "../../module/rules/cast-npcs.js";
+import { BORROWED_ATTACKS, FIGHTS_ON_CAST, WARBAND_CAST, borrowedUpdates, castActor, castBlockData, castDetailUpdates, castEntryFor, castNotes, cityCastActors, countDocuments, documentsIn, eitherUpdates, fieldedAsWarband, fightsOnByBook, leaderLineUpdates, misreadUpdates, mythCastFolders, rangedUpdates, weaponNameUpdates, withBorrowedAttacks, withWholeCast } from "../../module/rules/cast-npcs.js";
 import { CITY_CAST } from "../../module/rules/myth-cast.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
@@ -286,6 +286,206 @@ describe("leaderLineUpdates", () => {
 		expect(leaderLineUpdates(before(printed.system.notes, [weapon("Spear", "d8", "s1")]), entry, printed)).toBeNull();
 		expect(leaderLineUpdates(before(), { ...entry, name: "Lantern Militia" }, printed)).toBeNull();
 		expect(leaderLineUpdates(before(), null, printed)).toBeNull();
+	});
+});
+
+describe("leaderLineUpdates, a Feat of theirs", () => {
+	it("takes a Feat read off the line with its weapon, and leaves one the group has", () => {
+		const entry = { name: "Lanterns, Brina, Odo", stats: { vig: 10, cla: 10, spi: 7, guard: 3 }, lines: ["Knife (d6), can Smite", "Brina has a buckler (d4, A1), can Focus."] };
+		const printed = castActor(entry, { key: "6-01", name: "The Fog", page: pageOf("6-01") }, 100, words);
+		const made = (items) => ({ type: "npc", system: { notes: printed.system.notes, feats: { smite: true, focus: true, deny: false } }, items });
+		const buckler = { id: "b1", type: "weapon", name: "Brina has a buckler", system: { damage: "d4" } };
+		expect(leaderLineUpdates(made([buckler]), entry, printed)).toEqual({ remove: ["b1"], update: { "system.feats.focus": false } });
+		// With the weapon gone already, a Feat is the Referee's own choice.
+		expect(leaderLineUpdates(made([]), entry, printed)).toBeNull();
+	});
+});
+
+describe("withWholeCast", () => {
+	const knight = { name: "Tin Knight", stats: { vig: 13, cla: 5, spi: 6, guard: 4 }, lines: ["A3 (tin plate)", "Bow (d6), shield (d4)", "Creaks."] };
+	const champion = { name: "Tin Champion", stats: null, lines: ["As above, but can Smite, has a tall longbow (d8)"] };
+
+	it("gives one printed as above the scores, Armour and other attacks of the one before", () => {
+		const index = { myths: [bell, { roll: "1-05", name: "The Tin", cast: [knight, champion] }] };
+		const whole = withWholeCast(index);
+		expect(whole.myths[1].cast).toEqual([knight, { ...champion, stats: knight.stats, lines: ["A3 (tin plate)", "Shield (d4)", ...champion.lines], asAbove: true }]);
+		expect(whole.myths[0]).toBe(bell);
+		expect(champion.stats).toBeNull();
+		// Read a second time, there's nothing left to give.
+		expect(withWholeCast(whole)).toBe(whole);
+	});
+
+	it("joins a line an older index has in two, in a Myth's Cast and the City Quest's", () => {
+		const cut = { name: "Ox", stats: knight.stats, lines: ["Hook (d8)", "or stamp (d6 blast)", "Wants tea."] };
+		const whole = withWholeCast({ myths: [{ roll: "1-05", cast: [cut] }], cityQuest: { cast: [cut], omens: ["One."] } });
+		expect(whole.myths[0].cast[0].lines).toEqual(["Hook (d8) or stamp (d6 blast)", "Wants tea."]);
+		expect(whole.cityQuest).toEqual({ cast: [{ ...cut, lines: ["Hook (d8) or stamp (d6 blast)", "Wants tea."] }], omens: ["One."] });
+	});
+
+	it("leaves an index with nothing to mend as it is", () => {
+		expect(withWholeCast(index)).toBe(index);
+		expect(withWholeCast(null)).toBeNull();
+		const first = { myths: [{ roll: "1-05", cast: [champion] }] };
+		expect(withWholeCast(first)).toBe(first);
+	});
+});
+
+describe("withWholeCast, one printed as above", () => {
+	const stats = { vig: 12, cla: 9, spi: 8, guard: 5 };
+	const filled = (above, own) => withWholeCast({ myths: [{ roll: "1-05", cast: [{ name: "Tin Knight", stats, lines: above }, { name: "Tin Champion", stats: null, lines: own }] }] }).myths[0].cast[1];
+	const linesOf = (above, own) => filled(above, own).lines.slice(0, -own.length);
+
+	it("keeps attacks printed as one or the other that way", () => {
+		const champion = filled(["Stamp (2d10) or swipe (d10 blast)"], ["As above, but can Smite"]);
+		expect(champion.lines[0]).toBe("Stamp (2d10) or swipe (d10 blast)");
+		expect(castBlockData(champion, "1-05").items.map(({ system }) => system.either)).toEqual(["Stamp", "Stamp"]);
+		// One of a choice replaced leaves the other an attack like any other.
+		expect(linesOf(["Bite (d6), stamp (2d10) or swipe (d10 blast)"], ["As above, but has a stamp (3d10)"])).toEqual(["Bite (d6), swipe (d10 blast)"]);
+	});
+
+	it("wears its own Armour, in its sentence or on a line of its own", () => {
+		const champion = filled(["A3 (tin)", "Bow (d6)"], ["As above, but has A4 (gold) and can Smite"]);
+		expect(champion.lines.slice(0, 2)).toEqual(["A4 (gold)", "Bow (d6)"]);
+		expect(castBlockData(champion, "1-05").system).toMatchObject({ armour: 4, armourNote: "gold" });
+		expect(linesOf(["A3 (tin)", "Bow (d6)"], ["As above, but slower.", "A4 (gold)"])).toEqual(["Bow (d6)"]);
+		// Armour it only speaks of isn't worn.
+		expect(linesOf(["A3 (tin)"], ["As above, but ignores A2"])).toEqual(["A3 (tin)"]);
+	});
+
+	it("shares an attack with no name, still read as one", () => {
+		const champion = filled(["Shield (d4)", "d8 slow"], ["As above, but has axe (d10)"]);
+		expect(champion.lines.slice(0, 2)).toEqual(["Shield (d4)", "D8 slow"]);
+		expect(castBlockData(champion, "1-05", { attackName: "Attack" }).items.map(({ name }) => name)).toEqual(["Shield", "Attack", "Axe"]);
+	});
+});
+
+describe("misreadUpdates", () => {
+	const of = { key: "1-05", name: "The Tin", page: pageOf("1-05") };
+	const foot = `<p>Of the Cast of the Tin (p${of.page}).</p>`;
+	const track = (value) => ({ value, max: value });
+	const stats = { vig: 12, cla: 9, spi: 8, guard: 5 };
+	const plain = { armour: 0, armourNote: "", virtues: { vig: track(12), cla: track(9), spi: track(8) }, guard: track(5), feats: { smite: false, focus: false, deny: false }, immunity: "" };
+	const owed = (entry, system, items = [], type = "npc") => misreadUpdates({ type, system: { ...plain, ...system }, items }, entry, castActor(entry, of, 100, words));
+
+	it("takes Armour printed in words out of the notes", () => {
+		const entry = { name: "Reef Hunter", stats, lines: ["Armour 1-3 (whatever the tide left)", "Net (d6)"] };
+		const notes = `<p>Armour 1-3 (whatever the tide left)</p>${foot}`;
+		expect(owed(entry, { notes }, [{ type: "weapon", name: "Net" }])).toEqual({ create: [], update: { "system.armour": 1, "system.armourNote": "Armour 1-3 (whatever the tide left)", "system.notes": foot } });
+		// Armour the Referee has set stays, and so does the line.
+		expect(owed(entry, { notes, armour: 3 }, [{ type: "weapon", name: "Net" }])).toBeNull();
+	});
+
+	it("makes an attack of dice left in the notes, on a Structure too", () => {
+		const cart = { name: "The Siege Cart", stats: { vig: null, cla: null, spi: null, guard: 4 }, lines: ["A1 (structure)", "d12 trample, never tires"] };
+		const before = { notes: `<p>d12 trample, never tires</p>${foot}`, armour: 1 };
+		expect(owed(cart, before, [], "structure")).toEqual({
+			create: [expect.objectContaining({ type: "weapon", name: "Trample" })],
+			update: { "system.notes": `<p>Never tires</p>${foot}` }
+		});
+		// Mended once, or with the line rewritten, nothing is owed: a weapon deleted since stays deleted.
+		expect(owed(cart, { ...before, notes: `<p>Never tires</p>${foot}` }, [], "structure")).toBeNull();
+	});
+
+	const names = (items) => items.map(({ name }) => name);
+	const weapon = (name) => ({ type: "weapon", name });
+
+	it("makes only the attacks each line left in the notes is owed, once", () => {
+		const beast = { name: "Beast", stats, lines: ["Bite (d6)", "d8 trample", "2d6 blast", "d10 slow"] };
+		const notes = `<p>d8 trample</p><p>2d6 blast</p><p>d10 slow</p>${foot}`;
+		const mended = owed(beast, { notes }, [weapon("Bite")]);
+		expect(names(mended.create)).toEqual(["Trample", "Attack", "Attack"]);
+		expect(mended.create.map(({ system }) => system.damage)).toEqual(["d8", "2d6", "d10"]);
+		expect(mended.update).toEqual({ "system.notes": foot });
+		// One the Referee made by hand isn't made again, and its line stays as they left it.
+		expect(names(owed(beast, { notes }, [weapon("Bite"), weapon("Trample")]).create)).toEqual(["Attack", "Attack"]);
+		expect(owed(beast, { notes: `<p>d8 trample</p>${foot}` }, [weapon("Bite"), weapon("Trample")])).toBeNull();
+	});
+
+	it("takes both Armour and an attack from one line, or the attack alone where its Armour was read", () => {
+		const beast = { name: "Beast", stats, lines: ["Armour 3 (tin), d8 trample, never tires"] };
+		const whole = `<p>Armour 3 (tin), d8 trample, never tires</p>${foot}`;
+		const mended = owed(beast, { notes: whole });
+		expect(names(mended.create)).toEqual(["Trample"]);
+		expect(mended.update).toEqual({ "system.armour": 3, "system.armourNote": "tin", "system.notes": `<p>never tires</p>${foot}` });
+		const after = owed(beast, { notes: `<p>d8 trample, never tires</p>${foot}`, armour: 3, armourNote: "tin" });
+		expect(names(after.create)).toEqual(["Trample"]);
+		expect(after.update).toEqual({ "system.notes": `<p>never tires</p>${foot}` });
+		expect(owed(beast, { notes: whole, armour: 5 })).toBeNull();
+	});
+
+	it("gives one printed as above no weapon twice", () => {
+		const cast = [{ name: "Tin Knight", stats, lines: ["Bow (d6)"] }, { name: "Tin Champion", stats: null, lines: ["As above, but slower.", "d8 trample"] }];
+		const entry = withWholeCast({ myths: [{ roll: "1-05", cast }] }).myths[0].cast[1];
+		const made = { virtues: { vig: track(10), cla: track(10), spi: track(10) }, guard: track(3), notes: `<p>As above, but slower.</p><p>d8 trample</p>${foot}` };
+		expect(names(owed(entry, made).create)).toEqual(["Trample", "Bow"]);
+	});
+
+	it("scores one printed as above, unless the Referee has", () => {
+		const cast = [{ name: "Tin Knight", stats, lines: ["A3 (tin plate)", "Bow (d6), shield (d4)"] }, { name: "Tin Champion", stats: null, lines: ["As above, has a tall longbow (d8)"] }];
+		const entry = withWholeCast({ myths: [{ roll: "1-05", cast }] }).myths[0].cast[1];
+		const made = { virtues: { vig: track(10), cla: track(10), spi: track(10) }, guard: track(3), notes: `<p>As above, has a tall longbow</p>${foot}` };
+		const longbow = { type: "weapon", name: "Tall longbow" };
+		expect(owed(entry, made, [longbow])).toEqual({
+			create: [expect.objectContaining({ name: "Shield" })],
+			update: {
+				"system.virtues.vig": track(12), "system.virtues.cla": track(9), "system.virtues.spi": track(8),
+				"system.guard": track(5), "system.armour": 3, "system.armourNote": "tin plate"
+			}
+		});
+		expect(owed(entry, { ...made, virtues: { ...made.virtues, vig: track(15) } }, [longbow])).toBeNull();
+	});
+
+	it("ticks every Feat for one who knows them all, unless any is ticked", () => {
+		const entry = { name: "Pale Rider", stats, lines: ["Knows all Feats. Wants tea."] };
+		const notes = `<p>Knows all Feats. Wants tea.</p>${foot}`;
+		expect(owed(entry, { notes })).toEqual({ create: [], update: { "system.feats.smite": true, "system.feats.focus": true, "system.feats.deny": true } });
+		expect(owed(entry, { notes, feats: { smite: true, focus: false, deny: false } })).toBeNull();
+	});
+
+	it("cuts an immunity down to its own note, keeping the Referee's words or their blank", () => {
+		const entry = { name: "Fog", stats, lines: ["cannot be harmed", "Smells of rain. Wants tea."] };
+		const notes = `<p>cannot be harmed</p><p>Smells of rain. Wants tea.</p>${foot}`;
+		expect(owed(entry, { notes, immunity: "cannot be harmed Smells of rain." })).toEqual({ create: [], update: { "system.immunity": "cannot be harmed" } });
+		expect(owed(entry, { notes, immunity: "Only iron harms it." })).toBeNull();
+		expect(owed(entry, { notes })).toBeNull();
+		// One never read before is given, as nobody can have cleared it.
+		const steed = { name: "Mist Mare", stats, lines: ["Made of fog, ignores physical harm."] };
+		expect(owed(steed, { notes: `<p>Made of fog, ignores physical harm.</p>${foot}` })).toEqual({ create: [], update: { "system.immunity": "Made of fog, ignores physical harm." } });
+	});
+
+	it("makes a sentence cut in two one again", () => {
+		const entry = { name: "Herald", stats, lines: ["Hums (see below) whenever it rains."] };
+		expect(owed(entry, { notes: `<p>Mine.</p><p>Hums (see below)</p><p>whenever it rains.</p>${foot}` })).toEqual({ create: [], update: { "system.notes": `<p>Mine.</p><p>Hums (see below) whenever it rains.</p>${foot}` } });
+	});
+
+	it("owes nothing without a stat block, or to one made into something else", () => {
+		const entry = { name: "Reef Hunter", stats, lines: ["Armour 1-3 (tide)"] };
+		expect(misreadUpdates({ type: "npc", system: plain, items: [] }, null, castActor(entry, of, 100, words))).toBeNull();
+		expect(owed(entry, { notes: "<p>Armour 1-3 (tide)</p>" }, [], "structure")).toBeNull();
+	});
+});
+
+describe("weaponNameUpdates", () => {
+	const entry = {
+		name: "The Heron, Keeper of Hours, Wade",
+		stats: { vig: 12, cla: 14, spi: 9, guard: 4 },
+		lines: ["Stands very still.", "At dusk: VIG 17 and longspear (2d6 long)", "Beak (d8), but can lift anything including his iron mallet (2d6), hums"]
+	};
+	const weapon = (id, name) => ({ id, type: "weapon", name, system: { damage: "2d6" } });
+	const actor = (notes, ...items) => ({ type: "npc", system: { notes }, items });
+
+	it("gives each its own name, and puts the sentence in the notes", () => {
+		const before = actor("<p>Stands very still.</p><p>hums</p><p>Mine.</p>", weapon("d", "At dusk: VIG 17 and longspear"), weapon("b", "Beak"), weapon("m", "But can lift anything including his iron mallet"));
+		expect(weaponNameUpdates(before, entry)).toEqual({
+			items: [{ _id: "d", name: "Longspear" }, { _id: "m", name: "Iron mallet" }],
+			update: { "system.notes": "<p>Stands very still.</p><p>but can lift anything including his iron mallet, hums</p><p>Mine.</p><p>At dusk: VIG 17 and longspear</p>" }
+		});
+	});
+
+	it("owes nothing once mended, to a weapon the Referee renamed, or without a stat block", () => {
+		expect(weaponNameUpdates(actor("", weapon("d", "Longspear"), weapon("m", "Iron mallet")), entry)).toBeNull();
+		expect(weaponNameUpdates(actor("", weapon("d", "Dusk")), entry)).toBeNull();
+		expect(weaponNameUpdates(actor("", weapon("d", "At dusk: VIG 17 and longspear")), null)).toBeNull();
 	});
 });
 

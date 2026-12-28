@@ -6,9 +6,11 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 let artIndex = null;
 vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: async () => artIndex, mendedIndex: (index) => index }));
 vi.mock("../../module/actions/actor-updates.js", () => ({ updateActors: vi.fn(async () => {}) }));
+const rereadDue = vi.fn(() => false);
+vi.mock("../../module/rulebook/reread-due.js", () => ({ rereadDue: () => rereadDue() }));
 
 const { updateActors } = await import("../../module/actions/actor-updates.js");
-const { NPC_PACK, fillNpcPack, lendBorrowedAttacks, markToolkitCast, mendCastLeadersAndBows, seedNpcPack } = await import("../../module/book-art/npc-pack.js");
+const { NPC_PACK, fillNpcPack, lendBorrowedAttacks, markToolkitCast, mendCastLeadersAndBows, mendCastMisreadings, nameCastWeapons, seedNpcPack } = await import("../../module/book-art/npc-pack.js");
 
 // Names here are invented so no book text lives in the repository.
 
@@ -97,6 +99,49 @@ describe("seedNpcPack", () => {
 	});
 });
 
+describe("filling it again as a world's Cast is mended", () => {
+	/** The module as a load begins, with nothing filled yet. */
+	async function freshLoad(due) {
+		vi.resetModules();
+		rereadDue.mockReturnValue(due);
+		artIndex = index;
+		const world = installWorld({ hasNpcPack: true });
+		game.actors = [];
+		return { world, pack: await import("../../module/book-art/npc-pack.js") };
+	}
+
+	afterEach(() => {
+		artIndex = null;
+		rereadDue.mockReturnValue(false);
+	});
+
+	it("fills it once a load, however many steps run", async () => {
+		const { world, pack } = await freshLoad(false);
+		await pack.nameCastWeapons();
+		expect(world.documents).toHaveLength(3);
+		await pack.mendCastMisreadings();
+		await pack.fillOwedNpcPack();
+		expect(world.documents).toHaveLength(3);
+	});
+
+	it("leaves it to the book being read again, which fills it itself", async () => {
+		const { world, pack } = await freshLoad(true);
+		await pack.nameCastWeapons();
+		expect(world.documents).toHaveLength(0);
+		// As Import PDF does.
+		await pack.fillNpcPack(index);
+		await pack.fillOwedNpcPack();
+		expect(world.documents).toHaveLength(3);
+	});
+
+	it("fills it after all where the book couldn't be read again", async () => {
+		const { world, pack } = await freshLoad(true);
+		await pack.nameCastWeapons();
+		await pack.fillOwedNpcPack();
+		expect(world.documents).toHaveLength(3);
+	});
+});
+
 describe("mendCastLeadersAndBows", () => {
 	const militia = {
 		name: "Lantern Militia, led by Odrin",
@@ -140,6 +185,64 @@ describe("mendCastLeadersAndBows", () => {
 		game.actors = [actor];
 		await expect(mendCastLeadersAndBows()).resolves.toBe(true);
 		expect(actor.update).not.toHaveBeenCalled();
+	});
+});
+
+describe("nameCastWeapons", () => {
+	it("renames a weapon named by its sentence, and takes away what's one person's, keeping both in the notes", async () => {
+		installWorld();
+		const band = { name: "Lanterns, led by Odrin", stats: null, lines: ["At dusk: VIG 17 and longspears (d8 long), Odrin has a sling (d6)"] };
+		artIndex = { seers: [], knights: [], myths: [{ roll: "2-04", name: "The Fog", cast: [band] }] };
+		const flag = { myth: "2-04", from: band.name };
+		const actor = {
+			type: "npc",
+			system: { notes: "<p>Mine.</p>" },
+			items: [{ id: "l1", type: "weapon", name: "At dusk: VIG 17 and longspears", system: { damage: "d8" } }, { id: "s1", type: "weapon", name: "Odrin has a sling", system: { damage: "d6" } }],
+			getFlag: (scope, key) => (scope === SYSTEM_ID && key === CAST_FLAG ? flag : null),
+			updateEmbeddedDocuments: vi.fn(async () => []),
+			deleteEmbeddedDocuments: vi.fn(async () => []),
+			update: vi.fn(async () => {})
+		};
+		game.actors = [actor];
+		await expect(nameCastWeapons()).resolves.toBe(true);
+		artIndex = null;
+		expect(actor.updateEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ _id: "l1", name: "Longspears" }]);
+		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["s1"]);
+		expect(actor.update).toHaveBeenCalledTimes(1);
+		expect(actor.update).toHaveBeenCalledWith({ "system.notes": "<p>Mine.</p><p>Odrin has a sling (d6)</p><p>At dusk: VIG 17 and longspears</p>" });
+	});
+});
+
+describe("mendCastMisreadings", () => {
+	it("marks either-or attacks, takes the leader's weapon, and gives what else is owed in one update", async () => {
+		installWorld();
+		const stats = { vig: 10, cla: 10, spi: 7, guard: 3 };
+		const guard = { name: "Lantern Guard, led by Odrin", stats, lines: ["Hook (d8) or net (d6 blast)", "Knows all Feats.", "Odrin wields a great maul (2d8 slow)."] };
+		artIndex = { seers: [], knights: [], myths: [{ roll: "2-04", name: "The Fog", cast: [guard] }] };
+		const flag = { myth: "2-04", from: guard.name };
+		const item = (id, name, damage) => ({ id, type: "weapon", name, system: { damage } });
+		const make = (items) => ({
+			type: "npc",
+			system: { notes: "<p>Knows all Feats.</p>", feats: {} },
+			items,
+			getFlag: (scope, key) => (scope === SYSTEM_ID && key === CAST_FLAG ? flag : null),
+			createEmbeddedDocuments: vi.fn(async () => []),
+			updateEmbeddedDocuments: vi.fn(async () => []),
+			deleteEmbeddedDocuments: vi.fn(async () => []),
+			update: vi.fn(async () => {})
+		});
+		const actor = make([item("h", "Hook", "d8"), item("n", "Net", "d6"), item("m", "Odrin wields a great maul", "2d8")]);
+		game.actors = [actor];
+		await expect(mendCastMisreadings()).resolves.toBe(true);
+		artIndex = null;
+		expect(actor.updateEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ _id: "h", "system.either": "Hook" }, { _id: "n", "system.either": "Hook" }]);
+		expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["m"]);
+		expect(actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+		expect(actor.update).toHaveBeenCalledTimes(1);
+		expect(actor.update).toHaveBeenCalledWith({
+			"system.notes": "<p>Knows all Feats.</p><p>Odrin wields a great maul (2d8 slow).</p>",
+			"system.feats.smite": true, "system.feats.focus": true, "system.feats.deny": true
+		});
 	});
 });
 

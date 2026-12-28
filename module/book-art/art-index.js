@@ -2,7 +2,7 @@ import { ownSeerLookup } from "../actions/own-knights.js";
 import { ownMythLookup } from "../actions/own-myths.js";
 import { t } from "../chat/cards.js";
 import { ART_ROOT, INDEX_FILE, isTableRoll } from "../rules/book-art.js";
-import { withBorrowedAttacks } from "../rules/cast-npcs.js";
+import { withBorrowedAttacks, withWholeCast } from "../rules/cast-npcs.js";
 import { isOwnRecord } from "../rules/knight-refs.js";
 import { isOwnMyth } from "../rules/own-myths.js";
 import { mythReference, seerReference } from "../rules/realm.js";
@@ -80,13 +80,13 @@ export function loadArtIndex() {
 }
 
 /**
- * The art index with the attacks a Cast's author has given since the book was
- * printed, and words saying the book left them out. Before the world's
+ * The art index with each Cast's stat blocks whole, the attacks their author
+ * has given since the book was printed, and words saying the book left them out. Before the world's
  * language is loaded, the attacks are lent without the words.
  * @param {object|null} index As printed, or mended already.
  * @returns {object|null}
  */
-export const mendedIndex = (index) => withBorrowedAttacks(index, game.i18n?.format ? { borrowed: (names) => t("npcPack.borrowedAttack", names) } : {});
+export const mendedIndex = (index) => withBorrowedAttacks(withWholeCast(index), game.i18n?.format ? { borrowed: (names) => t("npcPack.borrowedAttack", names) } : {});
 
 /** @returns {Promise<object|null>} */
 async function readArtIndex() {

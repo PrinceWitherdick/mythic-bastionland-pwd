@@ -174,8 +174,13 @@ export const BULLET = /^[•●▪]\s*/;
 /** Words a wrapped line ends on in the middle of a sentence. */
 const JOINING_WORDS = new Set([
 	"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "its", "of", "on", "or", "than", "that", "the",
-	"their", "to", "with"
+	"their", "to", "with",
+	// As in "a random Bellringer".
+	"random"
 ]);
+
+/** What a wrapped line starts with where it carries on from a closed parenthesis: any word in lower case, but not dice, as "d8 trample" is an attack of its own. */
+const CARRIES_ON = /^(?!d\d)\p{Ll}/u;
 
 /**
  * @param {string} text
@@ -190,7 +195,9 @@ const openParentheses = (text) => (text.match(/\(/g)?.length ?? 0) - (text.match
  */
 function endsLine(line, next) {
 	if (openParentheses(line) > 0 || /[,;:&]$/.test(line)) return false;
-	if (/[.!?)]$/.test(line)) return true;
+	if (/[.!?]$/.test(line)) return true;
+	// "Hook (d8)" runs on into "or net (d6)", and a new line starts with a capital.
+	if (line.endsWith(")")) return !CARRIES_ON.test(next);
 	const lastWord = line.match(/(\p{L}+)$/u)?.[1].toLowerCase();
 	return /^\p{Lu}/u.test(next) && !JOINING_WORDS.has(lastWord);
 }
@@ -198,8 +205,8 @@ function endsLine(line, next) {
 /**
  * Put text the book wrapped to a narrow column back into the lines it was
  * written as. A printed line carries on into the next unless it ends a
- * sentence or a closed parenthesis, or the next starts a capitalised item after
- * a word a line could end on. A bullet always starts a new line.
+ * sentence, or a closed parenthesis the next doesn't carry on from in lower
+ * case, or the next starts a capitalised item after a word a line could end on. A bullet always starts a new line.
  * @param {string[]} lines As printed, top to bottom.
  * @param {object} [options]
  * @param {boolean} [options.bulleted] Whether every line after the first bullet belongs to a bullet, so only

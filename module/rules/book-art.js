@@ -29,9 +29,10 @@ export const INDEX_FILE = "index.json";
  * on to a second sentence. 17 stopped reading dice that count something in a Seer's trait as an attack,
  * so the Seers compendium is made again without it. 18 added a picture of each Knight's whole page.
  * 19 added the book's words for the Basic Rules shown while the game is paused. 20 files everything in the
- * compendiums under its own folder, where some had been given each other's.
+ * compendiums under its own folder, where some had been given each other's. 21 kept a Cast's line whole
+ * where it runs on after a parenthesis.
  */
-export const INDEX_VERSION = 20;
+export const INDEX_VERSION = 21;
 
 /** The first index version with the prompts along the foot of each Knight's page, kept on their Seer. */
 export const SEER_PROMPTS_VERSION = 7;

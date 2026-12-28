@@ -92,7 +92,7 @@ import { WELCOME_STEP, greetGM, openWelcome, registerWelcome, welcomeOnlyNewWorl
 import { addSoloTag } from "./module/apps/solo-tag.js";
 import { addDirectoryButton } from "./module/apps/ui.js";
 import { GOODS_FOLDERS_STEP, seedGoodsFolders } from "./module/book-art/goods-folders.js";
-import { BORROWED_ATTACKS_STEP, CAST_DETAILS_STEP, CAST_LEADERS_AND_BOWS_STEP, LINGERING_CAST_STEP, NPC_PACK_STEP, OR_ATTACKS_STEP, TOOLKIT_CAST_MARKS_STEP, fillCastDetails, lendBorrowedAttacks, markLingeringAttacks, markOrAttacks, markToolkitCast, mendCastLeadersAndBows, openNpcPack, seedNpcPack } from "./module/book-art/npc-pack.js";
+import { BORROWED_ATTACKS_STEP, CAST_DETAILS_STEP, CAST_LEADERS_AND_BOWS_STEP, CAST_MISREADINGS_STEP, CAST_WEAPON_NAMES_STEP, LINGERING_CAST_STEP, NPC_PACK_STEP, OR_ATTACKS_STEP, TOOLKIT_CAST_MARKS_STEP, fillCastDetails, fillOwedNpcPack, lendBorrowedAttacks, markLingeringAttacks, markOrAttacks, markToolkitCast, mendCastLeadersAndBows, mendCastMisreadings, nameCastWeapons, openNpcPack, seedNpcPack } from "./module/book-art/npc-pack.js";
 import { importBookArt } from "./module/book-art/importer.js";
 import { squareKnightTokens } from "./module/book-art/square-tokens.js";
 import { ensureImportMacro, registerBookArtSettings } from "./module/book-art/macro.js";
@@ -789,6 +789,8 @@ const WORLD_SETUP = Object.freeze([
 	// Worlds that imported the book before there was an NPCs compendium. Import PDF fills it itself,
 	// and either way it takes in the Seers compendium there used to be.
 	{ key: NPC_PACK_STEP, run: seedNpcPack },
+	// Worlds whose Cast had weapons named by the sentence they're in. Before the steps below, which find them by name.
+	{ key: CAST_WEAPON_NAMES_STEP, run: nameCastWeapons },
 	// Worlds that imported the book before attacks printed with "or" were one or the other.
 	{ key: OR_ATTACKS_STEP, run: markOrAttacks },
 	// Worlds that imported the book before swarms had a scale and each of a Cast carried its Cast's note.
@@ -843,6 +845,8 @@ const WORLD_SETUP = Object.freeze([
 	{ key: BORROWED_ATTACKS_STEP, run: lendBorrowedAttacks },
 	// Cast the Referee Toolkit made while it left off whom the book fields as a Warband, or who fights on.
 	{ key: TOOLKIT_CAST_MARKS_STEP, run: markToolkitCast },
+	// Worlds that imported the book before the rest of the Cast's stat blocks were read rightly.
+	{ key: CAST_MISREADINGS_STEP, run: mendCastMisreadings },
 	// After it, so the older steeds it finds are drawn the same as the new.
 	{ key: GOODS_PICTURES_STEP, run: pictureExistingGoods },
 	// Knights made while their Tokens showed their name to no one.
@@ -932,7 +936,9 @@ Hooks.once("ready", async () => {
 	Promise.all([finding, setup])
 		.then(() => adoptKeptRulebook(welcomesThisWorld))
 		.then((adopted) => adopted || rereadOldImport(welcomesThisWorld))
-		.catch(logFailure("Couldn't take up the kept rulebook"));
+		.catch(logFailure("Couldn't take up the kept rulebook"))
+		.then(fillOwedNpcPack)
+		.catch(logFailure("Couldn't fill the NPCs compendium again"));
 	await Promise.all([
 		restoreOpenSheets(),
 		// Once every macro has its slot, the GM Toolkit (a player's Attack) is put in the first,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CITY_CAST, castBlock, gatherCast } from "../../module/rules/myth-cast.js";
+import { CITY_CAST, castBlock, castId, gatherCast } from "../../module/rules/myth-cast.js";
 
 /** The Cast as Import PDF reads one from a Myth's page. */
 const cast = [
@@ -9,6 +9,13 @@ const cast = [
 ];
 
 const actor = (name, extra = {}) => ({ uuid: `Actor.${name.replace(/\W/g, "")}`, name, img: null, flagged: false, myth: null, from: null, ...extra });
+
+describe("castId", () => {
+	it("tells one of the book's Cast, however they're named, from anybody put in a Cast or taken out of one by hand", () => {
+		expect(castId({ myth: "1-05", from: "Wade, the Grey" })).toBe("1-05|Wade, the Grey");
+		for (const flag of [null, undefined, { myth: "1-05", from: null }, { myth: null, from: null }]) expect(castId(flag)).toBeNull();
+	});
+});
 
 describe("gatherCast", () => {
 	it("gives every printed entry, with nobody made of them yet", () => {
