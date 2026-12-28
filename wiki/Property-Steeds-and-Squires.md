@@ -66,7 +66,8 @@ Nobody, person or pack beast, can carry two Remedies. Giving a second to someone
 
 ## Adding things
 
-- **Click + Weapon, + Armour or + Gear** under the list. The item's window opens over a new, unsaved item: fill it in and press **Save** to add it, or **Cancel** (or close the window) to add nothing.
+- **Click + Weapon, + Armour or + Gear** under the list. Once the rulebook is imported, you choose from the book's own: search, pick one and press **Add**. Change it afterwards in its own window, like anything else they carry.
+- **For something of your own**, press **Make My Own** in that list. The item's window opens over a new, unsaved item: fill it in and press **Save** to add it, or **Cancel** (or close the window) to add nothing. With no rulebook imported, the + buttons open this window straight away.
 - **Drag an item** from the Items tab or a compendium onto the Knight's sheet to add a copy.
 - **Drag a weapon, armour or gear from another sheet** to hand it over: it moves, and a note in chat says who gave it to whom. You can hand something to a Knight you don't play, as long as a Referee is logged in. A Knight who already carries a Remedy can't take a second, so it stays with the giver.
 

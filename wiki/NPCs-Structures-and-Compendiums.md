@@ -84,7 +84,7 @@ The same condition pills as a Knight's sheet: click the ones you mark by hand, w
 
 ### Attacks & Gear
 
-Everything they carry, listed the way a Knight's Property is. Drag an item onto the list, or use the **+ Weapon**, **+ Armour** and **+ Gear** buttons under it. The rows work as they do on a Knight; see [Property, Steeds and Squires](Property-Steeds-and-Squires).
+Everything they carry, listed the way a Knight's Property is. Drag an item onto the list, or use the **+ Weapon**, **+ Armour** and **+ Gear** buttons under it to pick from the book's or make your own. The rows work as they do on a Knight; see [Property, Steeds and Squires](Property-Steeds-and-Squires).
 
 ### Warbands
 

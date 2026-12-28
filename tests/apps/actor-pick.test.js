@@ -70,6 +70,14 @@ describe("chooseOne", () => {
 		answer = { choice: null };
 		expect(await chooseOne(items, { title: "T", message: "M", unchosen: true })).toBeNull();
 	});
+
+	it("offers one of the user's own as a second button, which needs nothing picked", async () => {
+		await chooseOne(items, { title: "T", message: "M" });
+		expect(asked).not.toHaveProperty("buttons");
+		answer = "blank";
+		expect(await chooseOne(items, { title: "T", message: "M", unchosen: true, own: { label: "Mine", icon: "fa-pen" } })).toBe("blank");
+		expect(asked.buttons).toEqual([{ action: "blank", type: "button", label: "Mine", icon: "fa-pen" }]);
+	});
 });
 
 describe("waitForChoice", () => {

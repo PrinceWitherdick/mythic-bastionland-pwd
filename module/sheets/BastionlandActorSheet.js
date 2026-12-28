@@ -2,10 +2,12 @@ import { attack } from "../actions/attack.js";
 import { strangeFeatRows, strangeKnight, strangeOath } from "../actions/strange-knights.js";
 import { takeDamage } from "../actions/damage.js";
 import { challengeToDuel } from "../actions/duel.js";
+import { addFromBook } from "../actions/add-from-book.js";
 import { armourConditionText, itemTags, postItem, quantityText } from "../actions/items.js";
 import { armourCounts, armourWorn, displacedArmour, SITUATION_CONDITIONS } from "../rules/armour.js";
 import { countAfter, isAtHand, isCounted, isUsedUp } from "../rules/restock.js";
 import { comparePropertyPlace, samePropertyPlace } from "../rules/property-tab.js";
+import { PICK_BLANK } from "../rules/pick-list.js";
 import { splitName } from "../rules/text.js";
 import { indulgePassion, restTogether, restoreFromSheet, useRemedy } from "../actions/recovery.js";
 import { addAbilityDie, combatantOf, dropLastingDie, lastingDiceOf, lastingDieLabel } from "../actions/lasting-dice.js";
@@ -579,9 +581,13 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 		return dismissGambitMark(this.actor, message, Number(gambit));
 	}
 
-	/** @this {BastionlandActorSheet} */
-	static #onCreateItem(_event, target) {
-		BastionlandItemSheet.openNew(this.actor, target.dataset.type);
+	/**
+	 * Add one of the book's weapons, armour or gear, or write one of their own.
+	 * @this {BastionlandActorSheet}
+	 */
+	static async #onCreateItem(_event, target) {
+		const { type } = target.dataset;
+		if (await addFromBook(this.actor, type) === PICK_BLANK) BastionlandItemSheet.openNew(this.actor, type);
 	}
 
 	/** @this {BastionlandActorSheet} */

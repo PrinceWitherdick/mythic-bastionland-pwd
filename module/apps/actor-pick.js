@@ -1,3 +1,4 @@
+import { PICK_BLANK } from "../rules/pick-list.js";
 import { searchable } from "../rules/text.js";
 import { inputDialog, wireSearchBox } from "./ui.js";
 
@@ -15,9 +16,10 @@ import { inputDialog, wireSearchBox } from "./ui.js";
  * @param {boolean} [ask.unchosen] Start with none chosen, so one must be picked, rather than the first.
  * @param {{label: string, none: string}} [ask.search] A search box over a long list, finding by name and detail:
  *   its placeholder, and the line shown when it finds nothing.
- * @returns {Promise<T|null>} Null when the window was closed: none, rather than the first.
+ * @param {{label: string, icon: string}} [ask.own] A second button, for none of the list but one of the user's own.
+ * @returns {Promise<T|typeof PICK_BLANK|null>} PICK_BLANK for the second button. Null when the window was closed: none, rather than the first.
  */
-export async function chooseOne(items, { title, message, intro = "", icon = "fa-solid fa-dice-d20", ok = title, full = false, unchosen = false, search = null }) {
+export async function chooseOne(items, { title, message, intro = "", icon = "fa-solid fa-dice-d20", ok = title, full = false, unchosen = false, search = null, own = null }) {
 	const choices = items.map(({ name, detail }, index) => ({
 		id: String(index),
 		name,
@@ -30,11 +32,14 @@ export async function chooseOne(items, { title, message, intro = "", icon = "fa-
 		template: "pick-one",
 		context: { intro, legend: message, full, unchosen, choices, search },
 		ok: { label: ok, icon },
+		// Not a submit button, so it asks for no choice and Enter never presses it.
+		...(own ? { buttons: [{ action: PICK_BLANK, type: "button", ...own }] } : {}),
 		render: unchosen || search ? (_event, dialog) => {
 			waitForChoice(dialog.element);
 			if (search) wirePickSearch(dialog.element);
 		} : undefined
 	});
+	if (own && data === PICK_BLANK) return PICK_BLANK;
 	// Sent with nothing picked, as a list with none chosen to start can be, is none, not the first.
 	const picked = data?.choice;
 	return picked === undefined || picked === null || picked === "" ? null : items[Number(picked)] ?? null;

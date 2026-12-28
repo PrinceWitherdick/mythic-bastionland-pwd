@@ -56,7 +56,7 @@ import { ensureTimelineJournal, findTimelineJournal, mutateTrack, timelinePages,
 import { MUSTERED_FLAG, ORIGIN_FLAG, letWarbandGo, wearWarbandDown } from "../actions/warbands.js";
 import { drawWeather, setWeather } from "../actions/weather.js";
 import { findByRoll, loadArtIndex, mythEntry, pageNote, seerEntry } from "../book-art/art-index.js";
-import { GOODS_PACKS } from "../book-art/goods-folders.js";
+import { GOODS_PACKS, goodsDocuments } from "../book-art/goods-folders.js";
 import { postCard, t } from "../chat/cards.js";
 import { TASK_SCOPE_ICONS, newTask } from "../rules/council-tasks.js";
 import { newCourtMember } from "../rules/court.js";
@@ -2004,15 +2004,8 @@ class TestGame {
 
 	/** @returns {Promise<object|null>} The book's first Warband (p11), from the Beasts & Hirelings compendium Import PDF fills. */
 	async bookWarband() {
-		const pack = game.packs?.get(`world.${GOODS_PACKS.actors.name}`);
-		if (!pack?.visible) return null;
-		try {
-			const warband = (await pack.getDocuments()).find((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.warbands"));
-			return warband ? game.actors.fromCompendium(warband) : null;
-		} catch (error) {
-			console.warn(`${SYSTEM_ID} | Couldn't read the book's Warbands`, error);
-			return null;
-		}
+		const warband = (await goodsDocuments(GOODS_PACKS.actors)).find((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.warbands"));
+		return warband ? game.actors.fromCompendium(warband) : null;
 	}
 
 	/**

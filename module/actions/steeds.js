@@ -1,6 +1,6 @@
 import { chooseActor } from "../apps/actor-pick.js";
 import { confirmDialog, inputDialog } from "../apps/ui.js";
-import { GOODS_PACKS } from "../book-art/goods-folders.js";
+import { GOODS_PACKS, goodsDocuments } from "../book-art/goods-folders.js";
 import { postCard, statLabels, t } from "../chat/cards.js";
 import { BREED_FLAG, GALLOP_ROLL, bookSteeds, gallopBlocked, looksLikeSteed, steedBreedShown, steedStatLine, vigAfterGallop } from "../rules/steeds.js";
 import { isSquireName, squiresUnderKnights } from "../rules/squires.js";
@@ -30,15 +30,8 @@ export function steedOf(actor) {
  * @returns {Promise<Actor[]>}
  */
 async function steedsFromBook() {
-	const pack = game.packs.get(`world.${GOODS_PACKS.actors.name}`);
-	if (!pack?.visible) return [];
-	try {
-		const beasts = (await pack.getDocuments()).filter((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.beasts"));
-		return bookSteeds(beasts);
-	} catch (error) {
-		console.error(`${SYSTEM_ID} | Couldn't read the book's steeds`, error);
-		return [];
-	}
+	const beasts = (await goodsDocuments(GOODS_PACKS.actors)).filter((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.beasts"));
+	return bookSteeds(beasts);
 }
 
 /**

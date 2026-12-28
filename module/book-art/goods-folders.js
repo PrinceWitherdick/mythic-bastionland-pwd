@@ -9,6 +9,24 @@ export const GOODS_PACKS = Object.freeze({
 	actors: Object.freeze({ name: "bastionland-beasts-and-hirelings", type: "Actor", kinds: GOODS_ACTOR_KINDS, label: "goods.actorsPack", color: "#5f7a4f" })
 });
 
+/**
+ * What one of the Arms & Goods compendiums holds, once Import PDF has filled
+ * it. None when it hasn't, this user can't see it, or it can't be read.
+ * @param {{name: string}} pack One of GOODS_PACKS.
+ * @param {object} [query] Only those it matches, as `{ type: "weapon" }`.
+ * @returns {Promise<foundry.abstract.Document[]>}
+ */
+export async function goodsDocuments({ name }, query = {}) {
+	const pack = game.packs?.get(`world.${name}`);
+	if (!pack?.visible) return [];
+	try {
+		return await pack.getDocuments(query);
+	} catch (error) {
+		console.error(`${SYSTEM_ID} | Couldn't read ${pack.collection}`, error);
+		return [];
+	}
+}
+
 /** The world setup step that gives a world its folders of Arms & Goods. */
 export const GOODS_FOLDERS_STEP = "goodsFolders";
 

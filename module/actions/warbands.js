@@ -1,4 +1,4 @@
-import { GOODS_PACKS } from "../book-art/goods-folders.js";
+import { GOODS_PACKS, goodsDocuments } from "../book-art/goods-folders.js";
 import { confirmDialog, inputDialog } from "../apps/ui.js";
 import { postCard, statLabels, t } from "../chat/cards.js";
 import { PICK_BLANK, pickedFrom } from "../rules/pick-list.js";
@@ -94,16 +94,7 @@ export function musterView(domain) {
  * compendium. None when it hasn't, or this user can't read it.
  * @returns {Promise<Actor[]>}
  */
-async function warbandsFromBook() {
-	const pack = game.packs.get(`world.${GOODS_PACKS.actors.name}`);
-	if (!pack?.visible) return [];
-	try {
-		return (await pack.getDocuments()).filter((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.warbands"));
-	} catch (error) {
-		console.error(`${SYSTEM_ID} | Couldn't read the book's Warbands`, error);
-		return [];
-	}
-}
+const warbandsFromBook = async () => (await goodsDocuments(GOODS_PACKS.actors)).filter((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.warbands"));
 
 /**
  * Ask which Warband is raised, and where its soldiers are drawn from.
