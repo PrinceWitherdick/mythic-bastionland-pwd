@@ -18,6 +18,8 @@ let settings;
 let landing;
 /** The move dire weather is holding back, and the hex keys it came into, as the Scene keeps them. */
 let heldMove;
+/** The arrival a blind roll's own move of the Token becomes, as the journey says. */
+let driftOrder = null;
 let heldKeys;
 
 vi.mock("../../module/chat/cards.js", () => ({
@@ -42,6 +44,7 @@ vi.mock("../../module/actions/journey.js", () => ({
 	COMPANY_MOVED_HOOK: "moved",
 	COMPANY_MOVES_FLAG: "companyMoves",
 	COMPANY_MOVE_UNDONE_HOOK: "undone",
+	arrivalToCome: vi.fn(async () => driftOrder),
 	forgetMoveVisits: vi.fn(async () => true),
 	heldBack: () => ({ move: heldMove, hexes: new Set(heldKeys), keys: solo ? new Set(heldKeys) : new Set() }),
 	setHeldBack: vi.fn(async (_scene, hexes, { move = null } = {}) => {
@@ -122,6 +125,7 @@ const scene = realmScene("realm");
 const lastCard = () => vi.mocked(postCard).mock.calls.at(-1)?.[2] ?? null;
 
 beforeEach(() => {
+	driftOrder = null;
 	vi.mocked(postCard).mockClear();
 	vi.mocked(forgetSeenAtHolding).mockClear();
 	threadNotes = null;
@@ -338,7 +342,7 @@ describe("a move followed", () => {
 		weather = "dire";
 		await noticeArrival(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4) });
 		await press("stay", "5,4");
-		expect(setCompanyHex).toHaveBeenCalledWith(scene, hex(5, 4), { forced: true });
+		expect(setCompanyHex).toHaveBeenCalledWith(scene, hex(5, 4), { forced: true, returned: true });
 		expect(settings.get("companyPace").count).toBe(0);
 		// Never come into, so not kept as been to.
 		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(5, 5)], null);
@@ -535,6 +539,41 @@ describe("a move followed", () => {
 		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
 		await press("takeBack", undefined, scene);
 		expect(undoCompanyMove).toHaveBeenCalledWith(scene, hex(8, 5), "tokMove1");
+	});
+
+	it("forgets the hex a drift ended in with the move, by the arrival the drift made", async () => {
+		const scene = realmScene("undo12");
+		landing = hex(2, 2);
+		// The Company went on elsewhere, arrival 6, while the Referee was asked about the dark.
+		driftOrder = 7;
+		follow(scene, { entered: [hex(8, 5), hex(8, 6)], ended: true, from: hex(8, 4), orders: Promise.resolve({ "8,5": 4, "8,6": 5 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		vi.mocked(forgetMoveVisits).mockClear();
+		expect(await takeBackMove(scene, hex(8, 4), "tokMove1")).toBe(true);
+		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(8, 5), hex(8, 6)], { "8,5": 4, "8,6": 5 });
+		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(2, 2)], { "2,2": 7 });
+	});
+
+	it("forgets no visit for a drift that made none, as where the Token stood there already", async () => {
+		const scene = realmScene("undo14");
+		landing = hex(2, 2);
+		follow(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5), orders: Promise.resolve({ "8,6": 5 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		vi.mocked(forgetMoveVisits).mockClear();
+		expect(await takeBackMove(scene, hex(8, 5), "tokMove1")).toBe(true);
+		expect(forgetMoveVisits).toHaveBeenCalledExactlyOnceWith(scene, [hex(8, 6)], { "8,6": 5 });
+	});
+
+	it("forgets the hex a drift ended in as Stay keeps the Company from it", async () => {
+		const scene = realmScene("undo13");
+		weather = "dire";
+		landing = hex(8, 6);
+		driftOrder = 4;
+		follow(scene, { entered: [hex(9, 5)], ended: true, from: hex(8, 5), orders: Promise.resolve({ "9,5": 3 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		vi.mocked(forgetMoveVisits).mockClear();
+		await press("stay", "8,5", scene);
+		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(8, 6)], { "8,6": 4 });
 	});
 
 	it("takes a move's arrival card away with the move, and no other's", async () => {

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { declarations } from "../mocks/css.js";
 
 const root = join(import.meta.dirname, "..", "..");
 const css = readFileSync(join(root, "styles", "mythic-bastionland.css"), "utf8");
@@ -24,19 +25,8 @@ const INSIDE = ["bastionland-score__abbr", "bastionland-score__tail", "bastionla
 /** The `display: contents` wrapper standing for a row without taking a cell of its own. */
 const ROW = "bastionland-score";
 
-/**
- * The declarations of one rule, by its exact selector.
- * @param {string} selector
- * @returns {Record<string, string>}
- */
-function rule(selector) {
-	const pattern = new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{\r?\n([\\s\\S]*?)^\\}`, "m");
-	const found = pattern.exec(css);
-	expect(found, `no ${selector} rule in mythic-bastionland.css`).not.toBeNull();
-	return Object.fromEntries(
-		[...found[1].matchAll(/^\t([\w-]+):\s*([^;]+);/gm)].map((match) => [match[1], match[2].trim()])
-	);
-}
+/** What one rule declares, by its exact selector. */
+const rule = (selector) => declarations(css, selector);
 
 /**
  * The tracks of a `grid-template-columns`, keeping each `minmax()` whole.

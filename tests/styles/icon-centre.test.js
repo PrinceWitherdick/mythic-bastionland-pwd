@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SHEET_FONTS } from "../../module/fonts.js";
-import { split } from "../mocks/css.js";
+import { declarations, split } from "../mocks/css.js";
 
 const root = join(import.meta.dirname, "..", "..");
 const sheets = Object.fromEntries(
@@ -47,20 +47,8 @@ function pixels(value) {
 	return Number(length[1]) * REM;
 }
 
-/**
- * The declarations of one rule, by its exact selector.
- * @param {string} sheet The stylesheet's file name.
- * @param {string} selector
- * @returns {Record<string, string>}
- */
-function rule(sheet, selector) {
-	const pattern = new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{\r?\n([\\s\\S]*?)\\}`, "m");
-	const found = pattern.exec(sheets[sheet]);
-	expect(found, `no ${selector} rule in ${sheet}`).not.toBeNull();
-	return Object.fromEntries(
-		[...found[1].matchAll(/^\t([\w-]+):\s*([^;]+);/gm)].map((match) => [match[1], match[2].trim()])
-	);
-}
+/** What one rule declares, by its exact selector. */
+const rule = (sheet, selector) => declarations(sheets[sheet], selector);
 
 describe("the badges that centre a glyph or a figure", () => {
 	/*
@@ -1045,6 +1033,32 @@ describe("centring the letters", () => {
 			"bastionland-gm-toolkit__chip bastionland-pill bastionland-gm-toolkit__chip--button",
 			"bastionland-gm-toolkit__chip bastionland-pill"
 		]);
+	});
+
+	/*
+	 * The Realm Key lists a hex in every row, and a chip in each made the card busy: each is the scope alone at the
+	 * row's right edge, the shared icon button. A headless render measured the glyph dead centre on a 24px disc and
+	 * the words' capitals no more than 0.8 off the glyph's middle at 1x, 1.25x and 1.5x, and flagged a scope put 3
+	 * out (2026-12-27, and again on 2026-12-28 once a card cleared Foundry's button from every icon button in it,
+	 * as a dialog does: its least height made the disc an oval).
+	 */
+	it("ends a Realm Key's row with the scope alone, the shared icon button", () => {
+		const read = (file) => readFileSync(join(root, "templates", file), "utf8");
+		expect(read("chat/parts/hex-target.hbs")).toMatch(/\{\{#if iconOnly\}\}\s*<button type="button" class="bastionland-icon" [^>]*><i class="fa-solid fa-crosshairs" inert><\/i><\/button>/);
+		const rows = [...read("chat/realm-key.hbs").matchAll(/<li class="([^"]*)">(.*)<\/li>/g)];
+		expect(rows).toHaveLength(3);
+		for (const [, classes, row] of rows) {
+			expect(classes).toBe("bastionland-card__key-row");
+			expect(row).toMatch(/^<span class="bastionland-card__key-words">.*<\/span>\{\{> "bastionland\.hex-target" where iconOnly=true\}\}$/);
+		}
+		// Foundry's button is cleared off it before .bastionland-icon, further down the sheet, gives it its whole pixels.
+		const cleared = ":where(.bastionland-dialog .window-content, .bastionland-card) .bastionland-icon";
+		expect(rules.find(({ selectors }) => selectors.includes(cleared)).body).toMatch(/min-height: 0;\s*margin: 0;\s*padding: 0;\s*border: none;/);
+		expect(css.indexOf(cleared)).toBeLessThan(css.indexOf("\n.bastionland-icon {"));
+		// Nothing of a card's own sizes or moves it.
+		expect(rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-card.* \.bastionland-icon|hex-scope/.test(selector)))).toHaveLength(1);
+		expect(rule("chat.css", ".bastionland-card__key-row")).toEqual({ display: "flex", "align-items": "center", gap: "0.3rem" });
+		expect(rule("chat.css", ".bastionland-card__key-words")).toEqual({ flex: "1", "min-width": "0" });
 	});
 
 	/*

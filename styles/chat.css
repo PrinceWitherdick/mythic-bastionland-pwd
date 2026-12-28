@@ -263,6 +263,13 @@
 	margin-right: 0.2rem;
 }
 
+/* A die in the words, which Foundry makes a roll of (a Referee's own table): its small d20 hung up to a pixel
+   under the middle of the capitals and figures beside it in the body face, and rises to them. */
+:is(.bastionland-card, .bastionland-page) a.inline-roll > i {
+	position: relative;
+	top: -0.05em;
+}
+
 /* The hex as a card's title, which no card has now: kept for those already in
    the chat log, whose markup is saved with them. */
 .bastionland-hex-target--heading {
@@ -1961,6 +1968,19 @@
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+
+/* A row of the Key: its words take the room, and the scope that shows its hex
+   keeps the right edge, so the scopes stand in a column down the card. */
+.bastionland-card__key-row {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.bastionland-card__key-words {
+	flex: 1;
+	min-width: 0;
 }
 
 /* Welcome: Recommended Modules */

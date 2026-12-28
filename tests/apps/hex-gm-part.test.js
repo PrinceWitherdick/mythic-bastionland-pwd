@@ -347,6 +347,11 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(detail).not.toMatch(/data-action="(show|hide|remove|add)Picture"/);
 	});
 
+	it("says a Myth's own rule above its Omens, as its card in the Toolkit does", () => {
+		const template = read("templates/apps/parts/hex-gm.hbs");
+		expect(template).toMatch(/\{\{#if omensNote\}\}<p class="bastionland-hex-lore__hint">\{\{omensNote\}\}<\/p>\{\{\/if\}\}\s*<ul class="bastionland-hex-lore__omens">\s*\{\{#each omens\}\}/);
+	});
+
 	it("opens Edit this hex on the hex shown, from the pen beside its terrain", () => {
 		HEX_GM_ACTIONS.editHex({ scene, hex });
 		expect(openHexEditor).toHaveBeenCalledWith({ scene, hex });

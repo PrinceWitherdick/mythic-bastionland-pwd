@@ -202,7 +202,7 @@ Point at a hex of a Realm and a label under the map's bottom edge names it: its 
 
 ### Hex chips on chat cards
 
-Every card that names a hex carries a chip for it: the Wilderness card, the Realm Key, folklore and survey cards, the hex rolls, people and more.
+Every card that names a hex carries a chip for it: the Wilderness card, the Realm Key, folklore and survey cards, the hex rolls, people and more. The Realm Key, which lists a hex in every row, shows only the chip's scope icon, with the hex in its tooltip.
 
 - **Point at a chip** to ring that hex on the map.
 - **Click it** to go there, switching to that Realm's Scene first if another is up. Only your own view moves.

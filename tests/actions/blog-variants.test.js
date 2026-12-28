@@ -553,6 +553,15 @@ describe("Raider Mode", () => {
 		expect(fillKnightByHand).not.toHaveBeenCalled();
 	});
 
+	it("gives somebody made a Raider again only what they don't carry still", async () => {
+		const flagged = (kind, key) => ({ getFlag: (_scope, flag) => ({ raiderGave: kind, raiderKey: key })[flag] });
+		const isolde = Object.assign(knight(), { items: [flagged("kit", "blade"), flagged("kit", "axe"), flagged("kit", "javelins"), flagged("kit", "furs"), { getFlag: () => undefined }] });
+		picks = ["ice", "thorns", "sail"];
+		await makeRaider(isolde);
+		// The shield they've since lost comes again, and so do the thorns they never had.
+		expect(isolde.createEmbeddedDocuments.mock.calls[0][1].map(({ name }) => name).filter((name) => name.startsWith("raiders.items."))).toEqual(["raiders.items.shield", "raiders.items.thorns"]);
+	});
+
 	it("makes nobody a Raider with a choice left unmade, twice over, or while it isn't in use", async () => {
 		const isolde = knight();
 		picks = ["ice", "toil"];

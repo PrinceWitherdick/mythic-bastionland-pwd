@@ -121,7 +121,7 @@ describe("a written Myth wherever a Myth is read", () => {
 	});
 
 	it("is named without a page, which it hasn't got, on the cards and in the windows", () => {
-		expect(read("templates/chat/realm-key.hbs")).toContain('{{#if page}}{{localize "bastionland.realm.key.page" page=page}}, {{/if}}');
+		expect(read("templates/chat/realm-key.hbs")).toContain('{{name}}{{#if page}} <span class="bastionland-card__hint">{{localize "bastionland.realm.key.page" page=page}}</span>{{/if}}');
 		expect(read("templates/chat/wilderness.hbs")).toContain('{{#if myth.page}} <span class="bastionland-card__hint">');
 		// One helper names a thing with its page, or alone where it has none.
 		expect(artIndex).toContain('export const withPage = (name, page) => (page ? t("realm.panel.reference", { name, page }) : name);');

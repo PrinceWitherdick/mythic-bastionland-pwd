@@ -2,10 +2,11 @@ import { chooseDialog } from "../apps/ui.js";
 import { t } from "../chat/cards.js";
 import { offCourseState } from "../rules/landmarks.js";
 import { blindLanding, fogMove, movedThisNight, nightMove } from "../rules/night-travel.js";
+import { sameHex } from "../rules/realm-geometry.js";
 import { isPractice } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
-import { findCompanyToken, setCompanyHex } from "./company.js";
+import { companyTokenHex, findCompanyToken, setCompanyHex } from "./company.js";
 import { hexLabel } from "./hex-names.js";
 import { getOffCourse } from "./off-course.js";
 import { isRealmScene, sceneGeometry } from "./realm.js";
@@ -56,7 +57,10 @@ export async function rollBlindMove(move) {
 	const landing = blindLanding(sceneGeometry(scene), from, to, read);
 	if (!landing) return null;
 	// Put there, not gone there by choice, so landing doesn't ask about travelling blind again.
-	await setCompanyHex(scene, landing, { forced: true });
+	// Circled back, it never left the hex it set off from, so that's no new visit there: unless its Token
+	// went on somewhere else while the Referee was asked, and so did leave it.
+	const returned = sameHex(landing, from) && sameHex(companyTokenHex(scene), to);
+	await setCompanyHex(scene, landing, { forced: true, ...(returned ? { returned } : {}) });
 	move.landing = landing;
 	ui.notifications.info(t("time.nightTravel.landed", { hex: hexLabel(landing, scene) }));
 	return landing;

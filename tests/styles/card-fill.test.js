@@ -1,28 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { declarations } from "../mocks/css.js";
 
 const root = join(import.meta.dirname, "..", "..");
 /** The stylesheet with its comments taken out, so only declarations are read. */
 const chat = readFileSync(join(root, "styles", "chat.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
-/**
- * What one rule declares.
- * @param {string} selector Exactly as the stylesheet writes it.
- * @returns {Record<string, string>}
- */
-function rule(selector) {
-	const start = chat.indexOf(`\n${selector} {`);
-	expect(start, `${selector} is missing from chat.css`).toBeGreaterThan(-1);
-	const block = chat.slice(start + selector.length + 3, chat.indexOf("}", start));
-	return Object.fromEntries(
-		block
-			.split(";")
-			.map((line) => /^\s*([a-z-]+):\s*(.+)$/s.exec(line.trim()))
-			.filter(Boolean)
-			.map((match) => [match[1], match[2].trim()])
-	);
-}
+/** What one rule declares, by its exact selector. */
+const rule = (selector) => declarations(chat, selector);
 
 /**
  * Every whole card the system posts, with the comments it opens on taken off so

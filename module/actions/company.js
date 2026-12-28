@@ -58,6 +58,19 @@ const FORCED_MOVE = "bastionlandForced";
 export const forcedMove = (operation) => Boolean(operation?.[FORCED_MOVE]);
 
 /**
+ * An update option marking a move that puts the Company back in the hex it
+ * never left, as where it circles back travelling blind or dire weather kept
+ * it there: being there again is no new visit.
+ */
+const RETURNED = "bastionlandReturned";
+
+/**
+ * @param {object} [operation] The update that moved a Token.
+ * @returns {boolean} Whether the move put the Company back in the hex it never left.
+ */
+export const returnedMove = (operation) => Boolean(operation?.[RETURNED]);
+
+/**
  * Whether a Token's move took it anywhere: not a move taken back, nor one
  * standing it again where the hexes were laid out anew.
  * @param {object|undefined} movement As the moveToken hook gives it.
@@ -183,16 +196,17 @@ function companyTokenData(g, hex, { img, name }) {
  * @param {string} [looks.img]  Only used when the Token is made. Defaults to the picture chosen with the Realm.
  * @param {string} [looks.name] Only used when the Token is made.
  * @param {boolean} [looks.forced] A move the Company didn't choose, such as a drift when travelling blind.
+ * @param {boolean} [looks.returned] A move back to the hex the Company never left, which is no visit.
  * @param {boolean} [looks.restored] A Token made again where the Company stood when it went, which is no visit.
  * @returns {Promise<TokenDocument|null>}
  */
-export async function setCompanyHex(scene, hex, { img, name, forced = false, restored = false } = {}) {
+export async function setCompanyHex(scene, hex, { img, name, forced = false, returned = false, restored = false } = {}) {
 	if (!game.user.isGM || !isRealmScene(scene) || !hex) return null;
 	const g = sceneGeometry(scene);
 	const standing = findCompanyToken(scene);
 
 	if (standing) {
-		await standing.update(tokenSpot(g, hex), forced ? { [FORCED_MOVE]: true } : {});
+		await standing.update(tokenSpot(g, hex), { ...(forced ? { [FORCED_MOVE]: true } : {}), ...(returned ? { [RETURNED]: true } : {}) });
 		return standing;
 	}
 

@@ -20,7 +20,7 @@ vi.mock("../../module/apps/ui.js", () => ({
 }));
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key }));
 vi.mock("../../module/actions/calendar.js", () => ({ getCalendar: () => ({ ...calendar }) }));
-vi.mock("../../module/actions/company.js", () => ({ wentSomewhere: () => true, findCompanyToken: () => companyToken, setCompanyHex: vi.fn() }));
+vi.mock("../../module/actions/company.js", () => ({ wentSomewhere: () => true, companyTokenHex: () => companyHex, findCompanyToken: () => companyToken, setCompanyHex: vi.fn() }));
 vi.mock("../../module/actions/journey.js", () => ({ COMPANY_MOVED_HOOK: "mythic-bastionland.companyMoved" }));
 vi.mock("../../module/actions/realm.js", () => ({ isRealmScene: () => true, sceneGeometry: () => realmGeometry() }));
 vi.mock("../../module/actions/hex-names.js", () => ({ hexLabel: ({ col, row }) => `${col},${row}` }));
@@ -33,6 +33,7 @@ const { setCompanyHex } = await import("../../module/actions/company.js");
 
 /** The Company's Token on the Realm, or null; what the blind roll reads; when a Curse struck. */
 let companyToken;
+let companyHex;
 let blindRead;
 let cursed;
 
@@ -45,6 +46,7 @@ beforeEach(() => {
 	stored = null;
 	others = new Map();
 	companyToken = {};
+	companyHex = null;
 	blindRead = { d6: 5, result: "asPlanned", side: null };
 	cursed = null;
 	vi.mocked(rollRefereeTable).mockClear();
@@ -129,6 +131,14 @@ describe("rollBlindMove", () => {
 
 	it("circles the Company's Token back to where it set off (p18)", async () => {
 		blindRead = { d6: 1, result: "circleBack", side: null };
+		companyHex = south;
+		expect(await rollBlindMove(move)).toEqual(from);
+		expect(setCompanyHex).toHaveBeenCalledWith(move.scene, from, { forced: true, returned: true });
+	});
+
+	it("counts circling back as a visit where the Token went on elsewhere while the Referee was asked", async () => {
+		blindRead = { d6: 1, result: "circleBack", side: null };
+		companyHex = neighbour(g, south, DIRECTIONS.indexOf("south"));
 		expect(await rollBlindMove(move)).toEqual(from);
 		expect(setCompanyHex).toHaveBeenCalledWith(move.scene, from, { forced: true });
 	});

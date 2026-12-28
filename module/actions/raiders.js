@@ -143,6 +143,19 @@ async function askRaiderChoices() {
 const itemData = ({ key, type, system = {} }) => ({ type, name: t(`raiders.items.${key}`), system: foundry.utils.deepClone(system), flags: { [SYSTEM_ID]: { [RAIDER_ITEM_FLAG]: "kit", [RAIDER_KEY_FLAG]: key } } });
 
 /**
+ * The things a Raider is to be given that they don't carry already: one made a
+ * Knight again keeps theirs, so made a Raider once more they need no second set.
+ * @param {Actor} actor
+ * @param {object[]} items As raiderMade gives them.
+ * @returns {object[]}
+ */
+function notCarried(actor, items) {
+	const kit = Array.from(actor.items ?? []).filter((item) => item.getFlag?.(SYSTEM_ID, RAIDER_ITEM_FLAG) === "kit");
+	const carried = new Set(kit.map((item) => item.getFlag(SYSTEM_ID, RAIDER_KEY_FLAG)));
+	return items.filter(({ key }) => !carried.has(key));
+}
+
+/**
  * A Raider's knacks as Abilities to read on their sheet: each choice in its
  * own words, and how Gold is won and what it makes of them.
  * @param {string[]} knacks The keys of their three choices.
@@ -206,7 +219,7 @@ export async function changeRaiderChoice(actor) {
 	const gone = Array.from(actor.items ?? []).filter((item) => item.getFlag?.(SYSTEM_ID, RAIDER_ITEM_FLAG) && change.drop.includes(item.getFlag(SYSTEM_ID, RAIDER_KEY_FLAG))).map((item) => item.id);
 	if (gone.length) await actor.deleteEmbeddedDocuments("Item", gone);
 	await actor.update({ [`flags.${SYSTEM_ID}.${RAIDER_FLAG}`]: { ...change.chosen, feats: change.feats } });
-	await actor.createEmbeddedDocuments("Item", [...change.items.map(itemData), knackItem(pick.key)]);
+	await actor.createEmbeddedDocuments("Item", [...notCarried(actor, change.items).map(itemData), knackItem(pick.key)]);
 	const alike = alikeTo(actor, change.chosen);
 	const said = t("raiders.alike.changed", { name: actor.name, from: choiceWords(raider[list.key]).name, to: pick.name });
 	await postCard(actor, "note", raiderNote(actor, said, alike));
@@ -265,7 +278,7 @@ export async function makeRaider(actor) {
 	}
 	const alike = alikeTo(actor, chosen);
 	await actor.update(update);
-	await actor.createEmbeddedDocuments("Item", [...made.items.map(itemData), ...knackItems(made.knacks)]);
+	await actor.createEmbeddedDocuments("Item", [...notCarried(actor, made.items).map(itemData), ...knackItems(made.knacks)]);
 	// A Knight made blank shows their whole sheet now, as one filled in by hand does.
 	if (isUnchosen(actor)) await fillKnightByHand(actor);
 	const knacks = made.knacks.map((key) => choiceWords(key).name).join(", ");

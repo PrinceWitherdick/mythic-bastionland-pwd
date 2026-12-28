@@ -14,9 +14,11 @@ import {
 	movesAsCompany,
 	realmKnownToPlayers,
 	recordHexVisits,
+	arrivalToCome,
 	registerJourneyHooks,
 	setHeldBack
 } from "../../module/actions/journey.js";
+import { setCompanyHex } from "../../module/actions/company.js";
 import { forgetVisits } from "../../module/rules/journey.js";
 import { REALM_FLAG } from "../../module/rules/realm.js";
 import { REALM_DRAWING_FLAG } from "../../module/rules/realm-drawing.js";
@@ -168,6 +170,42 @@ describe("a move taken back", () => {
 			hooks.get("moveToken")(company, { ...leg, origin: hexCentre(g, hex(3, 5)), passed: { waypoints: [hexCentre(g, hex(3, 4))] }, pending: { waypoints: [] } }, {});
 			await vi.runAllTimersAsync();
 			expect(Hooks.callAll).toHaveBeenCalledWith(COMPANY_MOVED_HOOK, company.parent, expect.objectContaining({ movements: ["move1"] }));
+		} finally {
+			vi.useRealTimers();
+			delete globalThis.Hooks;
+		}
+	});
+
+	it("counts no visit to the hex a move puts the Company back in, never having left it", async () => {
+		vi.useFakeTimers();
+		const hooks = new Map();
+		globalThis.Hooks = { on: (name, fn) => hooks.set(name, fn), callAll: vi.fn() };
+		try {
+			registerJourneyHooks();
+			const update = vi.fn(async () => {});
+			const company = { ...token("c", { company: true }), update, getCenterPoint: (position) => position ?? hexCentre(g, hex(3, 5)) };
+			const scene = Object.assign(realmScene([company]), { tiles: [], drawings: [] });
+			company.parent = scene;
+			await recordHexVisits(scene, [hex(3, 4), hex(3, 5)]);
+			const back = { id: "back", method: "api", origin: hexCentre(g, hex(3, 5)), destination: hexCentre(g, hex(3, 4)), passed: { waypoints: [hexCentre(g, hex(3, 4))] }, pending: { waypoints: [] } };
+
+			await setCompanyHex(scene, hex(3, 4), { forced: true, returned: true });
+			hooks.get("moveToken")(company, back, update.mock.calls.at(-1)[1]);
+			await vi.runAllTimersAsync();
+			expect(getJourney(scene).hexes["3,4"].count).toBe(1);
+			// What follows the Company still hears where it is, as a move it didn't choose and not as one set down there.
+			expect(Hooks.callAll).toHaveBeenCalledExactlyOnceWith(COMPANY_MOVED_HOOK, scene, expect.objectContaining({ entered: [hex(3, 4)], ended: true, chosen: false }));
+
+			// A drift into another hex is a visit there, and says which it was once written.
+			await setCompanyHex(scene, hex(3, 4), { forced: true });
+			hooks.get("moveToken")(company, back, update.mock.calls.at(-1)[1]);
+			const drift = arrivalToCome(scene, hex(3, 4));
+			await expect(arrivalToCome(scene, hex(3, 5))).resolves.toBeNull();
+			await vi.runAllTimersAsync();
+			expect(getJourney(scene).hexes["3,4"].count).toBe(2);
+			await expect(drift).resolves.toBe(getJourney(scene).hexes["3,4"].arrivals.at(-1).order);
+			// Written, there's none to come.
+			await expect(arrivalToCome(scene, hex(3, 4))).resolves.toBeNull();
 		} finally {
 			vi.useRealTimers();
 			delete globalThis.Hooks;

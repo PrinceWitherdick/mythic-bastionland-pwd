@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COMPANY_LAST_HEX_FLAG, forcedMove, lastCompanyHex, rememberCompany, setCompanyHex, standCompanyAgain, undoCompanyMove } from "../../module/actions/company.js";
+import { COMPANY_LAST_HEX_FLAG, forcedMove, lastCompanyHex, rememberCompany, returnedMove, setCompanyHex, standCompanyAgain, undoCompanyMove } from "../../module/actions/company.js";
 import { UNDOES_MOVE } from "../../module/canvas/undone-moves.js";
 import { REALM_FLAG } from "../../module/rules/realm.js";
 import { hexTopLeft, realmGeometry } from "../../module/rules/realm-geometry.js";
@@ -89,6 +89,15 @@ describe("setCompanyHex", () => {
 		const [, options] = standing.update.mock.calls[0];
 		expect(forcedMove(options)).toBe(true);
 		expect(forcedMove({})).toBe(false);
+		expect(returnedMove(options)).toBe(false);
+	});
+
+	it("marks a move back to the hex the Company never left", async () => {
+		const standing = companyToken();
+		await setCompanyHex(realmScene([standing]), hex, { forced: true, returned: true });
+		const [, options] = standing.update.mock.calls[0];
+		expect(returnedMove(options)).toBe(true);
+		expect(forcedMove(options)).toBe(true);
 	});
 
 	it("leaves Scenes that aren't Realms, hexless calls and players alone", async () => {

@@ -75,6 +75,17 @@ describe("a card that names a hex", () => {
 		expect(titleOf(html)).toContain('<i class="fa-solid fa-');
 		expect(html).toContain('<p class="bastionland-card__tagline">{{> "bastionland.hex-target" hex}}');
 	});
+
+	it("names each hex of a list with the scope alone, the hex in its tooltip and its name for a screen reader", () => {
+		expect(readFileSync(new URL("realm-key.hbs", cards), "utf8").match(/\{\{> "bastionland\.hex-target" where iconOnly=true\}\}/g)).toHaveLength(3);
+		const [scope, chip] = readFileSync(new URL("parts/hex-target.hbs", cards), "utf8").split(/\{\{else\}\}\r?\n/);
+		expect(scope).toContain('aria-label="{{label}}" data-tooltip="{{localize "bastionland.hexTarget.hintAt" label=label}}"');
+		expect(scope).not.toContain("{{label}}</button>");
+		// Both are found, pointed at and clicked by the same two attributes.
+		for (const form of [scope, chip]) expect(form).toContain('data-hex-target="{{key}}" data-hex-scene="{{scene}}"');
+		const words = JSON.parse(readFileSync(new URL("../../languages/en.json", import.meta.url), "utf8")).bastionland.hexTarget;
+		expect(words.hintAt).toBe(`{label}. ${words.hint}`);
+	});
 });
 
 describe("hexTarget", () => {

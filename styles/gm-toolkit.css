@@ -1123,6 +1123,14 @@
 	letter-spacing: 0.03em;
 }
 
+/* Due is in small capitals, whose middle is 2px under the die's, which stands where a capital's middle would be:
+   the die drops to them, by half of the Caps face's capital less its small capital, as an icon does in a
+   small-caps pill. Moved, not laid out again, so the line keeps its height. */
+.bastionland-page .bastionland-item__book-roll > i:has(+ .bastionland-item__due) {
+	position: relative;
+	top: 0.125em;
+}
+
 /* A table never rolled says so beside its die, in the words' own face: its
    capitals then stand on the die's middle, where small capitals hung 2px under it. */
 .bastionland-item__unrolled {

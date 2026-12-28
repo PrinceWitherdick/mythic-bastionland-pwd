@@ -258,6 +258,7 @@
 		<button type="button" class="bastionland-icon" data-action="omenStep" data-step="-1" {{disabled none}} aria-label="{{localize "bastionland.realm.panel.omenLess"}}" data-tooltip="{{localize "bastionland.realm.panel.omenLess"}}"><i class="fa-solid fa-minus" inert></i></button>
 		<button type="button" class="bastionland-icon" data-action="omenStep" data-step="1" {{disabled all}} aria-label="{{localize "bastionland.realm.panel.omenMore"}}" data-tooltip="{{localize "bastionland.realm.panel.omenMore"}}"><i class="fa-solid fa-plus" inert></i></button>
 	</div>
+	{{#if omensNote}}<p class="bastionland-hex-lore__hint">{{omensNote}}</p>{{/if}}
 	<ul class="bastionland-hex-lore__omens">
 		{{#each omens}}
 		<li><span class="bastionland-hex-lore__omen-label">{{label}}</span> {{text}}</li>
@@ -265,7 +266,6 @@
 		<li class="bastionland-hex-lore__hint">{{localize "bastionland.hexGm.myth.noOmen"}}</li>
 		{{/each}}
 	</ul>
-	{{#if omensNote}}<p class="bastionland-hex-lore__hint">{{omensNote}}</p>{{/if}}
 	{{#if cast.length}}
 	<div class="bastionland-hex-lore__cast">
 		<span class="bastionland-hex-lore__omen-label">{{localize "bastionland.gmToolkit.cast.title"}}</span>

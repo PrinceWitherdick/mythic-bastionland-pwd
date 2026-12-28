@@ -19,7 +19,7 @@ import { hexesReached, keptBackByWeather } from "./held-back.js";
 import { rollFirstArrival } from "./hex-lore.js";
 import { forgetSeenAtHolding, progressRoll, threadArrivalNotes } from "./holding-threads.js";
 import { welcomeHome } from "./homecoming.js";
-import { COMPANY_MOVED_HOOK, COMPANY_MOVES_FLAG, COMPANY_MOVE_UNDONE_HOOK, forgetMoveVisits, heldBack, setHeldBack } from "./journey.js";
+import { COMPANY_MOVED_HOOK, COMPANY_MOVES_FLAG, COMPANY_MOVE_UNDONE_HOOK, arrivalToCome, forgetMoveVisits, heldBack, setHeldBack } from "./journey.js";
 import { liveRealm } from "./myth-notes.js";
 import { getRealm, isRealmScene } from "./realm.js";
 import { realmKnown, revealMythsReached, secretsKeptOn } from "./solo.js";
@@ -197,13 +197,14 @@ async function arrivalNotes(scene, { entered, ended, from }, now) {
  * @param {{col: number, row: number}[]} [heldMove.chose] The hexes the Company chose to come into, where a blind
  *   roll then moved it, for Undo to forget; the hexes entered otherwise.
  * @param {string[]} [heldMove.movements] The ids of the Tokens' moves that made it, which an Undo of one names.
+ * @param {Promise<number|null>|null} [heldMove.drift] The arrival a blind roll's own move of the Token became.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function noticeArrival(scene, { entered = [], ended = false, from = null, chosen = true }, { move = null, orders = null, chose = null, movements = [] } = {}) {
+export async function noticeArrival(scene, { entered = [], ended = false, from = null, chosen = true }, { move = null, orders = null, chose = null, movements = [], drift = null } = {}) {
 	if (!game.user.isGM || !chosen || !isRealmScene(scene) || !entered.length) return null;
 	const now = getCalendar();
 	const { lines, actions, paced, held, thread } = await arrivalNotes(scene, { entered, ended, from }, now);
-	keepMove(scene, { movements, from, entered: chose ?? entered, at: entered.at(-1), orders, paced, when: { ...now }, held: held ? move : null, thread })
+	keepMove(scene, { movements, from, entered: chose ?? entered, at: entered.at(-1), orders, drift, paced, when: { ...now }, held: held ? move : null, thread })
 		.catch((error) => console.error(`${SYSTEM_ID} | Couldn't keep the Company's move for Undo`, error));
 	// The card keeps the arrivals only of a move held back, so only then does it wait for the journey's write.
 	if (held) orders = (await orders) ?? null;
@@ -253,6 +254,7 @@ function postArrivalCard(scene, hex, { lines, actions }, arrived) {
  * @property {{col: number, row: number}[]} entered
  * @property {{col: number, row: number}} at Where it left the Company, a blind drift counted.
  * @property {Record<string, number>|null} orders The arrival each of its hexes became, by hex key.
+ * @property {number|null} drift The arrival in `at` that a blind roll made there, where one did.
  * @property {number} paced The hexes it counted toward the Phase's pace.
  * @property {object} when The Phase it came in.
  * @property {string|null} held The id it's held back under by dire weather.
@@ -294,7 +296,7 @@ function changeMovesKept(scene, change) {
  * Keep a chosen move for Undo, once the journey's write says what arrivals its
  * hexes became, so the arrival card needn't wait for it.
  * @param {Scene} scene
- * @param {Omit<MoveMade, "orders"> & {orders: Record<string, number>|Promise<Record<string, number>|null>|null}} made
+ * @param {Omit<MoveMade, "orders"|"drift"> & {orders: Record<string, number>|Promise<Record<string, number>|null>|null, drift: Promise<number|null>|null}} made
  * @returns {Promise<void>}
  */
 function keepMove(scene, made) {
@@ -302,7 +304,8 @@ function keepMove(scene, made) {
 	return changeMovesKept(scene, async (moves) => {
 		const kept = await made.orders;
 		const orders = kept ? pickOrders(kept, made.entered) : null;
-		return { moves: [...moves, { ...made, orders }].slice(-MOVES_KEPT) };
+		const drift = (await made.drift) ?? null;
+		return { moves: [...moves, { ...made, orders, drift }].slice(-MOVES_KEPT) };
 	});
 }
 
@@ -338,12 +341,26 @@ export async function takeBackMove(scene, back, undone = null) {
 	// Each forgets a part of its own, so none waits on another.
 	await Promise.all([
 		made.orders ? forgetMoveVisits(scene, made.entered, made.orders) : null,
+		forgetDrift(scene, made),
 		uncountPace(scene, { when: made.when, paced: made.paced }),
 		made.thread ? forgetSeenAtHolding(scene, made.thread) : null,
 		made.held && heldBack(scene).move === made.held ? setHeldBack(scene, []) : null,
 		dropArrivalCards(scene, made)
 	]);
 	return true;
+}
+
+/**
+ * Forget the visit a blind drift made on a move taken back. The drift is a
+ * move of the Token's own, so the hex it ended in isn't among the move's
+ * arrivals. Only the drift's own is forgotten, so any other visit there stays.
+ * @param {Scene} scene
+ * @param {MoveMade|null} made
+ * @returns {Promise<boolean>|null}
+ */
+function forgetDrift(scene, made) {
+	if (!made?.at || !Number.isFinite(made.drift)) return null;
+	return forgetMoveVisits(scene, [made.at], { [hexKey(made.at)]: made.drift });
 }
 
 /**
@@ -373,11 +390,14 @@ const lastMoveKept = (scene) => changeMovesKept(scene, (moves) => ({ result: mov
  * Forget a move kept for Undo that dire weather sent back, which Stay took back already.
  * @param {Scene} scene
  * @param {string|undefined} move The held move's id.
- * @returns {Promise<void>}
+ * @returns {Promise<MoveMade|null>} The move forgotten, if it was kept.
  */
 function dropHeldMove(scene, move) {
-	if (!move) return Promise.resolve();
-	return changeMovesKept(scene, (moves) => (moves.some((made) => made.held === move) ? { moves: moves.filter((made) => made.held !== move) } : {}));
+	if (!move) return Promise.resolve(null);
+	return changeMovesKept(scene, (moves) => {
+		const held = moves.find((made) => made.held === move);
+		return held ? { moves: moves.filter((made) => made.held !== move), result: held } : { result: null };
+	});
 }
 
 /**
@@ -472,6 +492,8 @@ async function followMove(scene, moved) {
 	const move = chosen && keptBackByWeather(moved, now) ? foundry.utils.randomID() : null;
 	await keepHeldBack(scene, moved, move);
 	const landing = await settleBlindTravel(scene, moved);
+	// Asked for before anything else is waited on, while the roll's own move is still to be written.
+	const drift = landing ? arrivalToCome(scene, landing) : null;
 	if (landing) await forgetHexMissed(scene, moved, landing);
 	const landed = landedMove(moved, landing);
 	// Still held back where a blind roll moved it on, not where it sent it back where it set off.
@@ -482,7 +504,7 @@ async function followMove(scene, moved) {
 	// a blind roll, having never been there, nor one a drift put it in among those held back from.
 	const into = held ? [] : chosen ? (landed.entered ?? []) : hexesReached(scene, landed);
 	await findWhatsReached(scene, [...(chosen && landed.from ? [landed.from] : []), ...into]);
-	return noticeArrival(scene, landed, { move: held ? move : null, orders: landed.orders ?? null, chose: chosen ? (moved.entered ?? []) : null, movements: moved.movements ?? [] });
+	return noticeArrival(scene, landed, { move: held ? move : null, orders: landed.orders ?? null, chose: chosen ? (moved.entered ?? []) : null, movements: moved.movements ?? [], drift });
 }
 
 /**
@@ -527,12 +549,12 @@ const ARRIVAL_ACTIONS = {
 	async stay(scene, hex, arrived) {
 		if (!hex) return null;
 		if (!stillHeld(scene, arrived)) return movedOn();
-		const moved = await setCompanyHex(scene, hex, { forced: true });
+		const moved = await setCompanyHex(scene, hex, { forced: true, returned: true });
 		await uncountPace(scene, arrived);
 		if (arrived.held?.length) await forgetMoveVisits(scene, arrived.held, arrived.orders ?? null);
 		await setHeldBack(scene, []);
 		// Taken back already, so Undo has nothing more to take.
-		await dropHeldMove(scene, arrived.move);
+		await forgetDrift(scene, await dropHeldMove(scene, arrived.move));
 		return moved;
 	},
 	// Played alone, let on through dire weather: the hexes it came into are found, any Myth's Omen offered,
