@@ -184,37 +184,125 @@ export function numbered(name, count) {
 
 /**
  * The Company as the window lists it: each Knight, with their Squires a step
- * in under them.
+ * in under them, and under each of those whoever follows them, a step further
+ * in. A follower of nobody listed comes last.
  * @template {{id: string, name: string}} T
+ * @template {{name: string, of?: string|null}} F
  * @param {{rider: T, squires: T[]}[]} groups
- * @returns {{id: string, name: string, step: number}[]}
+ * @param {F[]} [followers] Whoever else is on the Company's side, each with the id of the one they follow.
+ * @returns {({id: string, name: string, step: number}|(F & {follower: true, step: number}))[]}
  */
-export function companyRows(groups) {
-	return groups.flatMap(({ rider, squires }) => [
-		{ id: rider.id, name: rider.name, step: 0 },
-		...squires.map((squire) => ({ id: squire.id, name: squire.name, step: 1 }))
-	]);
+export function companyRows(groups, followers = []) {
+	const listed = new Set(groups.flatMap(({ rider, squires }) => [rider.id, ...squires.map(({ id }) => id)]));
+	const one = ({ id, name }, step) => [
+		{ id, name, step },
+		...followers.filter((follower) => follower.of === id).map((follower) => ({ ...follower, follower: true, step: step + 1 }))
+	];
+	return [
+		...groups.flatMap(({ rider, squires }) => [...one(rider, 0), ...squires.flatMap((squire) => one(squire, 1))]),
+		...followers.filter((follower) => !listed.has(follower.of)).map((follower) => ({ ...follower, follower: true, step: 0 }))
+	];
+}
+
+/**
+ * A list's rows gathered under the Myth whose Cast each is of, a fold to a
+ * Myth. First the Myths in play, in the order given, then any other with
+ * somebody of its Cast in the world already, by name. Every other Myth is by
+ * name under one fold after them, so the book's seventy-two stay a line.
+ * @template {{name: string, cast: string, made?: boolean}} T
+ * @param {T[]} rows Each with its Myth's key, and whether it is in the world already.
+ * @param {object} options
+ * @param {string[]} [options.inPlay] The keys of the Myths in play, in order.
+ * @param {Map<string, string>} [options.names] What each Myth is called, by its key.
+ * @param {string|null} [options.open] The Myth whose fold comes first and stands open.
+ * @param {{others: string, every: string}} options.words What heads the fold of the Myths not in play: beside
+ *   others listed above it, and alone.
+ * @returns {{name: string, rows?: T[], folds?: {name: string, rows: T[]}[], open?: boolean}[]}
+ */
+export function byMyth(rows, { inPlay = [], names = new Map(), open = null, words }) {
+	const casts = new Map();
+	for (const row of rows) {
+		if (!casts.has(row.cast)) casts.set(row.cast, []);
+		casts.get(row.cast).push(row);
+	}
+	const nameOf = (key) => names.get(key) ?? key;
+	const byName = (a, b) => nameOf(a).localeCompare(nameOf(b));
+	const fold = (key) => ({ name: nameOf(key), rows: casts.get(key), ...(key === open ? { open: true } : {}) });
+	const first = [...new Set([open, ...inPlay])].filter((key) => casts.has(key));
+	const rest = [...casts.keys()].filter((key) => !first.includes(key));
+	const made = rest.filter((key) => casts.get(key).some((row) => row.made)).sort(byName);
+	const others = rest.filter((key) => !made.includes(key)).sort(byName);
+	const heads = [...first, ...made].map(fold);
+	return others.length ? [...heads, { name: heads.length ? words.others : words.every, folds: others.map(fold) }] : heads;
+}
+
+/**
+ * A list's rows gathered under the folder each is filed in, as the sidebar
+ * has them: a fold to a folder, in the sidebar's order, and whoever is in no
+ * folder last. Where nobody is in a folder there is nothing to fold, and the
+ * rows are given back as they came.
+ * @template {{name: string, filed?: {key: string, name: string, place: number}|null}} T
+ * @param {T[]} rows Each with the folder it is filed in: what tells it from the others, its name under those
+ *   it is filed in, and where it stands in the sidebar.
+ * @param {string} unfiled What heads those in no folder.
+ * @returns {{rows: T[], folds: {name: string, rows: T[]}[]}}
+ */
+export function byFolder(rows, unfiled) {
+	if (!rows.some(({ filed }) => filed)) return { rows, folds: [] };
+	const folders = new Map();
+	const loose = [];
+	for (const row of rows) {
+		if (!row.filed) loose.push(row);
+		else if (folders.has(row.filed.key)) folders.get(row.filed.key).rows.push(row);
+		else folders.set(row.filed.key, { ...row.filed, rows: [row] });
+	}
+	const folds = [...folders.values()].sort((a, b) => a.place - b.place || a.name.localeCompare(b.name)).map(({ name, rows: theirs }) => ({ name, rows: theirs }));
+	return { rows: [], folds: loose.length ? [...folds, { name: unfiled, rows: loose }] : folds };
 }
 
 /**
  * The window's lists of whoever might be fought: each list's rows by name,
  * with the words a search finds them by and a number that tells one row from
- * every other across all the lists. A list with nobody in it is left out.
- * @template {{name: string, detail?: string}} T
- * @param {{legend: string, rows: T[]}[]} lists
- * @returns {{legend: string, rows: (T & {index: number, search: string})[]}[]}
+ * every other across all the lists. A list may hold folds, each a heading
+ * with rows of its own under it and, it may be, folds of its own; a row in one
+ * is found by its fold's name too. Each fold says how many it holds, however
+ * deep. A fold or a list with nobody in it is left out.
+ * @template {{name: string}} T
+ * @typedef {{name: string, rows?: T[], folds?: FoeFold<T>[], open?: boolean}} FoeFold
+ * @param {{legend: string, rows?: T[], folds?: FoeFold<T>[]}[]} lists
+ * @returns {{legend: string, rows: (T & {index: number, search: string})[], folds: (FoeFold<T & {index: number, search: string}> & {count: number})[]}[]}
  */
 export function foeSections(lists) {
 	let index = 0;
-	return lists.filter(({ rows }) => rows.length).map(({ legend, rows }) => ({
-		legend,
-		rows: [...rows].sort((a, b) => a.name.localeCompare(b.name)).map((row) => ({
-			...row,
-			index: index++,
-			search: searchable([row.name, row.detail].filter(Boolean).join(" "))
-		}))
+	const listed = (rows, heading = "") => [...rows].sort((a, b) => a.name.localeCompare(b.name)).map((row) => ({
+		...row,
+		index: index++,
+		search: searchable([row.name, heading].filter(Boolean).join(" "))
 	}));
+	// Numbered as drawn: a fold's own rows, then each fold under it in turn.
+	const folded = (folds) => folds.map(({ rows = [], folds: under = [], ...fold }) => {
+		const mine = listed(rows, fold.name);
+		const inner = folded(under);
+		return { ...fold, rows: mine, folds: inner, count: mine.length + inner.reduce((sum, each) => sum + each.count, 0) };
+	}).filter(({ count }) => count);
+	return lists
+		.map(({ legend, rows = [], folds = [] }) => ({ legend, rows: listed(rows), folds: folded(folds) }))
+		.filter(({ rows, folds }) => rows.length || folds.length);
 }
+
+/**
+ * @template T
+ * @param {{rows: T[], folds?: object[]}} fold One of a list's folds.
+ * @returns {T[]} Its rows and those of every fold under it, in the order they are drawn.
+ */
+const foldRows = ({ rows, folds = [] }) => [...rows, ...folds.flatMap(foldRows)];
+
+/**
+ * @template T
+ * @param {{rows: T[], folds: {rows: T[]}[]}[]} sections As foeSections gives them.
+ * @returns {T[]} Every row of the window's lists, in the order they are drawn.
+ */
+export const foeRows = (sections) => sections.flatMap(foldRows);
 
 /**
  * What the window was sent with.

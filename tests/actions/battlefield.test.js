@@ -15,24 +15,46 @@ vi.mock("../../module/apps/ui.js", () => ({
 	viewport: () => ({ width: 1920, height: 1080 }),
 	wireSearchBox: vi.fn()
 }));
-vi.mock("../../module/chat/cards.js", () => ({ t: (key, data) => (data?.name ? `${key}:${data.name}` : key), warn: vi.fn() }));
+vi.mock("../../module/chat/cards.js", () => ({
+	// A name or a count given is told after the key.
+	t: (key, data) => (data?.name ? `${key}:${data.name}` : data?.total ? `${key}:${data.ticked}/${data.total}` : key),
+	warn: vi.fn()
+}));
 vi.mock("../../module/book-art/goods-folders.js", () => ({ GOODS_PACKS: { actors: { name: "beasts" } } }));
 vi.mock("../../module/book-art/npc-pack.js", () => ({ NPC_PACK: { name: "npcs" } }));
 vi.mock("../../module/actions/knights.js", () => ({
 	inCompany: (actor) => Boolean(actor.company),
-	sidesWithCompany: (actor) => Boolean(actor.company || actor.ally)
+	// One of the Company, a player's own, or whoever follows one of the living Company.
+	fightsWithCompany: (actor) => {
+		const leader = globalThis.game.actors.find(({ id }) => id === actor.getFlag?.(SYSTEM_ID, "companionOf"));
+		return Boolean(actor.company || actor.ally || (leader?.company && !leader.system.slain));
+	}
 }));
-vi.mock("../../module/actions/muster.js", async (original) => ({ ...(await original()), addTrackerButton: vi.fn() }));
-vi.mock("../../module/actions/myth-cast.js", () => ({ castFolder: vi.fn(async (key) => ({ id: `folder-${key}` })) }));
+vi.mock("../../module/actions/muster.js", async (original) => ({ ...(await original()), addCreateButton: vi.fn() }));
+vi.mock("../../module/actions/myth-cast.js", () => ({ castFolder: vi.fn(async (key) => ({ id: `folder-${key}` })), castKey: (_scene, myth) => myth.roll }));
+// The book as imported, and the Realm on show with its Myths, where a test has either.
+let book;
+let realmShown;
+vi.mock("../../module/book-art/art-index.js", () => ({
+	loadArtIndex: vi.fn(async () => book),
+	findByRoll: (list, roll) => list?.find((entry) => entry.roll === roll) ?? null,
+	mythLookup: (index, myth) => ({ name: index?.myths?.find((entry) => entry.roll === myth.roll)?.name ?? `Myth ${myth.number}` })
+}));
+vi.mock("../../module/actions/realm.js", () => ({ realmShown: () => realmShown, getRealm: (scene) => (scene?.myths ? { realm: { myths: scene.myths } } : null) }));
+// Played alone, a Myth not yet met is given back unnamed.
+vi.mock("../../module/actions/solo.js", () => ({
+	realmKnown: (realm, scene) => (realm && scene.solo ? { ...realm, myths: realm.myths.map((myth) => (myth.omen ? myth : { number: myth.number, unknown: true })) } : realm)
+}));
 vi.mock("../../module/actions/belonging.js", () => ({
+	COMPANION_FLAG: "companionOf",
 	livingSteedOf: ({ system }) => globalThis.game.actors.find((actor) => actor.uuid === system?.steed && !actor.system.slain) ?? null
 }));
 
 const { confirmDelete, wireSearchBox } = await import("../../module/apps/ui.js");
 const { warn } = await import("../../module/chat/cards.js");
-const { addTrackerButton } = await import("../../module/actions/muster.js");
+const { addCreateButton } = await import("../../module/actions/muster.js");
 const { castFolder } = await import("../../module/actions/myth-cast.js");
-const { newBattlefield, plainInk, putAwayBattlefield, registerBattlefield, rememberWhence, wireFoeSearch } = await import("../../module/actions/battlefield.js");
+const { newBattlefield, plainInk, putAwayBattlefield, registerBattlefield, rememberWhence, wireFoeLists } = await import("../../module/actions/battlefield.js");
 
 /** An actor as far as a Battlefield looks at one. Its Token is one grid space unless told otherwise. */
 function actor(id, more = {}) {
@@ -78,11 +100,34 @@ let scene;
 let combat;
 let realm;
 
-/** Tick the whole Company, and whoever of the foes is named, with how many of each. */
+/** Every row of one of the window's lists, or of a fold: those standing open in it, then those under its folds, however deep. */
+const listed = ({ rows, folds = [] }) => [...rows, ...folds.flatMap(listed)];
+
+/** A fold as it is drawn: its heading with the names under it, and the folds under it where it has any. */
+const foldDrawn = ({ name, rows, folds }) => [name, rows.map((row) => row.name), ...(folds.length ? [folds.map(foldDrawn)] : [])];
+
+/** A list as it is drawn: its legend, the names standing open in it, and each of its folds. */
+const drawn = ({ legend, rows, folds }) => [legend, rows.map(({ name }) => name), folds.map(foldDrawn)];
+
+/** An actor's flags as `getFlag` reads them. */
+const flagged = (flags) => ({ getFlag: (scope, key) => (scope === SYSTEM_ID ? flags[key] : undefined) });
+
+/** The NPCs compendium holding these, each `[id, name, the Myth's roll, its folder]`, a folder to a Myth as Import PDF files them. */
+function npcPack(entries, folders = {}) {
+	return {
+		collection: "world.npcs",
+		title: "NPCs",
+		folders: new Map(Object.entries(folders).map(([id, name]) => [id, { name, ancestors: [{ name: "One" }, { name: "Myths" }] }])),
+		getUuid: (id) => `Compendium.world.npcs.Actor.${id}`,
+		getIndex: vi.fn(async () => entries.map(([_id, name, myth, folder = null]) => ({ _id, name, type: "npc", folder, ...(myth ? { flags: { [SYSTEM_ID]: { cast: { myth, from: name } } } } : {}) })))
+	};
+}
+
+/** Tick the whole Company, and whoever of the foes or of the Company's followers is named, with how many of each. */
 const tick = (foes = {}, more = {}) => (context) => {
 	const data = { name: context.name, steeds: true, go: true, ...more };
 	for (const { id } of context.company) data[`who-${id}`] = true;
-	for (const { name, index } of context.sections.flatMap(({ rows }) => rows)) {
+	for (const { name, index } of [...context.sections.flatMap(listed), ...context.company.filter(({ follower }) => follower)]) {
 		if (!(name in foes)) continue;
 		data[`foe-${index}`] = true;
 		data[`count-${index}`] = foes[name];
@@ -94,6 +139,8 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	asked = null;
 	answer = null;
+	book = null;
+	realmShown = null;
 	scene = null;
 	combat = { createEmbeddedDocuments: vi.fn(async () => []) };
 	realm = { id: "realm", name: "The Realm", active: true, getFlag: () => undefined, activate: vi.fn(async () => {}), view: vi.fn(async () => {}) };
@@ -146,37 +193,132 @@ describe("the window that asks who fights", () => {
 		expect(asked.context.name).toBe("battlefield.name");
 		expect(asked.context.company).toEqual([{ id: "Alys", name: "Alys", step: 0 }, { id: "Wat", name: "Wat", step: 1 }]);
 		// Not the Company, their steeds, the Slain, a Domain, a blank Knight's page, nor anybody of the practice ground.
-		expect(asked.context.sections).toHaveLength(1);
-		expect(asked.context.sections[0].legend).toBe("battlefield.world");
-		expect(asked.context.sections[0].rows.map(({ name, detail, checked }) => [name, detail, checked])).toEqual([["Gate", "", false], ["Rival", "", false], ["Wolf", "Beasts", false]]);
+		// Each under the folder they are filed in, whoever is in none last, and nobody ticked.
+		expect(asked.context.sections.map(drawn)).toEqual([["battlefield.world", [], [["Beasts", ["Wolf"]], ["battlefield.unfiled", ["Gate", "Rival"]]]]]);
+		expect(asked.context.sections.flatMap(listed).some(({ checked }) => checked)).toBe(false);
+		// Found by the folder's name as by their own, which is no longer written under each.
+		const [wolf] = asked.context.sections[0].folds[0].rows;
+		expect(wolf.search).toContain("beasts");
+		expect(wolf.detail).toBeUndefined();
 		// Closed without an answer, nothing is made.
 		expect(CONFIG.Scene.documentClass.create).not.toHaveBeenCalled();
 	});
 
-	it("lists a compendium's own after the world's, by where each is filed, but for whoever is in the world already", async () => {
-		game.actors.push(actor("Wyvern", { _stats: { compendiumSource: "Compendium.world.npcs.Actor.w1" } }));
-		const folders = new Map([
-			["f2", { name: "The Wyvern", ancestors: [{ name: "One" }, { name: "Myths" }] }]
-		]);
-		const npcs = {
-			collection: "world.npcs",
-			title: "NPCs",
-			folders,
-			getUuid: (id) => `Compendium.world.npcs.Actor.${id}`,
-			getIndex: vi.fn(async () => [
-				{ _id: "w1", name: "Wyvern", type: "npc", folder: "f2" },
-				{ _id: "w2", name: "Wyvern Cultist", type: "npc", folder: "f2" },
-				{ _id: "t1", name: "A Table", type: "domain", folder: null }
-			])
-		};
+	it("lists a Myth's Cast under its Myth, whoever of it is in the world with whoever is still in the compendium, and nobody twice", async () => {
+		game.actors.push(actor("Wyvern", { _stats: { compendiumSource: "Compendium.world.npcs.Actor.w1" }, ...flagged({ cast: { myth: "11", from: "Wyvern" } }) }), actor("Wolf"));
+		const npcs = npcPack([["w1", "Wyvern", "11", "f2"], ["w2", "Wyvern Cultist", "11", "f2"], ["s1", "Seer of the Well", null, "f3"]], { f2: "The Wyvern", f3: "Seers of One" });
+		npcs.getIndex.mockResolvedValueOnce([...(await npcs.getIndex()), { _id: "t1", name: "A Table", type: "domain", folder: null }]);
 		game.packs.get = (id) => (id === "world.npcs" ? npcs : null);
 		await newBattlefield();
 		expect(npcs.getIndex).toHaveBeenCalledWith({ fields: ["folder", `flags.${SYSTEM_ID}.cast`] });
-		expect(asked.context.sections.map(({ legend }) => legend)).toEqual(["battlefield.world", "NPCs"]);
-		expect(asked.context.sections[1].rows.map(({ name, detail }) => [name, detail])).toEqual([["Wyvern Cultist", "Myths \u203a One \u203a The Wyvern"]]);
+		// The Myth goes by its folder's name where the book's isn't to hand. Anybody else of a compendium is under the
+		// first folder they are filed in there, and whoever of the world is in none comes last.
+		expect(asked.context.sections.map(drawn)).toEqual([
+			["battlefield.myths", [], [["The Wyvern", ["Wyvern", "Wyvern Cultist"]]]],
+			["battlefield.others", [], [["Myths", ["Seer of the Well"]], ["battlefield.unfiled", ["Wolf"]]]]
+		]);
+		// No row says where it is filed: its fold does, and it is found by that.
+		const [wyvern, cultist] = asked.context.sections[0].folds[0].rows;
+		expect([wyvern.detail, cultist.detail]).toEqual([undefined, undefined]);
+		expect(cultist.search).toBe("wyvern cultist the wyvern");
+		expect(asked.context.sections[0].folds[0].count).toBe(2);
+	});
+
+	it("puts the Myths of the Realm on show first, as the Realm numbers them, then any other with somebody made, and every other under one fold", async () => {
+		book = { myths: [{ roll: "11", name: "The Wyvern" }, { roll: "12", name: "The Ogre" }, { roll: "13", name: "The Plague" }, { roll: "14", name: "The Child" }, { roll: "15", name: "The Giant" }] };
+		realmShown = { id: "realm", myths: [{ number: 1, roll: "13", omen: 0 }, { number: 2, roll: "11", omen: 2 }] };
+		// Made from a Myth of another Realm, and one filed in a Cast's folder by hand with no mark of their own.
+		const ogres = { id: "f-ogre", name: "Ogres", ...flagged({ cast: "12" }) };
+		game.actors.push(actor("Ogre", flagged({ cast: { myth: "12", from: "Ogre" } })), actor("Ogre\u2019s Cook", { folder: ogres }),
+			// Taken out of a Cast, they are nobody's, whatever folder they are left in.
+			actor("Deserter", { folder: ogres, ...flagged({ cast: { myth: null, from: null } }) }));
+		game.packs.get = (id) => (id === "world.npcs" ? npcPack([["c1", "Cultist", "11"], ["r1", "Rat", "13"], ["k1", "Child", "14"], ["g1", "Giant", "15"], ["q1", "Guard", "city"]]) : null);
+		await newBattlefield();
+		expect(asked.context.sections.map(drawn)).toEqual([
+			["battlefield.myths", [], [
+				["The Plague", ["Rat"]],
+				["The Wyvern", ["Cultist"]],
+				["The Ogre", ["Ogre", "Ogre\u2019s Cook"]],
+				["battlefield.otherMyths", [], [["cityQuest.title", ["Guard"]], ["The Child", ["Child"]], ["The Giant", ["Giant"]]]]
+			]],
+			["battlefield.others", [], [["Ogres", ["Deserter"]]]]
+		]);
+		// Every fold shut, and the one over the others says how many it holds in all.
+		expect(asked.context.sections[0].folds.map(({ open, count }) => [Boolean(open), count])).toEqual([[false, 1], [false, 1], [false, 2], [false, 3]]);
+		// Ticked under a fold in a fold, they are brought in all the same.
+		expect(asked.context.sections.flatMap(listed).map(({ index }) => index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+
+		// Played alone, a Myth not yet met is not told apart from the book's others.
+		realmShown.solo = true;
+		await newBattlefield();
+		expect(asked.context.sections[0].folds.map(({ name }) => name)).toEqual(["The Wyvern", "The Ogre", "battlefield.otherMyths"]);
+		expect(asked.context.sections[0].folds[2].folds.map(({ name }) => name)).toEqual(["cityQuest.title", "The Child", "The Giant", "The Plague"]);
+	});
+
+	it("lists whoever follows one of the Company under them, to be ticked, and not among the foes", async () => {
+		const alys = knight("Alys");
+		const wat = knight("Wat", { system: { isSquire: true, serves: "Actor.Alys" } });
+		game.actors.push(alys, wat, actor("Hound", flagged({ companionOf: "Alys" })), actor("Mule", flagged({ companionOf: "Wat" })),
+			// A player's own, following nobody, and one who follows a Knight not of the Company.
+			actor("Hireling", { ally: true }), actor("Cur", flagged({ companionOf: "Rival" })), actor("Wolf"));
+		answer = tick({ Wolf: 1 });
+		await newBattlefield();
+		expect(asked.context.company.map(({ name, step, follower }) => [name, step, Boolean(follower)])).toEqual([
+			["Alys", 0, false], ["Hound", 1, true], ["Wat", 1, false], ["Mule", 2, true], ["Hireling", 0, true]
+		]);
+		expect(asked.context.sections.flatMap(listed).map(({ name }) => name)).toEqual(["Cur", "Wolf"]);
+		// Numbered on from the foes, and left behind unless ticked.
+		expect(asked.context.company.filter(({ follower }) => follower).map(({ index }) => index)).toEqual([2, 3, 4]);
+		expect(scene.tokens.map(({ name }) => name).sort()).toEqual(["Alys", "Wat", "Wolf"]);
+
+		// Ticked, they stand with the Company, several of one if asked for, though no player owns them.
+		answer = (context) => ({ ...tick({ Wolf: 1 })(context), "foe-2": true, "count-2": 2 });
+		await newBattlefield();
+		const at = Object.fromEntries(scene.tokens.map(({ name, x }) => [name, x]));
+		expect(Object.keys(at).sort()).toEqual(["Alys", "Hound 1", "Hound 2", "Wat", "Wolf"]);
+		expect(at["Hound 1"]).toBeLessThan(PAGE.width / 2);
+		expect(at.Wolf).toBeGreaterThan(PAGE.width / 2);
+	});
+
+	it("gathers everybody else under the folders of the Actors list, in the sidebar's order, a compendium's with the world's of the same name", async () => {
+		const rogues = { id: "f-rogues", name: "Rogues", ancestors: [] };
+		const bandits = { id: "f-bandits", name: "Bandits", ancestors: [rogues] };
+		const beasts = { id: "f-beasts", name: "Beasts", ancestors: [] };
+		// As the sidebar stands: Rogues with Bandits in it, then Beasts, whatever their letters.
+		game.actors.tree = { children: [{ folder: rogues, children: [{ folder: bandits, children: [] }] }, { folder: beasts, children: [] }] };
+		game.actors.push(actor("Wolf", { folder: beasts }), actor("Cutpurse", { folder: rogues }), actor("Robber", { folder: bandits }), actor("Bear", { folder: beasts }), actor("Gate", { type: "structure" }));
+		await newBattlefield();
+		// A folder goes by its own name, without those it is filed in.
+		expect(asked.context.sections.map(drawn)).toEqual([["battlefield.world", [], [
+			["Rogues", ["Cutpurse"]],
+			["Bandits", ["Robber"]],
+			["Beasts", ["Bear", "Wolf"]],
+			["battlefield.unfiled", ["Gate"]]
+		]]]);
+		// Numbered as drawn, so the form's ticks find their rows.
+		expect(asked.context.sections.flatMap(listed).map(({ index }) => index)).toEqual([0, 1, 2, 3, 4]);
+
+		// A compendium's Beasts join the world's folder of that name; a kind the world has no folder for comes after.
+		game.packs.get = (id) => (id === "world.beasts" ? {
+			collection: "world.beasts",
+			title: "Beasts & Hirelings",
+			folders: new Map([["b", { name: "Beasts", ancestors: [] }], ["h", { name: "Hirelings", ancestors: [] }]]),
+			getUuid: (uuid) => `Compendium.world.beasts.Actor.${uuid}`,
+			getIndex: async () => [{ _id: "x1", name: "Boar", type: "npc", folder: "b" }, { _id: "x2", name: "Porter", type: "npc", folder: "h" }, { _id: "x3", name: "Stray", type: "npc", folder: null }]
+		} : null);
+		await newBattlefield();
+		expect(asked.context.sections.map(drawn)).toEqual([["battlefield.world", [], [
+			["Rogues", ["Cutpurse"]],
+			["Bandits", ["Robber"]],
+			["Beasts", ["Bear", "Boar", "Wolf"]],
+			["Beasts & Hirelings", ["Stray"]],
+			["Hirelings", ["Porter"]],
+			["battlefield.unfiled", ["Gate"]]
+		]]]);
 	});
 
 	it("knows whoever is in the world though the compendium was filled again or the Toolkit made them, and lists the Slain's entry anew", async () => {
+		book = { myths: [{ roll: "11", name: "The Wyvern" }, { roll: "12", name: "The Ogre" }, { roll: "13", name: "The Plague" }] };
 		const cast = (myth, from) => ({ [SYSTEM_ID]: { cast: { myth, from } } });
 		const flagged = (id, flags, more = {}) => actor(id, { getFlag: (scope, key) => flags[scope]?.[key], ...more });
 		game.actors.push(
@@ -201,10 +343,12 @@ describe("the window that asks who fights", () => {
 		};
 		game.packs.get = (id) => (id === "world.npcs" ? npcs : null);
 		await newBattlefield();
-		expect(asked.context.sections.map(({ legend, rows }) => [legend, rows.map(({ name, id }) => id ?? name)])).toEqual([
-			["battlefield.world", ["Boar", "Old Tom"]],
-			["NPCs", ["c2", "o1"]]
+		expect(asked.context.sections.map((section) => [section.legend, listed(section).map(({ name, id }) => id ?? name)])).toEqual([
+			["battlefield.myths", ["Old Tom", "o1", "c2"]],
+			["battlefield.others", ["Boar"]]
 		]);
+		// The Wyvern, with one of its Cast made, stands apart from the Myths nobody has been made of.
+		expect(asked.context.sections[0].folds.map(foldDrawn)).toEqual([["The Wyvern", ["Old Tom"]], ["battlefield.otherMyths", [], [["The Ogre", ["Ogre"]], ["The Plague", ["Cultist"]]]]]);
 	});
 
 	it("still lists the kind of beast a Knight rides, a follower is or the practice ground holds, and brings in another to face", async () => {
@@ -228,17 +372,16 @@ describe("the window that asks who fights", () => {
 		game.packs.get = (id) => (id === "world.beasts" ? beasts : null);
 		answer = tick({ Griffin: 1 }, { steeds: false });
 		await newBattlefield();
-		expect(asked.context.sections.map(({ legend, rows }) => [legend, rows.map(({ name }) => name)])).toEqual([
-			["battlefield.world", ["Hound"]],
-			["Beasts", ["Boar", "Griffin", "Hound"]]
-		]);
+		// The follower is the Company's to tick, and no foe; another of each kind can still be brought to face them.
+		expect(asked.context.company.map(({ name }) => name)).toEqual(["Alys", "Hound"]);
+		expect(asked.context.sections.map(drawn)).toEqual([["battlefield.world", [], [["Beasts", ["Boar", "Griffin", "Hound"]]]]]);
 		// Another of its kind is made: the Knight's own steed isn't stood among the foes.
 		expect(Actor.implementation.create).toHaveBeenCalledOnce();
 		expect(game.actors.at(-1).name).toBe("Griffin");
 		expect(scene.tokens.find(({ x }) => x > PAGE.width / 2)).toBeDefined();
 	});
 
-	it("opened from a Cast, lists that Cast first, with whoever of it the world has ticked, and takes the Myth's name", async () => {
+	it("opened from a Cast, lists that Cast first and open, with whoever of it the world has ticked, and takes the Myth's name", async () => {
 		const wyvern = actor("Wyvern");
 		game.actors.push(wyvern, actor("Wolf"));
 		const npcs = {
@@ -254,11 +397,13 @@ describe("the window that asks who fights", () => {
 		game.packs.get = (id) => (id === "world.npcs" ? npcs : null);
 		await newBattlefield({ name: "The Wyvern", cast: { key: "11", name: "The Wyvern", actors: [wyvern] } });
 		expect(asked.context.name).toBe("The Wyvern");
-		expect(asked.context.sections.map(({ legend, rows }) => [legend, rows.map(({ name, checked }) => [name, Boolean(checked)])])).toEqual([
-			["battlefield.castOf:The Wyvern", [["Cultist", false], ["Wyvern", true]]],
-			["battlefield.world", [["Wolf", false]]],
-			["NPCs", [["Ogre", false]]]
+		// The Cast asked for is the first fold, the one that stands open; whoever of it the world has is its, though
+		// only the Toolkit knew them for it.
+		expect(asked.context.sections.map((section) => [section.legend, listed(section).map(({ name, checked }) => [name, Boolean(checked)])])).toEqual([
+			["battlefield.myths", [["Cultist", false], ["Wyvern", true], ["Ogre", false]]],
+			["battlefield.others", [["Wolf", false]]]
 		]);
+		expect(asked.context.sections[0].folds.map(({ name, open }) => [name, Boolean(open)])).toEqual([["The Wyvern", true], ["battlefield.otherMyths", false]]);
 	});
 
 	it("wants somebody ticked", async () => {
@@ -333,6 +478,9 @@ describe("setting a Battlefield out", () => {
 		expect(wolves.map(({ name }) => name).sort()).toEqual(["Wolf 1", "Wolf 2", "Wolf 3"]);
 		expect(wolves.every(({ actorLink }) => actorLink === false)).toBe(true);
 		expect(new Set(wolves.map(({ y }) => y)).size).toBe(3);
+		// Joined as they were set out, though Foundry hands the Tokens back in another order.
+		const nameOf = (tokenId) => scene.tokens.find(({ id }) => id === tokenId).name;
+		expect(combat.createEmbeddedDocuments.mock.calls[0][1].map(({ tokenId }) => nameOf(tokenId))).toEqual(["Alys", "Wolf 1", "Wolf 2", "Wolf 3"]);
 		// One alone keeps the Token it has: its name, and its link if it has one.
 		expect(scene.tokens.find(({ actorId }) => actorId === "Alys")).toMatchObject({ name: "Alys", actorLink: true });
 		expect(combat.createEmbeddedDocuments.mock.calls[0][1]).toHaveLength(4);
@@ -377,7 +525,7 @@ describe("setting a Battlefield out", () => {
 		expect(at).toEqual({ Wat: { x: PAGE.companyFront - PAGE.grid / 2, y: (PAGE.top + PAGE.bottom) / 2 - PAGE.grid / 2 } });
 	});
 
-	it("stands anybody on the Company's side with the Company, though ticked among the foes", async () => {
+	it("stands anybody ticked who is on the Company's side with the Company", async () => {
 		game.actors.push(knight("Alys"), actor("Hound", { ally: true }), actor("Wolf"));
 		answer = tick({ Hound: 1, Wolf: 1 });
 		await newBattlefield();
@@ -423,7 +571,7 @@ describe("setting a Battlefield out", () => {
 
 		// Next time they are the world's, listed once, and nobody is made twice.
 		await newBattlefield();
-		expect(asked.context.sections.map(({ legend, rows }) => [legend, rows.map(({ name }) => name)])).toEqual([["battlefield.world", ["Cultist"]]]);
+		expect(asked.context.sections.map((section) => [section.legend, listed(section).map(({ name }) => name)])).toEqual([["battlefield.world", ["Cultist"]]]);
 		expect(Actor.implementation.create).toHaveBeenCalledOnce();
 	});
 
@@ -510,10 +658,10 @@ describe("a Battlefield's hooks", () => {
 	});
 	const field = (more = {}) => sceneFrom({ name: "The Ford", flags: { [SYSTEM_ID]: { [BATTLEFIELD_FLAG]: { from: null, unready: false } } }, ...more });
 
-	it("adds its button to the Combat tracker, which opens the window", async () => {
+	it("adds its button beside the Combat tracker's Create Combat, which opens the window", async () => {
 		hooks.renderCombatTracker({}, "tracker");
-		expect(addTrackerButton).toHaveBeenCalledWith("tracker", expect.objectContaining({ icon: "fa-solid fa-scroll", label: "battlefield.button" }));
-		await addTrackerButton.mock.calls[0][1].onClick();
+		expect(addCreateButton).toHaveBeenCalledWith("tracker", expect.objectContaining({ icon: "fa-solid fa-scroll", label: "battlefield.button" }));
+		await addCreateButton.mock.calls[0][1].onClick();
 		expect(asked.template).toBe("battlefield");
 	});
 
@@ -587,18 +735,42 @@ describe("the window's search", () => {
 	/** A row of the lists, as far as the search looks at one. */
 	const row = (search, checked) => ({ hidden: false, dataset: { search }, querySelector: () => ({ checked }) });
 
-	/** The window with one list of rows in it, and what typing in its search does. */
-	function searched(rows) {
+	/** A fold of the lists with rows under it: shut or open, and its heading's count. */
+	function folded(rows, open = false) {
+		const count = { dataset: { foldCount: String(rows.length) }, textContent: String(rows.length) };
+		const classes = new Set();
+		return {
+			tagName: "DETAILS",
+			open,
+			dataset: {},
+			count,
+			classes,
+			classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) },
+			querySelector: () => count,
+			querySelectorAll: () => rows
+		};
+	}
+
+	/** The window with one list of rows in it, under folds or not, and what typing in its search and ticking in it do. */
+	function searched(rows, folds = []) {
 		const section = { hidden: false, querySelector: () => rows.find(({ hidden }) => !hidden) ?? null };
 		const none = { hidden: true };
-		const listeners = {};
-		const box = { value: "", addEventListener: (name, fn) => { listeners[name] = fn; } };
+		const heard = { input: [], keydown: [], change: [] };
+		const hear = (name, fn) => heard[name].push(fn);
+		const box = { value: "", addEventListener: hear };
 		const lists = {
-			querySelectorAll: (selector) => (selector === "[data-search]" ? rows : [section]),
+			addEventListener: hear,
+			querySelectorAll: (selector) => (selector === "[data-search]" ? rows : selector === "[data-fold]" ? folds : [section, ...folds]),
 			querySelector: () => none
 		};
-		wireFoeSearch({ querySelector: (selector) => (selector.includes("search") ? box : lists) });
-		return { section, none, type: (words) => { box.value = words; listeners.input(); } };
+		wireFoeLists({ querySelector: (selector) => (selector.includes("search") ? box : lists) });
+		return {
+			section,
+			none,
+			type: (words) => { box.value = words; for (const fn of heard.input) fn(); },
+			// A tick made in a fold, or in a list that has none.
+			ticking: (fold) => { for (const fn of heard.change) fn({ target: { closest: () => fold } }); }
+		};
 	}
 
 	it("never hides whoever is ticked, nor says nobody was found while one of them shows", () => {
@@ -619,8 +791,59 @@ describe("the window's search", () => {
 		expect(none.hidden).toBe(false);
 	});
 
+	it("opens every fold while searching, and puts each back as it was once the box is emptied", () => {
+		// What it doesn't find somebody in is hidden whole (filterBySearch), so only the found are seen open.
+		const rows = [row("wolf beasts", false), row("bandit rogues", false)];
+		const shut = folded([rows[0]]);
+		const opened = folded([rows[1]], true);
+		const { type } = searched(rows, [shut, opened]);
+		type("wolf");
+		expect([shut.open, opened.open]).toEqual([true, true]);
+		// Typing on doesn't forget how they stood before the search began.
+		type("wol");
+		type("  ");
+		expect([shut.open, opened.open]).toEqual([false, true]);
+		expect(shut.dataset.was).toBeUndefined();
+		// Emptied with no search before it, nothing is touched.
+		opened.open = false;
+		type("");
+		expect(opened.open).toBe(false);
+	});
+
+	it("says on a fold's heading how many in it are ticked, so nobody chosen is lost in one that is shut", () => {
+		const wolf = { hidden: false, dataset: { search: "wolf" }, checked: false, querySelector: () => ({ checked: wolf.checked }) };
+		const rows = [wolf, row("bear", false), row("boar", false)];
+		const fold = folded(rows);
+		const { ticking } = searched(rows, [fold]);
+		wolf.checked = true;
+		ticking(fold);
+		expect(fold.count.textContent).toBe("battlefield.chosen:1/3");
+		expect(fold.classes.has("is-chosen")).toBe(true);
+		wolf.checked = false;
+		ticking(fold);
+		expect(fold.count.textContent).toBe("3");
+		expect(fold.classes.has("is-chosen")).toBe(false);
+		// Ticked in a fold that is under another, both say so.
+		const over = folded(rows);
+		fold.parentElement = { closest: () => over };
+		wolf.checked = true;
+		ticking(fold);
+		expect([fold.count.textContent, over.count.textContent]).toEqual(["battlefield.chosen:1/3", "battlefield.chosen:1/3"]);
+		expect(over.classes.has("is-chosen")).toBe(true);
+		// A tick in a list with no folds, such as the Cast's, counts nothing.
+		expect(() => ticking(null)).not.toThrow();
+	});
+
+	it("counts whoever comes ticked as the window opens, as a Cast asked for does", () => {
+		const rows = [row("wyvern", true), row("cultist", false)];
+		const fold = folded(rows, true);
+		searched(rows, [fold]);
+		expect(fold.count.textContent).toBe("battlefield.chosen:1/2");
+		expect(fold.classes.has("is-chosen")).toBe(true);
+	});
+
 	it("does nothing in a window without one", () => {
-		expect(() => wireFoeSearch(null)).not.toThrow();
-		expect(() => wireFoeSearch({ querySelector: () => null })).not.toThrow();
+		expect(() => wireFoeLists(null)).not.toThrow();
+		expect(() => wireFoeLists({ querySelector: () => null })).not.toThrow();
 	});
 });

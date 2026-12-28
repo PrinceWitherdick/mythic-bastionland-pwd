@@ -1,5 +1,5 @@
 /**
- * A Battlefield: one button in the Combat tracker asks who fights, then makes
+ * A Battlefield: a button beside the Combat tracker's Create Combat asks who fights, then makes
  * a page of parchment with no grid, stands the Company down its left and
  * whoever they face down its right, and fills the tracker, the Company first
  * as ever (turn-order.js). A fight here needs no map, so none is drawn: the
@@ -10,22 +10,25 @@
  */
 
 import { confirmDelete, inputDialog, viewport, wireSearchBox } from "../apps/ui.js";
+import { findByRoll, loadArtIndex, mythLookup } from "../book-art/art-index.js";
 import { GOODS_PACKS } from "../book-art/goods-folders.js";
 import { NPC_PACK } from "../book-art/npc-pack.js";
 import { folderPath } from "../book-art/packs.js";
 import { t, warn } from "../chat/cards.js";
-import { BATTLEFIELD_FLAG, BATTLEFIELD_FOLDER_FLAG, COUNT_MAX, PAGE, battleLines, battlefieldOf, battlefieldSceneData, companyRows, foeSections, numbered, openingScale, readPicks } from "../rules/battlefield.js";
-import { CAST_FLAG, castId } from "../rules/myth-cast.js";
+import { BATTLEFIELD_FLAG, BATTLEFIELD_FOLDER_FLAG, COUNT_MAX, PAGE, battleLines, battlefieldOf, battlefieldSceneData, byFolder, byMyth, companyRows, foeRows, foeSections, numbered, openingScale, readPicks } from "../rules/battlefield.js";
+import { CAST_FLAG, CITY_CAST, castId } from "../rules/myth-cast.js";
 import { squiresUnderKnights } from "../rules/squires.js";
-import { escapeHTML } from "../rules/text.js";
+import { escapeHTML, searchable } from "../rules/text.js";
 import { isPractice } from "../rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { livingSteedOf } from "./belonging.js";
+import { COMPANION_FLAG, livingSteedOf } from "./belonging.js";
 import { flaggedFolder } from "./folders.js";
-import { inCompany, sidesWithCompany } from "./knights.js";
-import { addTrackerButton, joinCombat, tokenAt } from "./muster.js";
-import { castFolder } from "./myth-cast.js";
+import { fightsWithCompany, inCompany } from "./knights.js";
+import { addCreateButton, joinCombat, tokenAt } from "./muster.js";
+import { castFolder, castKey } from "./myth-cast.js";
+import { getRealm, realmShown } from "./realm.js";
+import { realmKnown } from "./solo.js";
 
 /** The button's action in the tracker. */
 const BATTLEFIELD_ACTION = "bastionlandBattlefield";
@@ -39,8 +42,45 @@ const FOE_PACKS = Object.freeze([NPC_PACK.name, GOODS_PACKS.actors.name]);
 /** Where an actor keeps which Cast it belongs to. */
 const CAST_PATH = `flags.${SYSTEM_ID}.${CAST_FLAG}`;
 
-/** @param {Actor} actor @returns {string} The folder an actor of the world is filed in, or "". */
-const folderName = (actor) => actor.folder?.name ?? "";
+/** @returns {Map<string, number>} Where each folder of the Actors list stands in the sidebar, counted from its top. */
+function folderPlaces() {
+	const places = new Map();
+	const walk = (node) => {
+		for (const child of node?.children ?? []) {
+			if (child.folder) places.set(child.folder.id, places.size);
+			walk(child);
+		}
+	};
+	walk(game.actors.tree);
+	return places;
+}
+
+/**
+ * What heads whoever is filed together, as the window's lists gather them
+ * (byFolder): a folder's own name, without those it is filed in. Two of one
+ * name are one heading, so a compendium's Beasts join the world's.
+ * @param {string} name
+ * @param {number} [place] Where it stands in the sidebar; after every folder that does, left out.
+ * @returns {{key: string, name: string, place: number}}
+ */
+const heading = (name, place = Infinity) => ({ key: searchable(name), name, place });
+
+/**
+ * @param {Actor} actor
+ * @param {Map<string, number>} places As folderPlaces gives them.
+ * @returns {{key: string, name: string, place: number}|null} The folder an actor of the world is filed in; null for one in none.
+ */
+const filedIn = (actor, places) => (actor.folder ? heading(actor.folder.name, places.get(actor.folder.id)) : null);
+
+/**
+ * @param {Actor} actor One of the world's.
+ * @returns {string|null} The Myth whose Cast they are of: by their own mark, which is the last word, or else by the
+ *   Cast's folder they were filed in by hand.
+ */
+function castOf(actor) {
+	const flag = actor.getFlag?.(SYSTEM_ID, CAST_FLAG);
+	return flag ? flag.myth ?? null : actor.folder?.getFlag?.(SYSTEM_ID, CAST_FLAG) ?? null;
+}
 
 /** @returns {Actor[]} Whoever lives and rides with the Company. */
 const livingCompany = () => game.actors.filter((actor) => inCompany(actor) && !actor.system?.slain);
@@ -48,14 +88,30 @@ const livingCompany = () => game.actors.filter((actor) => inCompany(actor) && !a
 /** @param {Actor[]} company @returns {Set<Actor|null>} Them and the steeds they ride. */
 const withSteeds = (company) => new Set(company.flatMap((actor) => [actor, livingSteedOf(actor)]));
 
+/** @param {Actor} actor @returns {string|null} The id of whoever they follow, or whose Property made them. */
+const follows = (actor) => actor.getFlag?.(SYSTEM_ID, COMPANION_FLAG) || null;
+
+/**
+ * The Myths in play: those of the Realm on show that may be named, in its
+ * order, each by the key its Cast is kept under.
+ * @param {object|null} index The art index.
+ * @returns {{key: string, name: string}[]}
+ */
+function mythsInPlay(index) {
+	const scene = realmShown();
+	// Played alone, a Myth not yet met stays among the book's others.
+	const realm = realmKnown(scene ? getRealm(scene)?.realm ?? null : null, scene);
+	return (realm?.myths ?? []).filter((myth) => !myth.unknown).map((myth) => ({ key: castKey(scene, myth), name: mythLookup(index, myth).name }));
+}
+
 /**
  * Whoever of the world is one of a compendium's own already, so nobody is
  * listed or made twice: a Cast by the entry they were made from, wherever that
  * was, and anybody else by where they were brought in from. A compendium
  * filled again by an older Import PDF had new ids, so those are told by their
  * name there too. The Slain are nobody to fight, so they don't count; nor does
- * anybody on the Company's side, their steeds or the practice ground's, so
- * another of a Knight's steed's kind can still be faced.
+ * anybody on the Company's side, their steeds, their followers or the practice
+ * ground's, so another of a Knight's steed's kind can still be faced.
  * @returns {(entry: {uuid: string, name: string, cast: object|null}) => Actor|null}
  */
 function broughtIn() {
@@ -63,7 +119,7 @@ function broughtIn() {
 	const theirs = withSteeds(livingCompany());
 	const named = (uuid, name) => `${uuid.slice(0, uuid.lastIndexOf("."))}|${name}`;
 	for (const actor of game.actors) {
-		if (actor.system?.slain || theirs.has(actor) || isPractice(actor) || sidesWithCompany(actor)) continue;
+		if (actor.system?.slain || theirs.has(actor) || isPractice(actor) || fightsWithCompany(actor)) continue;
 		const source = actor._stats?.compendiumSource;
 		const keys = [castId(actor.getFlag(SYSTEM_ID, CAST_FLAG)), source, source && named(source, actor.name)];
 		for (const key of keys) if (key && !known.has(key)) known.set(key, actor);
@@ -72,35 +128,32 @@ function broughtIn() {
 }
 
 /**
- * Whoever in the book's compendiums isn't in the world yet, a list to a compendium.
- * @param {string|null} castKey The Cast the window was opened for, whose own are listed apart.
- * @returns {Promise<{ofCast: object[], lists: {legend: string, rows: object[]}[]}>}
+ * Whoever in the book's compendiums isn't in the world yet. One of a Cast says
+ * which Myth's; anybody else is headed by the first folder they are filed
+ * under there, as the Seers and each kind of beast are, or by the compendium.
+ * @returns {Promise<{name: string, pack: string, id: string, folder: string|null, cast: string|null, filed: object}[]>}
  */
-async function packLists(castKey) {
+async function packRows() {
 	const inWorld = broughtIn();
-	const ofCast = [];
-	const lists = [];
+	const rows = [];
 	for (const name of FOE_PACKS) {
 		const pack = game.packs.get(`world.${name}`);
 		if (!pack) continue;
 		try {
 			const index = await pack.getIndex({ fields: ["folder", CAST_PATH] });
-			const rows = [];
+			const title = pack.title ?? pack.metadata?.label ?? name;
 			for (const entry of index) {
 				const uuid = entry.uuid ?? pack.getUuid(entry._id);
 				const cast = foundry.utils.getProperty(entry, CAST_PATH) ?? null;
 				if (!FOE_TYPES.includes(entry.type) || inWorld({ uuid, name: entry.name, cast })) continue;
 				const path = folderPath(pack, entry.folder);
-				const row = { name: entry.name, detail: path.join(" \u203a "), pack: pack.collection, id: entry._id, folder: path.at(-1) ?? null };
-				if (castKey && cast?.myth === castKey) ofCast.push(row);
-				else rows.push(row);
+				rows.push({ name: entry.name, pack: pack.collection, id: entry._id, folder: path.at(-1) ?? null, cast: cast?.myth ?? null, filed: heading(path[0] ?? title) });
 			}
-			lists.push({ legend: pack.title ?? pack.metadata?.label ?? name, rows });
 		} catch (error) {
 			console.error(`${SYSTEM_ID} | Couldn't read ${name} for a Battlefield`, error);
 		}
 	}
-	return { ofCast, lists };
+	return rows;
 }
 
 /**
@@ -123,18 +176,42 @@ async function fromPack({ pack: collection, id, folder }) {
 	return Actor.implementation.create({ ...data, ...(filed ? { folder: filed.id } : {}) });
 }
 
+/** @param {HTMLElement} row A row of the window's lists. @returns {boolean} Whether it is ticked. */
+const isTicked = (row) => Boolean(row.querySelector("input[type='checkbox']")?.checked);
+
 /**
- * The window's search: it hides whoever it doesn't find, but never one already
- * ticked, so nobody chosen is out of sight when the window is sent.
+ * A fold's heading says how many are filed in it, however deep, and how many
+ * of them are ticked once any is, so nobody chosen is lost in a fold that is shut.
+ * @param {HTMLElement} fold
+ */
+function countChosen(fold) {
+	// Its own, which comes before those of the folds under it.
+	const count = fold.querySelector("[data-fold-count]");
+	if (!count) return;
+	const total = Number(count.dataset.foldCount);
+	const ticked = [...fold.querySelectorAll("[data-search]")].filter(isTicked).length;
+	count.textContent = ticked ? t("battlefield.chosen", { ticked, total }) : String(total);
+	fold.classList.toggle("is-chosen", ticked > 0);
+}
+
+/**
+ * The window's lists of foes. Its search hides whoever it doesn't find, but
+ * never one already ticked, and opens the folds it finds somebody in
+ * (filterBySearch); each fold's heading counts whoever is ticked in it. So
+ * nobody chosen is out of mind when the window is sent.
  * @param {HTMLElement|null|undefined} element The dialog.
  */
-export function wireFoeSearch(element) {
-	wireSearchBox(
-		element?.querySelector(".bastionland-battlefield__search"),
-		element?.querySelector(".bastionland-battlefield__lists"),
-		".bastionland-battlefield__none",
-		(row) => Boolean(row.querySelector("input[type='checkbox']")?.checked)
-	);
+export function wireFoeLists(element) {
+	const box = element?.querySelector(".bastionland-battlefield__search");
+	const lists = element?.querySelector(".bastionland-battlefield__lists");
+	wireSearchBox(box, lists, ".bastionland-battlefield__none", isTicked);
+	if (!box || !lists) return;
+	// Whoever comes ticked, as a Cast asked for does, is counted from the start.
+	for (const fold of lists.querySelectorAll("[data-fold]")) countChosen(fold);
+	lists.addEventListener("change", (event) => {
+		// The fold ticked in, and each it is folded under.
+		for (let fold = event.target?.closest?.("[data-fold]"); fold; fold = fold.parentElement?.closest?.("[data-fold]")) countChosen(fold);
+	});
 }
 
 /**
@@ -143,8 +220,8 @@ export function wireFoeSearch(element) {
  * with all of them in it, not yet begun. GMs only.
  * @param {object} [options]
  * @param {string} [options.name] What to call it, unless the window says otherwise.
- * @param {{key: string, name: string, actors: Actor[]}|null} [options.cast] A Myth's Cast to fight: those of it
- *   in the world come ticked, and the rest of it is listed first.
+ * @param {{key: string, name: string, actors: Actor[]}|null} [options.cast] A Myth's Cast to fight: its fold
+ *   comes first and stands open, with those of it in the world ticked.
  * @returns {Promise<Scene|null>} The Battlefield, or null if none was made.
  */
 export async function newBattlefield({ name = "", cast = null } = {}) {
@@ -155,17 +232,44 @@ export async function newBattlefield({ name = "", cast = null } = {}) {
 	// Nobody of the Company's, of the practice ground's or Slain, nor a Knight's sheet still an empty page.
 	const world = game.actors.filter((actor) => FOE_TYPES.includes(actor.type) && !theirs.has(actor) && !isPractice(actor)
 		&& !actor.system?.slain && !actor.getFlag?.(SYSTEM_ID, UNCHOSEN_FLAG));
-	const worldRow = (actor, checked = false) => ({ name: actor.name, detail: folderName(actor), actor, checked });
-	const packs = await packLists(cast?.key ?? null);
+	const places = folderPlaces();
+	const [index, packed] = await Promise.all([loadArtIndex(), packRows()]);
+	const inPlay = mythsInPlay(index);
+	// Whether in the world yet or still in a compendium is nothing the Referee need mind: one ticked is brought in.
+	// Whoever fights on the Company's side, as a Knight's hound does, is theirs to tick, not a foe.
+	const faced = [
+		...world.filter((actor) => !fightsWithCompany(actor)).map((actor) => ({
+			name: actor.name,
+			actor,
+			made: true,
+			cast: ofCast.has(actor) ? cast.key : castOf(actor),
+			filed: filedIn(actor, places),
+			...(ofCast.has(actor) ? { checked: true } : {})
+		})),
+		...packed
+	];
+	// A Myth by the name the Realm or the window's opener has for it, else the book's, else its folder's.
+	const names = new Map([[CITY_CAST, t("cityQuest.title")], ...inPlay.map((myth) => [myth.key, myth.name]), ...(cast ? [[cast.key, cast.name]] : [])]);
+	const folderOf = (key) => faced.find((row) => row.cast === key && row.folder)?.folder ?? faced.find((row) => row.cast === key && row.actor?.folder?.name)?.actor.folder.name;
+	for (const { cast: key } of faced) {
+		if (key && !names.has(key)) names.set(key, findByRoll(index?.myths, key)?.name ?? folderOf(key) ?? t("gmToolkit.cast.title"));
+	}
+	// Every fold shut, to be opened or searched for: a Myth's Cast under its Myth, those in play first, and everybody
+	// else under the folder they are filed in.
+	const myths = byMyth(faced.filter((row) => row.cast), {
+		inPlay: inPlay.map(({ key }) => key),
+		names,
+		open: cast?.key ?? null,
+		words: { others: t("battlefield.otherMyths"), every: t("battlefield.everyMyth") }
+	});
 	const sections = foeSections([
-		...(cast ? [{
-			legend: t("battlefield.castOf", { name: cast.name }),
-			rows: [...world.filter((actor) => ofCast.has(actor)).map((actor) => worldRow(actor, true)), ...packs.ofCast]
-		}] : []),
-		{ legend: t("battlefield.world"), rows: world.filter((actor) => !ofCast.has(actor)).map((actor) => worldRow(actor)) },
-		...packs.lists
+		{ legend: t("battlefield.myths"), folds: myths },
+		{ legend: t(myths.length ? "battlefield.others" : "battlefield.world"), ...byFolder(faced.filter((row) => !row.cast), t("battlefield.unfiled")) }
 	]);
-	const rows = sections.flatMap((section) => section.rows);
+	const foes = foeRows(sections);
+	// Numbered on from the foes, since they are ticked and counted as one of those is.
+	const followers = world.filter(fightsWithCompany).map((actor, at) => ({ name: actor.name, actor, of: follows(actor), index: foes.length + at }));
+	const rows = [...foes, ...followers];
 	const groups = squiresUnderKnights(company.map((actor) => ({ actor })));
 	const fallback = name || t("battlefield.name");
 
@@ -175,13 +279,13 @@ export async function newBattlefield({ name = "", cast = null } = {}) {
 		template: "battlefield",
 		context: {
 			name: fallback,
-			company: companyRows(groups.map(({ rider, squires }) => ({ rider: rider.actor, squires: squires.map(({ actor }) => actor) }))),
+			company: companyRows(groups.map(({ rider, squires }) => ({ rider: rider.actor, squires: squires.map(({ actor }) => actor) })), followers),
 			sections,
 			countMax: COUNT_MAX
 		},
 		ok: { label: t("battlefield.make"), icon: "fa-solid fa-scroll" },
-		position: { width: 460 },
-		render: (_event, dialog) => wireFoeSearch(dialog.element)
+		position: { width: 760 },
+		render: (_event, dialog) => wireFoeLists(dialog.element)
 	});
 	if (!data) return null;
 
@@ -244,8 +348,8 @@ async function setOut(picks, company) {
 		idle.add(steed.id);
 		return stand(steed);
 	};
-	// Anybody ticked among the foes who is on the Company's side, as a follower is, stands with the Company.
-	const allies = faced.filter(({ actor }) => sidesWithCompany(actor));
+	// Anybody ticked who is on the Company's side, as a follower is, stands with the Company.
+	const allies = faced.filter(({ actor }) => fightsWithCompany(actor));
 	const riders = [
 		...squiresUnderKnights(company.map((actor) => ({ actor }))).map(({ rider, squires }) => ({
 			...stand(rider.actor),
@@ -271,11 +375,15 @@ async function setOut(picks, company) {
 		...(hidden ? { hidden: true } : {})
 	}));
 	const made = tokens.length ? await scene.createEmbeddedDocuments("Token", tokens) : [];
+	// Foundry hands them back in any order: the tracker lists them as they were set out.
+	const told = ({ actorId, name }) => `${actorId}|${name}`;
+	const places = new Map(tokens.map((token, index) => [told(token), index]));
+	const inOrder = [...made].sort((a, b) => (places.get(told(a)) ?? tokens.length) - (places.get(told(b)) ?? tokens.length));
 
 	// A fight elsewhere stays the one in hand until everybody is taken here.
 	const combat = await CONFIG.Combat.documentClass.create({ scene: scene.id, active: picks.go });
 	// Steeds stand by their riders, out of the turn order.
-	await joinCombat(combat, made.filter((token) => !idle.has(token.actorId)), scene);
+	await joinCombat(combat, inOrder.filter((token) => !idle.has(token.actorId)), scene);
 
 	if (picks.go) await scene.activate();
 	else ui.notifications.info(t("battlefield.waiting", { name: scene.name }));
@@ -335,7 +443,8 @@ export function plainInk(drawing) {
 
 /** Called during init. */
 export function registerBattlefield() {
-	Hooks.on("renderCombatTracker", (_app, html) => addTrackerButton(html, {
+	// Beside Create Combat: here it is the usual way to begin a fight.
+	Hooks.on("renderCombatTracker", (_app, html) => addCreateButton(html, {
 		action: BATTLEFIELD_ACTION,
 		icon: "fa-solid fa-scroll",
 		label: t("battlefield.button"),

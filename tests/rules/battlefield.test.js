@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { BATTLEFIELD_ART_CREDITS, BATTLEFIELD_ART_CREDITS_FILE, BATTLEFIELD_ART_ROOT, BATTLEFIELD_FLAG, COUNT_MAX, PAGE, battleLines, battlefieldArtCredits, battlefieldOf, battlefieldSceneData, companyRows, foeSections, numbered, openingScale, readPicks, titleDrawing } from "../../module/rules/battlefield.js";
+import { BATTLEFIELD_ART_CREDITS, BATTLEFIELD_ART_CREDITS_FILE, BATTLEFIELD_ART_ROOT, BATTLEFIELD_FLAG, COUNT_MAX, PAGE, battleLines, battlefieldArtCredits, battlefieldOf, battlefieldSceneData, byFolder, byMyth, companyRows, foeRows, foeSections, numbered, openingScale, readPicks, titleDrawing } from "../../module/rules/battlefield.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { fileFor, root } from "../repo-files.js";
 
@@ -144,17 +144,103 @@ describe("the window that makes a Battlefield", () => {
 		]);
 	});
 
+	it("lists whoever follows one of the Company under them, a step further in, and a follower of nobody listed last", () => {
+		const hound = { name: "Hound", of: "k1", index: 7 };
+		const mule = { name: "Mule", of: "s1", index: 8 };
+		const stray = { name: "Stray", of: null, index: 9 };
+		expect(companyRows([
+			{ rider: { id: "k1", name: "Alys" }, squires: [{ id: "s1", name: "Wat" }] },
+			{ rider: { id: "k2", name: "Bors" }, squires: [] }
+		], [stray, mule, hound])).toEqual([
+			{ id: "k1", name: "Alys", step: 0 },
+			{ ...hound, follower: true, step: 1 },
+			{ id: "s1", name: "Wat", step: 1 },
+			{ ...mule, follower: true, step: 2 },
+			{ id: "k2", name: "Bors", step: 0 },
+			{ ...stray, follower: true, step: 0 }
+		]);
+	});
+
+	it("gathers a Cast under its Myth, those in play first in their order, and every other Myth under one fold", () => {
+		const row = (name, cast, made = false) => ({ name, cast, made });
+		const rows = [row("Cultist", "wyvern"), row("Ogre", "ogre"), row("Wyvern", "wyvern", true), row("Rat", "plague"), row("Child", "child"), row("Giant", "giant", true)];
+		const names = new Map([["wyvern", "The Wyvern"], ["ogre", "The Ogre"], ["plague", "The Plague"], ["child", "The Child"], ["giant", "The Giant"]]);
+		const words = { others: "Other Myths", every: "Every Myth" };
+		const drawn = (fold) => [fold.name, (fold.rows ?? []).map(({ name }) => name), ...(fold.folds ? [fold.folds.map(drawn)] : [])];
+		// The Realm's as it numbers them; then one with somebody in the world already; the rest by name under one fold.
+		expect(byMyth(rows, { inPlay: ["plague", "wyvern", "missing"], names, words }).map(drawn)).toEqual([
+			["The Plague", ["Rat"]],
+			["The Wyvern", ["Cultist", "Wyvern"]],
+			["The Giant", ["Giant"]],
+			["Other Myths", [], [["The Child", ["Child"]], ["The Ogre", ["Ogre"]]]]
+		]);
+		// The Cast asked for comes first and stands open, wherever its Myth is.
+		const asked = byMyth(rows, { inPlay: ["plague"], names, open: "ogre", words });
+		expect(asked.map(({ name, open }) => [name, Boolean(open)])).toEqual([["The Ogre", true], ["The Plague", false], ["The Giant", false], ["The Wyvern", false], ["Other Myths", false]]);
+		// With none in play and nobody made, the one fold is every Myth; with nothing left for it, there is none.
+		expect(byMyth([row("Ogre", "ogre"), row("Rat", "plague")], { names, words }).map(drawn)).toEqual([["Every Myth", [], [["The Ogre", ["Ogre"]], ["The Plague", ["Rat"]]]]]);
+		expect(byMyth([row("Ogre", "ogre")], { inPlay: ["ogre"], names, words }).map(drawn)).toEqual([["The Ogre", ["Ogre"]]]);
+		// A Myth nobody has named goes by its key.
+		expect(byMyth([row("Ogre", "2-03")], { inPlay: ["2-03"], words })[0].name).toBe("2-03");
+	});
+
+	it("numbers a fold's rows before those of the folds under it, counts all it holds, and leaves out an empty fold within", () => {
+		const sections = foeSections([{
+			legend: "Myths",
+			folds: [
+				{ name: "The Wyvern", open: true, rows: [{ name: "Wyvern" }, { name: "Cultist" }] },
+				{ name: "Other Myths", folds: [{ name: "The Ogre", rows: [{ name: "Ogre" }] }, { name: "Nobody", rows: [] }, { name: "The Plague", rows: [{ name: "Rat" }, { name: "Flea" }] }] },
+				{ name: "Empty", folds: [{ name: "Nobody", rows: [] }] }
+			]
+		}]);
+		const [{ folds }] = sections;
+		expect(folds.map(({ name, count, open }) => [name, count, Boolean(open)])).toEqual([["The Wyvern", 2, true], ["Other Myths", 3, false]]);
+		expect(folds[1].folds.map(({ name, count }) => [name, count])).toEqual([["The Ogre", 1], ["The Plague", 2]]);
+		expect(foeRows(sections).map(({ name, index }) => [name, index])).toEqual([["Cultist", 0], ["Wyvern", 1], ["Ogre", 2], ["Flea", 3], ["Rat", 4]]);
+		// Found by its own Myth's name, not by the fold that Myth is under.
+		expect(folds[1].folds[1].rows[0].search).toBe("flea the plague");
+	});
+
 	it("sorts each list by name, numbers every row across them, and leaves out a list with nobody in it", () => {
 		const sections = foeSections([
 			{ legend: "Cast", rows: [] },
-			{ legend: "World", rows: [{ name: "Wolf", detail: "Beasts" }, { name: "Bandit" }] },
-			{ legend: "NPCs", rows: [{ name: "The Wyvern", detail: "Myths \u203a One" }] }
+			{ legend: "World", rows: [{ name: "Wolf" }, { name: "Bandit" }] },
+			{ legend: "NPCs", rows: [{ name: "The Wyvern" }] }
 		]);
 		expect(sections.map(({ legend }) => legend)).toEqual(["World", "NPCs"]);
 		expect(sections.flatMap(({ rows }) => rows.map(({ name, index }) => [name, index]))).toEqual([["Bandit", 0], ["Wolf", 1], ["The Wyvern", 2]]);
-		// Found by its name and by where it is filed.
-		expect(sections[0].rows[1].search).toContain("wolf");
-		expect(sections[0].rows[1].search).toContain("beasts");
+		expect(sections[0].rows[1].search).toBe("wolf");
+	});
+
+	it("lists a fold's rows by name under its heading, numbered on from the rows above, and found by the heading too", () => {
+		const sections = foeSections([
+			{ legend: "Cast", rows: [{ name: "The Wyvern" }] },
+			{ legend: "World", folds: [{ name: "Beasts", rows: [{ name: "Wolf" }, { name: "Bear" }] }, { name: "Empty", rows: [] }, { name: "Rogues", rows: [{ name: "Bandit" }] }] },
+			// A list whose folds all hold nobody is left out with them.
+			{ legend: "Compendiums", folds: [{ name: "NPCs", rows: [] }] }
+		]);
+		expect(sections.map(({ legend, rows, folds }) => [legend, rows.length, folds.map(({ name }) => name)])).toEqual([["Cast", 1, []], ["World", 0, ["Beasts", "Rogues"]]]);
+		expect(foeRows(sections).map(({ name, index }) => [name, index])).toEqual([["The Wyvern", 0], ["Bear", 1], ["Wolf", 2], ["Bandit", 3]]);
+		expect(sections[1].folds[0].rows[1].search).toBe("wolf beasts");
+	});
+
+	it("gathers rows under the folder each is filed in, in the sidebar's order, with whoever is in none last", () => {
+		const beasts = { key: "b", name: "Beasts", place: 1 };
+		const rogues = { key: "r", name: "Rogues", place: 0 };
+		const rows = [{ name: "Wolf", filed: beasts }, { name: "Gate", filed: null }, { name: "Bandit", filed: rogues }, { name: "Bear", filed: beasts }];
+		const gathered = byFolder(rows, "No folder");
+		expect(gathered.rows).toEqual([]);
+		expect(gathered.folds.map(({ name, rows: theirs }) => [name, theirs.map((row) => row.name)])).toEqual([["Rogues", ["Bandit"]], ["Beasts", ["Wolf", "Bear"]], ["No folder", ["Gate"]]]);
+		// Folders the sidebar's order isn't known for come after those it is, by name.
+		const lost = (name) => ({ key: name, name, place: Infinity });
+		expect(byFolder([{ name: "A", filed: lost("Zed") }, { name: "B", filed: lost("Alpha") }, { name: "C", filed: rogues }], "No folder").folds.map(({ name }) => name)).toEqual(["Rogues", "Alpha", "Zed"]);
+		// Everybody filed: no heading for those who aren't.
+		expect(byFolder([{ name: "Wolf", filed: beasts }], "No folder").folds.map(({ name }) => name)).toEqual(["Beasts"]);
+	});
+
+	it("leaves a list as it came where nobody in it is in a folder", () => {
+		const rows = [{ name: "Wolf", filed: null }, { name: "Gate" }];
+		expect(byFolder(rows, "No folder")).toEqual({ rows, folds: [] });
 	});
 
 	it("reads back who was ticked and how many, holding the number to what one tick may bring", () => {

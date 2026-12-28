@@ -10745,6 +10745,64 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	box-shadow: none;
 }
 
+/* The Combat tab's row of controls, which module/actions/muster.js adds the
+   Referee's buttons to. Core lays it out as buttons, title, buttons and leans
+   on both sides being as wide as each other to keep the title in the middle;
+   with more buttons on the left it isn't, and the title is squeezed onto two
+   lines. Three columns, the outer two sharing what the title leaves, hold it
+   in the middle whatever stands either side. */
+.combat-sidebar .combat-tracker-header .encounter-controls {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+}
+
+.combat-sidebar .combat-tracker-header .encounter-controls .control-buttons {
+	flex-wrap: nowrap;
+}
+
+/* Each side is only as wide as its buttons: stretched over its column, core's
+   `.flexrow > *` would grow them to fill it. */
+.combat-sidebar .combat-tracker-header .encounter-controls .control-buttons.left {
+	justify-self: start;
+}
+
+.combat-sidebar .combat-tracker-header .encounter-controls .control-buttons.right {
+	justify-self: end;
+}
+
+/* Core keeps a button it has switched off as a blank of its own width. On the
+   left that is Roll All and Roll NPCs with nobody in the fight, and their
+   blanks push the title off the middle. */
+.combat-sidebar .combat-tracker-header .encounter-controls .control-buttons.left .inline-control:disabled {
+	display: none;
+}
+
+.combat-sidebar .combat-tracker-header .encounter-controls .encounter-title {
+	white-space: nowrap;
+}
+
+/* New Battlefield stands beside Create Combat (addCreateButton in
+   module/actions/muster.js). With no fight on the Scene the two are wide and
+   share the row. Core's own words broke over two lines in half the row on
+   v13, where they are Create Encounter: each button keeps to one line and is
+   as wide as its words need, and a pair too long for the row in another
+   language sits one above the other. */
+.combat-sidebar .combat-tracker-header .encounters .combat-control-lg {
+	white-space: nowrap;
+}
+
+.combat-sidebar .combat-tracker-header .encounters:has(> .combat-control-lg) {
+	flex-wrap: wrap;
+}
+
+/* With more fights on a Scene than core gives a tab each, the row is plus, a
+   count between two arrows, gear, and the count is in the middle only while
+   each side is one button wide. The gear keeps as much clear on its left as
+   the Battlefield's button takes after the plus. */
+.combat-sidebar .combat-tracker-header .encounters.cycle [data-action="bastionlandBattlefield"] ~ [data-action="trackerSettings"] {
+	margin-left: calc(var(--button-size) + var(--element-spacing-half));
+}
+
 /* A step of the system's Tours that opens to the left of what it points at
    (module/apps/realm-tour.js) sits only core's 5px off it, near enough to touch
    the button. Core anchors it by `right`, so a right margin moves it further out. */

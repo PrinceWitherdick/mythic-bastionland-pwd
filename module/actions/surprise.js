@@ -4,7 +4,7 @@ import { contextMenuEntry } from "../compat.js";
 import { BATTLEFIELD_FLAG, battlefieldOf } from "../rules/battlefield.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { uncertainInitiativeOn } from "./big-companies.js";
-import { sidesWithCompany } from "./knights.js";
+import { fightsWithCompany } from "./knights.js";
 import { evaluateSave, saveContext } from "./saves.js";
 
 /**
@@ -109,7 +109,7 @@ export function registerSurpriseHooks() {
 			combat.scene.update({ [`flags.${SYSTEM_ID}.${BATTLEFIELD_FLAG}.unready`]: false })
 				.catch((error) => console.error(`${SYSTEM_ID} | Couldn't note that the Battlefield's first fight has begun`, error));
 		}
-		if (caught || uncertainInitiativeOn()) rollSurprise(combat, { caught: caught ? sidesWithCompany : null });
+		if (caught || uncertainInitiativeOn()) rollSurprise(combat, { caught: caught ? fightsWithCompany : null });
 	});
 }
 

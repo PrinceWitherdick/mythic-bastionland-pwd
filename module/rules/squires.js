@@ -15,6 +15,9 @@ export const SQUIRE_IMAGE = `${SYSTEM_PATH}/assets/icons/squire.svg`;
 /** The most Knights a Company can have and still keep a Squire for each. */
 const SQUIRE_COMPANY_LIMIT = 2;
 
+/** The flag on an NPC made from a Knight's or Squire's gear, or taken on as their follower: the id of whoever they follow. */
+export const COMPANION_FLAG = "companionOf";
+
 /** Each Virtue is rolled on 2d6, and a Squire has 1GD. */
 export const SQUIRE_VIRTUE_ROLL = "2d6";
 export const SQUIRE_GUARD = 1;

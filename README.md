@@ -50,7 +50,7 @@ Click the shield to paint it with heraldry's tinctures and divisions. **Add a ch
 
 **Combat buttons:** click a Token that's in a Combat and Attack, Take Damage and its three Saves come up beside it, with Morale for an NPC, so nobody has to open a sheet in the middle of a fight.
 
-**Battlefield:** a fight here needs no map, so the scroll button in the Combat tab makes a page of parchment with no grid instead. A window asks who of the Company fights, whom they face (from the world or the imported compendiums, and how many of each), and whether the Company is caught unready. The Company stands down the left of the page and their foes down the right, the tracker is filled with the Company first, and ending the fight offers to put the page away. Each Myth's Cast in the Referee Toolkit has the same button.
+**Battlefield:** a fight here needs no map, so **New Battlefield**, beside Create Combat in the Combat tab, makes a page of parchment with no grid instead. A window asks who of the Company fights, whom they face (from the world or the imported compendiums, and how many of each), and whether the Company is caught unready. The Company stands down the left of the page and their foes down the right, the tracker is filled with the Company first, and ending the fight offers to put the page away. Each Myth's Cast in the Referee Toolkit has the same button.
 
 #### Property
 

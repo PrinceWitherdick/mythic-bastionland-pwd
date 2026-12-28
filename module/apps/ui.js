@@ -417,10 +417,26 @@ function drawWhenIdle(app) {
 }
 
 /**
+ * Hold a fold open while its list is searched, then put it back as it was.
+ * @param {HTMLDetailsElement} fold
+ * @param {boolean} searching
+ */
+function holdOpen(fold, searching) {
+	if (searching) {
+		fold.dataset.was ??= fold.open ? "open" : "shut";
+		fold.open = true;
+	} else if (fold.dataset.was) {
+		fold.open = fold.dataset.was === "open";
+		delete fold.dataset.was;
+	}
+}
+
+/**
  * Show only the rows a search finds, and only the sections that still hold
  * one. Each row carries its words, already made searchable, in `data-search`;
  * each section that should go when empty is marked `data-search-section`.
- * With no search, everything is shown.
+ * A section that folds (a `<details>`) stands open while there is a search, and
+ * goes back to how it stood after. With no search, everything is shown.
  * @param {HTMLElement|null|undefined} page
  * @param {string} term As typed.
  * @param {string} [noMatch] The selector of a line saying nothing was found, shown only then.
@@ -437,6 +453,7 @@ export function filterBySearch(page, term, noMatch = null, keep = () => false) {
 	}
 	for (const section of page.querySelectorAll("[data-search-section]")) {
 		section.hidden = Boolean(words) && !section.querySelector("[data-search]:not([hidden])");
+		if (section.tagName === "DETAILS") holdOpen(section, Boolean(words));
 	}
 	const none = noMatch ? page.querySelector(noMatch) : null;
 	if (none) none.hidden = !words || found > 0;

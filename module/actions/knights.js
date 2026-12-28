@@ -4,6 +4,7 @@ import { read } from "../client-settings.js";
 import { changesFlag } from "../compat.js";
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy } from "../rules/creation.js";
 import { isCompanyKnight, isKnight, isNpcKnight } from "../rules/knight-types.js";
+import { COMPANION_FLAG } from "../rules/squires.js";
 import { FRIENDLY_ROLES, isPractice, practiceOf } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { isSolo } from "./solo.js";
@@ -109,6 +110,21 @@ export const changesRiding = (changes) => "ownership" in changes || "type" in ch
 export const sidesWithCompany = (actor) => (isPractice(actor)
 	? FRIENDLY_ROLES.includes(practiceOf(actor).role)
 	: Boolean(actor?.hasPlayerOwner) || inCompany(actor));
+
+/**
+ * Whether a character stands with the Company in a fight: anybody on its side,
+ * and whoever follows one of its living Knights or Squires, as a hound does,
+ * whether or not a player owns them. Asked of fights alone: a follower's Token
+ * left about the map is no part of where the Company travels.
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export function fightsWithCompany(actor) {
+	if (sidesWithCompany(actor)) return true;
+	const leads = isPractice(actor) ? null : actor?.getFlag?.(SYSTEM_ID, COMPANION_FLAG);
+	const leader = leads ? game.actors.get(leads) : null;
+	return Boolean(leader) && !leader.system?.slain && inCompany(leader);
+}
 
 /**
  * Whether a character is one of the players' own, whom Morale doesn't touch

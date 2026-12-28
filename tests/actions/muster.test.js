@@ -4,7 +4,7 @@ vi.mock("../../module/chat/cards.js", () => ({ t: (key, data) => (data?.names ? 
 vi.mock("../../module/actions/knights.js", () => ({ inCompany: (actor) => Boolean(actor.company) }));
 
 const { warn } = await import("../../module/chat/cards.js");
-const { bringCast, bringCompany } = await import("../../module/actions/muster.js");
+const { bringCast, bringCompany, joinCombat } = await import("../../module/actions/muster.js");
 
 /** A Knight as far as the muster looks at one: its Token is one grid space, made where it's asked for. */
 const knight = (id, extra = {}) => ({
@@ -40,6 +40,15 @@ beforeEach(() => {
 
 afterEach(() => {
 	for (const key of ["canvas", "ui", "CONFIG", "game"]) delete globalThis[key];
+});
+
+describe("joinCombat", () => {
+	// Who joined when is kept as Foundry adds them (turn-order.js).
+	it("adds them together, in the order they're given in", async () => {
+		await joinCombat(combat, [{ id: "b", actorId: "Wolf" }, { id: "a", actorId: "Wolf" }], scene);
+		expect(combat.createEmbeddedDocuments).toHaveBeenCalledOnce();
+		expect(combat.createEmbeddedDocuments.mock.calls[0][1].map(({ tokenId }) => tokenId)).toEqual(["b", "a"]);
+	});
 });
 
 describe("bringing the Company onto a Scene", () => {

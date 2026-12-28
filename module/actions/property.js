@@ -51,7 +51,7 @@ export const POSSESSION_EFFECTS_STEP = "possessionEffects";
  */
 export const COMPANION_LINES_STEP = "companionLines";
 
-/** The flag on an NPC made from a Knight's gear, or taken on as their follower: kept in belonging.js, beside who may see it. */
+/** The flag on an NPC made from a Knight's gear, or taken on as their follower: kept in rules/squires.js. */
 export { COMPANION_FLAG };
 
 /**

@@ -1939,13 +1939,30 @@
 	gap: 0.5rem;
 }
 
-/* A new Battlefield: the Company's ticks, then whoever might be fought, every
-   list of them scrolling as one under the search, each row with how many. */
+/* A new Battlefield: its two sides as the page has them, the Company on the
+   left with how the fight begins under them, whoever might be fought on the
+   right. A window drawn too narrow for both stacks them. */
+.bastionland-battlefield__sides {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.5rem 1rem;
+}
+
+.bastionland-battlefield__side {
+	display: flex;
+	flex: 1 1 18rem;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+/* Every list of foes scrolls as one under the search, each row with how many. */
 .bastionland-battlefield__lists {
 	display: flex;
 	flex-direction: column;
 	gap: 0.4rem;
-	max-height: 20rem;
+	max-height: 28rem;
 	overflow-y: auto;
 }
 
@@ -1964,21 +1981,86 @@
 	gap: 0;
 }
 
-/* A Squire sits under their Knight, set in a step. */
-.bastionland-battlefield__row--squire {
+/* A Squire sits under their Knight, set in a step, as whoever follows a Knight does; a Squire's follower a step further. */
+.bastionland-battlefield__row--step1 {
 	padding-left: 1.75rem;
 }
 
+.bastionland-battlefield__row--step2 {
+	padding-left: 3.15rem;
+}
+
+/* Short, so a row with a number is little taller than one without. */
 .bastionland-dialog .bastionland-battlefield__count {
 	flex: none;
 	align-self: center;
 	width: 3.25rem;
+	height: 1.5rem;
 	text-align: center;
 }
 
 /* Only whoever is ticked says how many. */
 .bastionland-battlefield__row:not(:has(> input[type="checkbox"]:checked)) > .bastionland-battlefield__count {
 	visibility: hidden;
+}
+
+/* A fold of the lists: a Myth's Cast, or whoever is filed together, shut until
+   it is opened or a search finds somebody in it. Its heading is set as a row
+   is: its name, how many it holds, and its arrow at the row's end as on the
+   sheets. */
+.bastionland-battlefield__fold > summary {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.2rem 0.35rem;
+	border-radius: 2px;
+	list-style: none;
+	cursor: pointer;
+}
+
+.bastionland-battlefield__fold > summary::-webkit-details-marker {
+	display: none;
+}
+
+.bastionland-battlefield__fold > summary:hover {
+	background: color-mix(in srgb, var(--bastionland-ink) 6%, transparent);
+}
+
+/* A click leaves no ring; the keyboard keeps its own. */
+.bastionland-battlefield__fold > summary:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.bastionland-battlefield__fold-count {
+	flex: 1;
+	color: var(--bastionland-ink-soft);
+	font-size: var(--bastionland-font-note);
+}
+
+/* With somebody in it ticked, the count says so in the rubric's red, to be seen while the fold is shut. */
+.bastionland-battlefield__fold.is-chosen .bastionland-battlefield__fold-count {
+	color: var(--bastionland-rubric);
+}
+
+.bastionland-battlefield__fold > summary > i {
+	flex: none;
+	width: 0.75rem;
+	color: var(--bastionland-ink-soft);
+	font-size: 0.75rem;
+	text-align: center;
+}
+
+.bastionland-battlefield__fold[open] > summary > i {
+	rotate: 180deg;
+}
+
+/* Whoever is in a fold is set in a step under its heading, and a fold in a fold as far. */
+.bastionland-battlefield__fold > .bastionland-battlefield__row {
+	padding-left: 1.2rem;
+}
+
+.bastionland-battlefield__fold > .bastionland-battlefield__fold {
+	padding-left: 0.85rem;
 }
 
 /* A choice that belongs to the one above it, such as a weapon's specialist die. */

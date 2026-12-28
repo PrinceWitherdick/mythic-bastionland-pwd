@@ -901,6 +901,17 @@ describe("centring the letters", () => {
 		expect(rule("chat.css", ".bastionland-dialog .bastionland-battlefield__count")).toMatchObject({ flex: "none", "align-self": "center" });
 	});
 
+	// The same window's folds, a Myth's Cast or whoever is filed together: the heading's name, count and arrow share
+	// one centred row, padded as the rows under it, and the arrow is an element so the audit sees it.
+	it("centres a Battlefield fold's heading on one row, padded as its rows are", () => {
+		const head = rule("chat.css", ".bastionland-battlefield__fold > summary");
+		expect(head).toMatchObject({ display: "flex", "align-items": "center", padding: rule("chat.css", ".bastionland-battlefield__row").padding });
+		expect(head["line-height"]).toBeUndefined();
+		expect(rule("chat.css", ".bastionland-battlefield__fold > summary > i")).toMatchObject({ flex: "none", width: "0.75rem", "font-size": "0.75rem" });
+		const dialog = readFileSync(join(root, "templates/dialogs/battlefield.hbs"), "utf8");
+		expect(dialog).toMatch(/<summary>\s*<span class="bastionland-battlefield__fold-name">\{\{name\}\}<\/span>\s*<span class="bastionland-battlefield__fold-count"[^>]*>\{\{count\}\}<\/span>\s*<i class="fa-solid fa-chevron-down" inert><\/i>\s*<\/summary>/);
+	});
+
 	// A Chronicle's or notes' words stand as far from the frame above as at the sides.
 	it("insets the words of rich text on a sheet alike at the top and the sides", () => {
 		expect(rule("mythic-bastionland.css", ".bastionland-page prose-mirror").padding).toBe("0");

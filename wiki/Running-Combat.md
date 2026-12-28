@@ -4,13 +4,13 @@ This page is the Referee's side of a fight: setting up the turn order and Surpri
 
 ## A Battlefield
 
-A fight here needs no map. The **scroll button** at the top of the Combat Tracker, beside the knight that brings the Company onto the Scene you're looking at, makes a **Battlefield**: a page of parchment with no grid, as if the fight were stepping out of a manuscript.
+A fight here needs no map. **New Battlefield**, beside **Create Combat** at the top of the Combat Tracker, makes a **Battlefield**: a page of parchment with no grid, as if the fight were stepping out of a manuscript. Once the Scene you're looking at has a fight, Create Combat is a plus and New Battlefield the scroll beside it.
 
-A window asks first:
+A window asks first, the Company on its left and their foes on its right, as the page has them:
 
 - **Name:** what the page is called. It names the Scene and is written at the page's head.
-- **The Company:** everyone who rides with it, all ticked, each Squire under their Knight. Untick whoever isn't in this fight.
-- **Foes:** everyone else in the world, then everything in the NPCs and Beasts & Hirelings compendiums once the rulebook is imported. Search by name or by folder. Tick who is fought, and set **How many** beside each: three of one wolf come as three Tokens, numbered. One ticked from a compendium is brought into the world as the page is made, and joins its Myth's Cast.
+- **The Company:** everyone who rides with it, all ticked, each Squire under their Knight. Untick whoever isn't in this fight. Whoever follows one of them, as a hound does, is under them unticked: tick them to stand them with the Company.
+- **Foes:** under **Myths**, each Myth's Cast is folded under its Myth, whether or not you've made them yet. The Myths of the Realm on show come first, then any other with somebody already in the world, and the rest of the book's are under **Other Myths**. Under **Everyone else** is anybody who is no Myth's, by the folder they're filed in: your own NPCs, and the Beasts, Hirelings and Seers of the compendiums once the rulebook is imported. Every fold is shut: open one, or search by name, by Myth or by folder, which opens whatever it finds. A heading says how many under it are ticked. Tick who is fought, and set **How many** beside each: three of one wolf come as three Tokens, numbered. One ticked who isn't in the world yet is brought in as the page is made, and joins its Myth's Cast.
 - **The Company is caught unready:** as the first fight there begins, the Surprise window opens with the Company ticked.
 - **Foes hidden to start:** their Tokens and their rows in the tracker start hidden from the players.
 - **Steeds beside their riders:** each steed stands behind its rider, out of the turn order.
@@ -20,11 +20,11 @@ The Company stands down the left of the page and their foes down the right, and 
 
 Ending the encounter asks whether to put the Battlefield away. Yes takes everyone back to the Scene they came from and deletes the page, with the Tokens on it. No keeps it for another fight. Whoever was brought into the world to fight stays in the Actors list.
 
-Each Myth's Cast in the [Referee Toolkit](The-Referee-Toolkit) has a **New Battlefield** button at its foot, which opens the same window with that Cast listed first, whoever of it the world has already ticked, and the page named for the Myth.
+Each Myth's Cast in the [Referee Toolkit](The-Referee-Toolkit) has a **New Battlefield** button at its foot, which opens the same window with that Myth first and open, whoever of its Cast the world has already ticked, and the page named for the Myth.
 
 ## Turn order and Surprise
 
-Nobody rolls initiative. As a character joins a Combat, the system places it: everyone a player owns goes ahead of everybody else, and the players sort out their own order among themselves. **Roll Initiative** in the Combat Tracker, for one combatant or for all, only puts them back in their side's place. In [Solo Play](Solo-Play) every Knight is on the players' side, whoever owns it.
+Nobody rolls initiative. As a character joins a Combat, the system places it: everyone a player owns goes ahead of everybody else, with whoever follows a living Knight or Squire of the Company, such as a hound, and the players sort out their own order among themselves. **Roll Initiative** in the Combat Tracker, for one combatant or for all, only puts them back in their side's place. In [Solo Play](Solo-Play) every Knight is on the players' side, whoever owns it.
 
 To roll **Surprise**:
 

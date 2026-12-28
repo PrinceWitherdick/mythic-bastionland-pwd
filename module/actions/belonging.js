@@ -1,6 +1,6 @@
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
-import { armsBorne, stillServes } from "../rules/squires.js";
+import { COMPANION_FLAG, armsBorne, stillServes } from "../rules/squires.js";
 import { isKnight } from "../rules/knight-types.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { playersOf } from "./knights.js";
@@ -13,8 +13,7 @@ import { registerQuery } from "../queries.js";
  * the link; a player who makes one asks the active GM to.
  */
 
-/** The flag on an NPC made from a Knight's gear, or taken on as their follower: the Knight's id. */
-export const COMPANION_FLAG = "companionOf";
+export { COMPANION_FLAG };
 
 /** Marks a Warband as one a Domain has raised. Kept as its id, as companions are. */
 export const MUSTERED_FLAG = "musteredBy";
