@@ -87,7 +87,7 @@ export function specialistLabel(weapon) {
  */
 
 /** What an Attack reads off a weapon's or shield's system data. */
-const WIELDED_KEYS = Object.freeze(["damage", "hefty", "long", "slow", "ranged", "blast", "ignoresArmour", "heftyMounted", "trample", "specialist", "usedUp", "noHand", "lingers"]);
+const WIELDED_KEYS = Object.freeze(["damage", "hefty", "long", "slow", "ranged", "blast", "ignoresArmour", "heftyMounted", "trample", "specialist", "usedUp", "noHand", "lingers", "nonLethal", "description"]);
 
 /**
  * Worn or wielded items that add Attack dice: weapons, and armour with an

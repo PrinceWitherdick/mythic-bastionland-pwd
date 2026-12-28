@@ -305,10 +305,35 @@ export const retypedWeapon = (name) => ({ equipped: true, ranged: RANGED_NAME.te
  * @returns {Record<string, unknown>}
  */
 export function snapshotBefore(before, stats, current) {
-	const kept = { ...(before ?? {}) };
-	for (const path of Object.keys(stats)) if (!(path in kept)) kept[path] = current(path) ?? null;
+	const kept = recordedPaths(before);
+	for (const path of Object.keys(stats)) if (!pathKept(kept, path)) kept[path] = current(path) ?? null;
 	return kept;
 }
+
+/**
+ * A record of values by dotted path, laid flat again. Foundry keeps a flag's
+ * dotted keys as nested objects, so `specialist.die` comes back as
+ * `{ specialist: { die } }`.
+ * @param {Record<string, unknown>|null|undefined} record
+ * @returns {Record<string, unknown>}
+ */
+export function recordedPaths(record) {
+	const flat = {};
+	const walk = (value, path) => {
+		const nested = value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > 0;
+		if (!nested) flat[path] = value;
+		else for (const [key, inner] of Object.entries(value)) walk(inner, `${path}.${key}`);
+	};
+	for (const [key, value] of Object.entries(record ?? {})) walk(value, key);
+	return flat;
+}
+
+/**
+ * @param {Record<string, unknown>} paths Values by dotted path, as recordedPaths lays them.
+ * @param {string} path
+ * @returns {boolean} Whether `path` is among them, or lies over or under one that is.
+ */
+export const pathKept = (paths, path) => Object.keys(paths).some((key) => key === path || key.startsWith(`${path}.`) || path.startsWith(`${key}.`));
 
 /**
  * The column of a Knight's table whose result says what their companion is,

@@ -303,6 +303,23 @@ describe("a move followed", () => {
 		expect(lastCard().actions.map(({ key }) => key)).toEqual(["mood", "endPhase"]);
 	});
 
+	it("forgets the visit to the hex a blind roll kept the Company out of (p18)", async () => {
+		landing = hex(2, 2);
+		vi.mocked(forgetMoveVisits).mockClear();
+		follow(scene, { entered: [hex(8, 5), hex(8, 6)], ended: true, from: hex(8, 4), orders: Promise.resolve({ "8,5": 3, "8,6": 4 }) });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalled(), { interval: 1 });
+		// Only the last hex was missed: the one before it was passed through on the way.
+		expect(forgetMoveVisits).toHaveBeenCalledExactlyOnceWith(scene, [hex(8, 6)], { "8,5": 3, "8,6": 4 });
+
+		// A roll that leaves the Company where it made for forgets nothing.
+		landing = null;
+		vi.mocked(forgetMoveVisits).mockClear();
+		vi.mocked(postCard).mockClear();
+		follow(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5), orders: Promise.resolve({ "8,6": 5 }) });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalled(), { interval: 1 });
+		expect(forgetMoveVisits).not.toHaveBeenCalled();
+	});
+
 	/**
 	 * Press one of the last arrival card's buttons.
 	 * @param {string} key

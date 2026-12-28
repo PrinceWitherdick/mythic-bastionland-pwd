@@ -101,10 +101,12 @@ import { captureAdvance } from "./time-capture.js";
  * @param {boolean} [options.companions] List each Knight's steed and followers too, from companionsOf, even those
  *   of a Knight `include` leaves out, as one who needs no sleep rides a steed that does (p122).
  * @param {boolean} [options.wholeCompany] Show a player the Company's Knights, and those given, that they don't own too.
- * @returns {Promise<{actor: Actor, pursuit: string|null, making: string|null, older: boolean}[]|null>}
+ * @param {boolean} [options.everybody] Give back everybody listed, not only those ticked: a new Age is everybody's,
+ *   taking part or not (p17).
+ * @returns {Promise<{actor: Actor, included: boolean, pursuit: string|null, making: string|null, older: boolean}[]|null>}
  *   Those ticked, or null if closed. `making` is one of the pursuit's PURSUIT_MAKINGS, or null where not said yet.
  */
-export async function chooseCompany({ title, icon, intro, ok, present = [], others = [], later = [], pursuits = [], include = () => true, aging = false, onlyGiven = false, companions = false, wholeCompany = false }) {
+export async function chooseCompany({ title, icon, intro, ok, present = [], others = [], later = [], pursuits = [], include = () => true, aging = false, onlyGiven = false, companions = false, wholeCompany = false, everybody = false }) {
 	const candidates = [];
 	// Everybody weighed, those `include` leaves out among them, whose steeds and followers may still be listed.
 	const weighed = [];
@@ -163,11 +165,11 @@ export async function chooseCompany({ title, icon, intro, ok, present = [], othe
 	if (!data) return null;
 
 	return candidates
-		.map(({ actor }, index) => ({ actor, included: data[`include-${index}`], pursuit: data[`pursuit-${index}`], making: data[`making-${index}`], older: data[`older-${index}`] }))
-		.filter(({ included }) => included)
-		.map(({ actor, pursuit, making, older }) => {
+		.map(({ actor }, index) => ({ actor, included: Boolean(data[`include-${index}`]), pursuit: data[`pursuit-${index}`], making: data[`making-${index}`], older: data[`older-${index}`] }))
+		.filter(({ included }) => included || everybody)
+		.map(({ actor, included, pursuit, making, older }) => {
 			const picked = pursuitsFor(pursuits, actor.system).includes(pursuit) ? pursuit : null;
-			return { actor, pursuit: picked, making: makingsFor(picked, actor).includes(making) ? making : null, older: Boolean(aging && older) };
+			return { actor, included, pursuit: picked, making: makingsFor(picked, actor).includes(making) ? making : null, older: Boolean(aging && older) };
 		});
 }
 
@@ -640,10 +642,13 @@ async function turnTime({ newAge, next, label, icon, pursuits, intro, turned, ki
 	if (!game.user.isGM) return null;
 	const before = getCalendar();
 	const after = next(before);
-	const company = await chooseCompany({ title: t(label), icon, intro: intro(before, after), ok: t(label), pursuits, include: isKnight, aging: newAge });
-	if (!company) return null;
+	const listed = await chooseCompany({ title: t(label), icon, intro: intro(before, after), ok: t(label), pursuits, include: isKnight, aging: newAge, everybody: true });
+	if (!listed) return null;
+	const company = listed.filter(({ included }) => included);
+	// Those left out of the turn still grow older where they're ticked to as an Age turns.
+	const leftOut = listed.filter(({ included }) => !included);
 	// From here on, all it writes is noted, so the Referee can take it back.
-	return captureAdvance(kind, () => timeTurns({ newAge, before, after, company, kind, turned, note, weather }));
+	return captureAdvance(kind, () => timeTurns({ newAge, before, after, company, leftOut, kind, turned, note, weather }));
 }
 
 /**
@@ -651,7 +656,7 @@ async function turnTime({ newAge, next, label, icon, pursuits, intro, turned, ki
  * @param {object} turn
  * @returns {Promise<import("../rules/time.js").Calendar>}
  */
-async function timeTurns({ newAge, before, after, company, kind, turned, note, weather }) {
+async function timeTurns({ newAge, before, after, company, leftOut, kind, turned, note, weather }) {
 	await setCalendar(after);
 	// A ruler away from their Holding as the Season turns returns from a long absence (p20).
 	await markLongAbsences();
@@ -669,7 +674,8 @@ async function timeTurns({ newAge, before, after, company, kind, turned, note, w
 	for (const domain of fell) {
 		if (domain.system.council.circle.length) await seatCircle(domain, { intro: t("domain.misruleLeave", { name: domain.name }) });
 	}
-	if (newAge) await growOlder(company.filter(({ older }) => older).map(({ actor }) => actor), ticked);
+	// Asked about on their own row already, ticked to take part or not, so not asked about again with the NPCs.
+	if (newAge) await growOlder([...company, ...leftOut].filter(({ older }) => older).map(({ actor }) => actor), ticked, new Set(leftOut.map(({ actor }) => actor)));
 	await timeSkipped(after, { weather });
 	return after;
 }
@@ -759,15 +765,17 @@ async function npcsOldAge(company) {
 }
 
 /**
- * A new Age of the world (p17): the Company ticked to grow a stage older, Young
- * to Mature or Mature to Old, reroll their Virtues for it. Anybody else in the
- * world given an Age is asked about afterwards, only where there is somebody.
- * @param {Actor[]} actors Those of the Company who grow older, as ticked when the Age turned.
+ * A new Age of the world (p17): those ticked to grow a stage older, Young to
+ * Mature or Mature to Old, reroll their Virtues for it, whether or not they
+ * took part in the turn. Anybody else in the world given an Age is asked about
+ * afterwards, only where there is somebody.
+ * @param {Actor[]} actors Those who grow older, as ticked on their rows when the Age turned.
  * @param {Set<Actor>} company Everybody in the Company, whom the Age's turn has seen to already.
+ * @param {Set<Actor>} asked Those left out of the turn whose rows already asked, so they aren't asked about again.
  */
-async function growOlder(actors, company) {
+async function growOlder(actors, company, asked) {
 	await npcsOldAge(company);
-	const npcs = othersOfAge(company).filter((actor) => olderAge(actor.system.age));
+	const npcs = othersOfAge(company).filter((actor) => olderAge(actor.system.age) && !asked.has(actor));
 	// Offered, not ticked, so a new Age doesn't reroll the whole world by default.
 	const others = npcs.length
 		? await chooseCompany({

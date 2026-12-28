@@ -182,6 +182,13 @@ describe("travels", () => {
 		expect(calls(record.recordOnTracks)).toHaveLength(0);
 	});
 
+	it("takes the arrivals of hexes never come to off the threads they were written on", async () => {
+		await events.timelineArrivalsForgotten(scene, []);
+		expect(calls(record.forgetEverywhere)).toHaveLength(0);
+		await events.timelineArrivalsForgotten(scene, [hex]);
+		expect(calls(record.forgetEverywhere)).toEqual([[[{ key: "visit:s1:2,3", source: "visit" }], ["company", scene]]]);
+	});
+
 	it("keeps the latest party note on a hex, and takes it off when the note is cleared", async () => {
 		view = { name: "The Old Mill", holding: null, landmark: null, myth: null };
 		await events.timelinePartyNote(scene, hex, "Beware the miller.", { name: "Ann" });

@@ -854,9 +854,7 @@ class TestGame {
 	async makeOwnMyth(number) {
 		const myth = this.myth(number);
 		if (!myth) return;
-		// A Myth of the book the Realm doesn't hold lends its picture, so the picture is nobody else's here.
-		const held = new Set(this.realm.myths.map(({ d6, d12 }) => `${d6}-${d12}`));
-		const img = this.index?.myths?.findLast((entry) => entry.path && !held.has(`${entry.d6}-${entry.d12}`))?.path ?? "";
+		const img = this.spareMythPicture();
 		// Filed with the Referee's other Myths, as New Myth files one. A folder made for it goes with the test world.
 		const had = findOwnMythsFolder();
 		const folder = had ?? await ownMythsFolder();
@@ -870,7 +868,14 @@ class TestGame {
 			}
 		});
 		if (!entry) return;
+		this.ownMyth = entry;
 		await editRealmByHand(this.scene, (realm, g) => placeFeature(realm, g, myth.hex, { kind: "myth", number, own: entry.id, omen: 0, revealed: false }));
+	}
+
+	/** @returns {string} The picture of a Myth of the book the Realm doesn't hold, so it's nobody else's here; "" without the book's. */
+	spareMythPicture() {
+		const held = new Set(this.realm.myths.map(({ d6, d12 }) => `${d6}-${d12}`));
+		return this.index?.myths?.findLast((entry) => entry.path && !held.has(`${entry.d6}-${entry.d12}`))?.path ?? "";
 	}
 
 	/**
@@ -1204,6 +1209,10 @@ class TestGame {
 		const myth = this.myth(number);
 		if (!myth) return;
 		await replaceMyth(this.scene, myth, this.index);
+		// The new one may be the Myth that lent the Referee's own its picture, so another lends it.
+		const own = this.ownMyth?.getFlag(SYSTEM_ID, OWN_MYTH_FLAG);
+		const img = this.spareMythPicture();
+		if (own && own.img !== img) await this.ownMyth.setFlag(SYSTEM_ID, OWN_MYTH_FLAG, { ...own, img });
 	}
 
 	/**

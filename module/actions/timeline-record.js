@@ -111,7 +111,7 @@ function tracksOf(targets) {
 /**
  * Take milestones' rows off every thread, as when a Myth is unresolved, or off
  * the only threads they were written on, so the rest aren't each read for them.
- * @param {string|string[]} key One key, or several taken off together.
+ * @param {string|(string|{key: string, source: string})[]} key One key, or several taken off together, each with a source where only a row from it goes.
  * @param {(Actor|Scene|string|{trackId: string}|null)[]} [targets] Those threads, as recordOnTracks takes them; every thread if not given.
  */
 export async function forgetEverywhere(key, targets) {

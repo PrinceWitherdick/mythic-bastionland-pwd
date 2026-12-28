@@ -125,7 +125,7 @@ The Wilderness card, and the Landmark tab of a hex in Places, carry what each ki
 
 A Landmark found by a roll that stayed in its Phase is met as that Phase ends, so a Monument's rest and a Hazard's **Go Back** end that Phase first, then take the next.
 
-While a Curse holds, the Referee Toolkit's Time page shows **Thrown Off Course**, with **Roll Travelling Blind** and **They Hold Their Course** to let the blight go. During the cursed Phase, each move of the Company Token is rolled for already.
+While a Curse holds, the Referee Toolkit's Time page shows **Thrown Off Course**, with **Roll Travelling Blind** and **They Hold Their Course** to let the blight go. During the cursed Phase, each move of the Company Token is rolled for already. Whenever a Travelling Blind roll sends the Company back or to one side, the hex it made for isn't counted as visited.
 
 An **Other** Landmark is one of your own. It has no button: give it a name in Places, and keep what it holds in the hex's **Referee's Notes**.
 

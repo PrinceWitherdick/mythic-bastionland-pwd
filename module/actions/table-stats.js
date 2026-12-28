@@ -12,6 +12,8 @@ import {
 	companionStats,
 	isCompanionLine,
 	namingColumn,
+	pathKept,
+	recordedPaths,
 	retypeFor,
 	retypedWeapon,
 	rolledStats,
@@ -135,7 +137,7 @@ async function applyColumn(knight, { stats, was, header, tableName, ask }) {
 		? { ...was, kind: given.kind }
 		: { item: item.id, kind: given.kind, before: snapshotBefore(reroll ? was.before : null, given.system, (path) => foundry.utils.getProperty(item.system, path)) };
 	// A reroll puts back what the last result changed and this one doesn't.
-	const reset = reroll ? Object.fromEntries(Object.entries(was.before ?? {}).filter(([path]) => !(path in given.system))) : {};
+	const reset = reroll ? Object.fromEntries(Object.entries(recordedPaths(was.before)).filter(([path]) => !pathKept(given.system, path))) : {};
 	await item.update(systemUpdate({ ...reset, ...given.system }));
 	return { record, said: t("knightTable.apply.applied", { item: item.name }) };
 }

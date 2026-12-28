@@ -308,6 +308,18 @@ export async function timelineArrivals(scene, hexes) {
 }
 
 /**
+ * The Company never came to some hexes after all, as on a move taken back:
+ * their arrivals come off the Timeline, so a true one later is written. A
+ * Landmark found there stays found, and so does its row.
+ * @param {Scene} scene
+ * @param {{col: number, row: number}[]} hexes Each with no visit left.
+ * @returns {Promise<void>}
+ */
+export async function timelineArrivalsForgotten(scene, hexes) {
+	if (hexes.length) await forgetEverywhere(hexes.map((hex) => ({ key: timelineKeys.visit(scene.id, hex), source: "visit" })), [COMPANY_TRACK, scene]);
+}
+
+/**
  * The Company keeps a note on a hex: on the Company's thread and the Realm's,
  * the latest words written over the last, in the Season they were written.
  * A note cleared takes its row with it.

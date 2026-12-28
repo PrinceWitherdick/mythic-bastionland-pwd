@@ -441,7 +441,7 @@ export async function onTrackWriteQuery(data = {}, context = {}) {
  * Take milestones' rows out of every thread, as when a Myth is unresolved, or
  * out of the only threads they can be on: each thread read and written once,
  * however many go.
- * @param {string|string[]} keys
+ * @param {string|(string|{key: string, source: string})[]} keys As a write's `forget` (rules/timeline.js TrackWrite) takes them.
  * @param {Track[]} [tracks] The threads to look on, if not every one.
  * @returns {Promise<void>}
  */

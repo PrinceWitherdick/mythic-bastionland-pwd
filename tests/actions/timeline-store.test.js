@@ -511,6 +511,12 @@ describe("writing", () => {
 		expect(Object.keys(store.findTrackPage("k1").system.entries)).toEqual(["b"]);
 	});
 
+	it("takes off only a row from the source it's told, so a Landmark found keeps its row", async () => {
+		await store.mutateTrack(track, { rows: [["a", "visit"], ["b", "found"]].map(([id, source]) => ({ entry: { id, source, key: `visit:s:${id}`, season: "1-spring" } })) }, { create: true });
+		await store.removeKeyEverywhere(["a", "b"].map((id) => ({ key: `visit:s:${id}`, source: "visit" })), [track]);
+		expect(Object.keys(store.findTrackPage("k1").system.entries)).toEqual(["b"]);
+	});
+
 	it("lists every Season on the Timeline", async () => {
 		await store.mutateTrack(track, { rows: [{ entry: { id: "a", season: "2-winter" } }] }, { create: true });
 		await store.mutateTrack({ trackId: "company", kind: "company" }, { rows: [{ entry: { id: "b", season: "" } }] }, { create: true });

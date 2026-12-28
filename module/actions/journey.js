@@ -7,7 +7,7 @@ import { COMPANY_FLAG, NOT_A_MOVE, findCompanyToken, forcedMove, wentSomewhere }
 import { hexFlagEditor } from "./hex-flags.js";
 import { sidesWithCompany } from "./knights.js";
 import { getRealm, isDrawingRealm, isRealmScene, sceneGeometry } from "./realm.js";
-import { timelineArrivals } from "./timeline-events.js";
+import { timelineArrivals, timelineArrivalsForgotten } from "./timeline-events.js";
 import { nameUndoneMoves, undoneMove } from "../canvas/undone-moves.js";
 
 /**
@@ -121,15 +121,25 @@ export const forgetHexVisit = (scene, hex, order) => editJourney(scene, (journey
  * weather turned out to have kept it from them. Each hex's arrival is the one
  * `orders` names. A hex it doesn't name keeps its arrivals, since the one
  * that's last may be another move's, or the move's own may never have been written.
+ * One left with no arrival at all was never come to, so the Timeline forgets it too.
  * @param {Scene} scene
  * @param {{col: number, row: number}[]} hexes
  * @param {Record<string, number>|null} [orders] The move's arrival in each hex, by hex key.
  * @returns {Promise<boolean>}
  */
-export const forgetMoveVisits = (scene, hexes, orders = null) => editJourney(scene, (journey) => hexes.reduce((next, hex) => {
-	const order = orders?.[hexKey(hex)];
-	return Number.isFinite(order) ? forgetVisit(next, hex, order) : next;
-}, journey));
+export async function forgetMoveVisits(scene, hexes, orders = null) {
+	let never = [];
+	const written = await editJourney(scene, (journey) => {
+		const after = hexes.reduce((next, hex) => {
+			const order = orders?.[hexKey(hex)];
+			return Number.isFinite(order) ? forgetVisit(next, hex, order) : next;
+		}, journey);
+		never = hexes.filter((hex) => journey.hexes[hexKey(hex)] && !after.hexes[hexKey(hex)]);
+		return after;
+	});
+	if (written) await timelineArrivalsForgotten(scene, never);
+	return written;
+}
 
 /**
  * The Scene flag holding the move dire weather may be holding back, till the

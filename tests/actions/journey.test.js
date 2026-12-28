@@ -23,6 +23,7 @@ import { REALM_DRAWING_FLAG } from "../../module/rules/realm-drawing.js";
 import { edgeKey, hexCentre, hexKey, realmGeometry } from "../../module/rules/realm-geometry.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { UNDOES_MOVE } from "../../module/canvas/undone-moves.js";
+import { timelineArrivalsForgotten } from "../../module/actions/timeline-events.js";
 
 const g = realmGeometry();
 const hex = (col, row) => ({ col, row });
@@ -31,7 +32,7 @@ const spring = { age: 1, year: 1, season: "spring", day: 2, phase: "afternoon" }
 class ForcedDeletion {}
 
 // What the Timeline makes of the hexes come to is timeline-events.js's to test.
-vi.mock("../../module/actions/timeline-events.js", () => ({ timelineArrivals: vi.fn(async () => {}) }));
+vi.mock("../../module/actions/timeline-events.js", () => ({ timelineArrivals: vi.fn(async () => {}), timelineArrivalsForgotten: vi.fn(async () => {}) }));
 
 /** A Realm Scene whose updates land on its own flags, as Foundry's would. */
 function realmScene(tokens = []) {
@@ -145,9 +146,12 @@ describe("a move taken back", () => {
 		expect(getJourney(scene).hexes["2,2"].count).toBe(1);
 		expect(getJourney(scene).hexes["2,2"].last.order).toBeGreaterThan(first);
 		expect(getJourney(scene).hexes["3,2"]).toBeUndefined();
+		// The Timeline forgets only the hex never come to at all.
+		expect(timelineArrivalsForgotten).toHaveBeenCalledExactlyOnceWith(scene, [hex(3, 2)]);
 		// Without its arrivals, as on an older card, nothing is forgotten: the last may be a later move's.
 		await expect(forgetMoveVisits(scene, [hex(2, 2)])).resolves.toBe(false);
 		expect(getJourney(scene).hexes["2,2"].count).toBe(1);
+		expect(timelineArrivalsForgotten).toHaveBeenCalledTimes(1);
 	});
 
 	it("tells what follows the Company the ids of the Tokens' moves that made a move, for an Undo to name", async () => {

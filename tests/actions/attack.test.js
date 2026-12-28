@@ -1004,6 +1004,29 @@ describe("what the Knight pages' Abilities lend a blow", () => {
 		expect(state()).toMatchObject({ spirit: true, drain: true, lingers: [{ name: "Flask", damage: "d8", when: "round", ignoresArmour: true }] });
 	});
 
+	it("says what a Cast's weapon does besides its dice, and takes fire in its note for fire (p11)", async () => {
+		const brand = weapon("brand", "Brand", "d8", { description: "<p>Sets the area alight</p>" });
+		inputDialog.mockResolvedValue({ "source.brand": true });
+		const actor = knight([brand]);
+		actor.type = "npc";
+		await attack(actor);
+		expect(state()).toMatchObject({ notes: [{ name: "Brand", note: "Sets the area alight" }], structureHarm: { fire: true, siege: false } });
+		// A Knight's own weapons are described on their sheet, so the card doesn't say it again.
+		await attack(knight([brand]));
+		expect(postCard.mock.calls.at(-1)[3].flags[SYSTEM_ID].attack).toMatchObject({ notes: [], structureHarm: { fire: true } });
+	});
+
+	it("marks the card non-lethal only when every weapon it was made with is (p173)", async () => {
+		const pole = weapon("pole", "Catchpole", "d8", { nonLethal: true });
+		const sword = weapon("sword", "Sword", "d8");
+		inputDialog.mockResolvedValue({ "source.pole": true });
+		await attack(knight([pole, sword]));
+		expect(state()).toMatchObject({ nonLethal: true });
+		inputDialog.mockResolvedValue({ "source.pole": true, "source.sword": true });
+		await attack(knight([pole, sword]));
+		expect(postCard.mock.calls.at(-1)[3].flags[SYSTEM_ID].attack).toMatchObject({ nonLethal: false });
+	});
+
 	/** Somebody whose Ability joins dice, with a mace and a knife. */
 	function horde() {
 		const actor = knight([weapon("mace", "Mace", "d8"), weapon("knife", "Knife", "d4"), weapon("club", "Club", "d6")]);

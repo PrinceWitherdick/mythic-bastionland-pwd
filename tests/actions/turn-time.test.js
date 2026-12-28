@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /** The world's calendar, who the Company dialog ticks, and where the Company stands. */
 let calendar;
 let ticked;
+/** Names whose Grows box is ticked though they take no part. */
+let growing;
 let standing;
 let risk;
 let nextEvent;
@@ -18,7 +20,7 @@ vi.mock("../../module/apps/ui.js", () => ({
 	chooseDialog: vi.fn(async () => null),
 	inputDialog: vi.fn(async (options) => {
 		if (options.template !== "company") return null;
-		return Object.fromEntries(options.context.members.flatMap((member) => [[`include-${member.index}`, ticked.includes(member.name)], [`older-${member.index}`, ticked.includes(member.name)]]));
+		return Object.fromEntries(options.context.members.flatMap((member) => [[`include-${member.index}`, ticked.includes(member.name)], [`older-${member.index}`, ticked.includes(member.name) || growing.includes(member.name)]]));
 	})
 }));
 vi.mock("../../module/apps/actor-pick.js", () => ({ chooseActor: vi.fn(async () => null), chooseOne: vi.fn(async () => null) }));
@@ -111,6 +113,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	calendar = { age: 1, year: 1, season: "harvest", day: 4, phase: "afternoon" };
 	ticked = [];
+	growing = [];
 	standing = { situation: { holding: false } };
 	risk = "winter";
 	nextEvent = { key: "eldermass", collection: false };
@@ -215,6 +218,22 @@ describe("the Age's turn", () => {
 		await turnAge();
 		expect(written(sir)).toMatchObject({ "system.glory": 3, "system.age": "mature" });
 		expect(calendar).toMatchObject({ age: 2, season: "spring", phase: "morning" });
+	});
+
+	it("grows a Knight older who is ticked to, though they take no part, and asks about them only once (p17)", async () => {
+		const away = someone("Sir Away", { player: true, glory: 1, gainsGlory: true });
+		const stays = someone("Sir Stays", { glory: 1, gainsGlory: true });
+		// Told apart by their UUIDs, so each has a row.
+		Object.assign(away, { uuid: "Actor.away" });
+		Object.assign(stays, { uuid: "Actor.stays" });
+		game.actors = [away, stays];
+		growing = ["Sir Away"];
+		await turnAge();
+		expect(written(away)).toMatchObject({ "system.age": "mature" });
+		expect(written(stays)["system.age"]).toBeUndefined();
+		// Each had a row of their own in A Year Passes, so Growing Older has nobody left to ask about.
+		const { inputDialog } = await import("../../module/apps/ui.js");
+		expect(vi.mocked(inputDialog).mock.calls.filter(([options]) => options.template === "company").map(([options]) => options.context.members.map((member) => member.name))).toEqual([["Sir Away", "Sir Stays"]]);
 	});
 
 	it("gives every living Knight 1 Glory, ticked or not, the Referee's NPC Knights too, but no Squire or the Slain (p6, p17)", async () => {

@@ -130,12 +130,12 @@ Pilgrimage's **Where a Myth lies** and **Where a Landmark lies** show one the pl
 
 ## A Year Passes: turning the Age
 
-**Click A Year Passes** (on the Time page or the bar). The same kind of window opens, with the Age's pursuits (Duty, Succession, Legacy). A Knight with a stage of life to grow into also has a **Grows Mature** or **Grows Old** tick, ticked to start with.
+**Click A Year Passes** (on the Time page or the bar). The same kind of window opens, with the Age's pursuits (Duty, Succession, Legacy). A Knight with a stage of life to grow into also has a **Grows Mature** or **Grows Old** tick, ticked to start with. It counts whether or not the Knight is ticked to take part, and anyone with a row here isn't asked about again afterwards.
 
 On top of everything a Season's turn does:
 
 - The new Age begins in Spring.
-- Each ticked Knight gains 1 Glory.
+- Every living Knight gains 1 Glory, ticked or not.
 - The Old lose d12 VIG from their maximum. Anyone it takes to VIG 0 dies peacefully.
 - **Duty** offers what came of it, as a Season's pursuits do. **A grand project begun** starts one under Grand Designs on the Domain the Knight rules, to be named there. **A Holding added to the map** takes up the Holding brush.
 - **Succession** asks the Knight to name a successor, and offers to Knight one who is still a Squire. **Legacy** gives the successor half the Knight's Glory, asking for a successor if none is named or the named one is Slain. A Squire can't hold Glory, so a Squire successor is offered Knighting first; declined, the Glory is lost. Squires themselves are offered only Duty. See [Scars, Death and Successors](Scars-Death-and-Successors).

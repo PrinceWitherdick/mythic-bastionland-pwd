@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addsPiece, borrowingColumns, columnsToRedo, companionStats, entryStats, isCompanionLine, namingColumn, retypeFor, retypedWeapon, snapshotBefore, statsForItem, tableSubject, tableTargets, takesStats } from "../../module/rules/table-stats.js";
+import { addsPiece, borrowingColumns, columnsToRedo, companionStats, entryStats, isCompanionLine, namingColumn, pathKept, recordedPaths, retypeFor, retypedWeapon, snapshotBefore, statsForItem, tableSubject, tableTargets, takesStats } from "../../module/rules/table-stats.js";
 
 // Made-up entries in the book's shape: a form and its dice, a specialist die, a trample.
 describe("entryStats", () => {
@@ -75,6 +75,18 @@ describe("retyping and putting back", () => {
 		expect(first).toEqual({ damage: "d6", hefty: false });
 		const again = snapshotBefore(first, { damage: "d10", "specialist.die": "d8" }, () => "changed");
 		expect(again).toEqual({ damage: "d6", hefty: false, "specialist.die": "changed" });
+	});
+
+	it("knows a kept value again once a flag has handed its dotted path back nested", () => {
+		const first = snapshotBefore(null, { "specialist.die": "d10", "specialist.situation": "vs riders" }, () => "");
+		expect(first).toEqual({ "specialist.die": "", "specialist.situation": "" });
+		// As a flag stores it.
+		const stored = { specialist: { die: "", situation: "" } };
+		expect(recordedPaths(stored)).toEqual(first);
+		const again = snapshotBefore(stored, { "specialist.die": "d10", "specialist.situation": "vs shields" }, () => "the first result");
+		expect(again).toEqual(first);
+		expect(pathKept(first, "specialist")).toBe(true);
+		expect(pathKept(first, "damage")).toBe(false);
 	});
 });
 

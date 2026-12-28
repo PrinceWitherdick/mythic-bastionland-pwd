@@ -300,7 +300,7 @@ function changeMovesKept(scene, change) {
 function keepMove(scene, made) {
 	// Waited for in turn, so the moves are kept in the order they were made.
 	return changeMovesKept(scene, async (moves) => {
-		const kept = await Promise.resolve(made.orders).catch(() => null);
+		const kept = await made.orders;
 		const orders = kept ? pickOrders(kept, made.entered) : null;
 		return { moves: [...moves, { ...made, orders }].slice(-MOVES_KEPT) };
 	});
@@ -407,6 +407,21 @@ function landedMove(moved, landing) {
 }
 
 /**
+ * A blind roll put the Company somewhere else, so it never came into the hex
+ * it made for (p18): the visit the journey kept as its Token got there is
+ * forgotten, on the Timeline too, and the hex is no more been to than before.
+ * @param {Scene} scene
+ * @param {{entered?: object[], orders?: Record<string, number>|Promise<Record<string, number>|null>|null}} moved
+ * @param {{col: number, row: number}} landing Where the roll put the Company.
+ * @returns {Promise<void>}
+ */
+async function forgetHexMissed(scene, moved, landing) {
+	const missed = moved.entered?.at(-1);
+	if (!missed || sameHex(missed, landing)) return;
+	await forgetMoveVisits(scene, [missed], await moved.orders);
+}
+
+/**
  * Keep the move dire weather may be holding back under its own id, or settle
  * the one that was: any other move of the Company's settles it, but for a blind
  * drift on that move, which puts the Company among the hexes held back from.
@@ -457,6 +472,7 @@ async function followMove(scene, moved) {
 	const move = chosen && keptBackByWeather(moved, now) ? foundry.utils.randomID() : null;
 	await keepHeldBack(scene, moved, move);
 	const landing = await settleBlindTravel(scene, moved);
+	if (landing) await forgetHexMissed(scene, moved, landing);
 	const landed = landedMove(moved, landing);
 	// Still held back where a blind roll moved it on, not where it sent it back where it set off.
 	const held = Boolean(move) && keptBackByWeather(landed, now);
