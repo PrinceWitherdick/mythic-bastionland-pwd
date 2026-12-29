@@ -17,7 +17,7 @@
  * While the button places the Company, Re-roll stands to its left over a Realm
  * that was rolled: the Keep this Realm? window is gone by then, and this opens
  * it again on a new roll, the Realm they had at the head of its row. It stands
- * down while that window is open.
+ * down while that window is open, on this screen or another Referee's.
  */
 import { NO_COMPANY_FLAG, findCompanyToken } from "../actions/company.js";
 import { REALM_REVIEW_HOOK, canRerollRealm, isDrawingRealm, isRealmScene, rerollRealm } from "../actions/realm.js";
@@ -223,13 +223,19 @@ export function closeCompanyButton() {
  * coming or going. The map moving is followed only while the button is up,
  * which is never for a player. With them, the setting that keeps the tick box
  * as it was left, and Keep this Realm? opening or closing, which Re-roll waits
- * on. Called during init.
+ * on: another Referee's is told of by the Scene's flags, and is over once they've gone. Called during init.
  */
 export function registerCompanyButton() {
 	game.settings.register(SYSTEM_ID, DRY_SETTING, { scope: "client", config: false, type: Boolean, default: false });
 	Hooks.on(COMPANY_PLACING_HOOK, () => showCompanyButton());
 	Hooks.on(REALM_REVIEW_HOOK, (sceneId) => {
 		if (sceneId === canvas?.scene?.id) showCompanyButton();
+	});
+	Hooks.on("updateScene", (scene, changes) => {
+		if (scene.id === canvas?.scene?.id && changes?.flags?.[SYSTEM_ID]) showCompanyButton();
+	});
+	Hooks.on("userConnected", (user) => {
+		if (user?.isGM) showCompanyButton();
 	});
 	// A Token is out of the Scene's collection only once its own hooks have run, so the
 	// Realm is read on the turn after — once for a batch, however many Tokens it carries.

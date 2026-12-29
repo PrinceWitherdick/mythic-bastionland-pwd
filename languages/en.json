@@ -6877,7 +6877,8 @@
         "kept": "Tokens, visits and notes on hexes stay. Marks of things seen from afar are cleared.",
         "courtiers": "If the Company stands at the Seat of Power, they move to the new one.",
         "button": "Re-roll",
-        "buttonHint": "Roll this Realm again. The one you have is kept to go back to."
+        "buttonHint": "Roll this Realm again. The one you have is kept to go back to.",
+        "lookedOver": "Another Referee is still choosing between rolls of this Realm."
       },
       "keep": {
         "title": "Keep this Realm?",

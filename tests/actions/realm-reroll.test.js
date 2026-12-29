@@ -22,7 +22,7 @@ vi.mock("../../module/apps/ui.js", async (importOriginal) => ({ ...(await import
 vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await importOriginal()), t: (key) => key, plural: (key) => key, warn: vi.fn(), postCard: vi.fn(async () => null) }));
 vi.mock("../../module/book-art/art-index.js", async (importOriginal) => ({ ...(await importOriginal()), loadArtIndex: async () => null }));
 
-const { expandRealm, forgetRealm, getRealm, putRealmBack, rerollRealm, resumeReroll } = await import("../../module/actions/realm.js");
+const { canRerollRealm, expandRealm, forgetRealm, getRealm, putRealmBack, rerollRealm, resumeReroll } = await import("../../module/actions/realm.js");
 const { fakeScene } = await import("../mocks/realm-scene.js");
 const { postCard, warn } = await import("../../module/chat/cards.js");
 
@@ -145,6 +145,63 @@ describe("while the rolls are looked over", () => {
 	});
 });
 
+describe("with another Referee here", () => {
+	const theirs = { by: "other", seat: null };
+
+	it("refuses to roll a Realm they're still looking over, and says so", async () => {
+		flags().rerolling = theirs;
+		const { seed } = getRealm(scene).realm;
+		expect(canRerollRealm(scene)).toBe(false);
+		expect(await rerollRealm(scene, { unasked: true })).toBeNull();
+		expect(warn).toHaveBeenCalledWith("realm.reroll.lookedOver");
+		expect(getRealm(scene).realm.seed).toBe(seed);
+		expect(flags().rerolling).toEqual(theirs);
+	});
+
+	it("refuses where they began one while the question was being answered", async () => {
+		onConfirm = async () => {
+			flags().rerolling = theirs;
+		};
+		const { seed } = getRealm(scene).realm;
+		expect(await rerollRealm(scene)).toBeNull();
+		expect(warn).toHaveBeenCalledWith("realm.reroll.lookedOver");
+		expect(getRealm(scene).realm.seed).toBe(seed);
+		expect(flags().rerolling).toEqual(theirs);
+	});
+
+	it("rolls once they've gone", async () => {
+		flags().rerolling = theirs;
+		users.get("other").active = false;
+		expect(canRerollRealm(scene)).toBe(true);
+		expect(await rerollRealm(scene)).toBe(scene);
+	});
+
+	it("tells them the Realm is being looked over from before the first roll until the window closes, back at the Realm they had too", async () => {
+		const said = [];
+		const update = scene.update.getMockImplementation();
+		scene.update.mockImplementation(async (changes, options) => {
+			await update(changes, options);
+			said.push(flags().rerolling?.back);
+		});
+		let back;
+		inWindow = async ({ had, show }) => {
+			await show(had[0], { had: true });
+			back = structuredClone(flags().rerolling);
+		};
+		await rerollRealm(scene);
+		expect(said[0]).toBe(true);
+		expect(said).not.toContain(undefined);
+		expect(back).toMatchObject({ by: "gm", back: true });
+		expect(flags().rerolling).toBeUndefined();
+	});
+
+	it("lets go of the Realm where the first roll fails", async () => {
+		scene.updateEmbeddedDocuments.mockRejectedValueOnce(new Error("no server"));
+		await expect(rerollRealm(scene)).rejects.toThrow("no server");
+		expect(flags().rerolling).toBeUndefined();
+	});
+});
+
 describe("a re-roll whose window never closed", () => {
 	/** Reload the browser over the window: what the Scene holds as it opens. */
 	async function reloaded() {
@@ -160,7 +217,7 @@ describe("a re-roll whose window never closed", () => {
 
 	it("is finished as the Scene is next drawn: the Company moved with its Seat, and the key posted", async () => {
 		const [oldSeat] = realmSeats(getRealm(scene).realm);
-		expect(await reloaded()).toEqual({ by: "gm", seat: oldSeat.hex });
+		expect(await reloaded()).toEqual({ by: "gm", seat: oldSeat.hex, back: false });
 		const company = scene.tokens.get("company")._source;
 		const [newSeat] = realmSeats(getRealm(scene).realm);
 		expect(hexKey(newSeat.hex)).not.toBe(hexKey(oldSeat.hex));
@@ -181,6 +238,13 @@ describe("a re-roll whose window never closed", () => {
 		expect(await resumeReroll(scene)).toBe(false);
 		game.users.activeGM.isSelf = true;
 		expect(await resumeReroll(scene)).toBe(true);
+	});
+
+	it("has nothing to finish where it was left at the Realm they had", async () => {
+		flags().rerolling = { by: "gm", seat: null, back: true };
+		expect(await resumeReroll(scene)).toBe(false);
+		expect(flags().rerolling).toBeUndefined();
+		expect(postCard).not.toHaveBeenCalled();
 	});
 
 	it("isn't finished under a window still open here", async () => {

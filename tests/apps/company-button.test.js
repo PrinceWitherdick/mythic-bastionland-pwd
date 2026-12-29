@@ -321,6 +321,36 @@ describe("Re-roll, left of Place the Company", () => {
 		expect(shown()).toBeTruthy();
 	});
 
+	it("stands down while another Referee looks the rolls over, and comes back as they finish or go", () => {
+		registerCompanyButton();
+		const other = { id: "other", isGM: true, active: true };
+		game.user.id = "gm";
+		game.users = { get: (id) => (id === "other" ? other : undefined) };
+		const flags = scene.flags[SYSTEM_ID];
+		const changed = (changes, where = scene) => hooks.updateScene.forEach((fn) => fn(where, changes));
+		const written = { flags: { [SYSTEM_ID]: { rerolling: {} } } };
+		showCompanyButton();
+
+		flags.rerolling = { by: "other", seat: null, back: true };
+		// Neither another Scene's change nor one to something else of this one's is looked at.
+		changed(written, { id: "elsewhere" });
+		changed({ name: "The Vale" });
+		expect(reroll()).toBeTruthy();
+		changed(written);
+		expect(reroll()).toBeUndefined();
+		expect(shown()).toBeTruthy();
+
+		delete flags.rerolling;
+		changed(written);
+		expect(reroll()).toBeTruthy();
+
+		flags.rerolling = { by: "other", seat: null, back: true };
+		changed(written);
+		other.active = false;
+		hooks.userConnected.forEach((fn) => fn(other, false));
+		expect(reroll()).toBeTruthy();
+	});
+
 	it("is made once, however often the button is asked for", () => {
 		showCompanyButton();
 		const first = reroll();

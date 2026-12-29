@@ -743,10 +743,10 @@ export async function syncRealmScene(scene) {
 /**
  * @param {Scene|null} scene
  * @returns {boolean} Whether the Re-roll button over the map has anything to offer: a Referee's Realm with some
- *   part of it left to the dice, done being drawn by hand, and no Keep this Realm? window open over it already.
+ *   part of it left to the dice, done being drawn by hand, and no Keep this Realm? window open over it already, here or on another Referee's screen.
  */
 export function canRerollRealm(scene) {
-	if (!game.user?.isGM || !isRealmScene(scene) || isDrawingRealm(scene) || lookingOver.has(scene.id)) return false;
+	if (!game.user?.isGM || !isRealmScene(scene) || isDrawingRealm(scene) || lookingOver.has(scene.id) || anotherLooksOver(scene)) return false;
 	const roll = realmFlag(scene)?.setup?.roll;
 	return SETUP_PARTS.some((part) => roll?.[part] !== false);
 }
@@ -763,6 +763,10 @@ export function canRerollRealm(scene) {
  */
 export async function rerollRealm(scene, { unasked = false } = {}) {
 	if (!game.user.isGM || !isRealmScene(scene) || lookingOver.has(scene.id)) return null;
+	if (anotherLooksOver(scene)) {
+		warn("realm.reroll.lookedOver");
+		return null;
+	}
 	const { setup } = getRealm(scene).realm;
 	const kept = SETUP_PARTS.filter((part) => setup?.roll?.[part] === false);
 	// Domains keep the Holdings they ruled, which the new roll replaces, so the Referee hears of them first.
@@ -782,6 +786,11 @@ export async function rerollRealm(scene, { unasked = false } = {}) {
 		if (!confirmed) return null;
 		// Answered after the Re-roll button over the map has opened the window, there's nothing more to open.
 		if (lookingOver.has(scene.id)) return null;
+		// Nor where another Referee began one meanwhile.
+		if (anotherLooksOver(scene)) {
+			warn("realm.reroll.lookedOver");
+			return null;
+		}
 	}
 
 	// One roll is seldom the one wanted, so the Referee rolls on until a Realm suits, with
@@ -796,36 +805,43 @@ export async function rerollRealm(scene, { unasked = false } = {}) {
 			await turn.toNew();
 			return rolled;
 		};
-		await askToKeepRealm({
-			realm: await roll(),
-			had: [before],
-			// Played alone, no key is whispered.
-			hint: keptFromMe() ? "" : t("realm.keep.hintReroll"),
-			roll,
-			show: async (kept, { had }) => {
-				const laid = await layKeptRealm(scene, kept);
-				await (had ? turn.back() : turn.toNew());
-				return laid;
-			},
-			...onTheMap(scene)
-		});
-		// Back at the Realm they had, nothing has changed to tidy or to tell of.
-		if (!turn.isBack()) await finishReroll(scene, seat);
+		await turn.begin();
+		try {
+			await askToKeepRealm({
+				realm: await roll(),
+				had: [before],
+				// Played alone, no key is whispered.
+				hint: keptFromMe() ? "" : t("realm.keep.hintReroll"),
+				roll,
+				show: async (kept, { had }) => {
+					const laid = await layKeptRealm(scene, kept);
+					await (had ? turn.back() : turn.toNew());
+					return laid;
+				},
+				...onTheMap(scene)
+			});
+			if (!turn.isBack()) await finishReroll(scene, seat);
+		} finally {
+			// Back at the Realm they had, nothing has changed to tidy or to tell of.
+			if (turn.isBack()) await turn.end();
+		}
 	});
 	return scene;
 }
 
 /**
  * The Scene flag on a Realm rolled again whose Referee is still looking the
- * rolls over: who they are, and where the old Seat of Power stood. What waits on
- * the window closing is done from it where the window never closed, as with a
- * browser reloaded (resumeReroll).
+ * rolls over: who they are, where the old Seat of Power stood, and whether the
+ * Realm on the map is the one they had. It stands from before the first roll
+ * until the window closes, so no other Referee rolls or expands the Realm under
+ * them. What waits on the window closing is done from it where the window never
+ * closed, as with a browser reloaded (resumeReroll).
  */
 const REROLLING_FLAG = "rerolling";
 
 /**
  * @param {Scene|null|undefined} scene
- * @returns {{by: string, seat: {col: number, row: number}|null}|null} A re-roll not yet done with, if there is one.
+ * @returns {{by: string, seat: {col: number, row: number}|null, back?: boolean}|null} A re-roll not yet done with, if there is one.
  */
 const rerollPending = (scene) => scene?.flags?.[SYSTEM_ID]?.[REROLLING_FLAG] ?? null;
 
@@ -845,7 +861,8 @@ function anotherLooksOver(scene) {
  * had, they're put back as they were.
  * @param {Scene} scene
  * @param {{col: number, row: number}|null} seat Where the Seat of Power stood in the Realm they had.
- * @returns {{toNew: () => Promise<void>, back: () => Promise<void>, isBack: () => boolean}} None of it rejects:
+ * @returns {{begin: () => Promise<void>, toNew: () => Promise<void>, back: () => Promise<void>, end: () => Promise<void>, isBack: () => boolean}}
+ *   `begin` and `end` put up and take down the word that the rolls are being looked over. None of it rejects:
  *   the Realm is laid whatever becomes of the marks.
  */
 function rerollTurns(scene, seat) {
@@ -859,15 +876,18 @@ function rerollTurns(scene, seat) {
 			console.error(`${SYSTEM_ID} | Couldn't bring the players' marks in line with the Realm on ${scene.name}`, error);
 		}
 	};
+	const mark = (back) => scene.update({ [`flags.${SYSTEM_ID}.${REROLLING_FLAG}`]: { by: game.user.id, seat, back } });
 	return {
 		isBack: () => atOld,
+		begin: () => quietly(() => mark(true)),
+		end: () => quietly(() => scene.unsetFlag(SYSTEM_ID, REROLLING_FLAG)),
 		toNew: () => {
 			const leaving = atOld;
 			atOld = false;
 			return quietly(async () => {
 				if (leaving) {
 					marks = await readPlayersMarks(scene);
-					await scene.update({ [`flags.${SYSTEM_ID}.${REROLLING_FLAG}`]: { by: game.user.id, seat } });
+					await mark(false);
 				}
 				await clearPlayersMarks(scene);
 			});
@@ -876,7 +896,7 @@ function rerollTurns(scene, seat) {
 			if (atOld) return Promise.resolve();
 			atOld = true;
 			return quietly(async () => {
-				await scene.unsetFlag(SYSTEM_ID, REROLLING_FLAG);
+				await mark(true);
 				if (marks) await restorePlayersMarks(scene, marks);
 			});
 		}
@@ -908,6 +928,11 @@ export async function resumeReroll(scene) {
 	const pending = rerollPending(scene);
 	if (!pending || !game.user.isGM || !isRealmScene(scene) || lookingOver.has(scene.id)) return false;
 	if (pending.by !== game.user.id && (!game.users.activeGM?.isSelf || anotherLooksOver(scene))) return false;
+	// Left at the Realm they had, there's nothing to finish but the flag itself.
+	if (pending.back) {
+		await scene.unsetFlag(SYSTEM_ID, REROLLING_FLAG);
+		return false;
+	}
 	await lookOver(scene, () => finishReroll(scene, pending.seat ?? null));
 	return true;
 }
