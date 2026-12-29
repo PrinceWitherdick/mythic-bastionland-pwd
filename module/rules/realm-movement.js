@@ -93,6 +93,25 @@ export function openWay(g, barriers, from, to) {
 }
 
 /**
+ * Whether a way can be walked as it stands, a hex at a time: each hex on the
+ * Realm, beside the one before it, with no Barrier between the two.
+ * @param {object} g From realmGeometry.
+ * @param {Set<string>|null} barriers Edge keys.
+ * @param {{col: number, row: number}|null} from Null where the way sets off from nowhere on the Realm.
+ * @param {({col: number, row: number}|null)[]} way The hexes after `from`, null off the Realm.
+ * @returns {boolean}
+ */
+export function wayOpen(g, barriers, from, way) {
+	let here = inRealm(g, from) ? from : null;
+	for (const hex of way) {
+		if (!inRealm(g, hex)) return false;
+		if (here && !sameHex(here, hex) && (hexDistance(g, here, hex) !== 1 || barriers?.has(edgeKey(here, hex)))) return false;
+		here = hex;
+	}
+	return true;
+}
+
+/**
  * Check a whole move, waypoint by waypoint.
  * @param {object} g
  * @param {Set<string>} barriers Edge keys.

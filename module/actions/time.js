@@ -14,6 +14,7 @@ import {
 	AGE_PURSUITS,
 	AGING_VIRTUE_ROLL,
 	HARDSHIPS,
+	hardshipReaches,
 	OLD_AGE_LOSS,
 	PHASE_ICONS,
 	SEASON_ICONS,
@@ -33,7 +34,7 @@ import {
 import { updateActors } from "./actor-updates.js";
 import { causedBy } from "./ledger.js";
 import { getMythNotes } from "./myth-notes.js";
-import { getRealm, isRealmScene } from "./realm.js";
+import { getRealm } from "./realm.js";
 import { mythKeptFromMe } from "./solo.js";
 import { VIRTUES, downBy, fullVirtues, lowVirtues, needsRest, slainUpdate } from "../rules/virtues.js";
 import { restedActorUpdate, swornToQuest } from "../rules/stances.js";
@@ -51,18 +52,24 @@ import { knightSquire } from "./squires.js";
 import { chooseSuccessor, heirOf } from "./succession.js";
 import { burnMorningAfflictions, sufferMorningAfflictions } from "./afflictions.js";
 import { companySituation, omenMetThisPhase, wildernessRoll } from "./wilderness.js";
-import { askPhaseEnd, dieUntended, forgetDeprived, markMorningSettled, takeMorningLosses } from "./phase-end.js";
+import { askPhaseEnd, dieUntended, forgetDeprived, hardshipsSpared, markMorningSettled, sparedLines, takeMorningLosses } from "./phase-end.js";
+import { seenAtHolding, threadRoll } from "./holding-threads.js";
 import { followPursuits, makingsFor } from "./pursuits.js";
 import { markLongAbsences } from "./homecoming.js";
-import { rollVirtueLosses } from "./virtue-loss.js";
+import { lostLine, rollVirtueLosses } from "./virtue-loss.js";
 import { direWeatherRisk, forgetWeatherRun, rollRefereeTable } from "./referee-rolls.js";
+import { betweenEventsOn, howTheyDied } from "./blog-tables.js";
+import { AGED_FROM_FLAG } from "../rules/between-events.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { refereeButtons } from "./referee-extras.js";
 import { rollSkyAndWeather } from "./sky-weather.js";
 import { atMercyOfWeather } from "../rules/referee-rolls.js";
+import { isCampaignRealm } from "../rules/realm-documents.js";
 import { showedOmen } from "../rules/wilderness.js";
-import { isCompanyKnight, isKnight } from "../rules/knight-types.js";
+import { isKnight } from "../rules/knight-types.js";
 import { escapeHTML } from "../rules/text.js";
 import { oncePerKey } from "../rules/queue.js";
-import { companyKnights, inCompany, playerCharacter } from "./knights.js";
+import { companyKnights, inCompany, ofCompanyKind, playerCharacter } from "./knights.js";
 import { announceFallenKnight, companionsOf, worldCompanions } from "./fallen.js";
 import { captureAdvance } from "./time-capture.js";
 
@@ -84,38 +91,42 @@ import { captureAdvance } from "./time-capture.js";
  * @param {string} options.intro
  * @param {string} options.ok
  * @param {Actor[]} [options.present]
- * @param {Actor[]} [options.others] Listed unticked, for the Referee to tick any that take part.
  * @param {Actor[]} [options.later] Listed unticked after the Company's Knights, such as the Referee's NPC Knights.
  * @param {(actor: Actor) => boolean} [options.include] Who may be offered at all, of everybody
  *   listed above: isKnight for Knights alone, gainsGlory (actions/glory.js) for those who can gain Glory.
  * @param {string[]} [options.pursuits]
  * @param {boolean} [options.aging] Ask who grows a stage older, as an Age turns.
  * @param {boolean} [options.onlyGiven] List only those given, not the selected Tokens or the world's Knights.
- * @param {boolean} [options.companions] List each Knight's steed and followers too, from companionsOf.
+ * @param {boolean} [options.companions] List each Knight's steed and followers too, from companionsOf, even those
+ *   of a Knight `include` leaves out, as one who needs no sleep rides a steed that does (p122).
  * @param {boolean} [options.wholeCompany] Show a player the Company's Knights, and those given, that they don't own too.
- * @returns {Promise<{actor: Actor, pursuit: string|null, making: string|null, older: boolean}[]|null>}
+ * @param {boolean} [options.everybody] Give back everybody listed, not only those ticked: a new Age is everybody's,
+ *   taking part or not (p17).
+ * @returns {Promise<{actor: Actor, included: boolean, pursuit: string|null, making: string|null, older: boolean}[]|null>}
  *   Those ticked, or null if closed. `making` is one of the pursuit's PURSUIT_MAKINGS, or null where not said yet.
  */
-export async function chooseCompany({ title, icon, intro, ok, present = [], others = [], later = [], pursuits = [], include = () => true, aging = false, onlyGiven = false, companions = false, wholeCompany = false }) {
+export async function chooseCompany({ title, icon, intro, ok, present = [], later = [], pursuits = [], include = () => true, aging = false, onlyGiven = false, companions = false, wholeCompany = false, everybody = false }) {
 	const candidates = [];
+	// Everybody weighed, those `include` leaves out among them, whose steeds and followers may still be listed.
+	const weighed = [];
 	const seen = new Set();
 	const add = (actor, included, given = false) => {
 		if (!actor?.system?.virtues || actor.system.slain || seen.has(actor.uuid)) return;
-		if (!include(actor) || (!given && !isCompanyKnight(actor))) return;
+		if (!given && !ofCompanyKind(actor)) return;
 		// Another player's Knight is offered only while they ride with the Company, not every Knight in the world.
 		if (!game.user.isGM && !actor.isOwner && !(wholeCompany && (given || inCompany(actor)))) return;
 		seen.add(actor.uuid);
-		candidates.push({ actor, included });
+		weighed.push({ actor, included });
+		if (include(actor)) candidates.push({ actor, included });
 	};
 	const selected = onlyGiven ? [] : selectedActors();
 	for (const actor of present) add(actor, true, true);
 	for (const actor of selected) add(actor, true);
-	for (const actor of others) add(actor, false, true);
 	if (!onlyGiven) for (const actor of companyKnights()) add(actor, inCompany(actor));
 	for (const actor of later) add(actor, false, true);
 	if (companions) {
 		const world = worldCompanions({ players: false });
-		for (const { actor, included } of candidates.filter(({ actor }) => isKnight(actor))) {
+		for (const { actor, included } of weighed.filter(({ actor }) => isKnight(actor))) {
 			for (const companion of companionsOf(actor, { companions: world })) add(companion, included, true);
 		}
 	}
@@ -152,11 +163,11 @@ export async function chooseCompany({ title, icon, intro, ok, present = [], othe
 	if (!data) return null;
 
 	return candidates
-		.map(({ actor }, index) => ({ actor, included: data[`include-${index}`], pursuit: data[`pursuit-${index}`], making: data[`making-${index}`], older: data[`older-${index}`] }))
-		.filter(({ included }) => included)
-		.map(({ actor, pursuit, making, older }) => {
+		.map(({ actor }, index) => ({ actor, included: Boolean(data[`include-${index}`]), pursuit: data[`pursuit-${index}`], making: data[`making-${index}`], older: data[`older-${index}`] }))
+		.filter(({ included }) => included || everybody)
+		.map(({ actor, included, pursuit, making, older }) => {
 			const picked = pursuitsFor(pursuits, actor.system).includes(pursuit) ? pursuit : null;
-			return { actor, pursuit: picked, making: makingsFor(picked, actor).includes(making) ? making : null, older: Boolean(aging && older) };
+			return { actor, included, pursuit: picked, making: makingsFor(picked, actor).includes(making) ? making : null, older: Boolean(aging && older) };
 		});
 }
 
@@ -361,11 +372,13 @@ async function rollOldAge(actor) {
 	const roll = await new Roll(OLD_AGE_LOSS).evaluate();
 	const from = actor.system.virtues.vig.max;
 	const { max, diesPeacefully } = afterOldAge(from, roll.total);
+	// How they died, where the world has that table (actions/blog-tables.js).
+	const death = diesPeacefully ? await howTheyDied() : null;
 	return {
 		roll,
 		max,
 		diesPeacefully,
-		lines: [t("time.oldAge", { amount: roll.total, from, to: max }), ...(diesPeacefully ? [t("time.diesPeacefully")] : [])],
+		lines: [t("time.oldAge", { amount: roll.total, from, to: max }), ...(diesPeacefully ? [t("time.diesPeacefully"), ...(death ? [death.line] : [])] : [])],
 		died: diesPeacefully ? diedOfAge(actor) : {}
 	};
 }
@@ -504,6 +517,10 @@ async function phaseEnds(ending, answers, known) {
 	const met = answers.wilderness
 		? await rollAtPhaseEnd(ending, answers, { atBarrier: Boolean(known.atBarrier) })
 		: null;
+	// A Morning ended in a Holding moves its Thread on, or doesn't, as the Phase's own roll; with no roll made,
+	// the Company is still noted as there, so its days away are counted from when it leaves.
+	if (answers.thread) await threadRoll(answers.scene, answers.thread, ending);
+	else if (answers.scene && !known.atBarrier) await seenAtHolding(answers.scene, companySituation(answers.scene)?.situation.hex ?? null, ending);
 	// A hostile Omen in the night keeps those camping from proper sleep (p18), met as the Phase ends or
 	// on a roll made for the camp's hex earlier in the Night, whatever another made as it ends shows.
 	const metOmen = showedOmen(met) || omenMetThisPhase(ending);
@@ -518,7 +535,7 @@ async function phaseEnds(ending, answers, known) {
 	const afflicted = calendar.phase === "morning" ? await sufferMorningAfflictions() : null;
 	// What the Night cost and the Morning's afflictions go on the new Phase's own card, not cards of their own.
 	const befell = [answers.members.length ? await takeMorningLosses(answers, ending) : null, afflicted?.section ? afflicted : null].filter(Boolean);
-	// A Night with nobody of the Company ticked leaves nobody Deprived for the next.
+	// A Night with nobody of the Company to ask about leaves nobody Deprived for the next.
 	if (ending.phase === "night" && !answers.members.length) await forgetDeprived();
 	await announcePhase(calendar, { sections: befell.map(({ section }) => section), rolls: befell.flatMap(({ rolls }) => rolls) });
 	// What a daily affliction burns as Damage comes after, on Damage cards of its own.
@@ -623,10 +640,13 @@ async function turnTime({ newAge, next, label, icon, pursuits, intro, turned, ki
 	if (!game.user.isGM) return null;
 	const before = getCalendar();
 	const after = next(before);
-	const company = await chooseCompany({ title: t(label), icon, intro: intro(before, after), ok: t(label), pursuits, include: isKnight, aging: newAge });
-	if (!company) return null;
+	const listed = await chooseCompany({ title: t(label), icon, intro: intro(before, after), ok: t(label), pursuits, include: isKnight, aging: newAge, everybody: true });
+	if (!listed) return null;
+	const company = listed.filter(({ included }) => included);
+	// Those left out of the turn still grow older where they're ticked to as an Age turns.
+	const leftOut = listed.filter(({ included }) => !included);
 	// From here on, all it writes is noted, so the Referee can take it back.
-	return captureAdvance(kind, () => timeTurns({ newAge, before, after, company, kind, turned, note, weather }));
+	return captureAdvance(kind, () => timeTurns({ newAge, before, after, company, leftOut, kind, turned, note, weather }));
 }
 
 /**
@@ -634,7 +654,7 @@ async function turnTime({ newAge, next, label, icon, pursuits, intro, turned, ki
  * @param {object} turn
  * @returns {Promise<import("../rules/time.js").Calendar>}
  */
-async function timeTurns({ newAge, before, after, company, kind, turned, note, weather }) {
+async function timeTurns({ newAge, before, after, company, leftOut, kind, turned, note, weather }) {
 	await setCalendar(after);
 	// A ruler away from their Holding as the Season turns returns from a long absence (p20).
 	await markLongAbsences();
@@ -652,7 +672,8 @@ async function timeTurns({ newAge, before, after, company, kind, turned, note, w
 	for (const domain of fell) {
 		if (domain.system.council.circle.length) await seatCircle(domain, { intro: t("domain.misruleLeave", { name: domain.name }) });
 	}
-	if (newAge) await growOlder(company.filter(({ older }) => older).map(({ actor }) => actor), ticked);
+	// Asked about on their own row already, ticked to take part or not, so not asked about again with the NPCs.
+	if (newAge) await growOlder([...company, ...leftOut].filter(({ older }) => older).map(({ actor }) => actor), ticked, new Set(leftOut.map(({ actor }) => actor)));
 	await timeSkipped(after, { weather });
 	return after;
 }
@@ -691,7 +712,7 @@ export async function closeSeason(after, ended, { kind, title, note = null, roll
 	const restored = t("time.restored");
 	const entries = [...(collection ? [collection] : []), ...knights.map((entry) => ({ ...entry, lines: [restored, ...entry.lines] })), ...others, ...domains];
 	await Promise.all([
-		announceSeason(after, { title, entries, note }, { rolls }),
+		announceSeason(after, { title, entries, note, kind }, { rolls }),
 		recordSeasonTurn(ended, { kind, title, entries, note }),
 		timelineSeasonTurn(ended, { kind, title, note, collection, knights: [...knights, ...others], domains })
 	]);
@@ -742,46 +763,54 @@ async function npcsOldAge(company) {
 }
 
 /**
- * A new Age of the world (p17): the Company ticked to grow a stage older, Young
- * to Mature or Mature to Old, reroll their Virtues for it. Anybody else in the
- * world given an Age is asked about afterwards, only where there is somebody.
- * @param {Actor[]} actors Those of the Company who grow older, as ticked when the Age turned.
+ * A new Age of the world (p17): those ticked to grow a stage older, Young to
+ * Mature or Mature to Old, reroll their Virtues for it, whether or not they
+ * took part in the turn. Anybody else in the world given an Age is asked about
+ * afterwards, ticked, only where there is somebody.
+ * @param {Actor[]} actors Those who grow older, as ticked on their rows when the Age turned.
  * @param {Set<Actor>} company Everybody in the Company, whom the Age's turn has seen to already.
+ * @param {Set<Actor>} asked Those left out of the turn whose rows already asked, so they aren't asked about again.
  */
-async function growOlder(actors, company) {
+async function growOlder(actors, company, asked) {
 	await npcsOldAge(company);
-	const npcs = othersOfAge(company).filter((actor) => olderAge(actor.system.age));
-	// Offered, not ticked, so a new Age doesn't reroll the whole world by default.
+	const npcs = othersOfAge(company).filter((actor) => olderAge(actor.system.age) && !asked.has(actor));
+	// Ticked, since some twenty years have gone by for them too (p203). The Referee unticks any who stay as they were.
 	const others = npcs.length
 		? await chooseCompany({
 			title: t("time.aging.title"),
 			icon: "fa-solid fa-hourglass-half",
 			intro: t("time.aging.newAgeOthers"),
 			ok: t("time.aging.roll"),
-			others: npcs,
+			present: npcs,
 			onlyGiven: true
 		})
 		: [];
+	const grown = [];
 	for (const actor of [...actors, ...(others ?? []).map(({ actor }) => actor)]) {
 		const age = olderAge(actor.system.age);
-		if (age) await rollAging(actor, age);
+		if (age) grown.push({ actor, age, aged: await agedByRoll(actor, age) });
 	}
+	if (!grown.length) return;
+	await updateActors(grown.map(({ actor, aged }) => [actor, aged.update]), causedBy("aging"));
+	// One card at a time, so they stand in the order they were listed.
+	for (const { actor, age, aged } of grown) await tellAging(actor, age, aged);
 }
 
 /**
- * Every Realm's resolved Myths, each owed a new Myth in its place now the
+ * Every Realm's resolved Myths but the Tutorial's practice Realm's, each owed a new Myth in its place now the
  * Season has turned (p27). Played alone, one the Company never met has no
  * name to give, as on the Toolkit: read off the whole Realm, since a Myth not
  * yet met keeps no roll to match its note by.
- * @returns {Promise<{scene: string, number: number, name: string}[]>}
+ * @returns {Promise<{scene: string, id: string|null, number: number, name: string}[]>}
  */
 async function mythsToReplace() {
-	const waiting = game.scenes.filter((scene) => isRealmScene(scene))
+	const waiting = game.scenes.filter(isCampaignRealm)
 		.flatMap((scene) => resolvedMyths(getRealm(scene).realm, getMythNotes(scene)).map((myth) => ({ scene, myth })));
 	if (!waiting.length) return [];
 	const index = await loadArtIndex();
 	return waiting.map(({ scene, myth }) => ({
 		scene: scene.id,
+		id: myth.id ?? null,
 		number: myth.number,
 		name: mythKeptFromMe(myth, scene) ? t("solo.unknownMyth") : mythEntry(index, myth).name
 	}));
@@ -823,13 +852,14 @@ function emptySeatNotices(domains) {
  * @param {string|null} [report.note]
  * @param {object} [options] For postCard.
  */
-export async function announceSeason(calendar, { title, entries, note = null }, options) {
+export async function announceSeason(calendar, { title, entries, note = null, kind = null }, options) {
 	const domains = worldDomains();
 	const due = crisisRollsDue(domains, calendar);
 	const drama = dramaRollsDue(domains, calendar);
 	// Council tasks whose Phase, Week or Season is up wait to be settled (p20).
 	const tasks = tasksDueNotices(calendar);
 	const myths = await mythsToReplace();
+	const turnActions = refereeButtons(kind === "age" ? "ageCard" : "seasonCard");
 	return postCard(null, "report", {
 		tone: calendar.season,
 		icon: SEASON_ICONS[calendar.season],
@@ -849,7 +879,9 @@ export async function announceSeason(calendar, { title, entries, note = null }, 
 		],
 		replaceMyths: myths.map((myth) => ({ ...myth, label: t("time.due.replaceMyth", { myth: myth.name }) })),
 		hint: [note, t("time.unresolvedHint")].filter(Boolean).join(" "),
-		undo: true
+		undo: true,
+		// What an optional rule has each Knight roll as the Season or the Age turns (actions/referee-extras.js).
+		...(turnActions.length ? { refereeActions: turnActions } : {})
 	}, options);
 }
 
@@ -939,7 +971,7 @@ export async function weeksPass() {
  */
 export async function journeyToDistantRealm() {
 	if (!game.user.isGM) return null;
-	const realms = game.scenes.filter((scene) => isRealmScene(scene) && !scene.active);
+	const realms = game.scenes.filter((scene) => isCampaignRealm(scene) && !scene.active);
 	let destination = null;
 	if (realms.length) {
 		// One of many, so a radio list with one button. "Elsewhere" is never a Scene, so it travels without one.
@@ -999,12 +1031,21 @@ export async function sufferHardship(key) {
 	if (!hardship) return null;
 
 	const name = t(`time.hardship.kinds.${key}.label`);
+	// Somebody who needs no food, warmth or sleep isn't listed for the want of them, and is named as left out (p122).
+	// Nor is a Squire whose home hardened them to it, where the world has such Squires.
+	const reaches = (actor) => hardshipReaches(key, { spared: hardshipsSpared(actor) });
+	const left = companyKnights().filter((actor) => inCompany(actor) && !reaches(actor));
 	// Winter's cold and lost sleep reach a Knight's steed and followers too (p18), listed under the Knight.
 	const company = await chooseCompany({
 		title: name,
 		icon: "fa-solid fa-person-hiking",
-		intro: `${t(`time.hardship.kinds.${key}.hint`)} ${t("time.hardship.intro")}`,
+		intro: [
+			t(`time.hardship.kinds.${key}.hint`),
+			t("time.hardship.intro"),
+			...sparedLines(left, [key])
+		].join(" "),
 		ok: t("time.hardship.roll"),
+		include: reaches,
 		companions: hardship.anybody
 	});
 	if (!company) return null;
@@ -1026,17 +1067,16 @@ export async function sufferHardship(key) {
  * @returns {Promise<object[]>} The card's entries.
  */
 export async function virtueLoss(actors, virtue, { title }) {
-	const abbr = t(`virtues.${virtue}.abbr`);
 	const rolls = [];
 	const entries = [];
 	const updates = [];
 	for (const actor of actors) {
 		const { update, taken } = await rollVirtueLosses(actor, [{ virtue }]);
 		if (!taken.length) continue;
-		const [{ roll, from, to }] = taken;
-		rolls.push(roll);
+		const [loss] = taken;
+		rolls.push(loss.roll);
 		updates.push([actor, update]);
-		entries.push({ name: actor.name, lines: [t("time.hardship.lost", { amount: roll.total, virtue: abbr, from, to })] });
+		entries.push({ name: actor.name, lines: [lostLine(loss)] });
 	}
 	await updateActors(updates, causedBy("hardship"));
 	await postCard(null, "report", { title, tagline: calendarLabel(getCalendar()), entries, hint: t("time.hardship.notDamage") }, { rolls });
@@ -1078,6 +1118,17 @@ export async function changeAge(actor, age) {
 }
 
 /**
+ * Who somebody was before they grew older, kept only where the world rolls on
+ * Between the Ages, one of whose entries has them stay as they were.
+ * @param {Actor} actor As they still are.
+ * @param {string} to The Age they grow into.
+ * @returns {object} To spread into the update that makes them older.
+ */
+const agedFrom = (actor, to) => (betweenEventsOn()
+	? { [`flags.${SYSTEM_ID}.${AGED_FROM_FLAG}`]: { from: actor.system.age, to, age: getCalendar().age, virtues: Object.fromEntries(VIRTUES.map((key) => [key, { value: actor.system.virtues[key].value, max: actor.system.virtues[key].max }])) } }
+	: {});
+
+/**
  * Grow a character older with their Virtues as they are. Their thread still
  * says they aged, with no rolls under it.
  * @param {Actor} actor
@@ -1085,19 +1136,19 @@ export async function changeAge(actor, age) {
  * @returns {Promise<Actor>}
  */
 async function skipAging(actor, age) {
-	await actor.update({ "system.age": age }, causedBy("aging"));
+	await actor.update({ "system.age": age, ...agedFrom(actor, age) }, causedBy("aging"));
 	await timelineAged(actor, age);
 	return actor;
 }
 
 /**
- * Grow a character older, rerolling each Virtue on d12+d6 for each Age they
- * grow into, and tell the table on one card.
+ * Roll what growing older makes of a character: each Virtue on d12+d6 for each
+ * Age they grow into. Nothing is written.
  * @param {Actor} actor
  * @param {string} age One of AGES, older than theirs.
- * @returns {Promise<Record<string, {value: number, max: number}>>} Their Virtues now.
+ * @returns {Promise<{update: object, scores: Record<string, {value: number, max: number}>, steps: string[], rolls: Roll[], lines: object[]}>}
  */
-export async function rollAging(actor, age) {
+async function agedByRoll(actor, age) {
 	const steps = agingSteps(actor.system.age, age);
 	const scores = Object.fromEntries(VIRTUES.map((key) => [key, { value: actor.system.virtues[key].value, max: actor.system.virtues[key].max }]));
 	const rolls = [];
@@ -1109,19 +1160,30 @@ export async function rollAging(actor, age) {
 			const aged = agedScore(scores[key], roll.total, step);
 			lines.push({
 				label: t("time.aging.line", { age: t(`age.${step}`), virtue: t(`virtues.${key}.abbr`) }),
-				value: t("time.aging.value", { rolled: roll.total, from: scores[key].max, to: aged.max })
+				value: t("time.aging.value", { rolled: roll.total, from: scores[key].max, to: aged.max }),
+				text: true
 			});
 			scores[key] = aged;
 		}
 	}
 
-	const update = { "system.age": age };
+	const update = { "system.age": age, ...agedFrom(actor, age) };
 	for (const key of VIRTUES) {
 		update[`system.virtues.${key}.max`] = scores[key].max;
 		update[`system.virtues.${key}.value`] = scores[key].value;
 	}
-	await actor.update(update, causedBy("aging"));
-	await Promise.all([
+	return { update, scores, steps, rolls, lines };
+}
+
+/**
+ * Tell the table, and their thread, how a character has grown older.
+ * @param {Actor} actor
+ * @param {string} age What they are now.
+ * @param {Awaited<ReturnType<typeof agedByRoll>>} aged
+ * @returns {Promise<unknown>}
+ */
+function tellAging(actor, age, { steps, rolls, lines }) {
+	return Promise.all([
 		timelineAged(actor, age, lines.map(({ label, value }) => `${label}: ${value}`)),
 		postCard(actor, "creation", {
 			title: t("time.aging.title"),
@@ -1129,5 +1191,17 @@ export async function rollAging(actor, age) {
 			lines
 		}, { rolls })
 	]);
-	return scores;
+}
+
+/**
+ * Grow a character older, rerolling their Virtues, and tell the table on one card.
+ * @param {Actor} actor
+ * @param {string} age One of AGES, older than theirs.
+ * @returns {Promise<Record<string, {value: number, max: number}>>} Their Virtues now.
+ */
+export async function rollAging(actor, age) {
+	const aged = await agedByRoll(actor, age);
+	await actor.update(aged.update, causedBy("aging"));
+	await tellAging(actor, age, aged);
+	return aged.scores;
 }

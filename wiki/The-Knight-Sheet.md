@@ -4,9 +4,11 @@ The Knight sheet is laid out after the printed character sheet: your Knight's na
 
 A brand new Knight opens on an empty page until they're chosen. See [Choosing a Knight](Choosing-a-Knight).
 
+Every player can open the sheet of any Knight of the Company, and of their steed, Squire and followers, their Domain and its Warbands, to read it. Only whoever plays them, and the Referee, can change it. The Referee can hide one again, or share it further, under **Configure Ownership** on that sheet. [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights) are the Referee's alone to see.
+
 ## The pages
 
-![Dame Isolde Marrow's sheet on the Knight page: portrait, name lines, verse and shield across the top, the Attack bar, Virtues, Conditions, Recovery, Age and Rank, her Successor and Posts on the left, and Ability, Passion, Feats, Gambits and Scars](images/the-knight-sheet-knight-tab.webp)
+![Dame Isolde Marrow's sheet on the Knight page: portrait, name lines, verse and shield across the top, the row of Attack, Duel, Take Damage and Luck Roll, then Virtues, Conditions, Recovery, Age and Rank on the left, and Ability, Passion, Feats and Gambits on the right](images/the-knight-sheet-knight-tab.webp)
 
 The pages are an icon rail hanging off the window's right edge (it moves to the left edge when the window is too close to the right of your screen). Hover an icon to see its name.
 
@@ -37,14 +39,29 @@ Under the header is the action bar, shown to anyone who can edit the Knight:
 - **Take Damage** opens the Damage dialog. See [Combat for Players](Combat-for-Players#taking-damage).
 - **Luck Roll** asks the odds and rolls the Luck die. See [Saves, Luck and Feats](Saves-Luck-and-Feats#the-luck-roll).
 
+### Still to do
+
+While something is left of making the Knight, a **Still to do** line stands under the header on every page, with a button for each thing:
+
+- **Choose your Knight** opens the [Choose a Knight](Choosing-a-Knight) window. Writing a name beside **Known as** settles it too.
+- **Add your Ability** and **Add your Passion** come up when the Knight was filled in by hand without one.
+- **Roll on** the table from their page opens that table. Every Knight rolls on it once, when they're made. See [The table on your Knight's page](Property-Steeds-and-Squires#the-table-on-your-knights-page).
+
+Once nothing is left, the line goes.
+
 ### The title bar buttons
 
 The window's title bar carries a few buttons left of Foundry's own:
 
-- **New Knight** rolls or picks a Knight from the book onto this sheet again, replacing their scores, Property, Ability and Passion (Scars and the Chronicle stay). On a Squire it reads **Knight this Squire**, and on a Squire just Knighted who hasn't chosen yet, **Choose Their Knight**. See [Choosing a Knight](Choosing-a-Knight).
-- **Domain** opens the Domain this Knight rules, and reads its name once there is one. Until then it is drawn faded and offers to found one; you can also drag a Domain from the Actors tab onto the sheet. See [Domains and Courts](Domains-and-Courts).
-- **NPC Knight** (Referee only) makes this a Knight the Referee plays, kept out of the Company, or unticked, one of the Company again. A Knight a player holds can't be made one. See [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights).
+- **Knight this Squire** shows only on a Squire, and **Choose Their Knight** only on a Squire just Knighted who hasn't chosen yet. See [Choosing a Knight](Choosing-a-Knight).
+- **NPC** (Referee only) makes this an NPC Knight, one the Referee plays, kept out of the Company, or unticked, one of the Company again. A Knight a player holds can't be made one. See [NPC Knights](NPCs-Structures-and-Compendiums#npc-knights).
+- **Page** opens your Knight's own page of the rulebook, as printed. Scroll to read down it, or widen the window to enlarge it. Anyone who can open the sheet can use it, even when players aren't allowed the whole book, and a Referee's window has a **Show Players** button. It shows once the Referee has [brought in the rulebook](Bringing-In-Your-Rulebook), and only for one of the book's Knights.
 - **Ledger** opens every change ever made to the Knight. See [The Ledger](#the-ledger).
+
+The three dots (**Toggle Controls**) open a menu that also holds:
+
+- **New Knight**, which rolls or picks a Knight from the book onto this sheet again, replacing their scores, Property, Ability and Passion (Scars and the Chronicle stay). See [Choosing a Knight](Choosing-a-Knight#choosing-again-new-knight).
+- **Copy Document UUID**, Foundry's own button, moved here from the title bar on all of the system's sheets.
 
 ## The Knight page
 
@@ -77,6 +94,8 @@ The window's title bar carries a few buttons left of Foundry's own:
 
 **Take a Seat** gives the Knight a seat on a Council. It opens one list, a group per Domain, with every seat and who holds it now (**Empty**, **Held by** a name, or **Theirs now**). Pick one and press **Take a Seat**.
 
+**Found a Domain** shows while the Knight rules no Domain, to whoever can edit them. It founds one for them to rule; you can also drag a Domain from the Actors tab onto the sheet. Once they rule one, the button goes and the Domain is the **Ruler** line at the top of the list. See [Domains and Courts](Domains-and-Courts).
+
 ![The Seat Sir Corvin Ashby on a Council window, with the Merrow Tower group listing Steward, Marshal, Sheriff and Envoy each held by a Retainer and The Circle with Sir Oswin Hale sitting, Envoy picked, and Take a Seat at the foot](images/the-knight-sheet-take-a-seat.webp)
 
 - Only Domains you hold are offered (the Referee sees them all), and never one the Knight rules: a ruler doesn't sit on their own Council.
@@ -99,11 +118,11 @@ See [Scars, Death and Successors](Scars-Death-and-Successors#successors).
 
 ### Ability, Passion, Feats and Gambits
 
-- **Ability** and **Passion** are rows like any possession: click the name to show it in chat, and hover for the pencil that opens it. A Passion's row has a wine glass to indulge it and restore SPI. A Knight with no Ability or Passion has **+ Ability** / **+ Passion** buttons.
-- **Stances.** An Ability that takes up a stance or swears a quest has a button on its row: **Take up this stance** or **Swear the quest**. While it holds, it shows as a pill among the Conditions, and the Armour total counts it. It ends by its own rule (some as the Knight's next turn starts), from its row again, or with the × on its pill. While a quest is sworn, resting brings back no GD.
-- Some Abilities add other buttons to their row, such as a horn to blow in a Combat.
-- **Feats** lists Smite, Focus and Deny. Clicking one only shows it to the table: each is really performed during an Attack. See [Saves, Luck and Feats](Saves-Luck-and-Feats#feats).
-- **Gambits** lists every Gambit. Click one to post its rule to chat. See [Combat for Players](Combat-for-Players#gambits).
+- **Ability** and **Passion** are rows like any possession: click the name to show it in chat, and hover for the pencil that opens it. A Passion's row has a wine glass to indulge it and restore SPI. Two of the book's Passions are also offered as their moment comes: one when the Company enters a Myth's hex, on the Referee's arrival card, and one when an ally nearby is Mortally Wounded, on a card for that Knight's player or the Referee. **Offered when**, in a Passion's own window, sets this for any Knight. A Knight with no Ability or Passion has **+ Ability** / **+ Passion** buttons.
+- **Stances.** An Ability that takes up a stance or swears a quest has a button on its row: **Take up this stance** or **Swear the quest**. While it holds, it shows as a pill among the Conditions, and the Armour total counts it. It ends by its own rule (some as the Knight's next turn starts), from its row again, or with the × on its pill. While a quest is sworn, resting brings back no GD. Ending a quest asks whether it's done, which costs nothing, or given up, which costs d12 SPI.
+- Some Abilities add other buttons to their row, such as a horn to blow in a Combat, or a broken link that shatters a chain or lock along with the metal weapon that strikes it.
+- **Feats** lists Smite, Focus and Deny. They are there to read: each is performed during an Attack. See [Saves, Luck and Feats](Saves-Luck-and-Feats#feats).
+- **Gambits** lists every Gambit. They are there to read too: you spend a die on one from the Attack card. Hover a bold rule word in the two lines under them to see what it means. See [Combat for Players](Combat-for-Players#gambits).
 
 ### Scars and the Oath
 
@@ -140,7 +159,7 @@ The **Ledger** button opens a list of every change made to this Knight, grouped 
 - **Type in the search box** to find lines.
 - **Pick from the filter menu** to see one kind of change (Virtues and Guard, Conditions, Property and so on) or one subject within it.
 - **Switch the order** between **Newest first** and **Oldest first**.
-- **Click the pencil** (owners only) to tick lines and **Delete** them. Deleting more than one line asks first. It can't be undone.
+- **Click the pencil** (owners only) to tick lines and **Delete** them. Deleting asks first. It can't be undone.
 
 ## The Chronicle
 
@@ -148,9 +167,9 @@ The **Chronicle** page is a rich-text page for your notes. Click the edit button
 
 ## Small things worth knowing
 
-- **Sheets reopen where you left them.** Knight sheets you had open when you reloaded come back in the same place, on the same page. Turn this off with **Reopen Sheets on Reload** in your settings.
+- **Sheets reopen where you left them.** Sheets you had open when you reloaded come back in the same place, on the same page. So does the Places window, on the same Realm and hex, with its search and filters. Turn this off with **Reopen Sheets on Reload** in your settings.
 - **Knight Tokens show their name on hover to everyone**, so the whole table knows who is who. A display setting chosen by hand on the Token is left alone.
-- **Someone who can only view your Knight** can still click your item names, Feats and Gambits to post them to chat, and open your Knight's table to read it.
+- **Someone who can only view your Knight** can still click your item names to post them to chat, and open your Knight's table to read it.
 - **The Property page keeps its order.** Dragging a possession among things of another kind snaps it back and says why. See [Property, Steeds and Squires](Property-Steeds-and-Squires#the-property-list).
 
 ## See also

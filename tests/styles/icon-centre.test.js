@@ -2,11 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SHEET_FONTS } from "../../module/fonts.js";
-import { split } from "../mocks/css.js";
+import { declarations, split } from "../mocks/css.js";
 
 const root = join(import.meta.dirname, "..", "..");
 const sheets = Object.fromEntries(
-	["mythic-bastionland.css", "chat.css", "gm-toolkit.css", "timeline.css", "core-windows.css"].map((name) => [
+	["mythic-bastionland.css", "chat.css", "gm-toolkit.css", "timeline.css", "core-windows.css", "straws.css", "tutorial.css", "settings.css"].map((name) => [
 		name,
 		readFileSync(join(root, "styles", name), "utf8")
 	])
@@ -28,6 +28,8 @@ const BADGES = [
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-page .bastionland-knighthood-help" },
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-page .bastionland-heraldry-painter__arms-counterchange" },
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-site__step-number" },
+	// The seen-from-afar ring in the hex readout.
+	{ sheet: "mythic-bastionland.css", selector: ".bastionland-hex-readout__ring" },
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-page :is(.bastionland-chooser__group, .bastionland-knight-chooser__search-toggle)", font: ".bastionland-page .bastionland-chooser__group" },
 	{ sheet: "mythic-bastionland.css", selector: ".bastionland-page .bastionland-welcome__read", box: ["height"] },
 	{ sheet: "chat.css", selector: ".bastionland-save__die" },
@@ -45,20 +47,8 @@ function pixels(value) {
 	return Number(length[1]) * REM;
 }
 
-/**
- * The declarations of one rule, by its exact selector.
- * @param {string} sheet The stylesheet's file name.
- * @param {string} selector
- * @returns {Record<string, string>}
- */
-function rule(sheet, selector) {
-	const pattern = new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{\r?\n([\\s\\S]*?)\\}`, "m");
-	const found = pattern.exec(sheets[sheet]);
-	expect(found, `no ${selector} rule in ${sheet}`).not.toBeNull();
-	return Object.fromEntries(
-		[...found[1].matchAll(/^\t([\w-]+):\s*([^;]+);/gm)].map((match) => [match[1], match[2].trim()])
-	);
-}
+/** What one rule declares, by its exact selector. */
+const rule = (sheet, selector) => declarations(sheets[sheet], selector);
 
 describe("the badges that centre a glyph or a figure", () => {
 	/*
@@ -71,6 +61,18 @@ describe("the badges that centre a glyph or a figure", () => {
 		for (const side of box) expect(pixels(declarations[side]) % 1, `${side} of ${selector}`).toBe(0);
 		// Where badges share their box, each sets its own lettering size.
 		expect(pixels(rule(sheet, font)["font-size"]) % 1, `font-size of ${font}`).toBe(0);
+	});
+
+	/*
+	 * A chat card's roll took the card's 18.9px line, so its figure stood 7px or
+	 * 8px under the disc's top by where the card lay in the log. Measured offline
+	 * with probe-card-roll.mjs: 7px above and below at every position.
+	 */
+	it("stands a chat card's roll in the middle of its disc", () => {
+		const roll = rule("chat.css", ".bastionland-card__roll");
+		expect(pixels(roll["line-height"]) % 1).toBe(0);
+		expect(pixels(roll["padding-bottom"])).toBe(2);
+		expect(pixels(roll["line-height"]) + pixels(roll["padding-bottom"])).toBe(pixels(roll.height));
 	});
 
 	/*
@@ -87,6 +89,26 @@ describe("the badges that centre a glyph or a figure", () => {
 			.map((match) => match[1])
 			.filter((selector) => selector !== ".bastionland-site__number");
 		for (const selector of stretched) expect(selector).toContain("select.bastionland-site__number");
+	});
+
+	/* Measured: without the pixel, the Attack card's Damage sat 0.4 to 1.7px under the burst beside it. */
+	it("lifts the Damage's figures level with the burst beside them", () => {
+		const total = ".bastionland-card__damage-total";
+		expect(rule("chat.css", total)["align-items"]).toBe("center");
+		expect(rule("chat.css", `${total} i`)["line-height"]).toBe("1");
+		const figures = rule("chat.css", `${total} strong`);
+		expect(figures["line-height"]).toBe("1");
+		expect(figures.position).toBe("relative");
+		expect(figures.top).toBe("-1px");
+		expect(pixels(figures["font-size"]) % 1).toBe(0);
+	});
+
+	/* Measured: 10px over the name's capitals and 10px under the last line's foot, at 1x, 1.25x and 1.5x. */
+	it("stands who a card is about in the middle of their band", () => {
+		const band = ".bastionland-card__result";
+		expect(rule("chat.css", band).padding).toBe("0.5rem 0.6rem 0.25rem");
+		expect(rule("chat.css", `${band}-who`)).toMatchObject({ "font-size": "1.5rem", "line-height": "1.75rem" });
+		expect(rule("chat.css", `${band}-what`)).toMatchObject({ "font-size": "1.125rem", "line-height": "1.5rem" });
 	});
 
 	it("keeps the round icon buttons square, with room around the glyph", () => {
@@ -226,6 +248,15 @@ describe("centring the letters", () => {
 	});
 
 	/*
+	 * A chat card's title icon stood 0.7 to 2px over its capitals, and is within
+	 * a pixel once lowered by one (probe-title-ink.mjs at 1x, 1.25x and 1.5x,
+	 * 2026-12-27).
+	 */
+	it("lowers a card title's icon to the middle of its capitals", () => {
+		expect(rule("chat.css", ".bastionland-card:not(.bastionland-card--painted) .bastionland-card__title > i")).toEqual({ position: "relative", top: "1px" });
+	});
+
+	/*
 	 * The Time page's "This Season: Harvest" is a heading, so all capitals, with
 	 * the Season's leaf beside it at 0.75em: the leaf rises by the heading's
 	 * 0.125em, 0.1667em of its own size. Measured offline by ink
@@ -277,6 +308,21 @@ describe("centring the letters", () => {
 	});
 
 	/*
+	 * A Settings page's groups fold under their headings, each with a chevron
+	 * after its hairline at the far right. The heading is all capitals, so the
+	 * chevron rises to their middle as the hairline does, by the Places heads'
+	 * own measure. Measured offline with the text-centring skill's audit at 1×,
+	 * 1.25× and 1.5× (2026-12-26): 0.1px; with no rise, the chevron sat 3.3px low.
+	 */
+	it("raises a Settings group's chevron to its heading's capitals", () => {
+		expect(rule("settings.css", ".bastionland-settings__head > .bastionland-heading > i")).toMatchObject({ position: "relative", top: "-0.21rem", order: "1", "font-size": "0.75rem" });
+		// Turned over where it stands once open, so it keeps its middle.
+		expect(rule("settings.css", ".bastionland-settings__group[open] > .bastionland-settings__head > .bastionland-heading > i")).toEqual({ rotate: "180deg" });
+		const page = readFileSync(join(root, "templates/actor/parts/settings-tab.hbs"), "utf8");
+		expect(page).toContain('<summary class="bastionland-settings__head"><h2 class="bastionland-heading">{{localize title}}<i class="fa-solid fa-chevron-down" inert></i></h2></summary>');
+	});
+
+	/*
 	 * Icon-plus-label rows in the Caps face whose labels are mostly small
 	 * capitals, so they centre on its line box as it stands: the welcome
 	 * window's places (centred, not on the baseline) and the written Knight's
@@ -293,7 +339,7 @@ describe("centring the letters", () => {
 		expect(where).toMatchObject({ display: "flex", "align-items": "center", "font-family": "var(--bastionland-font-caps)" });
 		const welcome = readFileSync(join(root, "templates/apps/welcome.hbs"), "utf8");
 		const terms = [...welcome.matchAll(/<dt><i class="[^"]+" inert><\/i> \{\{localize "([^"]+)"\}\}<\/dt>/g)].map((match) => label(match[1]));
-		expect(terms).toHaveLength(4);
+		expect(terms).toHaveLength(5);
 		expect(terms.filter((term) => !smallCaps(term))).toEqual([]);
 
 		const ownKnight = readFileSync(join(root, "templates/apps/own-knight.hbs"), "utf8");
@@ -303,6 +349,24 @@ describe("centring the letters", () => {
 			expect(smallCaps(label(button[1])), name).toBe(true);
 			expect(rules.filter(({ selectors }) => selectors.some((selector) => selector.includes(name))), `${name} has no rule of its own`).toEqual([]);
 		}
+	});
+
+	/*
+	 * The welcome window's ticks stand in a column of their own on the first
+	 * line, which they centre on by taking its line height, and the button to
+	 * read the book is a cell of the grid, not a word in the sentence that
+	 * wraps with it. Measured offline (probe-welcome.mjs): within 0.6px.
+	 */
+	it("keeps the welcome window's ticks on their first line and its path and button out of the sentence", () => {
+		const row = ".bastionland-welcome :is(.bastionland-welcome__found, .bastionland-welcome__done)";
+		expect(rule("mythic-bastionland.css", row)).toMatchObject({ display: "flex", "align-items": "flex-start" });
+		expect(rule("mythic-bastionland.css", `${row} > i`)).toMatchObject({ flex: "none", "line-height": "inherit" });
+
+		expect(rule("mythic-bastionland.css", ".bastionland-welcome__copy")).toMatchObject({ display: "grid", "align-items": "center" });
+		const welcome = readFileSync(join(root, "templates/apps/welcome.hbs"), "utf8");
+		const sentences = [...welcome.matchAll(/<p class="bastionland-welcome__done">([\s\S]*?)<\/p>/g)].map((match) => match[1]);
+		expect(sentences.length).toBeGreaterThan(0);
+		for (const sentence of sentences) expect(sentence).not.toMatch(/<(code|button)/);
 	});
 
 	/*
@@ -388,7 +452,7 @@ describe("centring the letters", () => {
 	 * (fixture/item-read-uses, fixture/timeline-invite); each keeps its own size.
 	 */
 	it.each([
-		["mythic-bastionland.css", ".bastionland-page--item > .bastionland-button"],
+		["mythic-bastionland.css", ".bastionland-page--item .bastionland-rail-dialog__page > .bastionland-button"],
 		["mythic-bastionland.css", ".bastionland-page .bastionland-structure__carries input"],
 		["timeline.css", ".bastionland-timeline__invite > .bastionland-button"]
 	])("keeps %s's %s to its own height in a column", (sheet, selector) => {
@@ -439,7 +503,7 @@ describe("centring the letters", () => {
 			}
 		}
 		// Made in a script, with no markup to find them by.
-		for (const name of ["bastionland-realm-drawing__finish", "bastionland-company-button", "bastionland-solo-tag"]) buttonClasses.add(name);
+		for (const name of ["bastionland-map-button", "bastionland-realm-drawing__finish", "bastionland-company-button", "bastionland-company-reroll", "bastionland-solo-tag"]) buttonClasses.add(name);
 		// Badges that hold a figure alone, which is trimmed to itself or takes the line beside it.
 		for (const name of ["bastionland-gm-toolkit__omen-number", "bastionland-armour--score"]) apart.add(name);
 		for (const name of apart) buttonClasses.delete(name);
@@ -460,7 +524,7 @@ describe("centring the letters", () => {
 			".bastionland-realm-panel__swatch",
 			".bastionland-realm-panel__swatch--wide",
 			".bastionland-expand .bastionland-expand__restore",
-			"button.bastionland-company-button",
+			"button.bastionland-map-button",
 			".bastionland-travels-chart__whole",
 			".bastionland-timeline__menu > summary"
 		];
@@ -542,12 +606,14 @@ describe("centring the letters", () => {
 		// The solid button's height is written once, and everything as tall reads it.
 		const solid = [...css.matchAll(/--bastionland-button-height:\s*([\d.]+rem)/g)].map((match) => match[1]);
 		expect(solid).toHaveLength(1);
-		const tall = [...css.matchAll(/[\s;{](height|min-height|--[\w-]+):\s*([^;}]+)/g)].filter(([, , value]) => value.trim() === solid[0]);
+		const tall = [...css.matchAll(/[\s;{](height|min-height|--[\w-]+):\s*([^;}]+)/g)]
+			// A score box's width, which only happens to be as much.
+			.filter(([, name, value]) => name !== "--bastionland-score-max" && value.trim() === solid[0]);
 		expect(tall.map(([, name]) => name)).toEqual(["--bastionland-button-height"]);
 		expect(rule("mythic-bastionland.css", ".bastionland-session-end .bastionland-button").height).toBe("var(--bastionland-button-height)");
 		const heights = [
 			...solid,
-			rule("chat.css", ".bastionland-session-end__finish").height,
+			rule("chat.css", ".bastionland-window-finish").height,
 			rule("chat.css", ".bastionland-ledger-window .bastionland-ledger__toolbar button").height
 		];
 		for (const height of heights) expect(pixels(height) % 2, height).toBe(0);
@@ -578,6 +644,8 @@ describe("centring the letters", () => {
 	it("centres a radio or tick box on the first line of a two-line choice, with no fixed nudge", () => {
 		// The body font's line box is centred on its capitals, so the box's middle on the line's
 		// middle is its capitals' too. A fixed em nudge set it 2–3px low (measured 2026-10-25).
+		// With none chosen, Foundry would paint a radio's ring in the paper's own colour.
+		expect(rule("mythic-bastionland.css", ':is(.bastionland-page, .bastionland-dialog .window-content) input[type="radio"]:indeterminate::before')).toMatchObject({ color: "var(--checkbox-background-color)", position: "static" });
 		const input = rule("chat.css", ".bastionland-check:has(.bastionland-check__detail) > input");
 		expect(input["line-height"]).toBe("inherit");
 		expect(input["margin-block-start"]).toBe("calc((1lh - var(--checkbox-size)) / 2)");
@@ -677,7 +745,10 @@ describe("centring the letters", () => {
 		expect(posts).toContain('<ul class="bastionland-items bastionland-court">');
 		expect(posts).toContain('<div class="bastionland-item__line">');
 		expect(posts).toMatch(/<button type="button" class="bastionland-icon" data-action="\{\{leave\.action\}\}"/);
-		expect(posts).toMatch(/<div class="bastionland-adds">\s*<button type="button" class="bastionland-button" data-action="takeSeat"/);
+		expect(posts).toMatch(/<div class="bastionland-adds">\s*\{\{#if posts\.canTake\}\}\s*<button type="button" class="bastionland-button" data-action="takeSeat"/);
+		// Found a Domain is the same shared button beside it, spaced by the row's gap: both +0.5px, the small caps'
+		// target, at 1×, 1.25× and 1.5×, and a planted 4px caught (fixture/knight-posts-empty and -found, 2026-12-24).
+		expect(posts).toMatch(/\{\{#if posts\.canFound\}\}\s*<button type="button" class="bastionland-button" data-action="foundDomain"/);
 		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-card--pack|\.bastionland-die\.is-waiting(?![\w-])|data-block="posts"|data-pack-action/.test(selector)
 			|| endsWith(selector, "bastionland-court")));
 		const moved = own.filter(({ body }) => /(^|;|\s)(display|line-height|padding|padding-(top|bottom|block)|vertical-align|margin-block-start|top|translate|transform):/.test(body));
@@ -700,11 +771,71 @@ describe("centring the letters", () => {
 		expect(seat).toContain('<label class="bastionland-check">');
 		const sheet = readFileSync(join(root, "templates/actor/knight-sheet.hbs"), "utf8");
 		expect(sheet).toMatch(/<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSuccessor"/);
+		// The Squire's × is the same button in the same row, so the Successor's measurement stands for it.
+		expect(sheet).toMatch(/<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSquire"/);
 		expect(rule("mythic-bastionland.css", ".bastionland-steed")["align-items"]).toBe("center");
 		expect(rule("mythic-bastionland.css", ".bastionland-steed__end")).toEqual({ "margin-inline-start": "auto" });
 		const own = rules.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-council-seat__domains") || endsWith(selector, "bastionland-steed__end")));
 		const moved = own.filter(({ body }) => /(^|;|\s)(line-height|padding|padding-(top|bottom|block)|vertical-align|margin-block-start|align-items|align-self|top|translate|transform):/.test(body));
 		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
+	 * A Knight's page shows their Squire as a card: the conditions on them, and
+	 * on their steed, are the sheet's own pills in the sheet's own row list, and
+	 * the picture-and-name rows are the steed's. probe-squire-card.mjs on
+	 * fixture/knight-squire (a harmed Squire with three conditions, three
+	 * weapons and a pony) put every pill within 0.5px at 1×, 1.25× and 1.5×,
+	 * every entry of a row on one line, and caught a pill pushed down (2026-12-23).
+	 * The names are in the Caps face there: probe-mark-row.mjs put the ×'s ink
+	 * within 1.6px of the name's full capitals, which is its small capitals on
+	 * their mark, and caught a planted 3px. So the card may frame and space what
+	 * it holds and set its names' face, and nothing else of its own may reach a
+	 * pill, a row or the words' line.
+	 */
+	it("leaves the Squire card's pills and rows centred by the shared rules", () => {
+		const glance = readFileSync(join(root, "templates/actor/parts/glance-scores.hbs"), "utf8");
+		expect(glance).toContain('<ul class="bastionland-conditions">');
+		expect(glance).toContain('<li><span class="bastionland-condition bastionland-pill is-derived is-active" data-tooltip="{{hint}}">{{label}}</span></li>');
+		const sheet = readFileSync(join(root, "templates/actor/knight-sheet.hbs"), "utf8");
+		const card = sheet.slice(sheet.indexOf('class="bastionland-squire-card'), sheet.indexOf("{{squireEmpty}}"));
+		// Both rows are the steed's: a picture, then a name or a name over its tags.
+		expect(card.match(/<div class="bastionland-steed">\s*<img class="bastionland-steed__img"/g)).toHaveLength(2);
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-(squire-card|scores--card)/.test(selector)) && !selectors.some((selector) => selector.includes(":where(")));
+		expect(own.length).toBeGreaterThan(5);
+		const reaching = own.filter(({ selectors }) => selectors.some((selector) => /bastionland-(condition|pill|steed__(text|title|end)|item__name|icon)\b/.test(selector)));
+		expect(reaching.map(({ selectors }) => selectors.join(", "))).toEqual([".bastionland-squire-card .bastionland-item__name"]);
+		expect(rule("mythic-bastionland.css", ".bastionland-squire-card .bastionland-item__name")).toEqual({ "font-family": "var(--bastionland-font-caps)", "letter-spacing": "0.03em" });
+		// Their scores: probe-card-scores.mjs reads each name's, figure's and the Armour's ink against its row's solid box.
+		// Full capitals in the Caps face sat 2.5px high, so the Virtues and the Armour are let down; Guard, mostly small
+		// capitals, isn't. All then within 1.4px at 1×, 1.25× and 1.5×, and a planted 3px was caught (2026-12-23).
+		expect(rule("mythic-bastionland.css", ".bastionland-scores--card .bastionland-score__name").padding).toBe("0.25rem 0 0");
+		expect(rule("mythic-bastionland.css", ".bastionland-scores--card .bastionland-score__name--word")["padding-top"]).toBe("0");
+		expect(rule("mythic-bastionland.css", ".bastionland-scores--card .bastionland-armour--score").padding).toBe("0.3125rem 0 0 0.75rem");
+		const box = rule("mythic-bastionland.css", ".bastionland-page .bastionland-scores--card .bastionland-box");
+		expect(box).toMatchObject({ display: "flex", "align-items": "center", "justify-content": "center", "line-height": "1" });
+		for (const { selectors, body } of own) {
+			expect(body, selectors.join(", ")).not.toMatch(/(^|;|\s)(vertical-align|top|translate|transform|text-box|text-box-trim):/);
+		}
+	});
+
+	/*
+	 * What the Squire's card does in play: a broken heart beside each name, a die
+	 * beside each Virtue and crossed swords before each weapon. probe-mark-row.mjs
+	 * on fixture/knight-squire put the die within 0.8px of its Virtue's capitals,
+	 * the swords 0px from their weapon's, and the heart within 1.7px of the name's
+	 * full capitals, where the × sits too, which is its small capitals on their
+	 * mark, at 1×, 1.25× and 1.5× (2026-12-24).
+	 */
+	it("centres the Squire card's heart, dice and swords on the words beside them", () => {
+		const css = "mythic-bastionland.css";
+		expect(rule(css, ".bastionland-squire-card__attack")).toEqual({ display: "inline-flex", "align-items": "center", gap: "0.3em" });
+		expect(rule(css, ".bastionland-squire-card__attack > i")).toEqual({ color: "var(--bastionland-rubric)", "font-size": "0.875em" });
+		expect(rule(css, ".bastionland-score__die")["align-self"]).toBe("center");
+		// The heart is the shared icon button in the ×'s own row, so the ×'s measurement stands for it too.
+		const heart = readFileSync(join(root, "templates/actor/parts/harm-button.hbs"), "utf8");
+		expect(heart).toContain('class="bastionland-icon bastionland-steed__end"');
+		expect(rule(css, ".bastionland-steed__end ~ .bastionland-steed__end")).toEqual({ "margin-inline-start": "0" });
 	});
 
 	/*
@@ -738,6 +869,68 @@ describe("centring the letters", () => {
 		const own = rules.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-gm-toolkit__site-open")));
 		const moved = own.filter(({ body }) => /(^|;|\s)(display|height|min-height|line-height|padding|padding-(top|bottom|block)|align-items|vertical-align):/.test(body));
 		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	// So is the button at a Cast's foot that sets a Battlefield out against it.
+	it("draws a Cast's Battlefield button as the sheet's own button", () => {
+		const cast = readFileSync(join(root, "templates/actor/gm-toolkit/cast.hbs"), "utf8");
+		expect(cast).toMatch(/<button type="button" class="bastionland-button bastionland-gm-toolkit__cast-fight" data-action="fightCast"[^>]*><i class="[^"]+" inert><\/i> /);
+		expect(rule("gm-toolkit.css", ".bastionland-page .bastionland-gm-toolkit__cast-fight").flex).toBe("none");
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-gm-toolkit__cast-fight")));
+		const moved = own.filter(({ body }) => /(^|;|\s)(display|height|min-height|line-height|padding|padding-(top|bottom|block)|align-items|vertical-align):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
+	 * The window that makes a Battlefield lists its ticks as every dialog does
+	 * (.bastionland-check), striped: a row's own rules pad it alike above and
+	 * below and move its words by nothing else, and the number beside a foe is
+	 * centred on the row, not on the name's first line.
+	 */
+	it("pads a Battlefield's rows alike above and below, and centres the number beside a foe on its row", () => {
+		const dialog = readFileSync(join(root, "templates/dialogs/battlefield.hbs"), "utf8");
+		const rows = [...dialog.matchAll(/<label class="([^"]*bastionland-battlefield__row[^"]*)"/g)].map(([, classes]) => classes.replace(/\{\{.*?\}\}.*$/, "").trim());
+		expect(rows.length).toBeGreaterThan(0);
+		for (const classes of rows) expect(classes.split(" ")).toContain("bastionland-check");
+		const [block, inline] = rule("chat.css", ".bastionland-battlefield__row").padding.split(/\s+/);
+		expect(block).toBe("0.2rem");
+		expect(inline).toBe("0.35rem");
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-battlefield__row(?![\w-])/.test(selector) && !selector.includes("__count")));
+		const moved = own.filter(({ body }) => /(^|;|\s)(display|height|min-height|line-height|padding-(top|bottom|block)|align-items|vertical-align):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+		expect(rule("chat.css", ".bastionland-dialog .bastionland-battlefield__count")).toMatchObject({ flex: "none", "align-self": "center" });
+	});
+
+	// The same window's folds, a Myth's Cast or whoever is filed together: the heading's name, count and arrow share
+	// one centred row, padded as the rows under it, and the arrow is an element so the audit sees it.
+	it("centres a Battlefield fold's heading on one row, padded as its rows are", () => {
+		const head = rule("chat.css", ".bastionland-battlefield__fold > summary");
+		expect(head).toMatchObject({ display: "flex", "align-items": "center", padding: rule("chat.css", ".bastionland-battlefield__row").padding });
+		expect(head["line-height"]).toBeUndefined();
+		expect(rule("chat.css", ".bastionland-battlefield__fold > summary > i")).toMatchObject({ flex: "none", width: "0.75rem", "font-size": "0.75rem" });
+		const dialog = readFileSync(join(root, "templates/dialogs/battlefield.hbs"), "utf8");
+		expect(dialog).toMatch(/<summary>\s*<span class="bastionland-battlefield__fold-name bastionland-as-named">\{\{name\}\}<\/span>\s*<span class="bastionland-battlefield__fold-count"[^>]*>\{\{count\}\}<\/span>\s*<i class="fa-solid fa-chevron-down" inert><\/i>\s*<\/summary>/);
+	});
+
+	// Its two columns are boxes of one width that begin and end level, and the words in each begin on one line: the
+	// browser's 2px beside a fieldset is off, and what is set in for its stripe is pulled out again by as much.
+	it("lines up a Battlefield's columns, and the words down each of them", () => {
+		expect(rule("chat.css", ":where(.bastionland-dialog, .bastionland-item-window) fieldset").margin).toBe("0");
+		const sides = rule("chat.css", ".bastionland-battlefield__sides");
+		expect(sides.display).toBe("grid");
+		expect(sides["align-items"]).toBeUndefined();
+		const inset = rule("chat.css", ".bastionland-battlefield__row").padding.split(/\s+/)[1];
+		expect(rule("chat.css", ".bastionland-battlefield__company > .bastionland-battlefield__row")["margin-inline"]).toBe(`-${inset}`);
+		expect(rule("chat.css", ".bastionland-battlefield__lists")["margin-inline"].split(/\s+/)[0]).toBe(`-${inset}`);
+		expect(rule("chat.css", ".bastionland-battlefield__head").padding.split(/\s+/)[1]).toBe(inset);
+	});
+
+	// A folder may be called Warbands, and a Myth's Cast anything: none of them is the rule word, in bold.
+	it("marks every name in a Battlefield's lists as a name, not a rule", () => {
+		const dialog = readFileSync(join(root, "templates/dialogs/battlefield.hbs"), "utf8");
+		const names = [...dialog.matchAll(/<span class="([^"]*)">\{\{name\}\}<\/span>/g)].map(([, classes]) => classes.split(" "));
+		expect(names).toHaveLength(4);
+		for (const classes of names) expect(classes).toContain("bastionland-as-named");
 	});
 
 	// A Chronicle's or notes' words stand as far from the frame above as at the sides.
@@ -792,6 +985,226 @@ describe("centring the letters", () => {
 		expect(card).toMatch(/<div class="bastionland-card__actions">\s*<button type="button" data-wilderness-reset="[^"]*"><i class="[^"]+" inert><\/i> /);
 		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-wilderness-tables__(add|tools\s*>)|data-wilderness-reset/.test(selector)));
 		const moved = own.filter(({ body }) => /(^|;|\s)(display|height|min-height|line-height|padding|padding-(top|bottom|block)|align-items|vertical-align|top|transform|font-family):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
+	 * A hex's pictures in Places: the line under each of the Referee's that says whether it's shown is the line
+	 * under their note, word button and all, Add a Picture is one of the Lay of the Land's own buttons, and the
+	 * cross over a picture is the shared icon button. A headless render of the hex's detail, as a Referee and as
+	 * a player, measured 0 off the middle for each line and 0.5 for the button at 1x, 1.25x and 1.5x under both
+	 * Foundry 13's styles and 14's, and flagged them at 3 once their icons were put out (2026-12-26). The tiles
+	 * may move none of them off what was measured.
+	 */
+	it("draws a hex's pictures with the note's own lines and buttons, and their cross as the shared icon button", () => {
+		const gm = readFileSync(join(root, "templates/apps/parts/hex-gm.hbs"), "utf8");
+		const tiles = readFileSync(join(root, "templates/apps/parts/picture-tiles.hbs"), "utf8");
+		expect(gm).toContain('{{> "bastionland.picture-tiles" this ');
+		const lines = [...tiles.matchAll(/<p class="([^"]+)">\s*<i class="fa-solid [^"]+" inert><\/i>\s*<span>[^<]+<button type="button" class="([^"]+)"/g)];
+		expect(lines.map(([, line, word]) => [line.split(" ")[0], word])).toEqual([
+			["bastionland-hex-lore__told-state", "bastionland-hex-lore__told-tell"],
+			["bastionland-hex-lore__told-state", "bastionland-hex-lore__told-tell"]
+		]);
+		expect(tiles).toMatch(/<button type="button" class="bastionland-icon bastionland-hex-pictures__remove bastionland-reveal" /);
+		expect(gm).toMatch(/<div class="bastionland-hex-lore__grid">\s*<button type="button" data-action="addPicture" [^>]*><i class="fa-solid fa-image" inert><\/i> /);
+		// Laid across, so spaced by the gap alone.
+		const across = rules.find(({ selectors }) => selectors.some((selector) => selector.includes(".bastionland-omen-scenes") && selector.endsWith("> li")));
+		expect(across.selectors.join(",")).toContain(".bastionland-hex-pictures");
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-hex-pictures")));
+		expect(own.length).toBeGreaterThan(0);
+		// None reaches into the lines or the buttons it borrows.
+		expect(own.flatMap(({ selectors }) => selectors).filter((selector) => /told-|hex-lore__grid|> i\b/.test(selector))).toEqual([]);
+		// And the cross keeps the icon button's whole-pixel disc and glyph.
+		const cross = own.filter(({ selectors }) => selectors.some((selector) => selector.includes("__remove")));
+		const moved = cross.filter(({ body }) => /(^|;|\s)(display|width|height|min-height|line-height|font-size|padding|padding-(top|bottom|block)|align-items|vertical-align|transform):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
+	 * A Site's pictures, in its key and under the players' map, are a hex's tiles again: the same line under each
+	 * of the Referee's, the same cross, and Add a Picture as the dashed bar that ends a list. A headless render of
+	 * the Site's window, as a Referee and as a player, measured 0 off the middle for each line and 0.5 for the bar
+	 * at 1x, 1.25x and 1.5x, with the icon buttons' glyphs dead centre on their 24px discs, and flagged the lines
+	 * at 4 and the bar at 3.5 once they were put out (2026-12-26). The Site's own rules may move none of them.
+	 */
+	it("draws a Site's pictures with a hex's tiles, lines and cross, and adds one with the list's dashed bar", () => {
+		const key = readFileSync(join(root, "templates/apps/site-key.hbs"), "utf8");
+		// The very tiles a hex has, whose lines and cross are held to the note's above.
+		expect(key.match(/\{\{> "bastionland\.picture-tiles" pictures listClass="bastionland-site__pictures" /g)).toHaveLength(2);
+		expect(key).toMatch(/<button type="button" class="bastionland-button bastionland-button--add" data-action="addPicture" [^>]*><i class="fa-solid fa-image" inert><\/i> /);
+		// A point's own is the shared icon button, beside the eye, in a row of their own.
+		expect(key).toMatch(/<span class="bastionland-site__entry-tools">\s*\{\{#unless pictures\.full\}\}\s*<button type="button" class="bastionland-icon" data-action="addPicture" data-point="\{\{key\}\}"/);
+		const players = readFileSync(join(root, "templates/apps/site-map.hbs"), "utf8");
+		expect(players).toContain('{{> "bastionland.shown-pictures" pictures=pictures}}');
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-site__(pictures|entry-tools|shown)/.test(selector)));
+		expect(own.length).toBe(3);
+		// None reaches into the tiles, the lines or the buttons it borrows.
+		expect(own.flatMap(({ selectors }) => selectors).filter((selector) => /[ >+~]/.test(selector.trim()))).toEqual([]);
+		const moved = own.filter(({ body }) => /(^|;|\s)(height|min-height|line-height|font-size|font-family|padding|padding-(top|bottom|block)|vertical-align|top|transform):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
+	 * The hex a Site is in: in the Site's key, the hex chip the chat cards have with two icon buttons, or the
+	 * dashed bar while it has none; in Places, a line for each Site of the hex, as the note's own; on the Toolkit's
+	 * row, one of its chips. A headless render of the real sheet and of these templates measured no more than 0.5
+	 * off the middle for a chip and 1 for an icon and its words at 1x, 1.25x and 1.5x, and flagged the chips once
+	 * they were put out (2026-12-27). Nothing of the Site's own may move them off what was measured.
+	 */
+	it("draws a Site's hex with the shared hex chip, icon buttons, told lines and Toolkit chips", () => {
+		const read = (file) => readFileSync(join(root, "templates", file), "utf8");
+		const key = read("apps/site-key.hbs");
+		const place = key.slice(key.indexOf("{{#with place}}"), key.indexOf("{{/with}}"));
+		expect([...place.matchAll(/<button type="button" class="([^"]+)" data-action="(\w+)"/g)].map(([, classes, action]) => [action, classes])).toEqual([
+			["chooseHex", "bastionland-icon"],
+			["leaveHex", "bastionland-icon"],
+			["chooseHex", "bastionland-button bastionland-button--add"]
+		]);
+		// The chip is the cards' own, there and for a Pond's partner in the Lay of the Land.
+		expect(place).toContain('{{> "bastionland.hex-target" this action="showHex" ');
+		expect(read("apps/parts/hex-gm.hbs")).toContain('{{> "bastionland.hex-target" this action="showPairedHex" ');
+		// Laid across and spaced by the gap alone, and the only rule of the Site's own here.
+		expect(rule("mythic-bastionland.css", ".bastionland-site__hex")).toEqual({ display: "flex", "align-items": "center", gap: "0.3rem" });
+		expect(rules.filter(({ selectors }) => selectors.some((selector) => /site__hex/.test(selector)))).toHaveLength(1);
+		const between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)));
+		const lines = [
+			between(read("apps/parts/hex-gm.hbs"), "{{!-- The Sites in this hex", "{{!-- What the table has left open"),
+			between(read("apps/parts/travels-hex-detail.hbs"), "{{#if sites.length}}", "{{!-- A heading of its own")
+		].join("");
+		expect(lines.match(/<p class="bastionland-hex-lore__told-state">\s*<i class="fa-solid fa-dungeon" inert><\/i>\s*<span>/g)).toHaveLength(3);
+		expect(lines.match(/<p /g)).toHaveLength(3);
+		const words = [...lines.matchAll(/<button type="button" class="([^"]+)"/g)].map(([, classes]) => classes);
+		expect(words).toHaveLength(4);
+		for (const classes of words) expect(classes).toMatch(/^bastionland-hex-lore__told-tell(\{\{#if sites\.length\}\} is-leading\{\{\/if\}\})?$/);
+		// A word that starts its line moves across only.
+		expect(rule("mythic-bastionland.css", ".bastionland-page button.bastionland-hex-lore__told-tell.is-leading")).toEqual({ "margin-left": "0" });
+		const chips = [...read("actor/gm-toolkit/places.hbs").matchAll(/<(?:button type="button"|span) class="([^"]+)"[^>]*><i class="fa-solid fa-location-dot" inert><\/i> \{\{hex\}\}/g)].map(([, classes]) => classes);
+		expect(chips).toEqual([
+			"bastionland-gm-toolkit__chip bastionland-pill bastionland-gm-toolkit__chip--button",
+			"bastionland-gm-toolkit__chip bastionland-pill"
+		]);
+	});
+
+	/*
+	 * The Realm Key lists a hex in every row, and a chip in each made the card busy: each is the scope alone at the
+	 * row's right edge, the shared icon button. A headless render measured the glyph dead centre on a 24px disc and
+	 * the words' capitals no more than 0.8 off the glyph's middle at 1x, 1.25x and 1.5x, and flagged a scope put 3
+	 * out (2026-12-27, and again on 2026-12-28 once a card cleared Foundry's button from every icon button in it,
+	 * as a dialog does: its least height made the disc an oval).
+	 */
+	it("ends a Realm Key's row with the scope alone, the shared icon button", () => {
+		const read = (file) => readFileSync(join(root, "templates", file), "utf8");
+		expect(read("chat/parts/hex-target.hbs")).toMatch(/\{\{#if iconOnly\}\}\s*<button type="button" class="bastionland-icon" [^>]*><i class="fa-solid fa-crosshairs" inert><\/i><\/button>/);
+		const rows = [...read("chat/realm-key.hbs").matchAll(/<li class="([^"]*)">(.*)<\/li>/g)];
+		expect(rows).toHaveLength(3);
+		for (const [, classes, row] of rows) {
+			expect(classes).toBe("bastionland-card__key-row");
+			expect(row).toMatch(/^<span class="bastionland-card__key-words">.*<\/span>\{\{> "bastionland\.hex-target" where iconOnly=true\}\}$/);
+		}
+		// Foundry's button is cleared off it before .bastionland-icon, further down the sheet, gives it its whole pixels.
+		const cleared = ":where(.bastionland-dialog .window-content, .bastionland-card) .bastionland-icon";
+		expect(rules.find(({ selectors }) => selectors.includes(cleared)).body).toMatch(/min-height: 0;\s*margin: 0;\s*padding: 0;\s*border: none;/);
+		expect(css.indexOf(cleared)).toBeLessThan(css.indexOf("\n.bastionland-icon {"));
+		// Nothing of a card's own sizes or moves it.
+		expect(rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-card.* \.bastionland-icon|hex-scope/.test(selector)))).toHaveLength(1);
+		expect(rule("chat.css", ".bastionland-card__key-row")).toEqual({ display: "flex", "align-items": "center", gap: "0.3rem" });
+		expect(rule("chat.css", ".bastionland-card__key-words")).toEqual({ flex: "1", "min-width": "0" });
+	});
+
+	/*
+	 * Draw Straws and Seerbones build their cards in script, from the same parts (module/apps/table-card.js), so
+	 * no template shows what they draw: each name is a pill, a hand's, the killer's mark or a Knight's, and
+	 * everything to press in words is the shared button. A headless render measured 0 off the middle for every
+	 * one of them at 1x, 1.25x and 1.5x, and flagged them once their padding was put out (2026-12-26). Neither
+	 * game may move its words off what was measured.
+	 */
+	it("draws the names on a game over the whole screen as pills, and its buttons as the shared button", () => {
+		const read = (file) => readFileSync(join(root, "module/apps", file), "utf8");
+		const parts = read("table-card.js");
+		expect(parts).toContain('el("button", "bastionland-button")');
+		expect(parts).toContain('el("span", `bastionland-pill bastionland-table-card__label ${className}${active ? " is-active" : ""}`, words)');
+		const screens = read("StrawDraw.js") + read("SeerbonesTable.js");
+		expect(screens).toContain('label(drawer.name, "bastionland-straws__name", short)');
+		expect(screens.match(/bastionland-seerbones__label/g)).toHaveLength(2);
+		expect(screens.match(/pill\(.+, "bastionland-seerbones__label"/g)).toHaveLength(2);
+		for (const game of ["straws", "seerbones"]) expect(screens).toContain(`"bastionland-page bastionland-table-card__card bastionland-${game}__card"`);
+		// A pill made in script is found by no class attribute, so its own rule is held here: a block, padded through the pill's sums.
+		expect(rule("mythic-bastionland.css", ".bastionland-table-card__label")).toEqual({
+			display: "inline-block",
+			padding: "var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem)",
+			border: "var(--pill-border, 1px) solid var(--bastionland-rule)",
+			"border-radius": "999px",
+			color: "var(--bastionland-ink)",
+			"font-size": "1rem"
+		});
+		// The button keeps the shared rule's box: only how it sits in its row is its own.
+		expect(rule("mythic-bastionland.css", ".bastionland-table-card__actions .bastionland-button")).toEqual({ flex: "none", "min-width": "9rem" });
+		// At a fraction of a pixel, the fists over the names left the names a pixel low at 1x (2026-12-24).
+		expect(rule("mythic-bastionland.css", ".bastionland-seerbones__card")["--h"]).toMatch(/^round\(.+, 1px\)$/);
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-(table-card__(label|actions)|straws__(name|actions)|seerbones__(label|actions))/.test(selector)));
+		expect(own.length).toBeGreaterThan(4);
+		const pills = own.filter(({ selectors }) => selectors.some((selector) => /__(label|name)/.test(selector)));
+		expect(pills.filter(({ body }) => /(^|;|\s)display:\s*(inline-)?(flex|grid)/.test(body)).map(({ selectors }) => selectors.join(", "))).toEqual([]);
+		const moved = own.filter(({ body }) => /(^|;|\s)(line-height|padding-(top|bottom|block)|vertical-align|top|transform|font-family):/.test(body));
+		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
+	});
+
+	/*
+	 * The Tutorial's window (templates/apps/tutorial.hbs). Its buttons are the shared button, in rows
+	 * where each keeps its own width; a step's number or tick stands on its title's line; the rail's
+	 * tabs are the guide's own. Measured offline (probe-tutorial.mjs): five states of the window at
+	 * 1x, 1.25x and 1.5x, 0 findings, and a button and a tab each flagged once pushed down (2026-12-25).
+	 * Nothing of the window's own may move those words off what was measured.
+	 */
+	it("draws the Tutorial's buttons as the shared button and stands a step's mark on its title's line", () => {
+		const template = readFileSync(join(root, "templates/apps/tutorial.hbs"), "utf8");
+		const buttons = [...template.matchAll(/<button type="button" class="([^"]+)"/g)].map((match) => match[1]);
+		// Every button is the shared one, a rail tab, or the quiet line of words that skips a step.
+		expect(buttons.filter((classes) => !/^(bastionland-button|bastionland-guide__tab\b.*|bastionland-tutorial__skip)$/.test(classes))).toEqual([]);
+		expect(buttons.filter((classes) => classes === "bastionland-button").length).toBeGreaterThan(5);
+		// Each as wide as its words: in the row's flow it would take the shared button's basis.
+		expect(rule("tutorial.css", ".bastionland-page .bastionland-tutorial__footer .bastionland-button")).toEqual({ flex: "none" });
+		expect(rule("tutorial.css", ".bastionland-tutorial__actions")).toMatchObject({ display: "flex", "align-items": "center", gap: "0.6rem" });
+		// A step is a row on its text's line, and the list's entries carry no margin of Foundry's.
+		expect(rule("tutorial.css", ".bastionland-tutorial__step")).toMatchObject({ display: "flex", "align-items": "baseline", margin: "0" });
+		expect(rule("tutorial.css", ".bastionland-tutorial__steps")).toMatchObject({ "flex-direction": "column", gap: "0", "list-style": "none" });
+		// The words that skip a step are body text, so they sit on its capitals as the sentence beside them does.
+		expect(rule("tutorial.css", ".bastionland-page button.bastionland-tutorial__skip")).toMatchObject({
+			"font-family": "var(--bastionland-font-body)",
+			"font-size": "var(--bastionland-font-note)",
+			height: "auto",
+			padding: "0"
+		});
+		const tutorial = [...sheets["tutorial.css"].matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: match[1].trim(), body: match[2] }));
+		// No rule of the window's own nudges a button, a tab or a mark up or down.
+		const nudged = tutorial.filter(({ selector, body }) => /button|guide__tab|__mark|__actions/.test(selector)
+			&& /(^|;|\s)(line-height|padding-(top|bottom|block)|vertical-align|top|transform|translate):/.test(body));
+		expect(nudged.map(({ selector }) => selector)).toEqual([]);
+	});
+
+	/*
+	 * Roll a Person's weapon and armour: a shared tick row, then a blank with the shared die, then a list. A blank's own
+	 * padding and fractional height left its words 1px over the label's capitals, and a fractional row gap left the list's
+	 * 1px under its label's. With a whole-pixel box and gap the offline gallery (fixture/roll-person-arms and its three
+	 * others, probe-person-arms.mjs) measured the words, die and list 0 off the label's capitals at 1x and 1.25x and 0.3
+	 * at 1.5x (2026-12-27).
+	 */
+	it("stands what a rolled person carries level with its tick box's label, in whole pixels", () => {
+		const window = readFileSync(join(root, "templates/apps/roll-person.hbs"), "utf8");
+		const arm = /<div class="bastionland-spark__arm[^"]*">([\s\S]*?)\n\t\t<\/div>/.exec(window)?.[1] ?? "";
+		expect(arm).toMatch(/<label class="bastionland-check"[^>]*>\s*<input type="checkbox"[^>]*>\s*<span class="bastionland-check__label">/);
+		expect(arm).toMatch(/<div class="form-fields">\s*<input class="bastionland-blank(?:\{\{#if short\}\} bastionland-blank--short\{\{\/if\}\})?" type="text"[^>]*>\s*<button type="button" class="bastionland-icon" data-action="rollArms"/);
+		const arms = rule("mythic-bastionland.css", ".bastionland-spark__arms");
+		expect(arms).toMatchObject({ display: "flex", "flex-wrap": "wrap", "align-items": "center" });
+		for (const gap of arms.gap.split(" ")) expect(Number.isInteger(pixels(gap)), `a ${gap} gap`).toBe(true);
+		const blank = rule("mythic-bastionland.css", ".bastionland-page .bastionland-spark__arm .bastionland-blank");
+		expect(Number.isInteger(pixels(blank.height))).toBe(true);
+		// As much over the words as the underline takes under them.
+		expect(blank.padding).toBe("1px 0.2rem 0");
+		expect(rule("mythic-bastionland.css", ".bastionland-page .bastionland-blank")["border-bottom"]).toMatch(/^1px /);
+		// Nothing else of the row's own moves a part of it up or down.
+		const own = rules.filter(({ selectors }) => selectors.some((selector) => /bastionland-spark__(arms?|rarity)\b/.test(selector) && !/\.bastionland-blank$/.test(selector)));
+		const moved = own.filter(({ body }) => /(^|;|\s)(height|min-height|line-height|padding|padding-(top|bottom|block)|vertical-align|top|transform|translate):/.test(body));
 		expect(moved.map(({ selectors }) => selectors.join(", "))).toEqual([]);
 	});
 });

@@ -14,6 +14,53 @@
 		</div>
 	</header>
 
+	{{!-- What they're called: a name is rolled as the window opens, to keep, roll again or write over. --}}
+	<div class="bastionland-spark__person">
+		<label class="bastionland-chooser__name-label" for="{{partId}}-name">{{localize "bastionland.people.window.name"}}</label>
+		<div class="form-fields">
+			<input id="{{partId}}-name" class="bastionland-blank" type="text" name="personName" value="{{name}}" maxlength="{{maxName}}" placeholder="{{localize 'bastionland.people.window.namePlaceholder'}}" autocomplete="off" spellcheck="false">
+			<button type="button" class="bastionland-icon" data-action="rollName" data-tooltip="{{localize 'bastionland.chooser.rollName'}}" aria-label="{{localize 'bastionland.chooser.rollName'}}"><i class="fa-solid fa-dice" inert></i></button>
+		</div>
+	</div>
+
+	{{!-- What they're rolled with: ticked, their Virtues are rolled, their Guard is that of one of the book's hirelings,
+	      or a weapon or armour comes from the book's Arms & Goods, for this person and those after, to keep, roll again or
+	      write over. Guard's own list is those hirelings, as examples; the last list says how rare what they carry may be. --}}
+	<div class="bastionland-spark__arms">
+		{{#each arms}}
+		<div class="bastionland-spark__arm{{#if short}} bastionland-spark__arm--short{{/if}}">
+			<label class="bastionland-check" data-tooltip="{{hint}}">
+				<input type="checkbox" name="carries-{{type}}" data-arms-carries="{{type}}" {{checked on}}>
+				<span class="bastionland-check__label">{{label}}</span>
+			</label>
+			{{#if on}}
+			<div class="form-fields">
+				<input class="bastionland-blank{{#if short}} bastionland-blank--short{{/if}}" type="text" name="arms-{{type}}" data-arms-text="{{type}}" value="{{text}}" maxlength="{{../maxArms}}" placeholder="{{placeholder}}" aria-label="{{label}}" autocomplete="off" spellcheck="false">
+				<button type="button" class="bastionland-icon" data-action="rollArms" data-type="{{type}}" data-tooltip="{{roll}}" aria-label="{{roll}}"><i class="fa-solid fa-dice" inert></i></button>
+			</div>
+			{{#if examples}}
+			<select name="guardLike" data-tooltip="{{localize 'bastionland.people.window.arms.guard.examplesHint'}}" aria-label="{{localize 'bastionland.people.window.arms.guard.examplesHint'}}">
+				<option value="">{{localize "bastionland.people.window.arms.guard.examples"}}</option>
+				{{#each examples}}
+				<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+				{{/each}}
+			</select>
+			{{/if}}
+			{{/if}}
+		</div>
+		{{/each}}
+		{{#if armed}}
+		<div class="bastionland-spark__rarity">
+			<label for="{{partId}}-arms-limit">{{localize "bastionland.people.window.arms.limit"}}</label>
+			<select id="{{partId}}-arms-limit" name="armsLimit">
+				{{#each rarities}}
+				<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+				{{/each}}
+			</select>
+		</div>
+		{{/if}}
+	</div>
+
 	{{!-- The People page's tables, rolled or taken by hand (spark-pick-tables.hbs). Nothing is kept in the hex until Save. --}}
 	<section class="bastionland-wilderness-hex">
 		{{> "bastionland.spark-pick-tables"}}

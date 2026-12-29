@@ -32,6 +32,26 @@ export function specialistRarity(rarity) {
 	return at < 0 || at === RARITIES.length - 1 ? null : RARITIES[at + 1];
 }
 
+/** Gear in the order p12 lists it: tools, then Remedies, then poisons. */
+const gearPlace = (system) => (system.poison ? 2 : system.remedy ? 1 : 0);
+
+/**
+ * The book's things of one type, in the order to choose from: gear by its
+ * kind, then the commonest first, then by name. What has no rarity, as a siege
+ * engine, comes last. Told by what each is, not by the folder it's filed in.
+ * @template {{type: string, name: string, system: object}} T
+ * @param {T[]} items What the Arms & Goods compendium holds.
+ * @param {string} type weapon, armour or gear.
+ * @returns {T[]}
+ */
+export function goodsOfType(items, type) {
+	const rarityPlace = ({ rarity }) => (RARITIES.includes(rarity) ? RARITIES.indexOf(rarity) : RARITIES.length);
+	return items.filter((item) => item.type === type).sort((a, b) =>
+		gearPlace(a.system) - gearPlace(b.system)
+		|| rarityPlace(a.system) - rarityPlace(b.system)
+		|| a.name.localeCompare(b.name));
+}
+
 /** What the pages list, in the order the importer files it. */
 export const GOODS_KINDS = Object.freeze([
 	"weapons",

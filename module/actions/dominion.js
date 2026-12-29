@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { gmAsker } from "../gm-asker.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { chooseDialog, confirmDialog, inputDialog } from "../apps/ui.js";
@@ -27,6 +28,7 @@ import { escapeHTML } from "../rules/text.js";
 import { seasonKey } from "../rules/time.js";
 import { getCalendar } from "./calendar.js";
 import { knightsBesidesRuler, seatCircle } from "./court.js";
+import { drawOne } from "./draw-one.js";
 import { rollSpark } from "./referee-rolls.js";
 import { namedHeirOf } from "./succession.js";
 import { seenOrChosen, worldKnights } from "./knights.js";
@@ -192,7 +194,7 @@ export async function addCrisis(domain) {
 
 	await domain.update({ "system.crises": [...domain.system.crises, choice] });
 	await postCard(domain, "report", {
-		title: t("domain.addCrisis"),
+		title: t("domain.newCrisis"),
 		tagline: domain.name,
 		entries: [crisisEntry(choice)],
 		hint: misruleWarning(domain)
@@ -303,9 +305,9 @@ export async function dramaInCourt(domain) {
 	const entries = [];
 	let member = null;
 	if (candidates.length) {
-		const who = await new Roll(`1d${candidates.length}`).evaluate();
+		const { roll: who, picked } = await drawOne(candidates);
 		rolls.push(who);
-		member = candidates[who.total - 1];
+		member = picked;
 		// A report card sets its second slot beside the name, which here carries their role.
 		// Their leverage is the Referee's to know, so it's whispered to them apart (tellLeverage).
 		entries.push({
@@ -532,9 +534,9 @@ export async function onRulerQuery(data = {}, context = {}) {
  * here; the other still names them its ruler.
  * @param {Actor} domain
  * @param {{name: string, knight: Actor|null}} ruler
- * @param {object} update More changes for the Domain.
+ * @param {object} [update] More changes for the Domain.
  */
-async function changeRuler(domain, ruler, update) {
+export async function changeRuler(domain, ruler, update = {}) {
 	const circle = domain.system.council?.circle ?? [];
 	const seated = circle.filter((entry) => entry !== ruler.knight?.id && !isSameName(entry, ruler.name));
 	const before = ruler.knight ? knightDomain(ruler.knight) : null;
@@ -662,7 +664,7 @@ export async function seizeDomain(domain) {
  */
 export async function noticeRulerSlain(knight, changes) {
 	if (!isKnight(knight) || foundry.utils.getProperty(changes, "system.slain") !== true) return [];
-	if (!game.users.activeGM?.isSelf) return [];
+	if (!isActiveGM()) return [];
 	return tellRulerGone(knight, "domain.rulerSlain");
 }
 
@@ -674,7 +676,7 @@ export async function noticeRulerSlain(knight, changes) {
  * @returns {Promise<ChatMessage[]>}
  */
 export async function noticeRulerDeleted(knight) {
-	if (!isKnight(knight) || knight.system.slain || !game.users.activeGM?.isSelf) return [];
+	if (!isKnight(knight) || knight.system.slain || !isActiveGM()) return [];
 	return tellRulerGone(knight, "domain.rulerGone");
 }
 

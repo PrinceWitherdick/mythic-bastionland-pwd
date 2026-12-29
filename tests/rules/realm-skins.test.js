@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, mix } from "../../module/rules/colour.js";
+import { channels, contrast, mix, toHex } from "../../module/rules/colour.js";
 import { BLOG_LANDMARK_TYPES, TERRAIN } from "../../module/rules/realm.js";
 import {
 	REALM_CUSTOM_DIR,
@@ -7,6 +7,7 @@ import {
 	REALM_PICTURES,
 	REALM_SKINS,
 	customPictureName,
+	deepening,
 	defaultRealmLook,
 	lookForNewRealms,
 	matchCustomFiles,
@@ -23,6 +24,8 @@ import {
 	realmPalette,
 	realmSetDir,
 	sceneColours,
+	skinFill,
+	terrainTints,
 	withOwnSkin,
 	withoutOwnSkin
 } from "../../module/rules/realm-skins.js";
@@ -48,6 +51,80 @@ describe("colour sets", () => {
 		for (const fill of palette.terrain) expect(contrast(palette.ink, fill)).toBeGreaterThan(4.5);
 		expect(contrast(palette.accent, palette.paper)).toBeGreaterThan(3);
 	});
+
+	/** How far apart two colours are, as a straight line through their red, green and blue. */
+	const apart = (a, b) => Math.hypot(...channels(a).map((value, index) => value - channels(b)[index]));
+
+	it("tints a terrain no further from its paper than the bold sets do", () => {
+		const { paper, terrain } = realmPalette("parchment");
+		expect(Math.max(...terrain.map((fill) => apart(fill, paper)))).toBeLessThan(50);
+	});
+
+	it.each(["illuminated", "stainedglass"])("%s tells every terrain apart by its colour", (key) => {
+		const { paper, accent, terrain, solid } = realmPalette(key);
+		expect(realmPalette(key).key).toBe(key);
+		// The Wax Seal skin and the players' chart are drawn in the same fills as the map.
+		expect(solid).toEqual(terrain);
+		for (const [index, fill] of terrain.entries()) {
+			expect(apart(fill, paper), `${TERRAIN[index]} from the paper`).toBeGreaterThan(50);
+			// Landmarks and Myths are inked in the accent, over the hex.
+			expect(contrast(accent, fill), `the accent on ${TERRAIN[index]}`).toBeGreaterThan(3);
+			for (const [other, theirs] of terrain.entries()) {
+				if (other > index) expect(apart(fill, theirs), `${TERRAIN[index]} from ${TERRAIN[other]}`).toBeGreaterThan(40);
+			}
+		}
+	});
+});
+
+describe("deepening a look's colours", () => {
+	/** A colour seen through a tint: each of its channels multiplied by the tint's. */
+	const through = (colour, tint) => toHex(channels(colour).map((value, index) => (value * channels(tint)[index]) / 255));
+	const apart = (a, b) => Math.max(...channels(a).map((value, index) => Math.abs(value - channels(b)[index])));
+	const looks = REALM_SKINS.flatMap((skin) => REALM_PALETTES.map(({ key }) => [skin, key]));
+
+	it("reads how far as a share from none to all, in hundredths, and none where it's unreadable", () => {
+		expect(defaultRealmLook().deepen).toBe(0);
+		expect(normaliseRealmLook({ deepen: 0.333 }).deepen).toBe(0.33);
+		expect(normaliseRealmLook({ deepen: 7 }).deepen).toBe(1);
+		expect(normaliseRealmLook({ deepen: -1 }).deepen).toBe(0);
+		expect(normaliseRealmLook({ deepen: "0.5" }).deepen).toBe(0);
+	});
+
+	it("leaves a look that deepens nothing as it's drawn", () => {
+		for (const [skin, palette] of looks) expect(terrainTints({ skin, palette })).toEqual(TERRAIN.map(() => "#ffffff"));
+	});
+
+	it.each(looks.filter(([skin, palette]) => deepening(skin, palette) === "open"))("takes %s in %s from the fill it's drawn in to the set's strongest, evenly", (skin, palette) => {
+		const p = realmPalette(palette);
+		const [half, whole] = [terrainTints({ skin, palette, deepen: 0.5 }), terrainTints({ skin, palette, deepen: 1 })];
+		for (const [index, key] of TERRAIN.entries()) {
+			const drawn = skinFill(skin, p, index);
+			// A tint only darkens: a strongest that's the lighter in some colour is reached in the others alone.
+			const reached = toHex(channels(drawn).map((value, at) => Math.min(value, channels(p.solid[index])[at])));
+			expect(apart(through(drawn, whole[index]), reached), key).toBeLessThanOrEqual(1);
+			expect(apart(through(drawn, half[index]), mix(drawn, reached, 0.5)), key).toBeLessThanOrEqual(1);
+			// The ink is seen through the tint too, and stays readable on the hex.
+			expect(contrast(through(p.ink, whole[index]), through(drawn, whole[index])), key).toBeGreaterThan(4.5);
+		}
+	});
+
+	it("can't deepen pale ink on a dark ground, which a tint would only dim", () => {
+		for (const palette of ["midnight", "stainedglass"]) {
+			for (const skin of REALM_SKINS) {
+				expect(deepening(skin, palette)).toBe("dark");
+				expect(terrainTints({ skin, palette, deepen: 1 })).toEqual(TERRAIN.map(() => "#ffffff"));
+			}
+		}
+	});
+
+	it("has no further to take a skin already drawn in the set's strongest", () => {
+		for (const { key } of REALM_PALETTES.filter((palette) => !["midnight", "stainedglass"].includes(palette.key))) expect(deepening("seal", key)).toBe("full");
+		expect(deepening("sheet", "illuminated")).toBe("full");
+		expect(terrainTints({ skin: "sheet", palette: "illuminated", deepen: 1 })).toEqual(TERRAIN.map(() => "#ffffff"));
+		for (const skin of ["sheet", "classic", "woodcut", "armorial"]) {
+			for (const palette of ["parchment", "blank", "verdigris", "heraldic", "ochre", "ashen"]) expect(deepening(skin, palette)).toBe("open");
+		}
+	});
 });
 
 describe("realmSetDir", () => {
@@ -62,7 +139,7 @@ describe("normaliseRealmLook", () => {
 	it("fills in the default for anything missing or unknown", () => {
 		expect(normaliseRealmLook(null)).toEqual(defaultRealmLook());
 		expect(normaliseRealmLook({ skin: "chalk", palette: "neon", bookIcons: true, custom: { terrainFit: "stretch", files: { forest: "a.png", "terrain-forest": "", seat: "b.png" } } }))
-			.toEqual({ skin: "sheet", palette: "parchment", custom: { folder: "", terrainFit: "hex", files: { seat: "b.png" } }, fade: { holding: 1, landmark: 1, myth: 1 }, arms: true });
+			.toEqual({ skin: "sheet", palette: "parchment", custom: { folder: "", terrainFit: "hex", files: { seat: "b.png" } }, fade: { holding: 1, landmark: 1, myth: 1 }, arms: true, deepen: 0 });
 	});
 
 	it("reads pictures saved when terrain went by number under the terrain's name", () => {
@@ -76,7 +153,8 @@ describe("normaliseRealmLook", () => {
 			palette: "ashen",
 			custom: { folder: `${REALM_CUSTOM_DIR}`, terrainFit: "icon", files: { "myth-2": "x.webp" } },
 			fade: { holding: 0.25, landmark: 0, myth: 1 },
-			arms: false
+			arms: false,
+			deepen: 0.35
 		};
 		expect(normaliseRealmLook(look)).toEqual(look);
 	});
@@ -99,6 +177,10 @@ describe("lookForNewRealms", () => {
 	it("starts new Realms with every icon in full, whatever the Realm it was set on faded", () => {
 		const look = { skin: "atlas", palette: "ashen", fade: { holding: 0, landmark: 0.5, myth: 0 } };
 		expect(lookForNewRealms(look)).toEqual({ ...normaliseRealmLook(look), fade: { holding: 1, landmark: 1, myth: 1 } });
+	});
+
+	it("carries how far the colours are deepened over to new Realms, as part of their colours", () => {
+		expect(lookForNewRealms({ deepen: 0.4, fade: { holding: 0 } })).toMatchObject({ deepen: 0.4, fade: { holding: 1 } });
 	});
 
 	it("carries rulers' arms switched off over to new Realms", () => {
@@ -193,7 +275,7 @@ describe("skins of the GM's own", () => {
 	it("draws with its pictures over its base skin, and is known again in a look", () => {
 		const skin = readOwnSkin({ name: "Inked", base: "woodcut", terrainFit: "icon", files: { seat: "seat.webp" } }, folder);
 		const look = ownSkinLook(skin, { palette: "midnight" });
-		expect(look).toEqual({ skin: "woodcut", palette: "midnight", custom: { folder, terrainFit: "icon", files: { seat: `${folder}/seat.webp` } }, fade: { holding: 1, landmark: 1, myth: 1 }, arms: true });
+		expect(look).toEqual({ skin: "woodcut", palette: "midnight", custom: { folder, terrainFit: "icon", files: { seat: `${folder}/seat.webp` } }, fade: { holding: 1, landmark: 1, myth: 1 }, arms: true, deepen: 0 });
 		expect(ownSkinOf(look, [skin])).toBe(skin);
 		expect(ownSkinOf(defaultRealmLook(), [skin])).toBeNull();
 		// The look it replaces keeps its fading.

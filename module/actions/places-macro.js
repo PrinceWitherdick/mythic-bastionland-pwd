@@ -17,7 +17,6 @@ const { seed: seedPlacesMacro, ensure: ensurePlacesHotbar } = hotbarMacro({
 	nameKey: "travels.macro.name",
 	img: macroIconPath("places"),
 	command: "game.system.api.openPlaces();",
-	ownership: () => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }),
 	everyone: true,
 	forGM: () => isSolo()
 });

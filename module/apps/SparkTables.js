@@ -11,6 +11,7 @@ import { noPicks, pickRow, pickTablesView } from "../rules/gm-toolkit.js";
 import { sparkKeepTarget } from "../rules/hex-lore.js";
 import { PEOPLE_PAGE } from "../rules/people.js";
 import { SPARK_PAGES } from "../rules/spark-tables.js";
+import { played } from "../played.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { placesChosenHex } from "./places-hex.js";
 import { spinTable } from "./roll-spin.js";
@@ -358,7 +359,8 @@ export class SparkTables extends HandlebarsApplicationMixin(ApplicationV2) {
 			});
 			const target = this.#keeping();
 			const kept = target ? keepTableRoll({ ...target, page: shown, table, results }) : null;
-			await Promise.all([card, spin, kept]);
+			const [, , written] = await Promise.all([card, spin, kept]);
+			if (written) played("spark", { scene: target.scene });
 		} finally {
 			this.#spinning = false;
 			refreshSparkKeep();
@@ -461,14 +463,24 @@ export class SparkTables extends HandlebarsApplicationMixin(ApplicationV2) {
 }
 
 /**
- * Open the Spark Tables, bringing the window forward if it's already open.
+ * Open the Spark Tables, bringing the window forward if it's already open, and wait for what it holds.
  * @param {object} [options]
  * @param {string} [options.page] The page to turn to, such as WILD_PAGE for a wilderness hex.
+ * @returns {Promise<SparkTables>} The window, once it's drawn.
+ */
+export async function drawSparkTables({ page } = {}) {
+	window_ ??= new SparkTables();
+	await ((page && window_.turnTo(page)) || window_.render({ force: true }));
+	return window_;
+}
+
+/**
+ * Open the Spark Tables without waiting for them to be drawn.
+ * @param {{page?: string}} [options] As drawSparkTables takes them.
  * @returns {SparkTables}
  */
-export function openSparkTables({ page } = {}) {
-	window_ ??= new SparkTables();
-	if (!page || !window_.turnTo(page)) window_.render({ force: true });
+export function openSparkTables(options) {
+	drawSparkTables(options);
 	return window_;
 }
 

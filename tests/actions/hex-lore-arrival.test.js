@@ -78,7 +78,9 @@ describe("rolling a hex the Company first rests in", () => {
 		const made = await rollFirstArrival({ scene, hex: here });
 		expect(made.map(({ prompt }) => prompt)).toEqual(["T0A2 T0B5", "T6A7 T6B9"]);
 		expect(lore.hexes["4,3"].sparks.map(({ table }) => table)).toEqual(["T0", "T6"]);
-		expect(postCard).toHaveBeenCalledWith(null, "hex-sparks", expect.anything(), expect.objectContaining({ mode: "gm" }));
+		// A line for each table, as a sentence.
+		const card = expect.objectContaining({ lines: [{ table: "T0", prompt: "T0a2 t0b5" }, { table: "T6", prompt: "T6a7 t6b9" }], reference: expect.stringContaining("spark.tagline") });
+		expect(postCard).toHaveBeenCalledWith(null, "hex-sparks", card, expect.objectContaining({ mode: "gm" }));
 	});
 
 	it("rolls nothing on coming back, once the hex holds what was found there", async () => {

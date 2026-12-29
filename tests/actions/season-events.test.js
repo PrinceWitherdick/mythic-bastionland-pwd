@@ -11,6 +11,7 @@ import {
 	stageLabel
 } from "../../module/actions/season-events.js";
 import { GM_TOOLKIT_TYPE } from "../../module/actions/gm-toolkit.js";
+import { addRefereeRoll } from "../../module/actions/referee-extras.js";
 import { MIDPOINT_STAGE, findEvent } from "../../module/rules/season-events.js";
 import { withBookText } from "../../module/rules/book-text.js";
 
@@ -218,6 +219,20 @@ describe("announceSeasonEvent and collectionEntry", () => {
 		await announceSeasonEvent(findEvent("feastOfTheMoon"), "winter");
 		expect(lastCard().due).toEqual([]);
 	});
+
+	it("gives a feast's or a mass's card the Feast Pursuits button where the world has them, never a collection's", async () => {
+		let inUse = false;
+		addRefereeRoll({ key: "feastPursuits", name: "feastPursuits.title", detail: "feastPursuits.buttonHint", icon: "fa-solid fa-champagne-glasses", at: { feastCard: 1 }, shown: () => inUse, run: async () => null });
+		const offered = async (key) => {
+			await announceSeasonEvent(findEvent(key), "winter");
+			return lastCard().refereeActions.map((action) => action.key);
+		};
+		expect(await offered("feastOfTheMoon")).toEqual([]);
+		inUse = true;
+		expect(await offered("feastOfTheMoon")).toEqual(["feastPursuits"]);
+		expect(await offered("kindlemass")).toEqual(["feastPursuits"]);
+		expect(await offered("levy")).toEqual([]);
+	});
 });
 
 describe("the words an event is printed under", () => {
@@ -225,6 +240,18 @@ describe("the words an event is printed under", () => {
 		expect(stageLabel("begins", "winter")).toBe(format("bastionland.time.events.stages.begins", { season: lookup("bastionland.time.seasons.winter") }));
 		expect(stageLabel(MIDPOINT_STAGE, "winter")).toBe(lookup("bastionland.time.seasonMidpoints.winter"));
 		expect(stageLabel("ends", "spring")).toBe(format("bastionland.time.events.stages.ends", { season: lookup("bastionland.time.seasons.spring") }));
+	});
+
+	it("leads it with the month's name where the months are named", () => {
+		const settings = game.settings.get;
+		game.settings.get = (scope, key) => (key === "monthNames" ? true : settings(scope, key));
+		expect(stageLabel("begins", "spring")).toBe("Sprouts · Spring begins");
+		expect(stageLabel(MIDPOINT_STAGE, "harvest")).toBe("Bushels · Midharvest");
+		expect(stageLabel("ends", "winter")).toBe("Candles · Winter ends");
+		// Every Season has a name for each of its three stages.
+		for (const season of ["spring", "harvest", "winter"]) {
+			for (const stage of ["begins", "middle", "ends"]) expect(lookup(`bastionland.time.months.${season}.${stage}`)).toEqual(expect.any(String));
+		}
 	});
 
 	it("names each event as the book prints it", () => {

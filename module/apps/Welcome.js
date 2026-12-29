@@ -1,16 +1,20 @@
+import { isActiveGM } from "../active-gm.js";
+import { showKnightsFiled } from "../actions/knight-folders.js";
 import { knightTheCompany, waitingPlayers } from "../actions/welcome-company.js";
 import { loadArtIndex } from "../book-art/art-index.js";
 import { ART_ROOT, EXPECTED_PAGES } from "../rules/book-art.js";
 import { COMPANY_MAX, COMPANY_MIN, clampCompany, suggestedCompany } from "../rules/welcome-company.js";
 import { openRulebook } from "../rulebook/BookReader.js";
 import { bringInRulebook, importFoundRulebook } from "../rulebook/bring-in.js";
-import { RULEBOOK_DIR, RULEBOOK_HOOK, foundRulebook, rulebookPath } from "../rulebook/store.js";
+import { RULEBOOK_HOOK, foundRulebook, rulebookPath } from "../rulebook/store.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { hasHadSetup, isSetupDone } from "../world-setup.js";
 import { TOURS_SETTING, showWhereRealmsAreMade, toursShown, worldHasRealm } from "./realm-tour.js";
+import { openTutorial } from "./Tutorial.js";
 import { chooseLocalFiles, singletonOpener } from "./ui.js";
 import { SOLO_SETTING, isSolo } from "../actions/solo.js";
 import { newRealm } from "../actions/realm.js";
+import { tutorialOn } from "../tutorial/preview.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -99,6 +103,7 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 			companyStep: Welcome.#onCompanyStep,
 			knightCompany: Welcome.#onKnightCompany,
 			finish: Welcome.#onFinish,
+			tutorial: Welcome.#onTutorial,
 			newRealm: Welcome.#onNewRealm
 		}
 	};
@@ -143,7 +148,6 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 		return Object.assign(context, {
 			pages: EXPECTED_PAGES,
 			root: ART_ROOT,
-			dir: RULEBOOK_DIR,
 			artDone: !!index,
 			importedOn: importDate(index?.importedAt),
 			path,
@@ -153,6 +157,7 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 			// Until the world has a Realm, the Welcome ends by making one.
 			firstRealm: !worldHasRealm(),
 			skipTours: !toursShown(),
+			tutorial: tutorialOn(),
 			company: {
 				count: company,
 				fewest: company <= COMPANY_MIN,
@@ -175,7 +180,7 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.#hook = Hooks.on(RULEBOOK_HOOK, () => this.rendered && this.render());
 		this.#userHook = Hooks.on("userConnected", () => this.rendered && this.render());
 		// A book found kept by another world is imported here without asking, by one GM.
-		if (foundRulebook() === "pending" && game.users.activeGM?.isSelf) this.#importFound();
+		if (foundRulebook() === "pending" && isActiveGM()) this.#importFound();
 	}
 
 	/** @override */
@@ -284,6 +289,13 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 		try {
 			const { made, given } = await knightTheCompany(count);
 			this.#knighted = { made: made.length, given: given.map((user) => user.name) };
+			// With nobody on to take them, the Knights go quietly to the Actors tab: say so.
+			if (made.length && !given.length) {
+				const key = made.length === 1 ? "bastionland.welcome.company.unclaimedOne" : "bastionland.welcome.company.unclaimedMany";
+				ui.notifications.warn(key, { format: { count: String(made.length) } });
+				// And show the Referee where they went. Not the Welcome's failure if it can't.
+				showKnightsFiled(made).catch((error) => console.error(`${SYSTEM_ID} | Couldn't show the Knights in the Actors tab`, error));
+			}
 			// Those Knights are made: the count follows whoever is still waiting.
 			this.#company = null;
 		} catch (error) {
@@ -302,6 +314,11 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @this {Welcome} */
 	static #onFinish() {
 		this.close();
+	}
+
+	/** The lessons, opened beside the Welcome: closing that is still the Referee's to do. */
+	static #onTutorial() {
+		openTutorial();
 	}
 
 	/** Whether it was closed to make the first Realm. */

@@ -11,6 +11,7 @@ const lookup = (key) => key.split(".").reduce((node, part) => node?.[part], lang
 const handlebars = Handlebars.create();
 handlebars.registerHelper("checked", (value) => (value ? "checked" : ""));
 handlebars.registerHelper("localize", (key) => lookup(key) ?? key);
+handlebars.registerHelper("or", (...values) => values.slice(0, -1).some(Boolean));
 
 /** The Posts block of the Knight's page, on its own. */
 const sheet = read("templates/actor/knight-sheet.hbs");
@@ -25,6 +26,22 @@ describe("the Posts block on the Knight's page", () => {
 		expect(html).toContain(lookup("bastionland.posts.empty"));
 		expect(html).toContain('data-action="takeSeat"');
 		expect(block({ posts: { rows: [], canTake: false } })).not.toContain('data-action="takeSeat"');
+	});
+
+	// The user's call (2026-12-24): founding a Domain is here, not in the title bar.
+	it("offers to found a Domain while the Knight rules none, beside Take a Seat or alone", () => {
+		const alone = block({ posts: { rows: [], canTake: false, canFound: true } });
+		expect(alone).toContain('data-action="foundDomain"');
+		expect(alone).toContain(lookup("bastionland.posts.found"));
+		expect(alone).toContain(`data-tooltip="${lookup("bastionland.posts.foundHint")}"`);
+		expect(alone).not.toContain('data-action="takeSeat"');
+		const both = block({ posts: { rows: [], canTake: true, canFound: true } });
+		expect(both.match(/class="bastionland-adds"/g)).toHaveLength(1);
+		expect(both.indexOf('data-action="takeSeat"')).toBeLessThan(both.indexOf('data-action="foundDomain"'));
+		// A ruler has the Domain as a row to open instead, and with nothing to offer there's no empty line of buttons.
+		const ruling = block({ posts: { rows: [row({ post: "Ruler" })], canTake: false, canFound: false } });
+		expect(ruling).not.toContain("foundDomain");
+		expect(ruling).not.toContain("bastionland-adds");
 	});
 
 	it("names the Domain, opening it for whoever can see it, and the post held there", () => {

@@ -16,8 +16,8 @@ import { seerEntry } from "../book-art/art-index.js";
 import { t } from "../chat/cards.js";
 import { spreads } from "../rules/book-art.js";
 import { seerForKnight } from "../rules/creation.js";
-import { isOwnRecord, ownIdOf, ownRef, refOf } from "../rules/knight-refs.js";
-import { placeFeature } from "../rules/realm-edits.js";
+import { findByRef, isOwnRecord, ownIdOf, ownRef, recordOfRef, recordRef, refOf } from "../rules/knight-refs.js";
+import { placeSeer } from "../rules/realm-edits.js";
 import { featureAt } from "../rules/realm.js";
 import { sameHex } from "../rules/realm-geometry.js";
 import { templatePath } from "../system-id.js";
@@ -28,11 +28,7 @@ import { renderWhenIdle } from "./ui.js";
  * @returns {boolean} Whether two Seers are the same: the same roll on the Knights
  *   table, or the same Seer the Referee wrote.
  */
-function sameSeer(a, b) {
-	if (!a || !b) return false;
-	if (isOwnRecord(a) || isOwnRecord(b)) return a.own === b.own;
-	return a.d6 === b.d6 && a.d12 === b.d12;
-}
+const sameSeer = (a, b) => recordRef(a) !== null && recordRef(a) === recordRef(b);
 
 /**
  * The Seers the Referee wrote, each as a card's roll is: in a group of their own, by their ref.
@@ -202,16 +198,11 @@ export class SeerChooser extends BastionlandChooser {
 	 * @this {SeerChooser}
 	 */
 	static async #onUseSeer() {
-		const own = ownIdOf(this.roll);
-		const roll = own ? null : spreads().find((candidate) => candidate.roll === this.roll);
+		const seer = recordOfRef(this.roll);
 		const scene = this.scene;
 		const hex = this.hex;
-		if ((!roll && !own) || !scene || !hex) return;
-		const seer = own ? { own } : { d6: roll.d6, d12: roll.d12 };
-		await editRealmByHand(scene, (realm, g) => {
-			const { landmark } = featureAt(realm, hex);
-			return landmark?.type === "sanctum" ? placeFeature(realm, g, hex, { kind: "landmark", type: landmark.type, seer }) : realm;
-		});
+		if (!seer || !scene || !hex) return;
+		await editRealmByHand(scene, (realm, g) => placeSeer(realm, g, hex, seer));
 	}
 }
 
@@ -233,7 +224,7 @@ export function openSeerChooser({ scene, hex }) {
 	chooser.search = "";
 	const realm = getRealm(scene)?.realm;
 	const seer = realm ? featureAt(realm, hex).landmark?.seer : null;
-	const current = seer ? [...spreads(), ...ownSeers()].find((roll) => sameSeer(roll, seer)) : null;
+	const current = findByRef([...spreads(), ...ownSeers()], recordRef(seer));
 	chooser.roll = current?.roll ?? null;
 	if (current) chooser.group = current.d6;
 	chooser.render({ force: true });

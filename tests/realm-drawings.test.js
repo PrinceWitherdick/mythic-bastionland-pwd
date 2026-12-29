@@ -10,6 +10,7 @@ import {
 	REALM_SKINS,
 	realmPalette,
 	skinFeatures,
+	skinFill,
 	skinPictures,
 	terrainJoinedPictures,
 	terrainVariantPictures
@@ -99,6 +100,14 @@ describe("drawRealmSet", () => {
 	});
 });
 
+describe("the fill each skin draws a hex in", () => {
+	it.each(REALM_SKINS.flatMap((skin) => ["parchment", "heraldic", "illuminated", "midnight"].map((palette) => [skin, palette])))("is %s's in %s as the map's tints take it to be", (skin, palette) => {
+		const p = realmPalette(palette);
+		const drawn = drawRealmSet(skin, palette);
+		for (const [index, key] of TERRAIN.entries()) expect(drawn[`terrain-${key}.svg`], key).toMatch(new RegExp(`<polygon points="[^"]+" fill="${skinFill(skin, p, index)}"`));
+	});
+});
+
 describe("the Armorial skin", () => {
 	const parchment = realmPalette("parchment");
 	const drawn = drawRealmSet("armorial", "parchment");
@@ -142,6 +151,25 @@ describe("the Armorial skin", () => {
 		expect(drawn["holding-castle.svg"]).toContain(`fill="${parchment.paper}"`);
 		expect(drawn["terrain-forest.svg"]).toContain(`fill="${parchment.terrain[4]}"`);
 		expect(drawRealmSet("armorial", "midnight")["holding-castle.svg"]).toContain(`="${realmPalette("midnight").ink}"`);
+	});
+
+	it.each(["peaks", "hills", "lake"])("draws the plain outlines of the %s heavier, at the size they were and clear of any clip", (terrain) => {
+		const picture = drawn[`terrain-${terrain}.svg`];
+		const widths = [...picture.matchAll(/<path[^>]* stroke-width="([\d.]+)"|<circle[^>]* stroke-width="([\d.]+)"/g)].map(([, path, circle]) => Number(path ?? circle));
+		expect(widths.length).toBeGreaterThan(0);
+		expect(Math.min(...widths)).toBeGreaterThanOrEqual(3);
+		expect(picture).not.toContain("clip-path");
+		// The drawing's box grew by the line's spread on every side, and the room it has with it: one unit is as long as before.
+		const [, width, height, box] = /<svg x="[\d.-]+" y="[\d.-]+" width="([\d.]+)" height="([\d.]+)" viewBox="([^"]+)"/.exec(picture);
+		const [, , across, down] = box.split(" ").map(Number);
+		const forest = /<svg x="[\d.-]+" y="[\d.-]+" width="([\d.]+)" height="([\d.]+)" viewBox="([^"]+)"/.exec(drawn["terrain-forest.svg"]);
+		expect(Number(width) / across).toBeCloseTo(Number(forest[1]) / (across - 4), 1);
+		expect(Number(height) / down).toBeCloseTo(Number(forest[2]) / (down - 4), 1);
+	});
+
+	it("leaves an engraving's lines, and the Fountain's roundel in its badge, as fine as they were drawn", () => {
+		for (const name of ["terrain-forest.svg", "terrain-meadow.svg", "landmark-fountain.svg"]) expect(drawn[name]).toContain("clip-path");
+		expect(drawn["landmark-fountain.svg"]).toMatch(/<circle[^>]* stroke-width="2"/);
 	});
 
 	it("keeps the drawn mark for the Valley, which no heraldry drawing reads as", () => {

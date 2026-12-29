@@ -24,13 +24,15 @@ Everything below is built into the system. No extra modules required.
 
 Laid out after the official printed sheet: Virtues and Guard, Glory, Age and Rank, Conditions, Property, Ability, Passion, Scars and Feats. Click a Virtue to roll a Save. Rank follows from Glory, and conditions such as Exhausted or Impaired follow from the Virtues. Side tabs hold the Knight's **Property, Steed and Squire**, the **Seer** who knighted them, the **Chronicle**, and your own **Settings** (text size, contrast, typeface, reduced motion).
 
-Hover a rule word such as Exposed, Hefty or Gambit, or a heading such as Glory or Passion, to see what the book says about it, once your PDF is imported. The title bar has a **Ledger** of every change made to the Knight, and a **Domain** button for Knights who rule one.
+Hover a rule word such as Exposed, Hefty or Gambit, or a heading such as Glory or Passion, to see what the book says about it, once your PDF is imported. The title bar has a **Ledger** of every change made to the Knight. **Domain Posts** on the Knight page lists the Domain they rule and any seat they hold, and founds a Domain for a Knight who rules none.
 
 #### Making a Knight
 
 **New Knight** makes a Knight the way the book does. Pick a Start, roll Virtues and GD, then roll for one of the 72 Knights or pick one yourself. Name them, or roll a name. Applying fills in the whole sheet: portrait, Seer, Property, Ability, Passion, the Knight's d6 table and the kit every Knight carries.
 
-Players can make their own Knights. A Referee can also make blank Knights ahead of time and hand each one to a player, who chooses the Knight when they open it. **Take a Squire** and **Take a Steed** add the rest of the retinue. **Knight this Squire** promotes a Squire who has earned it.
+The table is the one thing left for the Knight to roll. Until they have, a **Still to do** line under the sheet's header says so on every page, with a button that opens the table, and the table's die on the Property page reads **To roll**. A Knight filled in by hand is asked the same way for who they are, their Ability and their Passion. Once the table is rolled, rolling again asks first, shows what would be lost and tells a player to check with the Referee; a table the book has a Knight roll again, such as each Season, doesn't ask.
+
+Players can make their own Knights. A Referee can also make blank Knights ahead of time and hand each one to a player, who chooses the Knight when they open it. Where the players rolled their Knights at the table, the Referee sets **Their Knight** on each blank sheet first, which makes their Property and steed, and the player only rolls Virtues and Guard and names them. **Take a Squire** and **Take a Steed** add the rest of the retinue. Squires are for a Company of 2 Knights or fewer unless the Referee turns on **Squires in Any Company**. **Knight this Squire** promotes a Squire who has earned it.
 
 #### Heraldry
 
@@ -48,6 +50,8 @@ Click the shield to paint it with heraldry's tinctures and divisions. **Add a ch
 
 **Combat buttons:** click a Token that's in a Combat and Attack, Take Damage and its three Saves come up beside it, with Morale for an NPC, so nobody has to open a sheet in the middle of a fight.
 
+**Battlefield:** a fight here needs no map, so **New Battlefield**, beside Create Combat in the Combat tab, makes a page of parchment with no grid instead. A window asks who of the Company fights, whom they face (from the world or the imported compendiums, and how many of each), and whether the Company is caught unready. The Company stands down the left of the page and their foes down the right, the tracker is filled with the Company first, and ending the fight offers to put the page away. Each Myth's Cast in the Referee Toolkit has the same button.
+
 #### Property
 
 Weapons, armour and gear sort themselves by die and by armour piece. Worn armour adds up to the Armour score, one piece of each type. Items can have a rarity, a count, a restock, a **Broken** mark, armour that only counts in some situations, bucklers, wooden weapons, a second way to fight, poisons, and Remedies that restore a Virtue.
@@ -58,6 +62,7 @@ Weapons, armour and gear sort themselves by die and by armour piece. Worn armour
 
 Every world gets one **Referee Toolkit**, the Referee's own sheet. Press **C** to open it, or use the first slot on the hotbar.
 
+- **The Company:** the page the Toolkit opens on. Every Knight of the Company side by side with their steed, their Squire and the Squire's steed, each with their Virtues, Guard, Armour, conditions and weapons in hand. Click a name or a picture to open that sheet. Drag a Knight no player owns onto the page to add them to the Company.
 - **Myths and Omens:** each Myth of the Realm on one row, with Omens counted as they're met, its Cast ready to drop into the world, and its d6 table with a roll button. **Myth Resolved** awards the Glory and rolls the Myth that replaces it. The City Quest is kept here too.
 - **Places:** every hex the Company has visited and every place in the Realm, one row each with what stands there, its visits and the wilderness last rolled, plus the Sites you've made. Click a row to open the hex in the Places window, where its notes and rolls are kept. You can search them, notes and rolls included. List them by visit, by kind, or as **Tracking**: your own list of hexes to keep an eye on, added by clicking them on the map or with the pin on any row.
 - **Time:** the current Season, its events, the Crisis Rolls owed, Glory, and a log of past Seasons.
@@ -65,7 +70,7 @@ Every world gets one **Referee Toolkit**, the Referee's own sheet. Press **C** t
 
 #### Time and the Calendar
 
-The Phase, Season and Age sit in a bar at the top of the screen. The Referee's buttons move time on: **Next Phase**, **Weeks Pass** (each Season's feast, mass and Tax, Tithe or Levy), **Months Pass** to turn the Season with its pursuits, and **A Year Passes** to turn the Age with Duty, Succession or Legacy, ageing and Glory. **End the Session** walks through the book's end-of-session steps and keeps the recap with that Season.
+The Phase, Season and Age sit in a bar at the top of the screen. The Referee's buttons move time on: **Next Phase**, **Weeks Pass** (each Season's feast, mass and Tax, Tithe or Levy), **Months Pass** to turn the Season with its pursuits, and **Years Pass** to turn the Age with Duty, Succession or Legacy, ageing and Glory. **End the Session** walks through the book's end-of-session steps and keeps the recap with that Season.
 
 #### The Realm
 
@@ -104,7 +109,7 @@ The map looks like the Realm Sheets, traced from the Blank Realm legend. **Realm
 
 #### Sites
 
-**New Site** makes a Journal entry with a map drawn the way the book describes Sites. Mark features, dangers, treasure and routes on a hexagon, roll whatever you haven't drawn, and reveal the Site to players as they explore it.
+**New Site** makes a Journal entry with a map drawn the way the book describes Sites. Mark features, dangers, treasure and routes on a hexagon, roll whatever you haven't drawn, and reveal the Site to players as they explore it. A Site can be put in a hex of the Realm: the hex then lists it in Places, for you and, once you've shared it, for the players.
 
 #### NPCs, Structures and Domains
 
@@ -116,12 +121,19 @@ The map looks like the Realm Sheets, traced from the Blank Realm legend. **Realm
 
 Buttons in the Roll Tables tab roll the book's quick tables (the Luck Roll, Passage of Time, Travelling Blind, Dire Weather and more) and open the **Spark Tables**. Each Referee's hotbar gets the Toolkit, the Rulebook, End the Session, New Site, the Luck Roll and Attack; each player's gets Attack, Places, the Timeline and the Luck Roll.
 
+#### Rules from the author's blog
+
+Chris McDowall has posted more on his blog than the book holds. Six more Landmarks, from [More Landmarks](https://www.bastionland.com/2025/10/more-landmarks.html), are here behind a world setting that is off until the Referee turns it on. A hex as near to one Holding as to another is disputed, from [The Tax, the Tithe, and the Levy](https://www.bastionland.com/2025/10/the-tax-tithe-and-levy.html).
+
+His answers to rules questions, [Guidance from the Seers](https://www.bastionland.com/2025/07/guidance-from-seers-mythic-bastionland.html), were read too, to check the system against.
+
 ### Art and text from your own book
 
-None of Chris McDowall's text ships with the system, and of his art only the free Blank Realm sheet's legend does. If you own the rulebook PDF, the **Import PDF** macro (or the **Welcome** window a new world opens with) reads your copy, locally in your browser, and brings in:
+None of the book's text ships with the system, and of its art only the free Blank Realm sheet's legend does. If you own the rulebook PDF, the **Import PDF** macro (or the **Welcome** window a new world opens with) reads your copy, locally in your browser, and brings in:
 
-- the book's own words for the rules the system shows: Travel and Exploration beside the map, the Knighthood page, the rule word tips, the Scars, the seasonal events, and the Council and Court. Until then each shows the system's own short line or nothing, with the page to read;
+- the book's own words for the rules the system shows: Travel and Exploration beside the map, the Knighthood page, the rule word tips, the Basic Rules shown while the game is paused, the Scars, the seasonal events, and the Council and Court. Until then each shows the system's own short line or nothing, with the page to read;
 - every Knight's and Seer's portrait and every Myth's illustration;
+- a picture of each Knight's page, which a player opens from their own sheet;
 - each Knight's verse, Property, Ability, Passion and table, each Seer's traits, each Myth's Omens, Cast and table, the Spark Tables and the City Quest;
 - **Arms & Goods** and **Beasts, Hirelings & Warbands** compendiums;
 - an **NPCs** compendium of Seers, Myth Casts and the City Quest Cast, visible to Referees only.
@@ -186,6 +198,9 @@ No words of the book belong in the repository, code comments and tests included.
 - **Fonts:** [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English), [UnifrakturCook](https://fonts.google.com/specimen/UnifrakturCook), [EB Garamond](https://fonts.google.com/specimen/EB+Garamond) and [Pirata One](https://fonts.google.com/specimen/Pirata+One), under the SIL Open Font License (`assets/fonts/licenses`).
 - **Heraldic charges and the Armorial Realm skin** are adapted from the [Book of Traceable Heraldic Art](https://heraldicart.org), digital illustration by Mathghamhain Ua Ruadháin, © 2016–2023 Matthew Simon Ryan Cavalletto. Only drawings after public-domain books are used. They're shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), which covers those drawings and the pictures made from them (`assets/heraldry/charges/`, `assets/realm/armorial/` and each skin's `seat.svg`). Per-drawing credits are in [assets/heraldry/charges/CREDITS.md](assets/heraldry/charges/CREDITS.md) and in each file.
 - **Icons** from [game-icons.net](https://game-icons.net) by Delapouite, Lorc, Skoll, Caro Asercion, Carl Olsen, Cathelineau, HeavenlyDog, Lucas and sbed, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloured. They're used for goods, macros, Company Tokens, the Realm's towns and castles, the Referee Toolkit and the Squire. Each picture carries its credit, and the lists are in [goods](assets/icons/goods/CREDITS.md), [macro](assets/icons/macros/CREDITS.md) and [Company](assets/icons/company/CREDITS.md) CREDITS.md files.
+- **Seerbones pictures:** the hand is a study by Theo van Doesburg (c. 1906), and the pieces are a watercolour, a gouache, a botanical plate and two museum photographs, from the Centraal Museum, the Metropolitan Museum of Art and the National Gallery of Art. All are CC0 or in the public domain, and were cut out and made smaller. Each is credited in [assets/seerbones/CREDITS.md](assets/seerbones/CREDITS.md).
+- **Draw Straws pictures:** the cup is [Wooden Noggin](https://commons.wikimedia.org/wiki/File:Wilbur_M_Rice,_Wooden_Noggin,_c._1941,_NGA_27064.jpg), a watercolour by Wilbur M Rice (c. 1941) from the National Gallery of Art's Index of American Design, given to the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The straw is an ear of wheat from a [plate](https://commons.wikimedia.org/wiki/File:Triticum_aestivum_illustration_(01).jpg) of Nikolaus Thomas Host's *Icones et descriptiones graminum austriacorum* (1801 to 1809), in the public domain. Two of the banners are a strip of William Morris's vine border from the [Kelmscott Chaucer](https://commons.wikimedia.org/wiki/File:William_Morris_-_The_Works_of_Geoffrey_Chaucer_(The_Kelmscott_Chaucer)_-_Google_Art_Project.jpg) (1896), in the public domain. The third is from the [Hours of Charles the Noble](https://clevelandart.org/art/1964.40.27.a) (c. 1405), painted by the Master of the Brussels Initials and Associates, from the Cleveland Museum of Art under CC0. All were cut out and changed; [assets/straws/CREDITS.md](assets/straws/CREDITS.md) says how.
+- **The Battlefield's page:** its parchment is the system's own. The vine down its margins is the same border William Morris drew for the [Kelmscott Chaucer](https://commons.wikimedia.org/wiki/File:William_Morris_-_The_Works_of_Geoffrey_Chaucer_(The_Kelmscott_Chaucer)_-_Google_Art_Project.jpg) (1896), in the public domain; [assets/battlefield/CREDITS.md](assets/battlefield/CREDITS.md) says what was changed.
 
 ## Licence
 

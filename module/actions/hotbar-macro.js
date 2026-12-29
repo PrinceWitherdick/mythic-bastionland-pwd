@@ -63,16 +63,14 @@ export const slotWanted = (macroFlag) => WANTED.get(macroFlag)?.() ?? true;
  * @param {string} options.nameKey Localisation key for the macro's name.
  * @param {string} options.img
  * @param {string} options.command
- * @param {() => object} [options.ownership] Who may run it, read when the macro is made rather
- *   than when this module loads, since Foundry's CONST isn't there that early.
- * @param {boolean} [options.everyone] Whether players get a hotbar slot for it too.
+ * @param {boolean} [options.everyone] Whether players may run it, and get a hotbar slot for it too.
  * @param {() => boolean} [options.forGM] Whether a GM gets a hotbar slot for it, asked
  *   on each load. A GM still keeps the world's copy current either way.
  * @param {() => boolean} [options.wanted] Whether anyone gets a hotbar slot for it, asked on
  *   each load. Until it is, nobody is marked as given one, so the slot comes on a later load.
  * @returns {{seed: () => Promise<void>, ensure: () => Promise<void>}}
  */
-export function hotbarMacro({ macroFlag, hotbarFlag, nameKey, img, command, ownership = null, everyone = false, forGM = () => true, wanted = () => true }) {
+export function hotbarMacro({ macroFlag, hotbarFlag, nameKey, img, command, everyone = false, forGM = () => true, wanted = () => true }) {
 	WANTED.set(macroFlag, wanted);
 
 	/** @returns {Macro|undefined} The world's copy of this macro. */
@@ -86,7 +84,7 @@ export function hotbarMacro({ macroFlag, hotbarFlag, nameKey, img, command, owne
 			type: "script",
 			img,
 			command,
-			...(ownership ? { ownership: ownership() } : {}),
+			...(everyone ? { ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER } } : {}),
 			flags: { [SYSTEM_ID]: { [macroFlag]: true, [GIVEN_IMG_FLAG]: img } }
 		});
 	};

@@ -4,6 +4,7 @@ import {
 	featsNamed,
 	formatStatLine,
 	isStructureBlock,
+	groupLines,
 	leaderLines,
 	leaderOf,
 	npcFromStatBlock,
@@ -71,6 +72,12 @@ describe("parseArmour", () => {
 		expect(parseArmour("A2, or A4 when curled (plates)").note).toBe("A2, or A4 when curled (plates)");
 	});
 
+	it("reads Armour in words, counting the least of a range and keeping it all in the note", () => {
+		expect(parseArmour("Armour 1-3 (whatever the tide left)")).toEqual({ armour: 1, note: "Armour 1-3 (whatever the tide left)", printed: "Armour 1-3 (whatever the tide left)", rest: "" });
+		expect(parseArmour("Armour 2 (tin)")).toMatchObject({ armour: 2, note: "tin" });
+		expect(parseArmour("Armour of tin")).toBeNull();
+	});
+
 	it("hands back what follows the Armour", () => {
 		expect(parseArmour("A1 (hard skin), tail (d8)")).toEqual({ armour: 1, note: "hard skin", printed: "A1 (hard skin)", rest: "tail (d8)" });
 		expect(parseArmour("A2 (wax). Can Deny.")).toEqual({ armour: 2, note: "wax", printed: "A2 (wax)", rest: "Can Deny." });
@@ -79,21 +86,34 @@ describe("parseArmour", () => {
 
 	it("ignores lines that don't start with Armour", () => {
 		expect(parseArmour("A lantern that never dims")).toBeNull();
-		expect(parseArmour("Armour 2-4 (varies)")).toBeNull();
 	});
 });
 
 describe("parseAttacks", () => {
 	it("leaves dice that count something to the words, but reads a weapon somebody has", () => {
 		expect(parseAttacks("Has a shifting number of eyes (d6), all blinking.")).toEqual({ attacks: [], rest: "Has a shifting number of eyes (d6), all blinking." });
-		expect(parseAttacks("Brave, has a keen sword (2d8 hefty), will flee.").attacks).toEqual([{ name: "has a keen sword", damage: "2d8", qualities: ["hefty"], note: "" }]);
+		expect(parseAttacks("Brave, has a keen sword (2d8 hefty), will flee.").attacks).toEqual([{ name: "keen sword", damage: "2d8", qualities: ["hefty"], note: "", printed: "has a keen sword (2d8 hefty)" }]);
+	});
+
+	it("calls a weapon in the middle of a sentence by its own name, and keeps the sentence whole", () => {
+		const read = (line, options) => {
+			const { attacks, rest } = parseAttacks(line, options);
+			return [...attacks.map(({ name }) => name), rest];
+		};
+		expect(read("Brave, has a keen sword (2d8 hefty), will flee.")).toEqual(["keen sword", "Brave, has a keen sword, will flee."]);
+		expect(read("At dusk: VIG 17 and longspear (2d6 long)")).toEqual(["longspear", "At dusk: VIG 17 and longspear"]);
+		expect(read("At dawn: CLA 17 and beak and talons (2d6)")).toEqual(["beak and talons", "At dawn: CLA 17 and beak and talons"]);
+		expect(read("Bound, but can lift anything nearby including her iron mallet (2d6).")).toEqual(["iron mallet", "Bound, but can lift anything nearby including her iron mallet"]);
+		expect(read("Brina has a lute (d4)")).toEqual(["lute", "Brina has a lute"]);
+		// As it was read before, for finding a weapon made then.
+		expect(read("At dusk: VIG 17 and longspear (2d6 long)", { wholeNames: true })).toEqual(["At dusk: VIG 17 and longspear", ""]);
 	});
 
 	it("reads each attack's dice, qualities and notes", () => {
 		expect(parseAttacks("Hookstaff (d10 long, +d6 vs riders) or kick (d4)")).toEqual({
 			attacks: [
-				{ name: "Hookstaff", damage: "d10", qualities: ["long"], note: "+d6 vs riders" },
-				{ name: "kick", damage: "d4", qualities: [], note: "", or: true }
+				{ name: "Hookstaff", damage: "d10", qualities: ["long"], note: "+d6 vs riders", printed: "Hookstaff (d10 long, +d6 vs riders)" },
+				{ name: "kick", damage: "d4", qualities: [], note: "", printed: "kick (d4)", or: true }
 			],
 			rest: ""
 		});
@@ -131,6 +151,14 @@ describe("parseAttacks", () => {
 		expect(parseAttacks("Nipping, pecking, and flapping (d4)").attacks[0].name).toBe("Nipping, pecking, and flapping");
 	});
 
+	it("reads dice a line starts with as an attack, named for its trample or by nothing", () => {
+		expect(parseAttacks("2d10 trample, never tires")).toMatchObject({ attacks: [{ name: "trample", damage: "2d10", qualities: ["trample"], printed: "2d10 trample" }], rest: "never tires" });
+		expect(parseAttacks("d8 hefty slow. Rusts.")).toMatchObject({ attacks: [{ name: "", damage: "d8", qualities: ["hefty", "slow"] }], rest: "Rusts." });
+		// Dice that say what happens are no attack.
+		expect(parseAttacks("d6 Damage to whoever plays it").attacks).toEqual([]);
+		expect(parseAttacks("2d6 blast of trumpets").attacks).toEqual([]);
+	});
+
 	it("finds nothing on a line without dice", () => {
 		expect(parseAttacks("Loves a warm hearth.")).toEqual({ attacks: [], rest: "Loves a warm hearth." });
 	});
@@ -141,6 +169,12 @@ describe("featsNamed", () => {
 		expect(featsNamed("Can Focus.")).toEqual(["focus"]);
 		expect(featsNamed("Can only be seen at dusk. Can Smite and Deny.")).toEqual(["smite", "deny"]);
 		expect(featsNamed("Canny and quick.")).toEqual([]);
+	});
+});
+
+describe("featsNamed, all of them", () => {
+	it("ticks every Feat for one who knows them all", () => {
+		expect(featsNamed("Tireless, knows all Feats, wants tea.")).toEqual(["smite", "focus", "deny"]);
 	});
 });
 
@@ -221,6 +255,18 @@ describe("npcFromStatBlock", () => {
 		expect(bats.system.scale).toBe("swarm");
 		expect(npcFromStatBlock({ name: "Foxes of the Imp's Court", stats: null, lines: ["Bite (d4), smouldering tails"] }).system.scale).toBe("individual");
 		expect(npcFromStatBlock({ name: "Clawed Bee Swarm, Warband", stats: null, lines: ["Claws and stings (d6)"] }).system.scale).toBe("warband");
+	});
+
+	it("keeps an immunity to its own note, where the notes beside it have no full stop", () => {
+		const npc = npcFromStatBlock({ name: "Fog", lines: ["Pike (d8), a bag of teeth", "Cannot be harmed", "Smells of rain."] });
+		expect(npc.system.immunity).toBe("Cannot be harmed");
+	});
+
+	it("names a thing's bare dice after the thing, and a creature's by the word for an attack", () => {
+		const thing = npcFromStatBlock({ name: "The Scythe, Old Tooth", lines: ["2d6 hefty, sings when swung."] });
+		expect(thing.items).toEqual([expect.objectContaining({ name: "The Scythe", system: expect.objectContaining({ damage: "2d6", hefty: true }) })]);
+		const creature = npcFromStatBlock({ name: "Ox", stats: { vig: 14, cla: 4, spi: 5, guard: 2 }, lines: ["d8 slow"] }, { attackName: "Attack" });
+		expect(creature.items[0].name).toBe("Attack");
 	});
 
 	it("names an attack printed without a name, and escapes notes", () => {
@@ -342,14 +388,40 @@ describe("leaders' lines", () => {
 		expect(npc.system.notes).toBe("<p>Ordin has a crossbow (2d8) and a grudge against the reeve.</p>");
 	});
 
+	it("keeps what the leader wields as theirs, as what they have is", () => {
+		const npc = npcFromStatBlock({ ...militia, lines: ["Billhook (d8)", "Odrin wields a great maul (2d8 slow)."] });
+		expect(npc.items.map((item) => item.name)).toEqual(["Billhook"]);
+		expect(npc.system.notes).toBe("<p>Odrin wields a great maul (2d8 slow).</p>");
+	});
+
 	it("keeps the leader's Armour as a note too, leaving the group's own", () => {
 		const npc = npcFromStatBlock({ ...militia, lines: ["Felling axes (d8 long)", "Odrin has A2 (helm, mail), a loud voice", "A1 (padded coats)"] });
 		expect(npc.system.armour).toBe(1);
 		expect(npc.system.notes).toBe("<p>Odrin has A2 (helm, mail), a loud voice</p>");
 	});
 
+	it("parts the leader's from the group's on one line", () => {
+		const block = { ...militia, lines: ["Billhooks (d8 long), Odrin has a sling (d6 long) and hot stones (no effect)", "Sure of themselves."] };
+		expect(leaderLines(block)).toEqual(["Odrin has a sling (d6 long) and hot stones (no effect)"]);
+		expect(groupLines(block)).toEqual(["Billhooks (d8 long)", "Sure of themselves."]);
+		const npc = npcFromStatBlock(block);
+		expect(npc.items.map((item) => item.name)).toEqual(["Billhooks"]);
+		expect(npc.system.notes).toBe("<p>Odrin has a sling (d6 long) and hot stones (no effect)</p><p>Sure of themselves.</p>");
+	});
+
+	it("keeps what one of a group has as theirs, where its name lists everybody in it", () => {
+		const block = { ...militia, name: "Lanterns, Brina, Odo", lines: ["Knife (d6)", "Brina has a buckler (d4, A1), can Focus."] };
+		const npc = npcFromStatBlock(block);
+		expect(npc.items.map((item) => item.name)).toEqual(["Knife"]);
+		expect(npc.system.feats.focus).toBe(false);
+		expect(npc.system.notes).toBe("<p>Brina has a buckler (d4, A1), can Focus.</p>");
+		// An epithet that isn't a list of names is one person's own.
+		expect(leaderLines({ ...block, name: "Wade, Keeper of Reeds, Brina" })).toEqual([]);
+		expect(leaderLines({ ...block, name: "Wade, Brina" })).toEqual([]);
+	});
+
 	it("leaves a group with no leader named reading every line as before", () => {
 		const npc = npcFromStatBlock({ ...militia, name: "Lantern Militia" });
-		expect(npc.items.map((item) => item.name)).toEqual(["Spear", "Shortbow", "Ordin has a crossbow"]);
+		expect(npc.items.map((item) => item.name)).toEqual(["Spear", "Shortbow", "Crossbow"]);
 	});
 });

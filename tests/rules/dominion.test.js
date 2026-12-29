@@ -21,7 +21,7 @@ import {
 	parseHoldingRef,
 	rulingKnightOf
 } from "../../module/rules/dominion.js";
-import { holdingLands, rulingHolding } from "../../module/rules/dominion.js";
+import { holdingLands, nearestHoldings, rulingHolding } from "../../module/rules/dominion.js";
 import { realmGeometry } from "../../module/rules/realm-geometry.js";
 
 describe("namesItsDomain", () => {
@@ -192,6 +192,12 @@ describe("rulingHolding and holdingLands", () => {
 		expect(rulingHolding(realm, g, { col: 6, row: 1 }).id).toBe("east");
 		expect(rulingHolding(realm, g, { col: 4, row: 1 }).id).toBe("east");
 		expect(rulingHolding({ holdings: [] }, g, { col: 4, row: 1 })).toBeNull();
+	});
+
+	it("names every Holding as near a hex as any is, so a hex between two is disputed", () => {
+		expect(nearestHoldings(realm, g, { col: 2, row: 1 }).map(({ id }) => id)).toEqual(["west"]);
+		expect(nearestHoldings(realm, g, { col: 4, row: 1 }).map(({ id }) => id)).toEqual(["west", "east"]);
+		expect(nearestHoldings({ holdings: [] }, g, { col: 4, row: 1 })).toEqual([]);
 	});
 
 	it("gives a Holding the wilderness nearer it than any other, without the Holdings' own hexes, and the Landmarks there", () => {

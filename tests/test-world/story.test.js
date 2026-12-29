@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { rollLabel } from "../../module/rules/book-art.js";
+import { spreads } from "../../module/rules/book-art.js";
 import { hexDistance, hexKey } from "../../module/rules/realm-geometry.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
@@ -125,7 +125,11 @@ vi.mock("../../module/actions/glory.js", () => ({
 	})
 }));
 
-vi.mock("../../module/actions/gm-toolkit.js", async (importOriginal) => ({ ...(await importOriginal()), openGmToolkit: vi.fn(), theGmToolkit: () => world.toolkit }));
+vi.mock("../../module/actions/gm-toolkit.js", async (importOriginal) => {
+	const original = await importOriginal();
+	// Rolled as ever, unless a test says which new Myth comes up.
+	return { ...original, openGmToolkit: vi.fn(), theGmToolkit: () => world.toolkit, rollFreeMyth: vi.fn(original.rollFreeMyth) };
+});
 
 vi.mock("../../module/actions/hex-lore.js", async () => {
 	const { hexKey: key } = await import("../../module/rules/realm-geometry.js");
@@ -174,11 +178,14 @@ vi.mock("../../module/actions/myth-notes.js", async () => {
 	};
 });
 
-vi.mock("../../module/actions/npc.js", () => ({ actorData: (block) => ({ type: "npc", name: block.name, system: { notes: "" }, items: [] }) }));
+vi.mock("../../module/actions/npc.js", () => {
+	const actorData = (block) => ({ type: "npc", name: block.name, system: { notes: "" }, items: [] });
+	return { actorData, castData: actorData };
+});
 
 vi.mock("../../module/actions/season-log.js", () => ({ recordMythCompleted: vi.fn(), recordSeasonTurn: vi.fn(), writeSeasonNotes: vi.fn() }));
 
-vi.mock("../../module/actions/sites.js", () => ({ SITE_FLAG: "site", SITE_SHEET_CLASS: "mythic-bastionland-pwd.SiteSheet" }));
+vi.mock("../../module/actions/sites.js", () => ({ SITE_FLAG: "site", SITE_HEX_FLAG: "siteHex", SITE_SHEET_CLASS: "mythic-bastionland-pwd.SiteSheet", siteHexValue: (scene, { col, row }) => ({ scene: scene.id, hex: `${col},${row}` }) }));
 
 vi.mock("../../module/actions/site-journals.js", () => ({ SITE_JOURNALS_SETTING: "siteJournals", deleteSiteJournals: vi.fn(), keepSiteJournal: vi.fn() }));
 
@@ -260,6 +267,7 @@ const { populateTestWorld, BEFORE_FLAG, TEST_FLAG } = await import("../../module
 const { recordMythCompleted, writeSeasonNotes } = await import("../../module/actions/season-log.js");
 const { setCompanyHex } = await import("../../module/actions/company.js");
 const { editMythNote } = await import("../../module/actions/myth-notes.js");
+const { rollFreeMyth } = await import("../../module/actions/gm-toolkit.js");
 const { closeSeason, hardshipFor, rollAging } = await import("../../module/actions/time.js");
 const { timelineLandmarkFound, timelineMythCompleted } = await import("../../module/actions/timeline-events.js");
 const { dramaInCourt, resolveCrisis } = await import("../../module/actions/dominion.js");
@@ -358,7 +366,8 @@ const collection = (list) => ({ some: (test) => list.some(test), filter: (test) 
 
 /** The book's Knights, Seers and Myths in the art index's shape, in words of the test's own. */
 function fakeIndex() {
-	const every = (make) => Array.from({ length: 72 }, (_, index) => make(rollLabel(Math.floor(index / 12) + 1, (index % 12) + 1)));
+	// With its dice beside its roll, as Import PDF writes every entry.
+	const every = (make) => spreads().map(({ d6, d12, roll }) => ({ d6, d12, ...make(roll) }));
 	const knight = (roll, name, property) => ({
 		roll, name, path: `art/${roll}.webp`, token: `art/${roll}-token.webp`, property,
 		ability: { name: `${name} ability`, text: "Does a thing." }, passion: { name: `${name} passion`, text: "Restore SPI sometimes." }
@@ -471,7 +480,7 @@ describe.each([["with the book imported", true], ["without it", false]])("the te
 
 		it("plays five Seasons to the Afternoon of Harvest in Age 2, and says it's done", async () => {
 			expect(ui.notifications.error).not.toHaveBeenCalled();
-			expect(world.calendar).toEqual({ age: 2, year: expect.any(Number), season: "harvest", day: expect.any(Number), phase: "afternoon" });
+			expect(world.calendar).toEqual({ age: 2, year: expect.any(Number), ageYear: expect.any(Number), season: "harvest", day: expect.any(Number), phase: "afternoon" });
 			expect(ui.notifications.info).toHaveBeenLastCalledWith(expect.stringContaining("The test world is ready"));
 			expect(world.toolkit.sheet.render).toHaveBeenCalledWith({ force: true, tab: "places" });
 		});
@@ -672,6 +681,9 @@ describe.each([["with the book imported", true], ["without it", false]])("the te
 			const sites = world.journal.filter((entry) => entry.flags.core.sheetClass === "mythic-bastionland-pwd.SiteSheet");
 			expect(sites).toHaveLength(2);
 			expect(sites[0].flags[SYSTEM_ID].site.points).toBeTruthy();
+			// The chapel stands in its ruin's hex, and the barrow in none yet.
+			expect(sites[0].flags[SYSTEM_ID].siteHex.hex).toMatch(/^\d+,\d+$/);
+			expect(sites[1].flags[SYSTEM_ID].siteHex).toBeUndefined();
 		});
 
 		it("writes a Myth of the Referee's own and makes it the third of the Realm's, met once", async () => {
@@ -967,6 +979,15 @@ describe.each([["with the book imported", true], ["without it", false]])("the te
 			const entry = world.journal.find((candidate) => candidate.flags[SYSTEM_ID].ownMyth);
 			expect(entry.folder).toBe(mine.id);
 			expect(mine.flags[SYSTEM_ID].testWorld).toBeUndefined();
+		});
+
+		it.runIf(imported)("borrows another picture for the written Myth when the new Myth rolled is the one that lent it", async () => {
+			// The last of the book's Myths lends its picture, as the Realm doesn't hold it until now.
+			rollFreeMyth.mockResolvedValueOnce({ d6: 6, d12: 12, rolls: [] });
+			await populateTestWorld();
+			expect(world.realm.myths.filter(({ d6, d12 }) => d6 === 6 && d12 === 12)).toHaveLength(1);
+			const entry = world.journal.find((candidate) => candidate.flags[SYSTEM_ID].ownMyth);
+			expect(entry.flags[SYSTEM_ID].ownMyth.img).toBe("art/myth-6-11.webp");
 		});
 
 		it("files the written Knights in a Your Knights folder the world has already, and leaves that folder be", async () => {

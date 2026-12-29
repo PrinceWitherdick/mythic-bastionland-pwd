@@ -1,7 +1,8 @@
 import { hexLabel } from "../actions/hex-names.js";
-import { forgetHexRecord, getHexRecord } from "../actions/hex-lore.js";
-import { forgetHexShared, getHexSharedRecord } from "../actions/hex-shared.js";
-import { forgetHexVisits, getHexVisits } from "../actions/journey.js";
+import { forgetHexParts } from "../actions/hex-forget.js";
+import { getHexRecord } from "../actions/hex-lore.js";
+import { getHexSharedRecord } from "../actions/hex-shared.js";
+import { getHexVisits } from "../actions/journey.js";
 import { t } from "../chat/cards.js";
 import { inputDialog } from "./ui.js";
 
@@ -15,7 +16,7 @@ import { inputDialog } from "./ui.js";
  */
 
 /** Each kind of thing a hex keeps, in the order the dialog lists them: the Referee's own first, then what the players see. */
-export const HEX_FORGET_PARTS = Object.freeze(["visits", "sparks", "note", "secret", "told", "met", "party"]);
+export const HEX_FORGET_PARTS = Object.freeze(["visits", "sparks", "mood", "note", "secret", "pictures", "told", "met", "party"]);
 
 /**
  * How much of each kind a hex keeps.
@@ -24,15 +25,19 @@ export const HEX_FORGET_PARTS = Object.freeze(["visits", "sparks", "note", "secr
  * @param {object} [read] What's kept there, where the caller has it already.
  * @param {object|null} [read.lore] Its hex lore record.
  * @param {object|null} [read.visits] Its visits.
- * @returns {Record<string, number>} Keyed by HEX_FORGET_PARTS; a note, or the secrets, count as one.
+ * @returns {Record<string, number>} Keyed by HEX_FORGET_PARTS; a note, or the secrets, count as one. Pictures go from
+ *   the Referee and the players together, so none is left with the players that the Referee can't see.
  */
 export function hexForgetCounts(scene, hex, { lore = getHexRecord(scene, hex), visits = getHexVisits(scene, hex) } = {}) {
 	const shared = getHexSharedRecord(scene, hex);
 	return {
 		visits: visits?.arrivals.length ?? 0,
 		sparks: lore?.sparks.length ?? 0,
+		mood: lore?.mood ? 1 : 0,
 		note: lore?.note ? 1 : 0,
 		secret: lore?.secret ? 1 : 0,
+		// The Referee's own, and any the players still hold that the Referee's list has lost.
+		pictures: Math.max(lore?.pictures?.length ?? 0, shared?.pictures?.length ?? 0),
 		told: shared?.told.length ?? 0,
 		met: shared?.met?.length ?? 0,
 		party: shared?.party ? 1 : 0
@@ -76,12 +81,6 @@ export const HEX_FORGET_ACTIONS = Object.freeze({
 			ok: { label: t("gmToolkit.visits.forgetOk"), icon: "fa-solid fa-eraser" }
 		});
 		if (!data) return;
-		// Each is a flag of its own, so the three writes needn't wait on one another; a part not ticked writes nothing.
-		const on = (key) => Boolean(data[key]);
-		await Promise.all([
-			on("visits") && forgetHexVisits(scene, hex),
-			forgetHexRecord(scene, hex, { sparks: on("sparks"), note: on("note"), secret: on("secret") }),
-			forgetHexShared(scene, hex, { told: on("told"), met: on("met"), party: on("party") })
-		]);
+		await forgetHexParts(scene, hex, Object.fromEntries(HEX_FORGET_PARTS.map((key) => [key, Boolean(data[key])])));
 	}
 });

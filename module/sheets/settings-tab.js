@@ -1,6 +1,8 @@
+import { blogRulesShown } from "../blog-setting.js";
 import { t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
-import { SETTINGS_TAB, formatRange, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue } from "../rules/settings-tab.js";
+import { BLOG_POSTS } from "../rules/blog-posts.js";
+import { SETTINGS_FOLDS, SETTINGS_TAB, drawnGroups, foldsAfter, formatRange, groupOpen, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../rules/settings-tab.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /**
@@ -16,6 +18,10 @@ import { SYSTEM_ID } from "../system-id.js";
  * to the Actor. Each says which setting it writes in `data-setting`, and the
  * setting's own onChange does whatever a change needs, so the sheet isn't
  * drawn again.
+ *
+ * Each group folds under its heading. Which are open is the reader's own, kept
+ * in their browser under SETTINGS_FOLDS, so the page opens as they left it on
+ * either sheet, this session or a later one.
  */
 
 /** The Settings page's entry on a sheet's tab rail. */
@@ -55,8 +61,29 @@ const rowsFor = (settings, keys) => keys.map((key) => {
 	const config = settings.get(`${SYSTEM_ID}.${key}`);
 	const row = settingRow(key, config, currentValue(key));
 	// The rest are this person's own; these change the game for everyone.
-	return row && { ...row, forTable: config.scope === "world" };
+	return row && { ...row, forTable: config.scope === "world", posts: BLOG_POSTS[key] ?? [] };
 }).filter(Boolean);
+
+/** @returns {Record<string, boolean>} The groups the reader has folded or opened by hand, by id. */
+const keptFolds = () => read(SETTINGS_FOLDS, {});
+
+/**
+ * Keep a group as its reader has just left it, and show it so on every other
+ * Settings page that's open, such as their Knight's beside the Toolkit's.
+ * One drawn open says it was toggled too, which is no news and keeps nothing.
+ * @param {HTMLDetailsElement} fold A group, as the page draws it.
+ * @returns {Promise<boolean>} Whether anything was kept.
+ */
+export async function keepFold(fold) {
+	const id = fold?.dataset?.settingsGroup;
+	const next = id ? foldsAfter(id, fold.open, keptFolds()) : null;
+	if (!next) return false;
+	await game.settings.set(SYSTEM_ID, SETTINGS_FOLDS, next);
+	for (const other of globalThis.document?.querySelectorAll(`.bastionland-settings [data-settings-group="${CSS.escape(id)}"]`) ?? []) {
+		if (other !== fold) other.open = fold.open;
+	}
+	return true;
+}
 
 /**
  * @param {number} ticked
@@ -78,11 +105,17 @@ const pickText = (ticked, total) => {
 export function settingGroupsView(user = game.user) {
 	const settings = registered();
 	if (!settings) return [];
-	return groupsFor(Boolean(user?.isGM))
-		.map((group) => ({
+	const kept = keptFolds();
+	return drawnGroups(Boolean(user?.isGM), blogRulesShown())
+		.map((group) => ({ group, rows: rowsFor(settings, group.keys).map((row) => ({ ...row, forTable: row.forTable && !group.notesTable })) }))
+		.map(({ group, rows: shown }) => ({
 			id: group.id,
 			title: group.title,
-			rows: rowsFor(settings, group.keys),
+			note: group.note ?? "",
+			open: groupOpen(group, kept),
+			// How many are on is read beside the buttons that turn the whole group on or off.
+			all: group.all ? { summary: pickText(shown.filter((row) => row.checked).length, shown.length) } : null,
+			rows: shown,
 			picks: (group.picks ?? []).map((pick) => {
 				// Only tick boxes go in a drop-down of them.
 				const rows = rowsFor(settings, pick.keys).filter((row) => row.isCheck);
@@ -125,6 +158,27 @@ export async function changeSetting(key, raw) {
 }
 
 /**
+ * Turn every setting of a group on, or every one off, such as the rules from
+ * the author's blog. Those already so are left alone.
+ * @param {string} id A group marked `all` in module/rules/settings-tab.js.
+ * @param {boolean} on
+ * @returns {Promise<number>} How many were changed.
+ */
+export async function changeWholeGroup(id, on) {
+	const keys = wholeGroupKeys(id, Boolean(game.user?.isGM))
+		.filter((key) => registered()?.has(`${SYSTEM_ID}.${key}`) && Boolean(currentValue(key)) !== on);
+	// Each is a document of its own, so none waits on another.
+	await Promise.all(keys.map((key) => game.settings.set(SYSTEM_ID, key, on)));
+	return keys.length;
+}
+
+/** Say a setting couldn't be saved. */
+const notSaved = (error) => {
+	console.error(error);
+	ui.notifications.error(t("settingsTab.notSaved"));
+};
+
+/**
  * Open one of the system's settings windows, such as the Welcome.
  * @param {string} id As registered with registerMenu.
  */
@@ -161,22 +215,29 @@ function showValue(control, value) {
 }
 
 /**
- * Read a drop-down of tick boxes' summary again from its boxes.
- * @param {HTMLElement|null} pick The drop-down's `details`.
+ * Read again how many boxes are ticked, wherever a control's own drop-down or
+ * group says so.
+ * @param {HTMLElement} control
  */
-function showPickSummary(pick) {
-	const summary = pick?.querySelector("[data-pick-summary]");
-	if (!summary) return;
-	const boxes = pick.querySelectorAll('input[type="checkbox"][data-setting]');
-	summary.textContent = pickText([...boxes].filter((box) => box.checked).length, boxes.length);
+function showSummaries(control) {
+	for (const [holder, line] of [["[data-settings-pick]", "[data-pick-summary]"], ["[data-settings-group]", "[data-group-summary]"]]) {
+		const within = control.closest?.(holder);
+		const summary = within?.querySelector(line);
+		if (!summary) continue;
+		const boxes = [...within.querySelectorAll('input[type="checkbox"][data-setting]')];
+		summary.textContent = pickText(boxes.filter((box) => box.checked).length, boxes.length);
+	}
 }
 
 /**
  * Keep every open Settings page showing each setting as it is, whether it was
  * changed from another sheet's page, Foundry's settings window or a macro,
- * without drawing a sheet again. Called during init.
+ * without drawing a sheet again. Registers where the page keeps which of its
+ * groups are open. Called during init.
  */
 export function registerSettingsTabHooks() {
+	// The reader's own, in their browser as their other settings are, and in no settings window.
+	game.settings.register(SYSTEM_ID, SETTINGS_FOLDS, { scope: "client", config: false, type: Object, default: {} });
 	const prefix = `${SYSTEM_ID}.`;
 	const sync = (id) => {
 		if (!id?.startsWith(prefix)) return;
@@ -186,7 +247,7 @@ export function registerSettingsTabHooks() {
 		const value = currentValue(key);
 		for (const control of controls) {
 			showValue(control, value);
-			showPickSummary(control.closest("[data-settings-pick]"));
+			showSummaries(control);
 		}
 	};
 	Hooks.on("clientSettingChanged", (id) => sync(id));
@@ -205,7 +266,8 @@ export const SettingsTabMixin = (Base) => class extends Base {
 	static DEFAULT_OPTIONS = {
 		actions: {
 			openSettingsMenu: (_event, target) => openSettingsMenu(target.dataset.menu),
-			openAllSettings: () => openSystemSettings()
+			openAllSettings: () => openSystemSettings(),
+			settingsGroupAll: (_event, target) => changeWholeGroup(target.dataset.group, target.dataset.on === "true").catch(notSaved)
 		}
 	};
 
@@ -269,21 +331,23 @@ export const SettingsTabMixin = (Base) => class extends Base {
 		const control = event.target;
 		const key = control?.dataset?.setting;
 		if (!key) return super._onChangeForm(formConfig, event);
-		showPickSummary(control.closest?.("[data-settings-pick]"));
-		changeSetting(key, control.type === "checkbox" ? control.checked : control.value).catch((error) => {
-			console.error(error);
-			ui.notifications.error(t("settingsTab.notSaved"));
-		});
+		showSummaries(control);
+		changeSetting(key, control.type === "checkbox" ? control.checked : control.value).catch(notSaved);
 	}
 
 	/**
 	 * A slider's number follows the handle while it's dragged. The setting is
 	 * written once, when the handle is let go. An open drop-down of tick boxes
-	 * shuts on a click anywhere else on the sheet, or on Escape.
+	 * shuts on a click anywhere else on the sheet, or on Escape. A group folded
+	 * or opened is kept so, for this sheet and the reader's others.
 	 * @override
 	 */
 	_attachFrameListeners() {
 		super._attachFrameListeners();
+		// A fold's toggle doesn't bubble, so it's caught on its way down.
+		this.element.addEventListener("toggle", (event) => {
+			keepFold(event.target).catch(notSaved);
+		}, true);
 		this.element.addEventListener("pointerdown", (event) => {
 			for (const pick of this.element.querySelectorAll("[data-settings-pick][open]")) {
 				if (!pick.contains(event.target)) pick.open = false;

@@ -251,6 +251,12 @@ export function holdingRulers(realms, domains, sceneId, holdingId) {
 }
 
 /**
+ * @param {{domain: {system: {ruler?: string}}, knight: object|null}} ruler A Domain and the Knight ruling it (rulingKnightOf).
+ * @returns {boolean} Whether nobody rules the Domain: no Knight of the world, and nobody its sheet names.
+ */
+export const isVacant = ({ domain, knight }) => !knight && !String(domain.system.ruler ?? "").trim();
+
+/**
  * Whether time passing leaves a Domain's ruler away long enough that
  * "returning from a long absence" brings the Crisis Roll (p20): Weeks or a
  * Season passed while the Company was somewhere other than the Holding.
@@ -277,16 +283,24 @@ export const cameHome = (home, entered) => entered.some((hex) => sameHex(hex, ho
  * @returns {object|null} One of the Realm's Holdings, or null for a Realm with none.
  */
 export function rulingHolding(realm, g, hex) {
-	let best = null;
-	let bestDistance = Infinity;
-	for (const holding of realm.holdings) {
-		const distance = hexDistance(g, holding.hex, hex);
-		if (distance < bestDistance || (distance === bestDistance && holding.seat && !best.seat)) {
-			best = holding;
-			bestDistance = distance;
-		}
-	}
-	return best;
+	const nearest = nearestHoldings(realm, g, hex);
+	return nearest.find((holding) => holding.seat) ?? nearest[0] ?? null;
+}
+
+/**
+ * The Holdings as near a hex as any is. Where there's more than one, the hex
+ * is disputed between them, as the game's author has said of hexes at an even
+ * distance (bastionland.com, "The Tax, the Tithe, and the Levy"): rulingHolding
+ * still names one, so every hex is in somebody's lands.
+ * @param {{holdings: {hex: {col: number, row: number}}[]}} realm
+ * @param {object} g
+ * @param {{col: number, row: number}} hex
+ * @returns {object[]} The Realm's Holdings nearest it, in the Realm's order; none for a Realm with none.
+ */
+export function nearestHoldings(realm, g, hex) {
+	const distances = realm.holdings.map((holding) => hexDistance(g, holding.hex, hex));
+	const nearest = Math.min(...distances);
+	return realm.holdings.filter((_holding, index) => distances[index] === nearest);
 }
 
 /**

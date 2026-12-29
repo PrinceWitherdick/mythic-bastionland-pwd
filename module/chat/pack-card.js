@@ -105,7 +105,7 @@ async function onJoin(message) {
 	if (!joined) return;
 	// It may have been rolled or called off while the dialog stood open.
 	if (!canJoinPack(packNow(message))) return warn("attack.pack.closed");
-	if (await packCard.save(message, joined.change)) await joined.settle();
+	if (await packCard.save(message, joined.change)) await joined.settle(message);
 }
 
 /**

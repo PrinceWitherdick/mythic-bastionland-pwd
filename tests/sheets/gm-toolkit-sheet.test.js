@@ -88,6 +88,16 @@ describe("GM Toolkit templates", () => {
 		expect(city).toContain('<select data-toolkit-field="cityQuestWorthy">');
 	});
 
+	it("offer a Battlefield at the foot of a Cast with anybody in it, as the sheet's own button", () => {
+		const source = templates["cast.hbs"];
+		const [button] = tags(source).filter((tag) => tag.includes('data-action="fightCast"'));
+		expect(button).toMatch(/^<button type="button" class="bastionland-button bastionland-gm-toolkit__cast-fight"/);
+		// Under the list, in the branch of a Cast that isn't empty.
+		const before = source.slice(0, source.indexOf('data-action="fightCast"'));
+		expect(before).toContain("</ul>");
+		expect([...before.matchAll(/\{\{(?:#if|else|\/if)[^}]*\}\}/g)].at(-1)[0]).toBe("{{else}}");
+	});
+
 	it("only ask for actions the sheet has", () => {
 		const actions = new Set(Object.values(templates).flatMap((source) => [...source.matchAll(/data-action="(\w+)"/g)].map((match) => match[1])));
 		// Foundry's own document sheets pick a new picture this way.

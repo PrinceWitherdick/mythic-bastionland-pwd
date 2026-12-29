@@ -54,7 +54,7 @@ const ARMORIAL_ART = [
 /**
  * Coordinates are rounded to whole units of each drawing's own box, a fraction
  * of a pixel on a hex, which makes them a third of the size. Every drawing is
- * written into each of the seven colour sets, so that counts.
+ * written into every colour set, so that counts.
  */
 const PRECISION = 0;
 

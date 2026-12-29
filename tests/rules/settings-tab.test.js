@@ -1,11 +1,21 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SETTING_GROUPS, formatRange, groupKeys, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue } from "../../module/rules/settings-tab.js";
+import { BLOG_POSTS } from "../../module/rules/blog-posts.js";
+import { RELEASED_BLOG_RULES, SETTING_GROUPS, drawnGroups, foldsAfter, formatRange, groupKeys, groupOpen, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../../module/rules/settings-tab.js";
 import { WEATHER_PARTS } from "../../module/rules/weather.js";
 
 describe("the Settings page's groups", () => {
 	it("shows a player their own settings, and the Referee's to GMs alone", () => {
 		expect(groupsFor(false).map((group) => group.id)).toEqual(["reading", "windows"]);
-		expect(groupsFor(true).map((group) => group.id)).toEqual(["reading", "windows", "referee", "weather"]);
+		expect(groupsFor(true).map((group) => group.id)).toEqual(["reading", "windows", "referee", "weather", "blog"]);
+	});
+
+	it("keeps what the Referee allows of Knights and their Squires side by side", () => {
+		const { keys } = SETTING_GROUPS.find((group) => group.id === "referee");
+		expect(keys.slice(keys.indexOf("duplicateKnights"), keys.indexOf("duplicateKnights") + 2)).toEqual(["duplicateKnights", "squiresAnyCompany"]);
+		expect(offersSetting("squiresAnyCompany", true)).toBe(true);
+		expect(offersSetting("squiresAnyCompany", false)).toBe(false);
 	});
 
 	it("offers each setting once", () => {
@@ -41,6 +51,42 @@ describe("the Settings page's groups", () => {
 		expect(offersMenu("welcome", false)).toBe(false);
 		expect(offersMenu("welcome", true)).toBe(true);
 		expect(offersMenu("realmAppearance", true)).toBe(true);
+	});
+});
+
+describe("which groups are open", () => {
+	const group = (id) => SETTING_GROUPS.find((each) => each.id === id);
+
+	it("starts with Reading open and the rest shut", () => {
+		expect(SETTING_GROUPS.filter((each) => groupOpen(each, {})).map((each) => each.id)).toEqual(["reading"]);
+		expect(SETTING_GROUPS.filter((each) => groupOpen(each, null)).map((each) => each.id)).toEqual(["reading"]);
+	});
+
+	it("draws each as its reader left it", () => {
+		const kept = { reading: false, blog: true };
+		expect(SETTING_GROUPS.filter((each) => groupOpen(each, kept)).map((each) => each.id)).toEqual(["blog"]);
+		// Anything kept that is no yes or no counts for nothing.
+		expect(groupOpen(group("reading"), { reading: "no" })).toBe(true);
+		expect(groupOpen(group("windows"), { windows: 1 })).toBe(false);
+	});
+
+	it("keeps a group folded or opened by hand, beside what was kept before", () => {
+		expect(foldsAfter("reading", false, {})).toEqual({ reading: false });
+		expect(foldsAfter("blog", true, { reading: false })).toEqual({ reading: false, blog: true });
+		// Opened again, Reading is kept open rather than forgotten, so a later change of how it starts moves nobody's.
+		expect(foldsAfter("reading", true, { reading: false })).toEqual({ reading: true });
+	});
+
+	it("keeps nothing where a group already stands so, or is none of the page's", () => {
+		expect(foldsAfter("reading", true, {})).toBeNull();
+		expect(foldsAfter("windows", false, undefined)).toBeNull();
+		expect(foldsAfter("blog", true, { blog: true })).toBeNull();
+		expect(foldsAfter("weatherParts", true, {})).toBeNull();
+		expect(foldsAfter(undefined, true, {})).toBeNull();
+	});
+
+	it("drops a group the page no longer has", () => {
+		expect(foldsAfter("windows", true, { gone: true, reading: false })).toEqual({ reading: false, windows: true });
 	});
 });
 
@@ -112,9 +158,65 @@ describe("settingValue", () => {
 	});
 });
 
-describe("the blog's Landmarks setting", () => {
-	it("is offered to the Referee only, beside the other world rules", () => {
+describe("the rules from the author's blog", () => {
+	const blog = SETTING_GROUPS.find((group) => group.id === "blog");
+
+	it("are the Referee's alone, one by one or all together", () => {
 		expect(offersSetting("blogLandmarks", true)).toBe(true);
 		expect(offersSetting("blogLandmarks", false)).toBe(false);
+		expect(wholeGroupKeys("blog", true)).toEqual(blog.keys);
+		expect(wholeGroupKeys("blog", false)).toEqual([]);
+	});
+
+	it("have no group while they're kept out of sight, the released ones being the Referee's", () => {
+		const hidden = drawnGroups(true, false);
+		expect(hidden.map((group) => group.id)).toEqual(["reading", "windows", "referee", "weather"]);
+		const shown = new Set(hidden.flatMap(groupKeys));
+		expect(blog.keys.filter((key) => shown.has(key))).toEqual([...RELEASED_BLOG_RULES]);
+		expect(drawnGroups(true, true)).toEqual(groupsFor(true));
+		expect(drawnGroups(false, false)).toEqual(groupsFor(false));
+	});
+
+	it("are the only group turned on or off as a whole", () => {
+		for (const id of ["reading", "windows", "referee", "weather", "none"]) expect(wholeGroupKeys(id, true)).toEqual([]);
+	});
+
+	it("all sit in one group: as many as there are settings marked (Blog)", () => {
+		const named = [];
+		const walk = (value) => {
+			if (typeof value?.name === "string" && value.name.endsWith("(Blog)")) named.push(value.name);
+			for (const each of Object.values(value ?? {})) if (each && typeof each === "object") walk(each);
+		};
+		walk(JSON.parse(readFileSync(join(import.meta.dirname, "../../languages/en.json"), "utf8")));
+		expect(named).toContain("One-session Realms (Blog)");
+		expect(blog.keys).toHaveLength(named.length);
+	});
+
+	it("each link the post they follow, as the wiki does for the released ones and its held-back page for the rest", () => {
+		expect(Object.keys(BLOG_POSTS).sort()).toEqual([...blog.keys].sort());
+		const page = (file) => readFileSync(join(import.meta.dirname, "../..", file), "utf8");
+		const wiki = page("wiki/World-Settings-Reference.md");
+		const heldBack = page("docs/unreleased/The-Blog-Rules.md");
+		for (const [key, posts] of Object.entries(BLOG_POSTS)) {
+			for (const { title, url } of posts) expect(RELEASED_BLOG_RULES.includes(key) ? wiki : heldBack).toContain(`[${title}](${url})`);
+		}
+	});
+
+	it("are named in no released page while they're kept out of sight", () => {
+		const lang = JSON.parse(readFileSync(join(import.meta.dirname, "../../languages/en.json"), "utf8"));
+		const root = join(import.meta.dirname, "../..");
+		const pages = ["README.md", ...readdirSync(join(root, "wiki")).filter((file) => file.endsWith(".md")).map((file) => `wiki/${file}`)];
+		const named = pages.flatMap((file) => readFileSync(join(root, file), "utf8").match(/[^*|.]*\(Blog\)/g) ?? []);
+		expect(new Set(named)).toEqual(new Set([lang.bastionland.blogLandmarks.setting.name]));
+	});
+
+	it("are each described in a line or two, with the rest left to the post and the wiki", () => {
+		const hints = [];
+		const walk = (value) => {
+			if (typeof value?.name === "string" && value.name.endsWith("(Blog)")) hints.push(value.hint);
+			for (const each of Object.values(value ?? {})) if (each && typeof each === "object") walk(each);
+		};
+		walk(JSON.parse(readFileSync(join(import.meta.dirname, "../../languages/en.json"), "utf8")));
+		for (const hint of hints) expect(hint.split(/\s+/).length, hint).toBeLessThanOrEqual(35);
 	});
 });

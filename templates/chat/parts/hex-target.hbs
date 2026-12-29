@@ -1,2 +1,6 @@
-{{!-- A hex a card names: pointing at it rings the hex on the map, and a click takes the clicker's map there. With heading, it is the card's title. --}}
-<button type="button" class="bastionland-hex-target{{#if heading}} bastionland-hex-target--heading{{else}} bastionland-pill{{#if smallCaps}} bastionland-pill--small-caps{{/if}}{{/if}}" data-hex-target="{{key}}" data-hex-scene="{{scene}}" data-tooltip="{{localize "bastionland.hexTarget.hint"}}"><i class="fa-solid fa-crosshairs" inert></i> {{label}}</button>
+{{!-- A hex a card names: pointing at it rings the hex on the map, and a click takes the clicker's map there. In a window, action says what a click does there instead, and hint what the tooltip says. Where a card lists many hexes, iconOnly leaves the scope alone, an icon button with the hex in its tooltip. --}}
+{{#if iconOnly}}
+<button type="button" class="bastionland-icon" {{#if action}}data-action="{{action}}" {{/if}}data-hex-target="{{key}}" data-hex-scene="{{scene}}" aria-label="{{label}}" data-tooltip="{{localize "bastionland.hexTarget.hintAt" label=label}}"><i class="fa-solid fa-crosshairs" inert></i></button>
+{{else}}
+<button type="button" class="bastionland-hex-target bastionland-pill{{#if smallCaps}} bastionland-pill--small-caps{{/if}}" {{#if action}}data-action="{{action}}" {{/if}}data-hex-target="{{key}}" data-hex-scene="{{scene}}" data-tooltip="{{#if hint}}{{localize hint}}{{else}}{{localize "bastionland.hexTarget.hint"}}{{/if}}"><i class="fa-solid fa-crosshairs" inert></i> {{label}}</button>
+{{/if}}

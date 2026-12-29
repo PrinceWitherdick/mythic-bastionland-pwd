@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyRealm } from "../../module/rules/realm.js";
+import { PEOPLE_PAGE } from "../../module/rules/people.js";
 import { realmGeometry } from "../../module/rules/realm-geometry.js";
 
 const root = join(import.meta.dirname, "..", "..");
@@ -21,8 +22,18 @@ let heldRecord = twoRolls;
 
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key }));
 vi.mock("../../module/actions/exploration.js", () => ({ takeExplorationAct: vi.fn() }));
+const forgetHexSpark = vi.fn();
+const editHexPerson = vi.fn();
+/** What the next window asked for answers, and what each was asked with. */
+const inputDialog = vi.fn();
+/** Whether the Referee is sure, each time they're asked. */
+const confirmDelete = vi.fn(async () => true);
+const editHexSparks = vi.fn();
+vi.mock("../../module/apps/ui.js", async (original) => ({ ...(await original()), inputDialog: (...args) => inputDialog(...args), confirmDelete: (...args) => confirmDelete(...args) }));
 vi.mock("../../module/actions/hex-lore.js", () => ({
-	forgetHexSpark: vi.fn(),
+	editHexPerson: (...args) => editHexPerson(...args),
+	editHexSparks: (...args) => editHexSparks(...args),
+	forgetHexSpark: (...args) => forgetHexSpark(...args),
 	getHexRecord: () => heldRecord,
 	hexFeatures: () => [],
 	renameHexSpark: vi.fn(),
@@ -33,6 +44,17 @@ vi.mock("../../module/actions/hex-lore.js", () => ({
 	writeHexSecret: (...args) => writeHexSecret(...args)
 }));
 vi.mock("../../module/actions/hex-journals.js", () => ({ hexJournalsOn: () => true, openHexJournal: vi.fn() }));
+/** The Referee's pictures of the hex, as hexPicturesContext would hand them over. */
+let heldPictures = [];
+const pictures = { add: vi.fn(), show: vi.fn(), hide: vi.fn(), remove: vi.fn(), caption: vi.fn() };
+vi.mock("../../module/actions/hex-shared.js", async (original) => ({ ...(await original()), hideHexPicture: (...args) => pictures.hide(...args) }));
+vi.mock("../../module/actions/hex-pictures.js", () => ({
+	addHexPicture: (...args) => pictures.add(...args),
+	hexPicturesContext: () => ({ list: heldPictures, full: false, max: 12, maxCaption: 120 }),
+	removeHexPicture: (...args) => pictures.remove(...args),
+	showHexPictureToPlayers: (...args) => pictures.show(...args),
+	writeHexPictureCaption: (...args) => pictures.caption(...args)
+}));
 let heldBack = false;
 vi.mock("../../module/actions/journey.js", () => ({ getHexVisits: () => null, heldBackFrom: () => heldBack, markHexVisited: vi.fn() }));
 vi.mock("../../module/actions/landmarks.js", () => ({
@@ -54,6 +76,19 @@ let solo = false;
 /** The Realm's Fog of War, as its store would hand it over. */
 let fog = null;
 const toggleRealmFogAt = vi.fn();
+/** The Sites in the hex, and whether the world has any. */
+let heldSites = [];
+let worldSites = false;
+const newSite = vi.fn();
+const chooseSitesHere = vi.fn();
+vi.mock("../../module/actions/site-hex.js", () => ({
+	anySites: () => worldSites,
+	chooseSitesHere: (...args) => chooseSitesHere(...args),
+	siteHexFlag: () => null,
+	sitesInHex: () => heldSites,
+	sitesOpenToMe: () => []
+}));
+vi.mock("../../module/actions/sites.js", () => ({ SITE_HEX_FLAG: "siteHex", isSiteEntry: () => true, newSite: (...args) => newSite(...args), readSite: (entry) => entry.site, siteFoundWords: (site) => `${site.found} found` }));
 vi.mock("../../module/actions/realm-fog.js", () => ({
 	realmFogOn: () => Boolean(fog?.on),
 	hexFoggedForPlayers: (scene, hex) => Boolean(fog?.on) && !fog.hexes[`${hex.col},${hex.row}`]?.lifted,
@@ -74,7 +109,13 @@ let heldActors = [];
 vi.mock("../../module/actions/myth-cast.js", () => ({ castActors: () => heldActors, castKey: () => "1-01" }));
 let heldRulers = [];
 const grantHolding = vi.fn();
-vi.mock("../../module/actions/holding-ruler.js", () => ({ grantHolding: (...args) => grantHolding(...args), rulersOf: () => heldRulers }));
+const openHoldingDomain = vi.fn();
+vi.mock("../../module/actions/holding-ruler.js", () => ({
+	grantHolding: (...args) => grantHolding(...args),
+	isVacant: ({ domain, knight }) => !knight && !domain.system.ruler.trim(),
+	openHoldingDomain: (...args) => openHoldingDomain(...args),
+	rulersOf: () => heldRulers
+}));
 const openSeerChooser = vi.fn();
 vi.mock("../../module/apps/SeerChooser.js", () => ({ openSeerChooser: (...args) => openSeerChooser(...args) }));
 const showMyth = vi.fn();
@@ -101,6 +142,9 @@ afterEach(() => {
 	heldRealm = emptyRealm(g);
 	heldActors = [];
 	heldRulers = [];
+	heldPictures = [];
+	heldSites = [];
+	worldSites = false;
 	solo = false;
 	delete globalThis.game;
 	vi.clearAllMocks();
@@ -275,20 +319,86 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(writeHexGmField(scene, hex, { name: "party", value: "theirs" })).toBeUndefined();
 	});
 
+	it("keeps the Referee's pictures under the notes, each shown or taken back by the word under it", async () => {
+		heldPictures = [{ id: "p1", src: "worlds/w/castle.webp", caption: "The gatehouse", shown: false }];
+		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).pictures.list).toEqual(heldPictures);
+		// The button pressed stands on its picture's tile, which names the picture.
+		const on = (id) => ({ closest: (selector) => (selector === "[data-picture]" ? { dataset: { picture: id } } : null) });
+		HEX_GM_ACTIONS.addPicture({ scene, hex });
+		expect(pictures.add).toHaveBeenCalledWith(scene, hex);
+		HEX_GM_ACTIONS.showPicture({ scene, hex }, on("p1"));
+		expect(pictures.show).toHaveBeenCalledWith(scene, hex, "p1");
+		HEX_GM_ACTIONS.hidePicture({ scene, hex }, on("p1"));
+		expect(pictures.hide).toHaveBeenCalledWith(scene, hex, "p1");
+		// Taking one away asks first.
+		confirmDelete.mockResolvedValueOnce(false);
+		await HEX_GM_ACTIONS.removePicture({ scene, hex }, on("p1"));
+		expect(pictures.remove).not.toHaveBeenCalled();
+		await HEX_GM_ACTIONS.removePicture({ scene, hex }, on("p1"));
+		expect(pictures.remove).toHaveBeenCalledWith(scene, hex, "p1");
+		// A caption saves as its box is left, as the note does.
+		writeHexGmField(scene, hex, { name: "captions.p1", value: "At dusk" });
+		expect(pictures.caption).toHaveBeenCalledWith(scene, hex, "p1", "At dusk");
+		const template = read("templates/apps/parts/hex-gm.hbs");
+		// Under the Secrets box, over the tabs of rolls.
+		expect(template.indexOf("bastionland.pictures.heading")).toBeGreaterThan(template.indexOf('name="secret"'));
+		expect(template.indexOf("bastionland.pictures.heading")).toBeLessThan(template.indexOf('role="tablist"'));
+		expect(template).toContain('{{> "bastionland.picture-tiles" this ');
+		const tiles = read("templates/apps/parts/picture-tiles.hbs");
+		expect(tiles).toMatch(/<li class="bastionland-hex-pictures__tile bastionland-reveal-host" data-picture="\{\{id\}\}">/);
+		expect(tiles).toMatch(/name="captions\.\{\{id\}\}" value="\{\{caption\}\}" maxlength="\{\{\.\.\/maxCaption\}\}"/);
+		// The players read only what they were shown, in their own part; a GM reads theirs here.
+		const detail = read("templates/apps/parts/travels-hex-detail.hbs");
+		expect(detail).toMatch(/\{\{#unless gm\}\}\{\{#if pictures\.length\}\}\s*<h3 class="bastionland-heading">\{\{localize "bastionland\.pictures\.heading"\}\}<\/h3>/);
+		expect(detail).not.toMatch(/data-action="(show|hide|remove|add)Picture"/);
+	});
+
+	it("says a Myth's own rule above its Omens, as its card in the Toolkit does", () => {
+		const template = read("templates/apps/parts/hex-gm.hbs");
+		expect(template).toMatch(/\{\{#if omensNote\}\}<p class="bastionland-hex-lore__hint">\{\{omensNote\}\}<\/p>\{\{\/if\}\}\s*<ul class="bastionland-hex-lore__omens">\s*\{\{#each omens\}\}/);
+	});
+
 	it("opens Edit this hex on the hex shown, from the pen beside its terrain", () => {
 		HEX_GM_ACTIONS.editHex({ scene, hex });
 		expect(openHexEditor).toHaveBeenCalledWith({ scene, hex });
 	});
 
 	it("has an action for every button its template draws", () => {
-		const template = read("templates/apps/parts/hex-gm.hbs");
+		const template = read("templates/apps/parts/hex-gm.hbs") + read("templates/apps/parts/picture-tiles.hbs");
 		const drawn = new Set([...template.matchAll(/data-action="([^"]+)"/g)].map(([, action]) => action));
+		// A picture opens larger for a player as well, so that one is the window's own, for anyone.
+		expect(drawn.delete("openPicture")).toBe(true);
+		expect(read("module/apps/TravelsPlaces.js")).toContain("openPicture: TravelsPlaces.#onOpenPicture,");
+		expect(HEX_GM_ACTIONS).not.toHaveProperty("openPicture");
+		// So does a Site the Referee has shared.
+		expect(drawn.delete("openSite")).toBe(true);
+		expect(read("module/apps/TravelsPlaces.js")).toContain("openSite: TravelsPlaces.#onOpenSite,");
+		expect(HEX_GM_ACTIONS).not.toHaveProperty("openSite");
 		for (const action of drawn) expect(HEX_GM_ACTIONS, action).toHaveProperty(action);
 		// And the players' part's own buttons for a GM, the pen that opens Edit this hex among them.
 		expect(HEX_GM_ACTIONS).toHaveProperty("markVisited");
 		expect(HEX_GM_ACTIONS).toHaveProperty("editHex");
 		// And the Journal it hangs in the window's title bar.
 		expect(HEX_GM_ACTIONS).toHaveProperty("hexJournal");
+	});
+
+	it("lists the Sites in the hex, draws a new one here, and offers those already made only where there are any", () => {
+		const part = () => hexGmContext({ scene, hex, view, index: null, state: hexGmState() });
+		expect(part()).toMatchObject({ sites: [], anySites: false });
+		heldSites = [{ uuid: "JournalEntry.tomb", name: "The Tomb", site: { found: 2 } }];
+		worldSites = true;
+		expect(part()).toMatchObject({ sites: [{ uuid: "JournalEntry.tomb", name: "The Tomb", found: "2 found" }], anySites: true });
+		HEX_GM_ACTIONS.newSiteHere({ scene, hex });
+		expect(newSite).toHaveBeenCalledWith({ scene, hex });
+		HEX_GM_ACTIONS.chooseSitesHere({ scene, hex });
+		expect(chooseSitesHere).toHaveBeenCalledWith(scene, hex);
+	});
+
+	it("shows a player the Sites here by name alone, never how much of one there is to find", () => {
+		const detail = read("templates/apps/parts/travels-hex-detail.hbs");
+		const shared = detail.slice(detail.indexOf("{{#if sites.length}}"), detail.indexOf("travels.party.heading"));
+		expect(shared).toContain('data-action="openSite" data-uuid="{{uuid}}"');
+		expect(shared).not.toContain("found");
 	});
 
 	it("leaves the players' told list to players, a GM reading it in the Lay of the Land", () => {
@@ -365,7 +475,13 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 			{ domain: { uuid: "Actor.d2", name: "The Old Claim" }, knight: null, named: "Dame Wren" }
 		]);
 		expect(ruler.grant).toBe("hexGm.ruler.change");
+		expect(ruler.domain.label).toBe("hexGm.ruler.openDomain");
+		// A Domain nobody rules yet is there to open, and the Holding still to grant to a first Knight.
+		heldRulers = [{ domain: { uuid: "Actor.d1", name: "Ashford", system: { ruler: "" } }, knight: null }];
+		const vacant = hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler;
+		expect([vacant.domain.label, vacant.grant]).toEqual(["hexGm.ruler.openDomain", "hexGm.ruler.grant"]);
 		heldRulers = [];
+		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler.domain.label).toBe("hexGm.ruler.makeDomain");
 		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler.grant).toBe("hexGm.ruler.grant");
 		// A Holding not yet drawn as a Tile has nothing a Domain can name.
 		heldRealm.holdings[0].id = null;
@@ -381,6 +497,18 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(grantHolding).toHaveBeenCalledWith(scene, hex);
 	});
 
+	it("opens the Holding's Domain, once for two clicks", async () => {
+		let made;
+		openHoldingDomain.mockReturnValueOnce(new Promise((resolve) => { made = resolve; }));
+		const at = { scene, hex, state: hexGmState() };
+		const first = HEX_GM_ACTIONS.openDomain(at);
+		await HEX_GM_ACTIONS.openDomain(at);
+		made({});
+		await first;
+		expect(openHoldingDomain).toHaveBeenCalledTimes(1);
+		expect(openHoldingDomain).toHaveBeenCalledWith(scene, hex);
+	});
+
 	it("steps the Myth's Omens, rolls the Seer, and opens the Myth in the Toolkit", async () => {
 		HEX_GM_ACTIONS.omenStep({ scene, hex }, { dataset: { step: "-1" } });
 		expect(stepHexOmen).toHaveBeenCalledWith(scene, hex, "-1");
@@ -388,6 +516,78 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(rollHexSeer).toHaveBeenCalledWith(scene, hex);
 		await HEX_GM_ACTIONS.mythInToolkit({ scene, hex }, { dataset: { myth: "2" } });
 		expect(showMyth).toHaveBeenCalledWith(scene, 2);
+	});
+});
+
+describe("Edit This Person", () => {
+	const person = { id: "p1", page: PEOPLE_PAGE, name: "Aldith", person: true, traitCount: 1, entries: ["Manner: Curt", "The Wall"], when: null };
+	const edit = () => HEX_GM_ACTIONS.editPerson({ scene, hex }, { dataset: { spark: "p1" } });
+
+	beforeEach(() => {
+		heldRecord = { note: "", sparks: [person] };
+	});
+
+	it("deletes them from a button beside Save, which Enter never presses, once the Referee is sure", async () => {
+		let press;
+		const button = { disabled: false, addEventListener: (_type, listener) => { press = listener; } };
+		const dialog = { element: { querySelector: (selector) => (selector === 'button[data-action="deletePerson"]' ? button : null) }, close: vi.fn() };
+		inputDialog.mockResolvedValue(null);
+		await edit();
+		const [{ buttons, render }] = inputDialog.mock.calls[0];
+		expect(buttons).toEqual([expect.objectContaining({ action: "deletePerson", type: "button", label: "hexGm.editPerson.delete", class: "bastionland-dialog__delete" })]);
+		render(null, dialog);
+
+		// On a no the window stays as it was: Foundry, which would close it at the press, never hears of it.
+		const event = { stopPropagation: vi.fn() };
+		confirmDelete.mockResolvedValueOnce(false);
+		await press(event);
+		expect(event.stopPropagation).toHaveBeenCalled();
+		expect(forgetHexSpark).not.toHaveBeenCalled();
+		expect(dialog.close).not.toHaveBeenCalled();
+		expect(button.disabled).toBe(false);
+
+		await press(event);
+		expect(forgetHexSpark).toHaveBeenCalledWith(scene, hex, "p1");
+		expect(dialog.close).toHaveBeenCalledTimes(1);
+		expect(editHexPerson).not.toHaveBeenCalled();
+		// No box to tick for it as well.
+		expect(read("templates/dialogs/hex-person-edit.hbs")).not.toContain("checkbox");
+	});
+
+	it("saves what was changed, and leaves them be when it's closed", async () => {
+		inputDialog.mockResolvedValue({ name: "Aldith the Curt", "trait-0": "Kind", heard: "" });
+		await edit();
+		expect(editHexPerson).toHaveBeenCalledWith(scene, hex, "p1", expect.objectContaining({ name: "Aldith the Curt" }));
+		editHexPerson.mockClear();
+		inputDialog.mockResolvedValue(null);
+		await edit();
+		expect(editHexPerson).not.toHaveBeenCalled();
+		expect(forgetHexSpark).not.toHaveBeenCalled();
+	});
+});
+
+describe("Edit These Rolls", () => {
+	const edit = () => HEX_GM_ACTIONS.editGo({ scene, hex }, { dataset: { sparks: "s1" } });
+
+	beforeEach(() => {
+		game.i18n = { lang: "en" };
+		heldRecord = { note: "", sparks: [{ id: "s1", table: "Ground", prompt: "Mud", entries: ["Mud"], when: null }] };
+	});
+
+	it("asks before forgetting, and on a no keeps the roll as it was reworded", async () => {
+		inputDialog.mockResolvedValue({ "prompt-s1": "Deep mud", "forget-s1": true });
+		confirmDelete.mockResolvedValueOnce(false);
+		await edit();
+		expect(editHexSparks).toHaveBeenLastCalledWith(scene, hex, { prompts: { s1: "Deep mud" }, forget: [] });
+		await edit();
+		expect(editHexSparks).toHaveBeenLastCalledWith(scene, hex, { prompts: { s1: "Deep mud" }, forget: ["s1"] });
+	});
+
+	it("asks nothing where no roll is ticked", async () => {
+		inputDialog.mockResolvedValue({ "prompt-s1": "Deep mud", "forget-s1": false });
+		await edit();
+		expect(confirmDelete).not.toHaveBeenCalled();
+		expect(editHexSparks).toHaveBeenCalledWith(scene, hex, { prompts: { s1: "Deep mud" }, forget: [] });
 	});
 });
 

@@ -1,6 +1,6 @@
 import { sceneGeometry } from "../actions/realm.js";
 import { hexAt, sameHex } from "../rules/realm-geometry.js";
-import { watchBoard } from "./board.js";
+import { holdMap } from "./map-hold.js";
 
 /**
  * The next click on a hex of the Realm, taken by one thing at a time: carrying
@@ -17,12 +17,11 @@ import { watchBoard } from "./board.js";
  * @property {PIXI.Container} marks What's drawn over the hex under the pointer, hidden past the edge of the Realm.
  * @property {(hex: {col: number, row: number}) => void} draw Draw the marks over a hex.
  * @property {object|null} note The standing notification saying what to do.
- * @property {(hex: {col: number, row: number}) => void} onPick
+ * @property {(hex: {col: number, row: number}, how?: object) => void} onPick `how` is whatever pickMapHex was given, for a hex not clicked.
  * @property {(options: {quiet: boolean}) => void} onCancel `quiet` where nobody gave up, but the Realm went or something else took the click.
  * @property {() => void} [onEnd] Anything else to clear away.
  * @property {{col: number, row: number}|null} hex Where the pointer is now.
- * @property {(() => void)|null} unwatch Stops watching the map's presses.
- * @property {number|null} tearDown The `canvasTearDown` hook watching for the Realm going away.
+ * @property {(() => void)|null} release Lets the map go.
  */
 
 /** @type {MapClick|null} */
@@ -66,9 +65,7 @@ function end() {
 	const was = taking;
 	if (!was) return null;
 	canvas?.stage?.off("pointermove", onPointerMove);
-	was.unwatch?.();
-	window.removeEventListener("keydown", onKeyDown, true);
-	if (was.tearDown !== null) Hooks.off("canvasTearDown", was.tearDown);
+	was.release?.();
 	if (was.note) ui.notifications.remove(was.note);
 	was.marks.destroy({ children: true });
 	was.onEnd?.();
@@ -83,6 +80,20 @@ function end() {
  */
 export function cancelMapClick({ quiet = false } = {}) {
 	end()?.onCancel({ quiet });
+}
+
+/**
+ * Take a hex as though it had been clicked, for one chosen another way than by
+ * the pointer — rolled, say.
+ * @param {string} owner Who must be taking the click.
+ * @param {{col: number, row: number}} hex
+ * @param {object} [how] Passed on to onPick, to say how the hex was chosen.
+ * @returns {boolean} False where that owner isn't taking the click.
+ */
+export function pickMapHex(owner, hex, how) {
+	if (!takingMapClick(owner) || !hex) return false;
+	end().onPick(hex, how);
+	return true;
 }
 
 /**
@@ -102,29 +113,15 @@ function onPress(event) {
 }
 
 /**
- * Escape gives up, before Foundry takes the key for its own.
- * @param {KeyboardEvent} event
- */
-function onKeyDown(event) {
-	if (!taking || event.key !== "Escape") return;
-	event.preventDefault();
-	event.stopImmediatePropagation();
-	cancelMapClick();
-}
-
-/**
  * Take the next click on a hex of the Realm on the canvas, quietly giving up
  * whatever was taking it before.
- * @param {Omit<MapClick, "hex"|"unwatch"|"tearDown">} options
+ * @param {Omit<MapClick, "hex"|"release">} options
  */
 export function takeMapClick(options) {
-	cancelMapClick({ quiet: true });
+	// Whatever held the map before gives up first, so what it cleared isn't this.
+	const release = holdMap({ onPress, onGiveUp: cancelMapClick });
 	options.marks.eventMode = "none";
-	taking = { ...options, hex: null, unwatch: null, tearDown: null };
-	taking.tearDown = Hooks.on("canvasTearDown", () => cancelMapClick({ quiet: true }));
+	taking = { ...options, hex: null, release };
 	canvas.stage.on("pointermove", onPointerMove);
-	// A right click gives up; a right drag pans the map and keeps going.
-	taking.unwatch = watchBoard({ onPress, onRightClick: () => cancelMapClick() });
-	window.addEventListener("keydown", onKeyDown, true);
 	drawAt(hexAtPointer());
 }

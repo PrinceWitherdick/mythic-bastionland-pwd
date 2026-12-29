@@ -64,6 +64,16 @@ export const isReadyForPlayers = (entry) => (entry?.ownership?.default ?? 0) >= 
 export const canSeeOwnKnight = (entry, user = game.user) => Boolean(user?.isGM || entry?.testUserPermission?.(user, "OBSERVER"));
 
 /**
+ * @param {string} id
+ * @param {User|null} [player] Who is to be them, where that's known.
+ * @returns {boolean} Whether a written Knight can be handed to that player to choose, or to any where none is named.
+ */
+export function canHandOver(id, player = null) {
+	const entry = ownKnightById(id);
+	return player ? canSeeOwnKnight(entry, player) : isReadyForPlayers(entry);
+}
+
+/**
  * @param {JournalEntry} entry
  * @returns {string} The name they're known by, such as "Ferry", or "" while
  *   the entry still has the name New Knight gave it.

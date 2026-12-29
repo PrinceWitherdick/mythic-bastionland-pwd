@@ -45,15 +45,20 @@ A Realm set up your own way remembers it. **Reroll the Realm** later rolls it th
 
 A rolled Realm is only an offer. A small **Keep this Realm?** window opens at the foot of the map, counting the Holdings, Myths, Landmarks, Barriers and rivers that came up.
 
+![The Keep this Realm? window, with six small maps of the Realms rolled so far and the last framed, what that one holds, its seed, and the Roll again, Choose the Myths and Keep this Realm buttons](images/making-a-realm-keep.webp)
+
 - **Roll again** lays a fresh Realm on the same Scene. Press it as often as you like. Myths you picked by hand are kept.
+- **The small maps** show each Realm rolled so far, with the one on the map framed. Point at one to see that Realm larger, and click it to lay it back on the map, so rolling past a Realm you liked loses nothing. The window grows to hold four rows of them, then they scroll; it keeps the last 24.
 - **Choose the Myths** opens the Realm's Myths window, to reroll a Myth or pick one of the book's 72 for it. See [Myths and Omens](Myths-and-Omens).
 - **Keep this Realm** settles it.
 
 Nothing else happens until you keep one. Then the Scene's thumbnail is drawn, the Company is placed (or handed to you to carry), and the **Realm Key** is whispered to the Referees.
 
+Changed your mind once the window has gone? While the Company is still to place, a **Re-roll** button stands over the top edge of the map, left of **Place the Company**. It rolls the Realm again and opens the window once more, with the Realm you had first among its small maps. It asks nothing first unless the Realm is already in play, with a Company that has stood in it or a Domain ruling one of its Holdings. After that, [Reroll the Realm](Painting-and-Editing-the-Realm#reroll-the-realm) in the map tools does the same.
+
 ### The Realm Key
 
-The Realm Key is a chat card only Referees see. It names the seed, each Myth with its page, each Holding (marking the Seat of Power), and the Seer at each Sanctum, with a hex chip beside each one. Point at a chip to ring that hex on the map; click it to go there. A Realm you draw or import posts its Key when you finish it, and **Reroll the Realm** posts a new one. In [solo play](Solo-Play) no Key is posted.
+The Realm Key is a chat card only Referees see. It names the Realm's Scene and its seed, each Myth with its page, each Holding (marking the Seat of Power), and the Seer at each Sanctum, with a scope icon at the end of each row. Point at a scope to ring that hex on the map and read which hex it is; click it to go there. A Realm you draw or import posts its Key when you finish it, and **Reroll the Realm** posts a new one once you keep a new Realm. In [solo play](Solo-Play) no Key is posted.
 
 ## Drawing a Realm by hand
 

@@ -20,11 +20,11 @@ Each Myth is folded to one row, so all six fit without scrolling:
 
 Names, verses, Omens, tables and Casts come from your own rulebook through Import PDF (see [Bringing In Your Rulebook](Bringing-In-Your-Rulebook)). Until then a Myth goes by its roll and each Omen by its number, and the page says so.
 
-![The Referee Toolkit on the Myths and Omens tab, five Myths folded to one row each and Myth 3, The Bell Under the Mere, open below its picture and verse line, with Omen 1 crossed out, the next Omen written out in full, the rest cut to a line](images/myths-and-omens-toolkit-card.webp)
+![The Referee Toolkit on its Myths and Omens page, with Myth 3, The Bell Under the Mere, open below its picture and verse: Omen 1 marked Current, Omen 2 marked Next, the other four under them, The Cast and a table folded, the Referee's notes, and the next Myths folded to a row each](images/myths-and-omens-toolkit-card.webp)
 
 ## Marking Omens
 
-An open Myth lists its six Omens in order. The Omen playing out is labelled **Current** and the one to come **Next**; both are written out in full. Every other Omen is cut to one line.
+An open Myth lists its six Omens in order. The Omen playing out is labelled **Current** and the one to come **Next**; both are written out in full. Every other Omen is cut to one line. Where the book sets a rule on all of a Myth's Omens, it stands above them here, in the hex's Lay of the Land, and on the Wilderness Roll's card when one of them comes. In [solo play](Solo-Play) it waits for the first Omen.
 
 - **Click the Omen the Company has met** (the row or its numbered disc). It becomes Current, and every Omen before it is crossed out. You can jump ahead: clicking Omen 4 marks 1 to 4 met.
 - **Click the Current Omen again** to take it back, leaving the one before it playing out. That is how a wrong click is undone.
@@ -111,16 +111,25 @@ The left side, **In the Realm**, lists every Myth number with its Myth, hex and 
 - **Pick a Myth on the right**, then press **Make it Myth N** to give it to the chosen number. A Myth the Realm already holds is marked with its number and can be looked at, but not taken twice.
 - **The cross on a row** takes that Myth out of the Realm after you confirm (**Take It Out**). Its hex is left empty, its Omens met go with it, and the row shows **No Myth**.
 - **The die on an empty row**, or **Make it Myth N** with that row chosen, puts a Myth back under that number in a remote hex of its own, hidden, as the Realm's Myths were placed when it was made.
+- **Drag a Myth from the right onto a row** to give it that number, as **Make it Myth N** does. Dropped on a row that already has a Myth, it asks first (**Replace It**). A Myth the Realm already holds can't be dragged from the table: move it on the left instead.
+- **Drag a row onto another** to trade the two Myths' numbers, or onto an empty row to move the Myth to that number. With a row's name focused, **Alt+Up** and **Alt+Down** do the same one step at a time.
+- **Shuffle them**, under the list, puts all the Realm's Myths in a random order. Each stays in its hex: only the numbers change. A number with no Myth stays empty.
 
-In every other case only which Myth it is changes: the number and hex stay the same. A Myth given a new roll here starts with no Omens met. Nothing in this window posts to chat.
+### Myth numbers
 
-![The Realm's Myths window, the Realm's six numbered Myths down the left with Myth 3 selected, and the Homebrew page open on the right showing the Write a homebrew Myth card beside The Bell Under the Mere, marked as Myth 3](images/myths-and-omens-realms-myths.webp)
+The numbers only name the Myths. The book gives them no other meaning, so put them in any order you like. A Myth given another number stays in its hex with its Omens met. Your notes on it, the Scenes linked to its Omens and its Cast go with it. So do its Season record and its Timeline rows, so unresolving it or taking an Omen back still finds them. Chat cards and Timeline rows already written keep the number they were written with. A number change isn't on the map's **Undo**: drag the Myth back to undo it. A shuffle can only be put back by hand, one Myth at a time.
+
+When the Wilderness Roll asks for a random Myth, or two Myths are equally near, the die counts the Myths in number order. Every Myth still has the same chance.
+
+Apart from renumbering, only which Myth it is changes: the number and hex stay the same. A Myth given a new roll here starts with no Omens met. Nothing in this window posts to chat.
+
+![The Realm's Myths window, the Realm's numbered Myths down the left with Myth 3 selected, Roll them all again and Shuffle them below, and the Homebrew page open on the right showing the Write a homebrew Myth card beside The Bell Under the Mere, marked as Myth 3](images/myths-and-omens-realms-myths.webp)
 
 ## Moving a Myth to another hex
 
 To move a Myth, open the hex you want it in with **Edit this hex** (from **Edit hex** in the Places title bar, or the Inspect tool while drawing) and set **In this hex** to **Myth**. If every Myth number is already on the map, a **Move a Myth Here** window asks which one to move. It keeps its roll and its Omens met. Close the window without choosing and nothing changes. A number left free (one taken out in The Realm's Myths, for example) is used instead, with no question.
 
-**Edit this hex** also sets a Myth's number and roll by hand, and its **Hidden from players** / **Revealed to players** button shows or hides the Myth on the players' map.
+**Edit this hex** also sets a Myth's number and roll by hand. Choosing a number another Myth has trades the two, as dragging does in The Realm's Myths. Its **Hidden from players** / **Revealed to players** button shows or hides the Myth on the players' map.
 
 ## Homebrew Myths
 

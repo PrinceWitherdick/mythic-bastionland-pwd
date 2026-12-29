@@ -1,3 +1,4 @@
+import { mapButton } from "./ui.js";
 import { hexLabel } from "../actions/hex-names.js";
 import { COMPANY_IMG_FLAG, companyPicture, companyTokenHex, findCompanyToken } from "../actions/company.js";
 import { drawingCountLabel, editRealmByHand, finishRealmDrawing, getRealm, isDrawingRealm, realmGridAlpha, realmStartOf, realmUndoState, setRealmGridAlpha, setRealmStart, stepRealmHistory } from "../actions/realm.js";
@@ -458,13 +459,14 @@ function placeFinish(map = mapOnScreen()) {
 /** Put Finish up under the map, if it isn't already. */
 function showFinish() {
 	if (finish) return placeFinish();
-	const button = document.createElement("button");
-	button.type = "button";
-	button.id = "bastionland-realm-drawing-finish";
-	button.className = "bastionland bastionland-realm-drawing__finish";
-	button.innerHTML = `<i class="fa-solid fa-scroll" inert></i> ${foundry.utils.escapeHTML(t("realmDrawing.finish.button"))}`;
-	button.dataset.tooltip = t("realmDrawing.finish.hint");
-	button.addEventListener("click", () => finishRealmDrawing(canvas.scene));
+	const button = mapButton({
+		id: "bastionland-realm-drawing-finish",
+		className: "bastionland-realm-drawing__finish",
+		icon: "fa-scroll",
+		label: t("realmDrawing.finish.button"),
+		hint: t("realmDrawing.finish.hint"),
+		onClick: () => finishRealmDrawing(canvas.scene)
+	});
 	(document.getElementById("interface") ?? document.body).append(button);
 	const place = () => placeFinish();
 	const unfollow = followMap(place);

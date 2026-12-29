@@ -4,10 +4,11 @@
 		<legend>{{localize "bastionland.surprise.unready"}}</legend>
 		{{#each combatants}}
 		<label class="bastionland-check">
-			<input type="checkbox" name="unready-{{index}}">
+			<input type="checkbox" name="unready-{{index}}" {{checked checked}}>
 			<span class="bastionland-check__label">{{name}}</span>
 		</label>
 		{{/each}}
 	</fieldset>
 	<p class="hint">{{localize "bastionland.surprise.hint"}}</p>
+	{{#if uncertain}}<p class="hint">{{localize "bastionland.bigCompanies.uncertainInitiative.window"}}</p>{{/if}}
 </div>

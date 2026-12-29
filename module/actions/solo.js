@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
 import { renderOpenWindows } from "../apps/ui.js";
 import { read } from "../client-settings.js";
@@ -130,7 +131,7 @@ export const realmKnown = (realm, scene) => (realm && secretsKeptOn(scene) ? sol
 export const mythKeptFromMe = (myth, scene) => Boolean(myth) && secretsKeptOn(scene) && !mythKnown(myth);
 
 /** @returns {boolean} Whether this client writes what solo play finds: the active GM's, in a solo world. */
-const findsHere = () => Boolean(game.user?.isGM && game.users?.activeGM?.isSelf) && isSolo();
+const findsHere = () => Boolean(game.user?.isGM && isActiveGM()) && isSolo();
 
 /**
  * The Company in a Myth's hex finds it: its Tile is shown on the map. Asked

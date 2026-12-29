@@ -10,6 +10,7 @@ import {
 	isRealmScene,
 	realmWritesSettled,
 	resumeExpansion,
+	resumeReroll,
 	syncRealmScene
 } from "../actions/realm.js";
 import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
@@ -29,11 +30,13 @@ import { refreshRealmPanel } from "../apps/RealmPanel.js";
 import { closeRealmDrawing, refreshRealmDrawing, showRealmDrawing } from "../apps/RealmDrawing.js";
 import { closeTravelRules, showTravelRules } from "../apps/TravelRules.js";
 import { followMovedHexes, refreshHexEditor } from "../apps/HexEditor.js";
+import { registerPlacesSizes } from "../apps/places-sizes.js";
 import { followMovedPlaces, refreshPlaces, registerTravelsViewSetting } from "../apps/TravelsPlaces.js";
 import { registerVisitedMarksMenu } from "../apps/VisitedMarks.js";
 import { refreshRealmFog } from "../apps/RealmFog.js";
 import { REALM_DRAWING_FLAG } from "../rules/realm-drawing.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { registerSessionSocket } from "../live-session.js";
 import { registerTurnedBackQuery } from "./barrier-found.js";
 import { allowRealmMove } from "./realm-move.js";
 import { forgetHexArrivals, offerWaitingArrival, registerHexPrompt } from "./hex-prompt.js";
@@ -161,6 +164,8 @@ export function registerRealmHooks() {
 	Hooks.on("preMoveToken", allowRealmMove);
 	// A player's Token turned back by a Barrier has the active GM's client reveal it, and offer the Phase the Company wasted.
 	registerTurnedBackQuery();
+	// So a re-roll or an expansion under way in one tab isn't finished by another of the same Referee's.
+	registerSessionSocket();
 
 	// Whether the hex readout names the column and row as well.
 	registerHexReadoutSetting();
@@ -175,6 +180,8 @@ export function registerRealmHooks() {
 	registerTravelsClick();
 	// Which page of the Company's places this browser opens on.
 	registerTravelsViewSetting();
+	// How large the Places window and its note boxes were left.
+	registerPlacesSizes();
 
 	// A Company coming to rest in a hex nothing has been written down for.
 	registerHexPrompt();
@@ -280,10 +287,12 @@ export function registerRealmHooks() {
 		offerWaitingArrival();
 		// And, for a Realm with no Company on it, the button that hands the Referee one.
 		showCompanyButton();
-		// An expansion cut short, as by a browser closed part way, is finished first; then anything that drifted
-		// on the Scene's own layers is put right, quietly: it writes nothing on a Realm in order.
+		// An expansion cut short, as by a browser closed part way, is finished first, then a re-roll whose window
+		// was never closed; then anything that drifted on the Scene's own layers is put right, quietly: it writes
+		// nothing on a Realm in order.
 		const scene = canvas?.scene;
 		resumeExpansion(scene)
+			.then(() => resumeReroll(scene))
 			.then(() => syncRealmScene(scene))
 			.catch((error) => console.error(`${SYSTEM_ID} | Couldn't put the Realm Scene back in order`, error));
 	});

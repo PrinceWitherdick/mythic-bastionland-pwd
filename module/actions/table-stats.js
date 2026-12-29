@@ -6,13 +6,17 @@ import { PICK_BLANK, pickedFrom } from "../rules/pick-list.js";
 import { isSteed, nameWithoutOwner, pointsBelow, propertyItems } from "../rules/property.js";
 import {
 	addsPiece,
+	borrowingColumns,
 	columnsToRedo,
 	columnStats,
 	companionStats,
 	isCompanionLine,
 	namingColumn,
+	pathKept,
+	recordedPaths,
 	retypeFor,
 	retypedWeapon,
+	rolledStats,
 	snapshotBefore,
 	statsForItem,
 	tableSubject,
@@ -21,7 +25,7 @@ import {
 } from "../rules/table-stats.js";
 import { capitalise } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { COMPANION_FLAG } from "./belonging.js";
+import { followersOf } from "./belonging.js";
 import { worldKnights } from "./knights.js";
 import { steedOf } from "./steeds.js";
 
@@ -63,14 +67,18 @@ export async function applyTableStats(knight, columns, { ask = true } = {}) {
 	const original = knight.getFlag(SYSTEM_ID, APPLIED_FLAG) ?? {};
 	const applied = { ...original };
 	const said = [];
-	for (const column of columns) {
+	// A weapon's new dice, or its own put back, reach the ways to fight that borrow them, without asking.
+	const borrowing = borrowingColumns(stored, columns, (column) => original[column]?.kind === "weapon");
+	// Those that borrow come last, wherever they stand in the table, once the dice they take are settled.
+	const borrows = (column) => Boolean(rolledStats(stored, column)?.borrows);
+	for (const column of [...columns.filter((column) => !borrows(column)), ...columns.filter(borrows), ...borrowing]) {
 		const roll = stored.rolls[column] ?? 0;
 		const entry = roll ? stored.rows[roll - 1]?.[column] : null;
 		const was = applied[column] ?? null;
 		try {
 			const now = namingColumn(stored) === column
 				? await nameCompanion(knight, { entry, was })
-				: await applyColumn(knight, { stats: columnStats(stored, column, entry), was, header: stored.columns[column], tableName: stored.name, ask });
+				: await applyColumn(knight, { stats: columnStats(stored, column, entry), was, header: stored.columns[column], tableName: stored.name, ask: ask && !borrowing.includes(column) });
 			if (now?.skipped) continue;
 			if (now) applied[column] = now.record;
 			else delete applied[column];
@@ -129,7 +137,7 @@ async function applyColumn(knight, { stats, was, header, tableName, ask }) {
 		? { ...was, kind: given.kind }
 		: { item: item.id, kind: given.kind, before: snapshotBefore(reroll ? was.before : null, given.system, (path) => foundry.utils.getProperty(item.system, path)) };
 	// A reroll puts back what the last result changed and this one doesn't.
-	const reset = reroll ? Object.fromEntries(Object.entries(was.before ?? {}).filter(([path]) => !(path in given.system))) : {};
+	const reset = reroll ? Object.fromEntries(Object.entries(recordedPaths(was.before)).filter(([path]) => !pathKept(given.system, path))) : {};
 	await item.update(systemUpdate({ ...reset, ...given.system }));
 	return { record, said: t("knightTable.apply.applied", { item: item.name }) };
 }
@@ -223,7 +231,7 @@ function companionFor(knight, line) {
 	if (!companion) return null;
 	const steed = steedOf(knight);
 	if (isSteed(companion.name) && steed) return steed;
-	const made = game.actors.filter((actor) => actor.getFlag(SYSTEM_ID, COMPANION_FLAG) === knight.id && actor.uuid !== knight.system.steed);
+	const made = followersOf(knight).filter((actor) => actor.uuid !== knight.system.steed);
 	const plain = (name) => nameWithoutOwner(name, knight.name).toLowerCase();
 	return made.find((npc) => plain(npc.name) === companion.name.toLowerCase()) ?? (made.length === 1 ? made[0] : null);
 }
@@ -317,11 +325,15 @@ async function askWhich(knight, ids, header) {
  * land on a companion, be a thrown way to fight, or be a piece of their own
  * had them put on the wrong possession, or on none. Those columns are carried
  * again, without asking: one that several possessions could take is left as it is.
+ * @param {object} [options]
+ * @param {boolean} [options.borrowed] Only results that take a weapon's own dice, read since.
  * @returns {Promise<void>}
  */
-export async function routeTableResults() {
+export async function routeTableResults({ borrowed = false } = {}) {
 	for (const knight of worldKnights((actor) => actor.isOwner)) {
-		const columns = columnsToRedo(knight.system.bookTable, knight.getFlag(SYSTEM_ID, APPLIED_FLAG) ?? {});
+		const table = knight.system.bookTable;
+		const columns = columnsToRedo(table, knight.getFlag(SYSTEM_ID, APPLIED_FLAG) ?? {})
+			.filter((column) => !borrowed || rolledStats(table, column)?.borrows);
 		if (!columns.length) continue;
 		await applyTableStats(knight, columns, { ask: false }).catch((error) => {
 			console.error(`${SYSTEM_ID} | Couldn't carry ${knight.uuid}'s table results again`, error);

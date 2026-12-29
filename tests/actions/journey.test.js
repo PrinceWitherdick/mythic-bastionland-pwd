@@ -4,7 +4,7 @@ import {
 	COMPANY_MOVE_UNDONE_HOOK,
 	COMPANY_PLACED_HOOK,
 	JOURNEY_FLAG,
-	forgetHexVisits,
+	editJourney,
 	forgetMoveVisits,
 	getJourney,
 	heldBack,
@@ -14,14 +14,18 @@ import {
 	movesAsCompany,
 	realmKnownToPlayers,
 	recordHexVisits,
+	arrivalToCome,
 	registerJourneyHooks,
 	setHeldBack
 } from "../../module/actions/journey.js";
+import { setCompanyHex } from "../../module/actions/company.js";
+import { forgetVisits } from "../../module/rules/journey.js";
 import { REALM_FLAG } from "../../module/rules/realm.js";
 import { REALM_DRAWING_FLAG } from "../../module/rules/realm-drawing.js";
 import { edgeKey, hexCentre, hexKey, realmGeometry } from "../../module/rules/realm-geometry.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { UNDOES_MOVE } from "../../module/canvas/undone-moves.js";
+import { timelineArrivalsForgotten } from "../../module/actions/timeline-events.js";
 
 const g = realmGeometry();
 const hex = (col, row) => ({ col, row });
@@ -30,7 +34,7 @@ const spring = { age: 1, year: 1, season: "spring", day: 2, phase: "afternoon" }
 class ForcedDeletion {}
 
 // What the Timeline makes of the hexes come to is timeline-events.js's to test.
-vi.mock("../../module/actions/timeline-events.js", () => ({ timelineArrivals: vi.fn(async () => {}) }));
+vi.mock("../../module/actions/timeline-events.js", () => ({ timelineArrivals: vi.fn(async () => {}), timelineArrivalsForgotten: vi.fn(async () => {}) }));
 
 /** A Realm Scene whose updates land on its own flags, as Foundry's would. */
 function realmScene(tokens = []) {
@@ -117,14 +121,14 @@ describe("recordHexVisits", () => {
 		await markHexVisited(scene, hex(4, 4));
 		await markHexVisited(scene, hex(4, 4));
 		expect(getJourney(scene).hexes["4,4"].count).toBe(2);
-		await forgetHexVisits(scene, hex(4, 4));
+		await editJourney(scene, (journey) => forgetVisits(journey, hex(4, 4)));
 		expect(scene.update.mock.calls.at(-1)[0][`flags.${SYSTEM_ID}.${JOURNEY_FLAG}.hexes.4,4`]).toBeInstanceOf(ForcedDeletion);
 		expect(getJourney(scene).hexes).toEqual({});
 	});
 
 	it("writes nothing when nothing changes, for players, or off a Realm", async () => {
 		const scene = realmScene();
-		await expect(forgetHexVisits(scene, hex(1, 1))).resolves.toBe(false);
+		await expect(editJourney(scene, (journey) => forgetVisits(journey, hex(1, 1)))).resolves.toBe(false);
 		await expect(recordHexVisits(scene, [])).resolves.toBe(false);
 		await expect(recordHexVisits({ flags: {} }, [hex(1, 1)])).resolves.toBe(false);
 		game.user.isGM = false;
@@ -144,9 +148,12 @@ describe("a move taken back", () => {
 		expect(getJourney(scene).hexes["2,2"].count).toBe(1);
 		expect(getJourney(scene).hexes["2,2"].last.order).toBeGreaterThan(first);
 		expect(getJourney(scene).hexes["3,2"]).toBeUndefined();
+		// The Timeline forgets only the hex never come to at all.
+		expect(timelineArrivalsForgotten).toHaveBeenCalledExactlyOnceWith(scene, [hex(3, 2)]);
 		// Without its arrivals, as on an older card, nothing is forgotten: the last may be a later move's.
 		await expect(forgetMoveVisits(scene, [hex(2, 2)])).resolves.toBe(false);
 		expect(getJourney(scene).hexes["2,2"].count).toBe(1);
+		expect(timelineArrivalsForgotten).toHaveBeenCalledTimes(1);
 	});
 
 	it("tells what follows the Company the ids of the Tokens' moves that made a move, for an Undo to name", async () => {
@@ -163,6 +170,42 @@ describe("a move taken back", () => {
 			hooks.get("moveToken")(company, { ...leg, origin: hexCentre(g, hex(3, 5)), passed: { waypoints: [hexCentre(g, hex(3, 4))] }, pending: { waypoints: [] } }, {});
 			await vi.runAllTimersAsync();
 			expect(Hooks.callAll).toHaveBeenCalledWith(COMPANY_MOVED_HOOK, company.parent, expect.objectContaining({ movements: ["move1"] }));
+		} finally {
+			vi.useRealTimers();
+			delete globalThis.Hooks;
+		}
+	});
+
+	it("counts no visit to the hex a move puts the Company back in, never having left it", async () => {
+		vi.useFakeTimers();
+		const hooks = new Map();
+		globalThis.Hooks = { on: (name, fn) => hooks.set(name, fn), callAll: vi.fn() };
+		try {
+			registerJourneyHooks();
+			const update = vi.fn(async () => {});
+			const company = { ...token("c", { company: true }), update, getCenterPoint: (position) => position ?? hexCentre(g, hex(3, 5)) };
+			const scene = Object.assign(realmScene([company]), { tiles: [], drawings: [] });
+			company.parent = scene;
+			await recordHexVisits(scene, [hex(3, 4), hex(3, 5)]);
+			const back = { id: "back", method: "api", origin: hexCentre(g, hex(3, 5)), destination: hexCentre(g, hex(3, 4)), passed: { waypoints: [hexCentre(g, hex(3, 4))] }, pending: { waypoints: [] } };
+
+			await setCompanyHex(scene, hex(3, 4), { forced: true, returned: true });
+			hooks.get("moveToken")(company, back, update.mock.calls.at(-1)[1]);
+			await vi.runAllTimersAsync();
+			expect(getJourney(scene).hexes["3,4"].count).toBe(1);
+			// What follows the Company still hears where it is, as a move it didn't choose and not as one set down there.
+			expect(Hooks.callAll).toHaveBeenCalledExactlyOnceWith(COMPANY_MOVED_HOOK, scene, expect.objectContaining({ entered: [hex(3, 4)], ended: true, chosen: false }));
+
+			// A drift into another hex is a visit there, and says which it was once written.
+			await setCompanyHex(scene, hex(3, 4), { forced: true });
+			hooks.get("moveToken")(company, back, update.mock.calls.at(-1)[1]);
+			const drift = arrivalToCome(scene, hex(3, 4));
+			await expect(arrivalToCome(scene, hex(3, 5))).resolves.toBeNull();
+			await vi.runAllTimersAsync();
+			expect(getJourney(scene).hexes["3,4"].count).toBe(2);
+			await expect(drift).resolves.toBe(getJourney(scene).hexes["3,4"].arrivals.at(-1).order);
+			// Written, there's none to come.
+			await expect(arrivalToCome(scene, hex(3, 4))).resolves.toBeNull();
 		} finally {
 			vi.useRealTimers();
 			delete globalThis.Hooks;
@@ -309,6 +352,24 @@ describe("legHexes", () => {
 		expect(round).not.toContain("3,4");
 		expect(round).toHaveLength(straight.length);
 		expect(round.at(-1)).toBe("5,6");
+	});
+
+	it("comes into the hex Foundry fills in between two waypoints, as its ruler showed", () => {
+		// Two hexes east, the line runs along the edge between 4,2 and 4,3, and Foundry takes the one its own rule says.
+		const between = (col, row) => ({ ...at(col, row), intermediate: true });
+		for (const middle of ["4,2", "4,3"]) {
+			const movement = { method: "dragging", origin: at(3, 3), passed: { waypoints: [between(...middle.split(",").map(Number)), at(5, 3)] } };
+			expect(legHexes(company, movement, g).map(hexKey)).toEqual([middle, "5,3"]);
+		}
+	});
+
+	it("goes round where the hex Foundry fills in is off the Realm or behind a Barrier", () => {
+		const between = (col, row) => ({ ...at(col, row), intermediate: true });
+		// Along the top edge, the hex filled in is the half hex above 10,1.
+		const edge = { method: "dragging", origin: at(9, 1), passed: { waypoints: [between(10, 0), at(11, 1)] } };
+		expect(legHexes(company, edge, g).map(hexKey)).toEqual(["10,1", "11,1"]);
+		const barred = { method: "dragging", origin: at(3, 3), passed: { waypoints: [between(4, 3), at(5, 3)] } };
+		expect(legHexes(company, barred, g, new Set([edgeKey(hex(3, 3), hex(4, 3))])).map(hexKey)).toEqual(["4,2", "5,3"]);
 	});
 
 	it("comes into only the end of a move that isn't walked, such as the Hex panel's", () => {

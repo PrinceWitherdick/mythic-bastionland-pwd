@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let calendar = { age: 1, year: 1, season: "spring", day: 1, phase: "morning" };
 vi.mock("../../module/actions/calendar.js", () => ({ getCalendar: () => calendar }));
-vi.mock("../../module/apps/ui.js", () => ({ inputDialog: vi.fn() }));
+vi.mock("../../module/apps/ui.js", () => ({ confirmDelete: vi.fn(async () => true), inputDialog: vi.fn() }));
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key }));
 vi.mock("../../module/actions/knights.js", () => ({ worldKnights: () => [], inCompany: (actor) => actor?.type === "knight" && Boolean(actor.hasPlayerOwner) }));
 vi.mock("../../module/actions/property.js", () => ({ makeCompanions: vi.fn(), markCompanions: vi.fn() }));
@@ -18,6 +18,7 @@ vi.mock("../../module/actions/timeline-events.js", () => ({
 	timelineJoined: vi.fn()
 }));
 
+const { confirmDelete } = await import("../../module/apps/ui.js");
 const timeline = await import("../../module/actions/timeline-events.js");
 const { beginDesign, strikeOffDesign } = await import("../../module/actions/grand-designs.js");
 const { nameSuccessor } = await import("../../module/actions/succession.js");
@@ -61,6 +62,14 @@ describe("Grand Designs", () => {
 		calendar = { ...calendar, season: "harvest" };
 		await strikeOffDesign(actor, "g1");
 		expect(timeline.timelineDesignForgotten).not.toHaveBeenCalled();
+	});
+
+	it("keeps a work the Referee thinks better of striking off", async () => {
+		const actor = domain();
+		await beginDesign(actor, "building");
+		confirmDelete.mockResolvedValueOnce(false);
+		expect(await strikeOffDesign(actor, "g1")).toBeNull();
+		expect(actor.system.designs).toHaveProperty("g1");
 	});
 });
 

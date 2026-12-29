@@ -4,7 +4,7 @@ import { keepsSeat } from "../rules/property.js";
 import { abilitiesWith } from "../rules/ability-uses.js";
 import { isBladedName } from "../rules/attack-fx.js";
 import { joinAttack, showRolls } from "../actions/attack.js";
-import { attackingActors, hasPoolReroller, hasSigilHolder, poolRerollers, sigilHolders } from "../actions/attack-holders.js";
+import { attackingActors, hasPoolReroller, hasSigilHolder, offersFocus, poolRerollers, sigilHolders } from "../actions/attack-holders.js";
 import { playDismountFx } from "../actions/attack-fx.js";
 import { duelOf } from "../actions/duel.js";
 import { mountedNow } from "../rules/duel.js";
@@ -37,7 +37,9 @@ import {
 	hasUsedFeat,
 	isAttacker,
 	isDieSpent,
+	isSettled,
 	parseDice,
+	shareOf,
 	unappliedTargets,
 	withdrawLocked
 } from "../rules/attack.js";
@@ -46,10 +48,13 @@ import { damageReach } from "../rules/property-tab.js";
 import { PICK_BLANK, pickedFrom } from "../rules/pick-list.js";
 import { isAtHand } from "../rules/restock.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { FEAT_MARK_FLAG, clearFeatMark } from "./gambit-marks.js";
 import { ATTACK_FLAG, attackOf, ownsAnAttacker, targeted } from "./attack-flag.js";
 import { cardTarget, dieLabel, renderAttackCard } from "./attack-view.js";
-import { guardedChanges, keepsRolls, onCardClick, ownedBy, plural, rollDicePool, statefulCard, t, warn } from "./cards.js";
+import { guardedChanges, keepsRolls, onCardClick, ownedBy, plural, rollDicePool, statefulCard, t, warn, writesCard } from "./cards.js";
 import { causedBy } from "../actions/ledger.js";
+import { limitGambits } from "../actions/big-companies.js";
+import { sceptreFeat, tellSceptreDeny } from "../actions/sceptres.js";
 import { askRuneTurn, slay, spendUse } from "../actions/abilities.js";
 import { worldKnights } from "../actions/knights.js";
 import { KNIGHT_TYPES } from "../rules/knight-types.js";
@@ -197,6 +202,26 @@ function attackCards(attack) {
  */
 function featUsedOnAttack(cards, key, actor) {
 	return cards.some((other) => hasUsedFeat(other, key, actor));
+}
+
+/**
+ * Tell a Blast's other cards whether the Strong Gambit its attacker Exerted for
+ * has been had on one of them, since it was paid for once. Taken back, it's to
+ * be had on any of them again. Done by whoever writes the cards, as one changes.
+ * @param {ChatMessage} message The card that changed.
+ * @returns {Promise<void>}
+ */
+async function shareExert(message) {
+	const { attackId, attacker, exerted } = attackOf(message) ?? {};
+	// Every card of a Blast says whether its attacker Exerted, so without it none is looked for.
+	if (!exerted || !attackId || !writesCard(message)) return;
+	const cards = game.messages.filter((other) => attackOf(other)?.attackId === attackId);
+	const hadOn = (card) => attackOf(card).gambits.some((gambit) => gambit.exerted === attacker);
+	for (const card of cards) {
+		const attack = attackOf(card);
+		const had = cards.some((other) => other !== card && hadOn(other));
+		if (attack.exerted && !isSettled(attack) && Boolean(attack.exertHad) !== had) await saveChange(card, { type: "exertHad", had });
+	}
 }
 
 /**
@@ -372,13 +397,16 @@ async function chooseGambit({ attack, source, strong }) {
 	if (!(await confirmBeforeDeny(attack))) return null;
 	const virtue = (key) => t(`virtues.${key}.abbr`);
 	const weapons = impairOptions(attack);
+	// What a big Company's limits keep off this Attack, where the world has any (actions/big-companies.js).
+	const { offered, note } = limitGambits(attack, GAMBITS.filter((key) => offersGambit(attack, key)), { foes: aimedFoes(attack), others: seenAttacks });
 	const data = await inputDialog({
 		title: t("gambits.label"),
 		icon: "fa-solid fa-chess-knight",
 		template: "gambit",
 		context: {
 			source,
-			gambits: GAMBITS.filter((key) => offersGambit(attack, key)).map((key) => ({ key, label: t(`gambits.${key}`) })),
+			limits: note,
+			gambits: offered.map((key) => ({ key, label: t(`gambits.${key}`) })),
 			strong: strong ? STRONG_GAMBITS.map((key) => ({ key, label: t(`attack.strong.${key}`) })) : null,
 			saves: SAVE_VIRTUES.map((key, index) => ({ key, label: t("attack.saveIn", { virtue: virtue(key) }), selected: index === 0 })),
 			weapons: weapons.map(({ value, label }) => ({ value, label }))
@@ -497,25 +525,38 @@ async function onFocus(message) {
 	const attacker = await chooseActor(able, { title: t("feats.focus.name"), message: t("attack.whoFocuses"), icon: "fa-solid fa-eye" });
 	if (!attacker) return;
 
-	const choice = await chooseGambit({ attack, source: t("attack.focusSource", { name: attacker.name }), strong: focusCanBeStrong(attack, attacker.uuid) });
+	// A Sceptre they wield may make the Gambit a Strong one, or have the Focus buy two (actions/sceptres.js).
+	const sceptre = sceptreFeat(attacker, "focus");
+	const strongFocus = sceptre.includes("strong");
+	const ask = (standing, source) => chooseGambit({ attack: standing, source, strong: strongFocus || focusCanBeStrong(standing, attacker.uuid) });
+	const buy = async (choice, save, more = {}) => saveChange(message, {
+		type: "focus",
+		...choice,
+		actor: attacker.uuid,
+		bonus: await rollDismount(choice.key),
+		save: { by: attacker.name, total: save.roll.total, target: save.value, passed: save.passed },
+		strongFocus,
+		...more
+	});
+	const carryOut = async (choice) => {
+		showDismount(choice.key);
+		if (choice.key === "move") await takeStanceOnMove(attacker);
+	};
+
+	const choice = await ask(attack, t("attack.focusSource", { name: attacker.name }));
 	if (!choice) return;
 	// The CLA Save is rolled now, for the card to keep, but Fatigue follows only once the card takes the Focus.
 	const save = await rollFeat(attacker, "focus");
 	if (!save) return;
-	const saved = await saveChange(message, {
-		type: "focus",
-		key: choice.key,
-		strong: choice.strong,
-		saveIn: choice.saveIn,
-		actor: attacker.uuid,
-		bonus: await rollDismount(choice.key),
-		save: { by: attacker.name, total: save.roll.total, target: save.value, passed: save.passed }
-	});
-	if (!saved) return;
+	if (!(await buy(choice, save))) return;
 	await payFeat(attacker, save);
 	await postFeat(attacker, "focus", save);
-	showDismount(choice.key);
-	if (choice.key === "move") await takeStanceOnMove(attacker);
+	await carryOut(choice);
+	// The second Gambit of the same Focus: no Save of its own, and nothing more to pay.
+	if (!sceptre.includes("two")) return;
+	const now = attackOf(message);
+	const second = now ? await ask(now, t("sceptres.secondGambit", { name: attacker.name })) : null;
+	if (second && (await buy(second, save, { again: true }))) await carryOut(second);
 }
 
 /**
@@ -651,6 +692,25 @@ function refreshDeny(button, attack, foes) {
 	else button.dataset.tooltip = t(refusal);
 }
 
+/**
+ * The blow a die was, as a Sceptre's Deny weighs it: in a joint Attack, that of
+ * whoever rolled it, who may not be the one who opened it. Their weapon is
+ * looked for on them alone, since Tokens made from one Actor carry the same ids.
+ * @param {import("../rules/attack.js").AttackState} attack
+ * @param {number} index
+ * @returns {{melee: boolean, attackerName: string|undefined, weapon: Item|null}}
+ */
+function blowOfDie(attack, index) {
+	const die = attack.dice[index];
+	const maker = dieMaker(attack, die);
+	const item = die.item ? fromUuidSync(maker)?.items?.get(die.item) : null;
+	return {
+		melee: shareOf(attack, die).melee,
+		attackerName: maker === attack.attacker ? attack.attackerName : attack.joined?.find((entry) => entry.actor === maker)?.name,
+		weapon: item?.type === "weapon" ? item : null
+	};
+}
+
 /** The target, or an ally close enough to touch, discards one die, paying with a SPI Save. */
 async function onDeny(message) {
 	const attack = attackOf(message);
@@ -691,6 +751,8 @@ async function onDeny(message) {
 	if (!save || !(await saveChange(message, { type: "deny", die, actor: denier.uuid, name: denier.name }))) return;
 	await payFeat(denier, save, "deny");
 	await postFeat(denier, "deny", save);
+	// A Sceptre they wield may make more of it (actions/sceptres.js).
+	await tellSceptreDeny(denier, blowOfDie(attack, die));
 }
 
 /**
@@ -814,6 +876,7 @@ function stillWaiting(attack, token) {
  */
 export async function dismissGambitMark(actor, messageId, index) {
 	const message = game.messages.get(messageId);
+	if (message?.flags?.[SYSTEM_ID]?.[FEAT_MARK_FLAG]) return clearFeatMark(actor, message);
 	if (!attackOf(message)) return false;
 	return saveChange(message, { type: "dismissMark", index, actor: actor.uuid });
 }
@@ -958,6 +1021,16 @@ function refreshJoin(button, attack, foes) {
 }
 
 /**
+ * Show Focus only where somebody making the Attack knows it: one of this user's
+ * own, or for somebody only watching, anybody.
+ * @param {HTMLElement} button
+ * @param {import("../rules/attack.js").AttackState} attack
+ */
+function refreshFocus(button, attack) {
+	button.hidden = !offersFocus(attack);
+}
+
+/**
  * Another combatant rolls into this Attack, since everybody attacking the same
  * target rolls at the same time (p8): their own Attack dialog, aimed at the
  * card's targets, and their dice pooled on the card. Once a Deny, Gambit or
@@ -975,7 +1048,7 @@ async function onJoin(message) {
 	// Somebody may have declared a Deny or Gambit while the dialog stood open.
 	if (!canJoin(attackOf(message))) return warn("attack.joinClosed");
 	// Their Smite is paid for, and anything thrown used up, only once the card takes them.
-	if (await saveChange(message, joined.change)) await joined.settle();
+	if (await saveChange(message, joined.change)) await joined.settle(message);
 }
 
 /**
@@ -1002,7 +1075,7 @@ async function onReroll(message) {
 	const roll = await rollDicePool(attack.dice);
 	const change = { type: "reroll", results: roll.dice.map((die) => die.total), by: actor.name, actor: actor.uuid, rolls: [roll.toJSON()] };
 	if (!(await saveChange(message, change))) return;
-	showRolls([roll]);
+	showRolls([roll], message);
 	await spendAttackUse(item);
 }
 
@@ -1037,8 +1110,8 @@ const HANDLERS = Object.freeze({ gambit: onGambit, "gambit-save": onGambitSave, 
 
 /**
  * Wire up an Attack card's buttons as it renders in the chat log or a popout.
- * Gambits and Focus belong to whoever rolled the Attack, or rolled into it.
- * Anyone may try to Deny, Join shows for those with somebody to join it with,
+ * Gambits and Focus belong to whoever rolled the Attack, or rolled into it, and
+ * Focus shows only where one of them knows it. Anyone may try to Deny, Join shows for those with somebody to join it with,
  * and Apply Damage shows for those who own a target.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
@@ -1050,6 +1123,7 @@ function activateAttackCard(message, html) {
 
 	let denyButton = null;
 	let joinButton = null;
+	let focusButton = null;
 	const ownsAttacker = ownsAnAttacker(attack);
 	const attacking = message.isOwner || ownsAttacker;
 	// Read once, for whichever of the Apply and the Greater button comes first.
@@ -1061,6 +1135,7 @@ function activateAttackCard(message, html) {
 		if (refereesOnly ? !game.user.isGM : ["gambit", "focus"].includes(attackAction) && !attacking) button.disabled = true;
 		if (attackAction === "deny") denyButton = button;
 		if (attackAction === "join") joinButton = button;
+		if (attackAction === "focus") focusButton = button;
 		if (attackAction === "apply" || attackAction === "greater") {
 			// Those making the Attack may write in some other Greater effect too, as onGreater offers them.
 			ownsTarget ??= targetActors(attack).some((actor) => actor.isOwner);
@@ -1071,16 +1146,17 @@ function activateAttackCard(message, html) {
 		if (attackAction === "reroll") button.hidden = !hasPoolReroller(attack, { owned: true });
 		if (attackAction === "sigil") button.hidden = !hasSigilHolder(attack, { owned: true });
 	}
-	if (denyButton || joinButton) {
+	if (denyButton || joinButton || focusButton) {
 		const refresh = () => {
 			// Who the card is aimed at, read afresh each time, as a card at nobody lands on whoever is targeted now.
 			const foes = targetActors(attack);
 			if (denyButton) refreshDeny(denyButton, attack, foes);
 			if (joinButton) refreshJoin(joinButton, attack, foes);
+			if (focusButton) refreshFocus(focusButton, attack);
 		};
 		refresh();
-		// Which Tokens are selected, and who is Fatigued, both change after the card is
-		// drawn, so the buttons are weighed again as the pointer reaches the card.
+		// Which Tokens are selected, who is Fatigued, and what they wield all change after the
+		// card is drawn, so the buttons are weighed again as the pointer reaches the card.
 		card.addEventListener("pointerenter", refresh);
 	}
 
@@ -1091,4 +1167,5 @@ function activateAttackCard(message, html) {
 export function registerAttackCards() {
 	registerQuery(CHANGE_QUERY, onChangeQuery);
 	Hooks.on("renderChatMessageHTML", activateAttackCard);
+	Hooks.on("updateChatMessage", (message, changes) => (changes.flags?.[SYSTEM_ID]?.[ATTACK_FLAG] ? shareExert(message) : null));
 }

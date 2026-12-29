@@ -54,6 +54,31 @@ describe("writeOutsideShifts", () => {
 		expect(book.updateEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 
+	it("moves each Site with its hex, takes one whose hex is gone out of it, and leaves the Sites themselves alone", async () => {
+		const updateDocuments = vi.fn(async () => []);
+		globalThis.CONFIG = { JournalEntry: { documentClass: { updateDocuments } } };
+		const entries = new Map([["tomb", {}], ["cave", {}]]);
+		game.journal.get = (id) => entries.get(id);
+		await writeOutsideShifts({
+			journal: [],
+			sites: [{ _id: "tomb", flag: { scene: "vale", hex: "7,6" } }, { _id: "cave", flag: null }, { _id: "deleted", flag: { scene: "vale", hex: "8,8" } }],
+			threads: null,
+			timeline: [],
+			omen: null
+		});
+		delete globalThis.CONFIG;
+		const [[updates]] = updateDocuments.mock.calls;
+		expect(updates).toHaveLength(2);
+		expect(updates[0]).toEqual({ _id: "tomb", "flags.mythic-bastionland-pwd.siteHex.hex": "7,6" });
+		// Only the link goes, whichever way this Foundry writes a deletion.
+		expect(updates[1]._id).toBe("cave");
+		expect(Object.keys(updates[1]).filter((key) => key !== "_id").every((key) => /^flags\.mythic-bastionland-pwd\.(-=)?siteHex$/.test(key))).toBe(true);
+	});
+
+	it("writes a plan begun before Sites had hexes, which names none", async () => {
+		await expect(writeOutsideShifts({ journal: [], threads: null, timeline: [], omen: null })).resolves.toBeUndefined();
+	});
+
 	const omenOnly = (from, value) => ({ journal: [], threads: null, timeline: [], omen: { from, value } });
 
 	it("moves the waiting Omen while the setting still holds the entry the plan moved", async () => {

@@ -60,7 +60,7 @@ export const landmarkEffect = (type) => (LANDMARK_TYPES.includes(type) ? LANDMAR
  */
 export function landmarkOffers(type) {
 	const effect = landmarkEffect(type);
-	return effect ? [effect.offer, effect.also].filter(Boolean) : [];
+	return [effect?.offer, effect?.also].filter(Boolean);
 }
 
 /**

@@ -13,6 +13,13 @@ describe("effectOf", () => {
 		expect(effectOf("SPI Save or laugh for an hour")).toEqual({ effect: "saveOnUse", effectVirtue: "spi" });
 	});
 
+	it("reads a weapon that snares whoever it Wounds, as words or off its Property line (p102)", () => {
+		expect(effectOf("d6 long, Wounded targets end up snared")).toEqual({ effect: "snaresWounded" });
+		expect(effectOf("d6 long")).not.toHaveProperty("effect", "snaresWounded");
+		const [weapon] = propertyItems(["Noose pole (d6 long, Wounded targets end up snared)"]).items;
+		expect(weapon).toMatchObject({ type: "weapon", system: { damage: "d6", long: true, effect: "snaresWounded" } });
+	});
+
 	it("reads what it costs somebody else, as Damage or a Virtue", () => {
 		expect(effectOf("A1, anyone who bites you takes d4 Damage")).toEqual({ effect: "harmsOther", effectDie: "d4", effectVirtue: "" });
 		expect(effectOf("Foes who shove you lose d6 CLA")).toEqual({ effect: "harmsOther", effectDie: "d6", effectVirtue: "cla" });

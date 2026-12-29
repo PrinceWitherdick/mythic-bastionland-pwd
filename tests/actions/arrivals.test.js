@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyRealm } from "../../module/rules/realm.js";
 import { realmGeometry } from "../../module/rules/realm-geometry.js";
 import { companyPace } from "../../module/rules/journey.js";
+import { practiceFlags } from "../../module/rules/tutorial.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 const g = realmGeometry();
@@ -17,6 +18,8 @@ let settings;
 let landing;
 /** The move dire weather is holding back, and the hex keys it came into, as the Scene keeps them. */
 let heldMove;
+/** The arrival a blind roll's own move of the Token becomes, as the journey says. */
+let driftOrder = null;
 let heldKeys;
 
 vi.mock("../../module/chat/cards.js", () => ({
@@ -27,12 +30,21 @@ vi.mock("../../module/chat/cards.js", () => ({
 }));
 vi.mock("../../module/chat/hex-target.js", () => ({ hexTarget: (at) => at }));
 vi.mock("../../module/actions/calendar.js", () => ({ getCalendar: () => ({ ...calendar }) }));
-vi.mock("../../module/actions/company.js", () => ({ setCompanyHex: vi.fn() }));
+/** The Company's own Token on the Realm, where it has one, and the hex it stands in. */
+let companyToken = null;
+let companyHex = null;
+vi.mock("../../module/actions/company.js", () => ({
+	companyTokenHex: () => companyHex,
+	findCompanyToken: () => companyToken,
+	setCompanyHex: vi.fn(),
+	undoCompanyMove: vi.fn(async () => companyToken)
+}));
 vi.mock("../../module/actions/hex-names.js", () => ({ hexLabel: ({ col, row }) => `${col},${row}` }));
 vi.mock("../../module/actions/journey.js", () => ({
 	COMPANY_MOVED_HOOK: "moved",
 	COMPANY_MOVES_FLAG: "companyMoves",
 	COMPANY_MOVE_UNDONE_HOOK: "undone",
+	arrivalToCome: vi.fn(async () => driftOrder),
 	forgetMoveVisits: vi.fn(async () => true),
 	heldBack: () => ({ move: heldMove, hexes: new Set(heldKeys), keys: solo ? new Set(heldKeys) : new Set() }),
 	setHeldBack: vi.fn(async (_scene, hexes, { move = null } = {}) => {
@@ -43,13 +55,19 @@ vi.mock("../../module/actions/journey.js", () => ({
 }));
 // What else follows the Company into a hex, done once the Referee lets it on through dire weather.
 vi.mock("../../module/actions/hex-lore.js", () => ({ rollFirstArrival: vi.fn(async () => []) }));
+// What a Holding's Thread makes of an arrival, where a test says; otherwise as holding-threads.js works it out.
+let threadNotes = null;
+vi.mock("../../module/actions/holding-threads.js", async (importOriginal) => {
+	const real = await importOriginal();
+	return { ...real, forgetSeenAtHolding: vi.fn(async () => true), threadArrivalNotes: vi.fn(async (...args) => threadNotes ?? real.threadArrivalNotes(...args)) };
+});
 vi.mock("../../module/actions/homecoming.js", () => ({ welcomeHome: vi.fn(async () => []) }));
 vi.mock("../../module/actions/sighted.js", () => ({ revealSighted: vi.fn(async () => []) }));
 vi.mock("../../module/actions/timeline-events.js", () => ({ timelineArrivals: vi.fn(async () => {}) }));
 vi.mock("../../module/actions/night-travel.js", () => ({ settleBlindTravel: vi.fn(async () => landing) }));
 vi.mock("../../module/actions/myth-notes.js", async () => {
 	const { withoutResolved } = await import("../../module/rules/myth-notes.js");
-	return { liveRealm: () => withoutResolved(realm, notes) };
+	return { liveRealm: (_scene, from = realm) => withoutResolved(from, notes) };
 });
 vi.mock("../../module/actions/realm.js", () => ({ getRealm: () => ({ realm }), isRealmScene: (scene) => Boolean(scene?.realm), sceneGeometry: () => g }));
 vi.mock("../../module/actions/referee-rolls.js", () => ({ rollRefereeTable: vi.fn(), weatherIn: () => weather }));
@@ -61,18 +79,23 @@ vi.mock("../../module/actions/wilderness.js", () => ({ wildernessRoll: vi.fn() }
 let solo = false;
 vi.mock("../../module/actions/solo.js", async () => {
 	const { soloRealm } = await import("../../module/rules/solo.js");
-	return { revealMythsReached: vi.fn(async () => []), realmKnown: (realm) => (solo ? soloRealm(realm) : realm), secretsKeptOn: () => solo };
+	return { isSolo: () => solo, revealMythsReached: vi.fn(async () => []), realmKnown: (realm) => (solo ? soloRealm(realm) : realm), secretsKeptOn: () => solo };
 });
 
+// What indulging a Passion does is recovery.js's to test; here only whose is.
+vi.mock("../../module/actions/recovery.js", () => ({ indulgePassion: vi.fn(async () => true) }));
+
+const { indulgePassion } = await import("../../module/actions/recovery.js");
 const { noticeArrival, takeBackMove } = await import("../../module/actions/arrivals.js");
 const { advancePhase } = await import("../../module/actions/time.js");
 const { postCard, registerCardButtons } = await import("../../module/chat/cards.js");
-const { setCompanyHex } = await import("../../module/actions/company.js");
+const { setCompanyHex, undoCompanyMove } = await import("../../module/actions/company.js");
 const { wildernessRoll } = await import("../../module/actions/wilderness.js");
 const { revealMythsReached } = await import("../../module/actions/solo.js");
 const { forgetMoveVisits, setHeldBack } = await import("../../module/actions/journey.js");
 const { settleBlindTravel } = await import("../../module/actions/night-travel.js");
 const { rollFirstArrival } = await import("../../module/actions/hex-lore.js");
+const { forgetSeenAtHolding } = await import("../../module/actions/holding-threads.js");
 const { welcomeHome } = await import("../../module/actions/homecoming.js");
 const { revealSighted } = await import("../../module/actions/sighted.js");
 const { timelineArrivals } = await import("../../module/actions/timeline-events.js");
@@ -102,7 +125,10 @@ const scene = realmScene("realm");
 const lastCard = () => vi.mocked(postCard).mock.calls.at(-1)?.[2] ?? null;
 
 beforeEach(() => {
+	driftOrder = null;
 	vi.mocked(postCard).mockClear();
+	vi.mocked(forgetSeenAtHolding).mockClear();
+	threadNotes = null;
 	realm = emptyRealm(g, "wild");
 	realm.myths = [{ id: "m1", hex: hex(8, 6), number: 1, d6: 1, d12: 1, omen: 2, revealed: false }];
 	realm.holdings = [{ id: "h1", hex: hex(2, 2), style: "castle", seat: true, name: "" }];
@@ -111,6 +137,8 @@ beforeEach(() => {
 	weather = null;
 	settings = new Map();
 	landing = null;
+	companyToken = null;
+	companyHex = null;
 	heldMove = null;
 	heldKeys = [];
 	let moves = 0;
@@ -120,6 +148,16 @@ beforeEach(() => {
 		user: { isGM: true },
 		settings: { get: (_scope, key) => settings.get(key) ?? null, set: vi.fn(async (_scope, key, value) => settings.set(key, value)) }
 	};
+});
+
+/** A Knight with a Passion and some SPI spent, who a player plays unless told otherwise. */
+const passionate = (name, { now, trigger = "mythHex", owned = true }) => ({
+	uuid: `Actor.${name}`,
+	name,
+	type: "knight",
+	hasPlayerOwner: owned,
+	system: { virtues: { spi: { value: now, max: 10 } } },
+	items: { contents: [{ id: "passion", name: "Wonders", type: "passion", system: { trigger } }] }
 });
 
 describe("companyPace", () => {
@@ -148,6 +186,25 @@ describe("noticeArrival", () => {
 		calendar.phase = "afternoon";
 		await noticeArrival(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5) });
 		expect(lastCard().actions.map(({ key }) => key)).toEqual(["endPhase"]);
+	});
+
+	it("offers the SPI of a Knight whose Passion is to come into a Myth's hex, resolved or not (p92)", async () => {
+		const lance = passionate("Lance", { now: 4 });
+		game.actors = { contents: [lance, passionate("Full", { now: 10 }), passionate("Other", { now: 4, trigger: "" }), passionate("Stranger", { now: 4, owned: false })] };
+		await noticeArrival(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5) });
+		expect(lastCard().actions.map(({ key, actor }) => [key, actor])).toEqual([["omen", undefined], ["passion", "Actor.Lance"], ["endPhase", undefined]]);
+		expect(lastCard().lines).toContain("arrival.passion");
+
+		// A resolved Myth has no Omen to show, but its Hex is still a Myth's.
+		notes = { version: 1, myths: { 1: { roll: "1-01", note: "", resolved: true } } };
+		calendar.phase = "afternoon";
+		await noticeArrival(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5) });
+		expect(lastCard().actions.map(({ key }) => key)).toEqual(["passion", "endPhase"]);
+
+		// Any other hex offers nothing.
+		calendar.phase = "night";
+		await noticeArrival(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4) });
+		expect(lastCard().actions.map(({ key }) => key)).not.toContain("passion");
 	});
 
 	it("tells a Referee playing alone of a Myth's hex only once it's found", async () => {
@@ -179,9 +236,40 @@ describe("noticeArrival", () => {
 		expect(lastCard().actions.map(({ key }) => key)).toEqual(["endPhase"]);
 	});
 
+	it("counts the practice Company's pace on its own Scene, and leaves the campaign's as it was", async () => {
+		const practice = realmScene("practice", practiceFlags("realm")[SYSTEM_ID]);
+		practice.flags = { [SYSTEM_ID]: practice.flags };
+		await noticeArrival(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4) });
+		const campaign = structuredClone(settings.get("companyPace"));
+		await noticeArrival(practice, { entered: [hex(5, 5)], ended: true, from: hex(5, 4) }, { movements: ["m1"] });
+		// A first hex there is a Trek, whatever the campaign's Company has travelled.
+		expect(lastCard().lines).toEqual(["arrival.travelled"]);
+		expect(practice.getFlag(SYSTEM_ID, "companyPace")).toMatchObject({ count: 1 });
+		await vi.waitFor(() => expect(practice.getFlag(SYSTEM_ID, "companyMoves")).toHaveLength(1));
+		await takeBackMove(practice, hex(5, 4), "m1");
+		expect(practice.getFlag(SYSTEM_ID, "companyPace")).toMatchObject({ count: 0 });
+		expect(settings.get("companyPace")).toEqual(campaign);
+	});
+
 	it("gauges a Holding's mood on arriving (p18)", async () => {
 		await noticeArrival(scene, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) });
 		expect(lastCard().actions.map(({ key }) => key)).toEqual(["mood", "endPhase"]);
+	});
+
+	it("offers the Progress Roll at a Holding whose Thread the Company saw begin, after a long time away", async () => {
+		settings.set("holdingThreads", true);
+		const court = realmScene("court", { holdingThreads: { version: 1, holdings: { h1: { name: "A Cold Hearth", omens: ["One", "Two"], met: 1, seen: { ...calendar } } } } });
+		court.update = vi.fn(async () => {});
+		// Back within a few days: only its mood.
+		calendar.day = 3;
+		await noticeArrival(court, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) });
+		expect(lastCard().actions.map(({ key }) => key)).toEqual(["mood", "endPhase"]);
+		calendar.day = 9;
+		await noticeArrival(court, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) });
+		expect(lastCard().lines).toEqual(["arrival.travelled", "arrival.holding", "holdingThreads.arrival.away"]);
+		expect(lastCard().actions.map(({ key, hex: at }) => [key, at])).toEqual([["mood", "2,2"], ["progress", "2,2"], ["endPhase", undefined]]);
+		// Each arrival notes the Company as there, so its days away are counted from when it last was.
+		expect(court.update).toHaveBeenCalledTimes(2);
 	});
 
 	it("keeps the Company in its hex in dire weather, with no mood for a Holding it may not have reached", async () => {
@@ -219,24 +307,42 @@ describe("a move followed", () => {
 		expect(lastCard().actions.map(({ key }) => key)).toEqual(["mood", "endPhase"]);
 	});
 
+	it("forgets the visit to the hex a blind roll kept the Company out of (p18)", async () => {
+		landing = hex(2, 2);
+		vi.mocked(forgetMoveVisits).mockClear();
+		follow(scene, { entered: [hex(8, 5), hex(8, 6)], ended: true, from: hex(8, 4), orders: Promise.resolve({ "8,5": 3, "8,6": 4 }) });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalled(), { interval: 1 });
+		// Only the last hex was missed: the one before it was passed through on the way.
+		expect(forgetMoveVisits).toHaveBeenCalledExactlyOnceWith(scene, [hex(8, 6)], { "8,5": 3, "8,6": 4 });
+
+		// A roll that leaves the Company where it made for forgets nothing.
+		landing = null;
+		vi.mocked(forgetMoveVisits).mockClear();
+		vi.mocked(postCard).mockClear();
+		follow(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5), orders: Promise.resolve({ "8,6": 5 }) });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalled(), { interval: 1 });
+		expect(forgetMoveVisits).not.toHaveBeenCalled();
+	});
+
 	/**
 	 * Press one of the last arrival card's buttons.
 	 * @param {string} key
 	 * @param {string} [at] The hex it carries.
 	 * @param {object} [on] The Scene it speaks of.
+	 * @param {string} [actor] Whose button it is.
 	 */
-	const press = (key, at, on = scene) => {
+	const press = (key, at, on = scene, actor = undefined) => {
 		const { handler } = vi.mocked(registerCardButtons).mock.calls.at(-1)[0];
 		const [, , , { flags }] = vi.mocked(postCard).mock.calls.at(-1);
 		game.scenes = { get: () => on };
-		return handler({ dataset: { arrival: key, arrivalHex: at } }, { flags });
+		return handler({ dataset: { arrival: key, arrivalHex: at, arrivalActor: actor } }, { flags });
 	};
 
 	it("takes a move dire weather sent back off the Phase's pace, so the next hex is no Gallop (p18)", async () => {
 		weather = "dire";
 		await noticeArrival(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4) });
 		await press("stay", "5,4");
-		expect(setCompanyHex).toHaveBeenCalledWith(scene, hex(5, 4), { forced: true });
+		expect(setCompanyHex).toHaveBeenCalledWith(scene, hex(5, 4), { forced: true, returned: true });
 		expect(settings.get("companyPace").count).toBe(0);
 		// Never come into, so not kept as been to.
 		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(5, 5)], null);
@@ -254,6 +360,22 @@ describe("a move followed", () => {
 		expect(await press("stay", "14,5")).toBe(false);
 		expect(setCompanyHex).toHaveBeenCalledTimes(moves);
 		weather = null;
+	});
+
+	it("indulges the Passion of the Knight whose button is pressed (p92)", async () => {
+		const lance = passionate("Lance", { now: 4 });
+		game.actors = { contents: [lance] };
+		globalThis.fromUuidSync = (uuid) => (uuid === lance.uuid ? lance : null);
+		try {
+			await noticeArrival(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5) });
+			expect(await press("passion", undefined, scene, lance.uuid)).toBe(true);
+			expect(indulgePassion).toHaveBeenCalledWith(lance, lance.items.contents[0]);
+			indulgePassion.mockClear();
+			expect(await press("passion", undefined, scene, "Actor.gone")).toBe(false);
+			expect(indulgePassion).not.toHaveBeenCalled();
+		} finally {
+			delete globalThis.fromUuidSync;
+		}
 	});
 
 	it("ends the Phase the Company travelled in, asked as spent travelling (p18)", async () => {
@@ -290,6 +412,180 @@ describe("a move followed", () => {
 		expect(settings.get("companyPace").count).toBe(0);
 		// Taken back once only.
 		expect(await takeBackMove(scene, hex(5, 4))).toBe(false);
+	});
+
+	it("has Undo forget the Company was at a Holding with a Thread, at once or let on through dire weather", async () => {
+		const noted = { id: "h1", seen: null, met: 1, when: { ...calendar } };
+		threadNotes = { lines: [], actions: [], noted };
+		const reached = realmScene("undoThread1");
+		follow(reached, { entered: [hex(2, 2)], ended: true, from: hex(2, 3), orders: Promise.resolve({ "2,2": 1 }) });
+		await vi.waitFor(() => expect(reached.flags.companyMoves).toHaveLength(1), { interval: 1 });
+		expect(await takeBackMove(reached, hex(2, 3))).toBe(true);
+		expect(forgetSeenAtHolding).toHaveBeenCalledExactlyOnceWith(reached, noted);
+
+		vi.mocked(forgetSeenAtHolding).mockClear();
+		solo = true;
+		try {
+			weather = "dire";
+			const held = realmScene("undoThread2");
+			follow(held, { entered: [hex(2, 2)], ended: true, from: hex(2, 3), orders: Promise.resolve({ "2,2": 1 }) });
+			await vi.waitFor(() => expect(held.flags.companyMoves).toHaveLength(1), { interval: 1 });
+			// Not there yet, so there's nothing of it to forget until it's let on.
+			expect(held.flags.companyMoves[0].thread).toBeNull();
+			await vi.waitFor(() => expect(lastCard().actions.map(({ key }) => key)).toContain("onward"), { interval: 1 });
+			await press("onward", undefined, held);
+			expect(held.flags.companyMoves[0]).toMatchObject({ thread: noted, paced: 1 });
+			expect(await takeBackMove(held, hex(2, 3))).toBe(true);
+			expect(forgetSeenAtHolding).toHaveBeenCalledExactlyOnceWith(held, noted);
+		} finally {
+			solo = false;
+		}
+	});
+
+	it("offers to take the move back on its card, where the Company's own Token made it", async () => {
+		const moved = { entered: [hex(5, 5)], ended: true, from: hex(5, 4) };
+		const offered = () => lastCard().actions.map(({ key }) => key);
+		// Knights who each moved a Token of their own take theirs back with Undo.
+		await noticeArrival(scene, moved, { movements: ["tokMove"] });
+		expect(offered()).not.toContain("takeBack");
+		companyToken = { id: "company" };
+		await noticeArrival(scene, moved, { movements: ["tokMove"] });
+		// Last, after what the move calls for.
+		expect(offered().slice(-2)).toEqual(["endPhase", "takeBack"]);
+		expect(vi.mocked(postCard).mock.calls.at(-1)[3].flags[SYSTEM_ID].arrived.movements).toEqual(["tokMove"]);
+		// A move nobody's Token is known to have made has nothing to name for Undo.
+		await noticeArrival(scene, moved);
+		expect(offered()).not.toContain("takeBack");
+	});
+
+	it("takes the move back from its card as Undo does, putting the Token back where it set off", async () => {
+		const scene = realmScene("undo6");
+		companyToken = { id: "company" };
+		companyHex = hex(5, 5);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		// Pressed as soon as the card is posted, it waits for the move to be kept. The card goes with the move, so no press is kept.
+		expect(await press("takeBack", undefined, scene)).toBe(false);
+		expect(undoCompanyMove).toHaveBeenCalledWith(scene, hex(5, 4), "tokMove1");
+		expect(ui.notifications.info).toHaveBeenCalledWith("arrival.tookBack");
+	});
+
+	it("forgets the move itself where the Token already stands where it set off, as no move puts it back", async () => {
+		const scene = realmScene("undo7");
+		companyToken = { id: "company" };
+		companyHex = hex(5, 4);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		vi.mocked(forgetMoveVisits).mockClear();
+		await press("takeBack", undefined, scene);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(5, 5)], { "5,5": 1 });
+		expect(scene.flags.companyMoves).toBeUndefined();
+	});
+
+	it("takes back only the Company's last move from a card, and none once it's taken back or the Token is gone", async () => {
+		const scene = realmScene("undo8");
+		companyToken = { id: "company" };
+		companyHex = hex(5, 6);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["first"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		const earlier = vi.mocked(postCard).mock.calls.at(-1)[3].flags;
+		follow(scene, { entered: [hex(5, 6)], ended: true, from: hex(5, 5), orders: Promise.resolve({ "5,6": 2 }), movements: ["second"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(2), { interval: 1 });
+		const { handler } = vi.mocked(registerCardButtons).mock.calls.at(-1)[0];
+		game.scenes = { get: () => scene };
+
+		// The earlier move's card: the Company has moved since.
+		expect(await handler({ dataset: { arrival: "takeBack" } }, { flags: earlier })).toBe(false);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+		expect(ui.notifications.info).toHaveBeenLastCalledWith("arrival.cantTakeBack");
+
+		// The last move's, with no Company Token left to put back.
+		companyToken = null;
+		await press("takeBack", undefined, scene);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+
+		// Taken back with Undo meanwhile, its card has nothing left to take.
+		companyToken = { id: "company" };
+		expect(await takeBackMove(scene, hex(5, 5), "second")).toBe(true);
+		await press("takeBack", undefined, scene);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+	});
+
+	it("takes nothing back once the Company has moved on without choosing to, as past a Barrier, which isn't kept", async () => {
+		const scene = realmScene("undo10");
+		companyToken = { id: "company" };
+		companyHex = hex(5, 5);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		follow(scene, { entered: [hex(9, 9)], ended: true, from: hex(5, 5), chosen: false, movements: ["tokMove2"] });
+		companyHex = hex(9, 9);
+		expect(await press("takeBack", undefined, scene)).toBe(false);
+		expect(undoCompanyMove).not.toHaveBeenCalled();
+		expect(ui.notifications.info).toHaveBeenLastCalledWith("arrival.cantTakeBack");
+	});
+
+	it("takes back a move a blind roll drifted, from the hex it drifted into", async () => {
+		const scene = realmScene("undo11");
+		companyToken = { id: "company" };
+		landing = hex(2, 2);
+		companyHex = hex(2, 2);
+		vi.mocked(undoCompanyMove).mockClear();
+		follow(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5), orders: Promise.resolve({ "8,6": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		await press("takeBack", undefined, scene);
+		expect(undoCompanyMove).toHaveBeenCalledWith(scene, hex(8, 5), "tokMove1");
+	});
+
+	it("forgets the hex a drift ended in with the move, by the arrival the drift made", async () => {
+		const scene = realmScene("undo12");
+		landing = hex(2, 2);
+		// The Company went on elsewhere, arrival 6, while the Referee was asked about the dark.
+		driftOrder = 7;
+		follow(scene, { entered: [hex(8, 5), hex(8, 6)], ended: true, from: hex(8, 4), orders: Promise.resolve({ "8,5": 4, "8,6": 5 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		vi.mocked(forgetMoveVisits).mockClear();
+		expect(await takeBackMove(scene, hex(8, 4), "tokMove1")).toBe(true);
+		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(8, 5), hex(8, 6)], { "8,5": 4, "8,6": 5 });
+		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(2, 2)], { "2,2": 7 });
+	});
+
+	it("forgets no visit for a drift that made none, as where the Token stood there already", async () => {
+		const scene = realmScene("undo14");
+		landing = hex(2, 2);
+		follow(scene, { entered: [hex(8, 6)], ended: true, from: hex(8, 5), orders: Promise.resolve({ "8,6": 5 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		vi.mocked(forgetMoveVisits).mockClear();
+		expect(await takeBackMove(scene, hex(8, 5), "tokMove1")).toBe(true);
+		expect(forgetMoveVisits).toHaveBeenCalledExactlyOnceWith(scene, [hex(8, 6)], { "8,6": 5 });
+	});
+
+	it("forgets the hex a drift ended in as Stay keeps the Company from it", async () => {
+		const scene = realmScene("undo13");
+		weather = "dire";
+		landing = hex(8, 6);
+		driftOrder = 4;
+		follow(scene, { entered: [hex(9, 5)], ended: true, from: hex(8, 5), orders: Promise.resolve({ "9,5": 3 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(postCard).toHaveBeenCalledTimes(1), { interval: 1 });
+		vi.mocked(forgetMoveVisits).mockClear();
+		await press("stay", "8,5", scene);
+		expect(forgetMoveVisits).toHaveBeenCalledWith(scene, [hex(8, 6)], { "8,6": 4 });
+	});
+
+	it("takes a move's arrival card away with the move, and no other's", async () => {
+		const scene = realmScene("undo9");
+		follow(scene, { entered: [hex(5, 5)], ended: true, from: hex(5, 4), orders: Promise.resolve({ "5,5": 1 }), movements: ["tokMove1"] });
+		await vi.waitFor(() => expect(scene.setFlag).toHaveBeenCalled(), { interval: 1 });
+		const card = (id, arrival, movements) => ({ id, flags: { [SYSTEM_ID]: { arrival, arrived: { movements } } } });
+		game.messages = [card("mine", "undo9", ["tokMove1"]), card("later", "undo9", ["tokMove2"]), card("elsewhere", "other", ["tokMove1"]), { id: "plain", flags: {} }];
+		const deleteDocuments = vi.fn(async () => []);
+		globalThis.ChatMessage = { implementation: { deleteDocuments } };
+		expect(await takeBackMove(scene, hex(5, 4), "tokMove1")).toBe(true);
+		expect(deleteDocuments).toHaveBeenCalledWith(["mine"]);
 	});
 
 	it("takes moves back with Undo the last first", async () => {
@@ -449,10 +745,12 @@ describe("a move followed", () => {
 		solo = true;
 		try {
 			weather = "dire";
-			await noticeArrival(scene, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) });
+			await noticeArrival(scene, { entered: [hex(2, 2)], ended: true, from: hex(2, 3) }, { movements: ["tokMove1"] });
 			expect(lastCard().actions.map(({ key }) => key)).toEqual(["stay", "onward"]);
 			await press("onward");
 			expect(lastCard().actions.map(({ key }) => key)).toEqual(["mood"]);
+			// The same move's card, so it goes with the first when the move is taken back.
+			expect(vi.mocked(postCard).mock.calls.at(-1)[3].flags[SYSTEM_ID].arrived.movements).toEqual(["tokMove1"]);
 		} finally {
 			solo = false;
 		}

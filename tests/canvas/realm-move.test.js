@@ -60,6 +60,20 @@ describe("a move on a Realm", () => {
 		expect(allowRealmMove(token, move([3, 3], [3, 4], waypoints))).toBe(true);
 	});
 
+	it("goes two hexes along the edge of the map, though Foundry fills in a hex off it between them", () => {
+		// The line from 9,1 to 11,1 runs along the top edge of 10,1, and Foundry's own rule takes the half hex above it.
+		const waypoints = { passed: { waypoints: [] }, pending: { waypoints: [{ ...at(10, 0), intermediate: true }, at(11, 1)] } };
+		expect(allowRealmMove(token, move([9, 1], [11, 1], waypoints))).toBe(true);
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it("goes by any of the shortest ways, though Foundry fills in the hex behind a Barrier", () => {
+		const waypoints = { passed: { waypoints: [] }, pending: { waypoints: [{ ...at(4, 3), intermediate: true }, at(5, 3)] } };
+		expect(allowRealmMove(token, move([3, 3], [5, 3], waypoints))).toBe(true);
+		expect(warn).not.toHaveBeenCalled();
+		expect(reportTurnedBack).not.toHaveBeenCalled();
+	});
+
 	it("tells the Referee the waypoints a drag came through before the leg a Barrier barred", () => {
 		const waypoints = { origin: at(3, 5), passed: { waypoints: [] }, pending: { waypoints: [at(3, 4), at(3, 3), at(4, 3)] } };
 		expect(allowRealmMove(token, move([3, 5], [4, 3], waypoints))).toBe(false);

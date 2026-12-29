@@ -39,10 +39,41 @@ export const SEASON_TURNS = Object.freeze(["season", "age", "distant"]);
 
 /**
  * @param {string} sceneId The Realm's Scene.
+ * @param {number} number
+ * @returns {string} How the id of every Myth under that number of the Realm begins.
+ */
+const mythIdStart = (sceneId, number) => `${sceneId}.${number}.`;
+
+/**
+ * @param {string} sceneId The Realm's Scene.
  * @param {{number: number, d6: number|null, d12: number|null, own?: string}} myth
  * @returns {string} The same for the same Myth in the same Realm, and for no other.
  */
-export const completedMythId = (sceneId, myth) => `${sceneId}.${myth.number}.${ownMythKey(myth) ?? `${myth.d6}-${myth.d12}`}`;
+export const completedMythId = (sceneId, myth) => `${mythIdStart(sceneId, myth.number)}${ownMythKey(myth) ?? `${myth.d6}-${myth.d12}`}`;
+
+/**
+ * What becomes of a Myth's id (completedMythId) when the Myths under two
+ * numbers of a Realm trade them: the record of a Myth goes with its number,
+ * so it is still found when the Myth is unresolved. Ids of other Realms and
+ * other numbers are left as they are.
+ * @param {string} sceneId The Realm's Scene.
+ * @param {number} from
+ * @param {number} to
+ * @returns {(id: string) => string}
+ */
+export function mythIdSwap(sceneId, from, to) {
+	const [a, b] = [mythIdStart(sceneId, from), mythIdStart(sceneId, to)];
+	return (id) => (id.startsWith(a) ? b + id.slice(a.length) : id.startsWith(b) ? a + id.slice(b.length) : id);
+}
+
+/**
+ * @param {CompletedMyth[]} myths
+ * @param {(id: string) => string} swap From mythIdSwap.
+ * @returns {CompletedMyth[]} Unchanged when no id moves.
+ */
+export function withMythIdsSwapped(myths, swap) {
+	return myths.some((myth) => swap(myth.id) !== myth.id) ? myths.map((myth) => ({ ...myth, id: swap(myth.id) })) : myths;
+}
 
 /**
  * @param {CompletedMyth[]} myths
@@ -54,9 +85,9 @@ export const withCompletedMyth = (myths, myth) => (myths.some(({ id }) => id ===
 /**
  * @param {CompletedMyth[]} myths
  * @param {string} id
- * @returns {CompletedMyth[]}
+ * @returns {CompletedMyth[]} Unchanged when the Myth isn't there.
  */
-export const withoutCompletedMyth = (myths, id) => myths.filter((myth) => myth.id !== id);
+export const withoutCompletedMyth = (myths, id) => (myths.some((myth) => myth.id === id) ? myths.filter((myth) => myth.id !== id) : myths);
 
 /**
  * @param {unknown} raw As stored.

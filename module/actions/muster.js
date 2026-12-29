@@ -9,7 +9,7 @@
 
 import { t, warn } from "../chat/cards.js";
 import { absentFrom, musterRow } from "../rules/muster.js";
-import { inCompany } from "./knights.js";
+import { livingCompany } from "./knights.js";
 
 /** The button's action in the tracker. */
 const MUSTER_ACTION = "bastionlandMuster";
@@ -32,10 +32,28 @@ function viewCentre(scene) {
  * @param {number} grid The Scene's grid size.
  * @returns {object}
  */
-function tokenAt(token, centre, grid) {
+export function tokenAt(token, centre, grid) {
 	const corner = { x: centre.x - ((token.width ?? 1) * grid) / 2, y: centre.y - ((token.height ?? 1) * grid) / 2 };
 	const { x, y } = token.getSnappedPosition?.(corner) ?? corner;
 	return { ...token.toObject(), x: Math.round(x), y: Math.round(y) };
+}
+
+/**
+ * Add Tokens to a Combat, those hidden from the players fighting hidden too.
+ * The tracker lists each side in the order given (turn-order.js).
+ * @param {Combat} combat
+ * @param {TokenDocument[]} tokens
+ * @param {Scene} scene The Scene they stand on.
+ * @returns {Promise<void>}
+ */
+export async function joinCombat(combat, tokens, scene) {
+	if (!tokens.length) return;
+	await combat.createEmbeddedDocuments("Combatant", tokens.map((token) => ({
+		tokenId: token.id,
+		sceneId: scene.id,
+		actorId: token.actorId,
+		hidden: token.hidden
+	})));
 }
 
 /**
@@ -45,7 +63,7 @@ function tokenAt(token, centre, grid) {
  */
 export async function bringCompany(scene = canvas?.scene) {
 	if (!game.user.isGM || !scene) return null;
-	const standing = game.actors.filter((actor) => inCompany(actor) && !actor.system.slain);
+	const standing = livingCompany();
 	if (!standing.length) {
 		warn("muster.nobody");
 		return null;
@@ -101,9 +119,7 @@ async function bringToFight(actors, scene, { already, hidden = false }) {
 	const ids = new Set(actors.map((actor) => actor.id));
 	const theirs = scene.tokens.filter((token) => ids.has(token.actorId));
 	const joining = absentFrom(theirs, combat.combatants.map((combatant) => combatant.tokenId));
-	if (joining.length) {
-		await combat.createEmbeddedDocuments("Combatant", joining.map((token) => ({ tokenId: token.id, sceneId: scene.id, actorId: token.actorId, hidden: token.hidden })));
-	}
+	await joinCombat(combat, joining, scene);
 
 	// Everyone brought: those placed on the Scene, and those already on it who only joined the fight.
 	const brought = [...new Map([...placed, ...joining].map((token) => [token.id, token])).values()];
@@ -113,35 +129,94 @@ async function bringToFight(actors, scene, { already, hidden = false }) {
 }
 
 /**
- * Add the button to the Combat tracker's controls, in the tracker's own dress.
  * @param {HTMLElement|{0: HTMLElement}} html The tracker as drawn.
+ * @param {string} action What marks a Referee's button in it.
+ * @returns {HTMLElement|null} The tracker, where that button is still to be added: none for a player.
  */
-function addMusterButton(html) {
+function trackerWithout(html, action) {
 	const root = html instanceof HTMLElement ? html : html?.[0];
-	if (!game.user.isGM || !root || root.querySelector(`[data-action="${MUSTER_ACTION}"]`)) return;
-	const controls = root.querySelector(".encounter-controls");
-	const left = controls?.querySelector(".control-buttons.left");
-	if (!left) return;
+	return game.user.isGM && root && !root.querySelector(`[data-action="${action}"]`) ? root : null;
+}
+
+/**
+ * A button for the tracker. A press of it does its own work and nothing of the
+ * tracker's, which listens for every `data-action` drawn in it.
+ * @param {string} action
+ * @param {() => unknown} onClick
+ * @returns {HTMLButtonElement}
+ */
+function trackerButton(action, onClick) {
 	const button = document.createElement("button");
 	button.type = "button";
-	button.className = "inline-control combat-control icon fa-solid fa-chess-knight";
-	button.dataset.action = MUSTER_ACTION;
-	const label = t("muster.button");
-	button.dataset.tooltip = label;
-	button.setAttribute("aria-label", label);
+	button.dataset.action = action;
 	button.addEventListener("click", (event) => {
 		event.preventDefault();
 		event.stopPropagation();
-		return bringCompany();
+		return onClick();
 	});
-	left.append(button);
-	// The round's title stays in the middle: the other side gets a blank of the same width.
-	const spacer = document.createElement("div");
-	spacer.className = "spacer";
-	controls.querySelector(".control-buttons.right")?.prepend(spacer);
+	return button;
+}
+
+/**
+ * Add a Referee's button to the Combat tracker's controls, in the tracker's
+ * own dress, unless it is there already.
+ * @param {HTMLElement|{0: HTMLElement}} html The tracker as drawn.
+ * @param {object} button
+ * @param {string} button.action What marks it, so it is added once.
+ * @param {string} button.icon Font Awesome classes.
+ * @param {string} button.label Said on hover, and to a screen reader.
+ * @param {() => unknown} button.onClick
+ */
+export function addTrackerButton(html, { action, icon, label, onClick }) {
+	const left = trackerWithout(html, action)?.querySelector(".encounter-controls .control-buttons.left");
+	if (!left) return;
+	const button = trackerButton(action, onClick);
+	button.className = `inline-control combat-control icon ${icon}`;
+	button.dataset.tooltip = label;
+	button.setAttribute("aria-label", label);
+	// Ahead of Foundry's own two, which come and go with the fighters, so this keeps its place at the edge.
+	// The round's title is kept in the middle by the stylesheet (.encounter-controls).
+	left.prepend(button);
+}
+
+/**
+ * Add a Referee's button beside the Combat tracker's Create Combat, in the
+ * dress core gives that one, unless it is there already. With no fight on the
+ * Scene core draws Create Combat wide, with its name on it, and this shares
+ * the row with it; with one it is a plus, and this is an icon after it.
+ * @param {HTMLElement|{0: HTMLElement}} html The tracker as drawn.
+ * @param {object} button
+ * @param {string} button.action What marks it, so it is added once.
+ * @param {string} button.icon Font Awesome classes.
+ * @param {string} button.label Written on the wide button; said on hover of the icon, and to a screen reader.
+ * @param {() => unknown} button.onClick
+ */
+export function addCreateButton(html, { action, icon, label, onClick }) {
+	const create = trackerWithout(html, action)?.querySelector('.encounters [data-action="createCombat"]');
+	if (!create) return;
+	const button = trackerButton(action, onClick);
+	if (create.classList.contains("combat-control-lg")) {
+		button.className = "combat-control-lg";
+		const mark = document.createElement("i");
+		mark.className = icon;
+		mark.setAttribute("inert", "");
+		const words = document.createElement("span");
+		words.textContent = label;
+		button.append(mark, words);
+	} else {
+		button.className = `inline-control icon ${icon}`;
+		button.dataset.tooltip = label;
+		button.setAttribute("aria-label", label);
+	}
+	create.after(button);
 }
 
 /** Called during init. */
 export function registerMuster() {
-	Hooks.on("renderCombatTracker", (_app, html) => addMusterButton(html));
+	Hooks.on("renderCombatTracker", (_app, html) => addTrackerButton(html, {
+		action: MUSTER_ACTION,
+		icon: "fa-solid fa-chess-knight",
+		label: t("muster.button"),
+		onClick: () => bringCompany()
+	}));
 }

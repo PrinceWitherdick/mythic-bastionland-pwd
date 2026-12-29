@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import Handlebars from "handlebars";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BOOK_TABLE, MOST_ROWS, normaliseWildernessTables } from "../../module/rules/wilderness-table.js";
 
 class FakeApplication {}
@@ -15,7 +15,16 @@ globalThis.game = {
 };
 globalThis.fromUuidSync = (uuid) => game.tables.find((table) => table.uuid === uuid) ?? null;
 
-const { readWildernessTables, rollTableGroups, wildernessTableWarnings, wildernessTablesView } = await import("../../module/apps/WildernessTables.js");
+// The question, answered when the test says so.
+let answer;
+vi.mock("../../module/apps/ui.js", () => ({
+	confirmDialog: vi.fn(),
+	confirmDelete: () => new Promise((resolve) => { answer = resolve; }),
+	renderWhenIdle: () => {},
+	singletonOpener: () => () => null
+}));
+
+const { WildernessTables, foundAgain, readWildernessTables, rollTableGroups, wildernessTableWarnings, wildernessTablesView } = await import("../../module/apps/WildernessTables.js");
 const { setWildernessTables, wildernessByTheBook, wildernessTablesShown } = await import("../../module/actions/wilderness-table.js");
 
 const root = join(import.meta.dirname, "..", "..");
@@ -97,6 +106,114 @@ describe("the Wilderness Roll window", () => {
 
 	it("is offered on the Referee's Settings page", () => {
 		expect(read("module/rules/settings-tab.js")).toContain('menus: ["wildernessTables", "realmAppearance", "welcome"]');
+	});
+});
+
+describe("removing a result or a table, asked about first", () => {
+	const row = (from, text) => ({ from, to: from, brings: "words", when: "any", text, draw: "" });
+	const four = () => normaliseWildernessTables({ main: { die: 6, rows: [row(1, "one"), row(2, "two"), row(3, "three"), row(4, "four")] }, others: [{ die: 8, terrain: ["bog"], rows: [row(1, "bog")] }, { die: 4, seasons: ["winter"], rows: [row(1, "snow")] }] });
+	const words = () => stored.main.rows.map(({ text }) => text);
+
+	/** The window's page as far as removing goes: its tables and rows, with a bin to press on each. */
+	function pageOf({ main, others }) {
+		const control = (value, checked = true) => ({ value: String(value), defaultValue: String(value), checked });
+		const bins = new Set();
+		const tables = [main, ...others].map((table, index) => {
+			const element = {
+				dataset: { table: String(index) },
+				querySelector: (selector) => (selector === "[data-table-name]" ? { textContent: `table ${index}` } : control(table[selector.match(/data-field="(\w+)"/)[1]])),
+				querySelectorAll: (selector) => (selector === "[data-row]" ? rows : table[selector.match(/data-field="(\w+)"/)[1]].map((key) => control(key)))
+			};
+			const rows = table.rows.map((each, at) => {
+				const line = { dataset: { row: String(at) }, querySelector: (selector) => control(each[selector.match(/data-field="(\w+)"/)[1]]) };
+				line.bin = { closest: (selector) => (selector === "[data-row]" ? line : element) };
+				bins.add(line.bin);
+				return line;
+			});
+			element.bin = { closest: () => element };
+			bins.add(element.bin);
+			return Object.assign(element, { rows });
+		});
+		return { tables, querySelectorAll: () => tables, contains: (target) => bins.has(target) };
+	}
+
+	/** The window, open on the tables kept, and drawn again from them as it is live. */
+	function open() {
+		const app = new WildernessTables();
+		app.draw = () => {
+			app.page = pageOf(normaliseWildernessTables(stored));
+			app.element = { querySelector: () => app.page };
+		};
+		app.render = app.draw;
+		app.press = (action, target) => {
+			const done = WildernessTables.DEFAULT_OPTIONS.actions[action].call(app, null, target);
+			return { yes: answer, done };
+		};
+		app.draw();
+		return app;
+	}
+
+	beforeEach(() => {
+		stored = four();
+		foundry.utils = { escapeHTML: (text) => text };
+		globalThis.ui = { notifications: { warn: vi.fn() } };
+	});
+
+	it("removes each result asked about, though another is removed while its question is open", async () => {
+		const app = open();
+		const rows = app.page.tables[0].rows;
+		const third = app.press("removeRow", rows[2].bin);
+		const first = app.press("removeRow", rows[0].bin);
+		first.yes(true);
+		await first.done;
+		expect(words()).toEqual(["two", "three", "four"]);
+		third.yes(true);
+		await third.done;
+		expect(words()).toEqual(["two", "four"]);
+		expect(ui.notifications.warn).not.toHaveBeenCalled();
+	});
+
+	it("removes nothing on a no", async () => {
+		const app = open();
+		const asked = app.press("removeRow", app.page.tables[0].rows[0].bin);
+		asked.yes(false);
+		await asked.done;
+		expect(words()).toHaveLength(4);
+	});
+
+	it("removes nothing, and says so, where the window was closed or another Referee changed the result", async () => {
+		const app = open();
+		const closed = app.press("removeRow", app.page.tables[0].rows[0].bin);
+		app.element = null;
+		closed.yes(true);
+		await closed.done;
+		app.draw();
+		const changed = app.press("removeRow", app.page.tables[0].rows[0].bin);
+		stored.main.rows[0].text = "something else";
+		app.draw();
+		changed.yes(true);
+		await changed.done;
+		expect(words()).toHaveLength(4);
+		expect(ui.notifications.warn).toHaveBeenCalledTimes(2);
+	});
+
+	it("removes the table asked about, wherever it's moved to", async () => {
+		const app = open();
+		const winter = app.press("removeTable", app.page.tables[2].bin);
+		const bog = app.press("removeTable", app.page.tables[1].bin);
+		bog.yes(true);
+		await bog.done;
+		winter.yes(true);
+		await winter.done;
+		expect(stored.others).toEqual([]);
+		expect(words()).toHaveLength(4);
+	});
+
+	it("never takes the main table for a copy of it that's gone", () => {
+		const { main } = four();
+		expect(foundAgain([main, main], [main], { index: 1 })).toBeNull();
+		expect(foundAgain([main, main], [main], { index: 1, at: 0 })).toBeNull();
+		expect(foundAgain([main, main], [main, main], { index: 1, at: 2 })).toEqual({ index: 1, at: 2 });
 	});
 });
 

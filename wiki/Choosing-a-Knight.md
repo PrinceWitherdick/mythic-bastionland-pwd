@@ -10,7 +10,7 @@ Players may make their own Knights. On a new world the system gives Players and 
 - **Click Choose a Knight** on that page to open the chooser.
 - **Click Fill in the sheet by hand** instead to skip the book and get the whole blank sheet, to type in yourself.
 
-A Knight made this way gets a folder of their own in the Actors tab, named after them, inside a **Company** folder. Their steed and Squire are moved into it as they are taken, and the folder follows the Knight's name when it changes. A Knight made inside a folder you picked stays where you put it. Folders are made by the Referee's client, so a Knight made while no Referee is logged in is filed when the next one joins.
+A Knight made this way gets a folder of their own in the Actors tab, named after them, inside a **Company** folder. Their steed and Squire are moved into it as they are taken, and the folder follows the Knight's name when it changes. So **Create Actor** offers no **Folder** while its type is Knight: the row comes back for an NPC Knight or any other type. Folders are made by the Referee's client, so a Knight made while no Referee is logged in is filed when the next one joins.
 
 ### Making a Knight for a player (Referee)
 
@@ -20,7 +20,24 @@ The Referee can make a Knight ahead of the game and hand it over to be chosen:
 - **Pick a player** in **Played by**. The Knight becomes theirs (in place of whoever held it), becomes their assigned character if they have none, and the sheet opens on their screen, now or the next time they log in.
 - **Pick Nobody yet** to take the Knight back.
 
-![A new Knight's empty page with the hint that nobody has claimed them yet, the Choose a Knight button, the Fill in the sheet by hand link, and the Played by menu set to Player](images/choosing-a-knight-unchosen.webp)
+#### Saying which Knight they are
+
+Where the players rolled their Knights at the table, the Referee can set each one before handing it over, and leave the rest to the player:
+
+- **Pick the Knight** in **Their Knight**, above **Played by**. The list has a search box, and takes a name or a roll such as `3-7`. The book's Knights come first in book order, then any [Homebrew Knights](#homebrew-knights). A Knight another character already is can't be picked, and says whose it is. Neither can a homebrew Knight who isn't [ready for players](#ready-for-players), as the player couldn't be shown them.
+- **Pick Theirs to choose** to leave the choice to the player again.
+
+Setting the Knight gives them that Knight's Property there and then. Their steed is made in their folder inside **Company**, and goes to whichever player they're given to. Change **Their Knight** and the Property and steed change with it; pick **Theirs to choose** and they're taken back.
+
+That's all the Referee has to do. Once both lists are set, the page reads **Ready for** and the player's name, and there is nothing to apply. The Referee's page keeps two buttons side by side: **Roll them yourself**, to roll the Virtues in the player's place, and **Fill in the sheet by hand**. Played alone, or before the world has any players, there is nobody to hand them to, so the page keeps its main button for you to roll them yourself.
+
+For the player the page says which Knight they are, and its button reads **Become the ... Knight**. That opens the same window with step 3 settled: there is no roll and no **Choose your own**, only the Knight the Referee set, shown on the right. The player picks the Start, rolls Virtues and GD, names the Knight (the dice beside the name box roll one) and clicks Apply. Apply waits for the Virtues and GD, and keeps the Property and steed the Referee's choice already made. To change the Knight, the Referee changes **Their Knight** on the sheet, and an open window follows. If a homebrew Knight is taken back from the players after being set, the player's window offers nobody else, and says to ask the Referee.
+
+A Knight set this way is taken from then on, so nobody else can roll or pick them (see [No two characters are the same Knight](#no-two-characters-are-the-same-knight)). **Their Knight** needs the rulebook imported or a homebrew Knight written, since without either there are no names to list. It isn't offered on an NPC Knight.
+
+Once applied, the sheet's **Still to do** line asks for the roll on the Knight's own table.
+
+![A new Knight's empty page as their player sees it, with the hint that nobody has claimed them yet, the Choose a Knight button, and the Fill in the sheet by hand button under it](images/choosing-a-knight-unchosen.webp)
 
 ## The Choose a Knight window
 
@@ -62,7 +79,7 @@ Applying sets the name (and the Token's, if it matched), the Age and Glory the S
 
 ## Choosing again: New Knight
 
-A chosen Knight's sheet has **New Knight** in its window title bar. It opens the same window on this Knight, to reroll or pick another. Their Property, Ability, Passion, scores, Age and Glory are replaced, and steeds or companions made from their old Property are deleted. Scars and the Chronicle stay. See [The Knight Sheet](The-Knight-Sheet#the-title-bar-buttons).
+A chosen Knight's sheet has **New Knight** in the menu under the three dots (**Toggle Controls**) in its title bar. It opens the same window on this Knight, to reroll or pick another. Their Property, Ability, Passion, scores, Age and Glory are replaced, and steeds or companions made from their old Property are deleted. Scars and the Chronicle stay. See [The Knight Sheet](The-Knight-Sheet#the-title-bar-buttons).
 
 ## No two characters are the same Knight
 

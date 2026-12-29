@@ -1,13 +1,15 @@
 import { attack } from "../actions/attack.js";
+import { strangeFeatRows, strangeKnight, strangeOath } from "../actions/strange-knights.js";
 import { takeDamage } from "../actions/damage.js";
 import { challengeToDuel } from "../actions/duel.js";
-import { showFeat } from "../actions/feats.js";
+import { addFromBook } from "../actions/add-from-book.js";
 import { armourConditionText, itemTags, postItem, quantityText } from "../actions/items.js";
 import { armourCounts, armourWorn, displacedArmour, SITUATION_CONDITIONS } from "../rules/armour.js";
 import { countAfter, isAtHand, isCounted, isUsedUp } from "../rules/restock.js";
 import { comparePropertyPlace, samePropertyPlace } from "../rules/property-tab.js";
+import { PICK_BLANK } from "../rules/pick-list.js";
 import { splitName } from "../rules/text.js";
-import { indulgePassion, rest, restoreFromSheet, useRemedy } from "../actions/recovery.js";
+import { indulgePassion, restTogether, restoreFromSheet, useRemedy } from "../actions/recovery.js";
 import { addAbilityDie, combatantOf, dropLastingDie, lastingDiceOf, lastingDieLabel } from "../actions/lasting-dice.js";
 import { rollSave } from "../actions/saves.js";
 import { ArtPreviewMixin } from "../apps/art-preview.js";
@@ -19,12 +21,13 @@ import { DERIVED_CONDITIONS, FEATS, MARKED_CONDITIONS } from "../config.js";
 import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { BastionlandItemSheet } from "./BastionlandItemSheet.js";
+import { HeaderMenuMixin } from "./header-menu.js";
 import { ViewableMixin } from "./viewable.js";
 import { afflictionLabel, cureAffliction, sufferAffliction } from "../actions/afflictions.js";
 import { etchRune, rollChance, sufferLoss, throwToChance } from "../actions/abilities.js";
 import { etchedNumber } from "../rules/ability-uses.js";
 import { blowHorn, stanceRowLabel, toggleStance } from "../actions/stances.js";
-import { breakThrough, mendInCocoon, riseFromDeath, sealArms } from "../actions/knight-powers.js";
+import { breakBond, breakThrough, mendInCocoon, riseFromDeath, sealArms } from "../actions/knight-powers.js";
 import { effectRowLabel, useEffect } from "../actions/possession-effects.js";
 import { inEffect } from "../rules/stances.js";
 import { isMoraleBreak } from "../rules/morale.js";
@@ -81,6 +84,8 @@ const ITEM_ROW_ACTIONS = Object.freeze([
 	// and a return from death, offered only to the dead (p158).
 	{ key: "sealArms", icon: "fa-stamp", label: ({ type, system }) => (type === "ability" && system.seals ? t("seal.use") : null), run: sealArms },
 	{ key: "breakThrough", icon: "fa-person-running", label: ({ type, system }) => (type === "ability" && system.breaksThrough ? t("breaksThrough.use") : null), run: breakThrough },
+	// A chain or lock shattered, and the weapon with it (p146).
+	{ key: "breakBond", icon: "fa-link-slash", label: ({ type, system }) => (type === "ability" && system.breaksBonds ? t("breaksBonds.use") : null), run: breakBond },
 	{ key: "mendInCocoon", icon: "fa-egg", label: ({ type, system }, actor) => (type === "ability" && system.mendsByDay && !actor.system.slain ? t("mendsByDay.use") : null), run: mendInCocoon },
 	{ key: "riseFromDeath", icon: "fa-hand-sparkles", label: ({ type, system }, actor) => (type === "ability" && system.rises && actor.system.slain ? t("rises.use") : null), run: (actor) => riseFromDeath(actor) },
 	{
@@ -143,7 +148,7 @@ function othersEnrich(html) {
  * copy of the actor's picture on hover. Controls marked `data-viewable` stay
  * live for someone who can only view the sheet.
  */
-export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(HandlebarsApplicationMixin(HeaderMenuMixin(ActorSheetV2)))) {
 	/** Whether the sheet lists owned things in their Property place rather than their own order. */
 	static PROPERTY_ORDER = false;
 
@@ -153,7 +158,6 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 		form: { submitOnChange: true },
 		actions: {
 			rollSave: BastionlandActorSheet.#onRollSave,
-			performFeat: BastionlandActorSheet.#onPerformFeat,
 			attack: BastionlandActorSheet.#onAttack,
 			duel: BastionlandActorSheet.#onDuel,
 			takeDamage: BastionlandActorSheet.#onTakeDamage,
@@ -172,7 +176,8 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 			itemAction: BastionlandActorSheet.#onItemAction,
 			dropLastingDie: BastionlandActorSheet.#onDropLastingDie,
 			clearMoraleBreak: BastionlandActorSheet.#onClearMoraleBreak,
-			endStance: BastionlandActorSheet.#onEndStance
+			endStance: BastionlandActorSheet.#onEndStance,
+			useStrangeFeat: BastionlandActorSheet.#onUseStrangeFeat
 		}
 	};
 
@@ -185,6 +190,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 		const actor = this.actor;
 		const system = actor.system;
 		this.#combatant = combatantOf(actor);
+		const strangeRows = strangeFeatRows(actor);
 
 		return Object.assign(context, {
 			actor,
@@ -213,7 +219,9 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 				hint: t(`conditions.${condition.key}.hint`)
 			})).concat(marksOn(actor).map((mark) => ({
 				key: mark.key,
-				dismiss: true,
+				// A Curse or a Roar is cleared only by whoever may write its card; anybody else just sees it.
+				dismiss: !mark.fixed,
+				active: true,
 				label: mark.label,
 				hint: mark.hint,
 				messageId: mark.messageId,
@@ -239,13 +247,15 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 				label: item.name,
 				hint: t(item.system.oath ? "stance.fulfil" : "stance.end")
 			}))),
-			feats: FEATS.filter(({ key }) => system.knowsFeat(key)).map(({ key, virtue }) => ({
-				key,
+			// A Strange Knight's realm gives them three Feats of its own in place of the book's (actions/strange-knights.js).
+			feats: strangeRows ?? FEATS.filter(({ key }) => system.knowsFeat(key)).map(({ key, virtue }) => ({
 				name: t(`feats.${key}.name`),
 				summary: t(`feats.${key}.summary`),
-				cost: t("feats.saveOrFatigue", { virtue: t(`virtues.${virtue}.abbr`) }),
-				where: t(`feats.${key}.where`)
+				cost: t("feats.saveOrFatigue", { virtue: t(`virtues.${virtue}.abbr`) })
 			})),
+			// Those aren't all performed in an Attack, so the sheet has a way to use one.
+			canUseStrangeFeat: Boolean(strangeRows) && this.isEditable,
+			strangeOath: strangeOath(actor),
 			// Fled or surrendered after a failed Morale Save (p10), until the × clears it.
 			moraleBroken: isMoraleBreak(system.moraleBroken)
 				? { label: t(`morale.broke.${system.moraleBroken}.label`), hint: t("morale.broke.clear") }
@@ -321,7 +331,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 
 	/**
 	 * Hang the header buttons afresh, since which are offered, and what they
-	 * read, follows the actor, and on a Knight's sheet the Domain they rule.
+	 * read, follows the actor, and on a Knight's sheet whether their page of the book was saved.
 	 */
 	refreshHeaderButtons() {
 		hangHeaderButtons(this.element, HEADER_BUTTON, this._headerButtons());
@@ -506,10 +516,8 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 	}
 
 	/** @this {BastionlandActorSheet} */
-	static #onPerformFeat(_event, target) {
-		// A Feat is performed in an Attack, where its Save is made and what it does is done: Smite in the
-		// Attack dialog, Focus and Deny on the Attack card. From the sheet it's only shown to the table.
-		return showFeat(this.actor, target.dataset.feat);
+	static #onUseStrangeFeat() {
+		return strangeKnight(this.actor);
 	}
 
 	/** @this {BastionlandActorSheet} */
@@ -529,7 +537,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 
 	/** @this {BastionlandActorSheet} */
 	static #onRest() {
-		return rest(this.actor);
+		return restTogether(this.actor);
 	}
 
 	/** @this {BastionlandActorSheet} */
@@ -573,9 +581,13 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 		return dismissGambitMark(this.actor, message, Number(gambit));
 	}
 
-	/** @this {BastionlandActorSheet} */
-	static #onCreateItem(_event, target) {
-		BastionlandItemSheet.openNew(this.actor, target.dataset.type);
+	/**
+	 * Add one of the book's weapons, armour or gear, or write one of their own.
+	 * @this {BastionlandActorSheet}
+	 */
+	static async #onCreateItem(_event, target) {
+		const { type } = target.dataset;
+		if (await addFromBook(this.actor, type) === PICK_BLANK) BastionlandItemSheet.openNew(this.actor, type);
 	}
 
 	/** @this {BastionlandActorSheet} */

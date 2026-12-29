@@ -18,12 +18,14 @@ import { getJourney } from "./journey.js";
 import { phaseRollAt } from "./phase-roll.js";
 import { liveRealm } from "./myth-notes.js";
 import { mythRollTaken } from "../rules/gm-toolkit.js";
+import { mythsNotEchoed } from "../rules/realm-myths.js";
 import { editRealm, editRealmByHand, getRealm, isRealmScene, sceneGeometry } from "./realm.js";
 import { rollRefereeTable } from "./referee-rolls.js";
 import { advancePhase, chooseCompany, virtueLoss } from "./time.js";
 import { restoreVirtueOfEach } from "./recovery.js";
 import { clearOffCourse, getOffCourse, setOffCourse } from "./off-course.js";
 import { awardGloryTo } from "./glory.js";
+import { addedLandmarkOffer, addedLandmarkOffers } from "./landmark-offers.js";
 
 /**
  * What a Landmark asks of the Company that finds it (p14): a Monument's
@@ -124,12 +126,13 @@ export async function restoreAtMonument(scene = null, hex = null) {
 
 	const entries = await restoreVirtueOfEach(company, virtue, "landmark");
 	await postCard(null, "report", {
-		title: t("realm.landmarks.effects.monument.offer"),
-		tagline: t("realm.landmarks.monument"),
+		title: t("realm.landmarks.monumentTitle"),
+		tagline: t("realm.landmarks.monumentTagline", { virtue: abbr }),
 		entries,
 		hint: t("realm.landmarks.monumentHint")
 	});
-	await advancePhase();
+	// Ended on the Realm the Monument is on, whichever is on the canvas.
+	await advancePhase(hex && isRealmScene(scene) ? { scene } : {});
 	return entries;
 }
 
@@ -163,7 +166,7 @@ export async function pushThroughHazard() {
 	});
 	if (!company) return null;
 	// No hardship of the book's list, but the same d6 in a Virtue (p14).
-	return virtueLoss(company, virtue, { title: t("realm.landmarks.effects.hazard.offer") });
+	return virtueLoss(company, virtue, { title: t("realm.landmarks.hazardTitle") });
 }
 
 /**
@@ -206,7 +209,8 @@ async function spreadPrompt(index, spread, type) {
 
 /**
  * A Ruin's echo (p14): it hints at a Myth picked at random from those the
- * Realm isn't playing out now, a resolved one among them, which may come back. A Ruin keeps the Myth it echoes once
+ * Realm isn't playing out now, a resolved one among them, which may come back,
+ * and that no other Ruin of the Realm echoes. A Ruin keeps the Myth it echoes once
  * rolled, so asking again tells the same story, until that Myth comes into the
  * Realm and another is rolled. The Myth is whispered to the
  * Referee with the ruin its page suggests, who decides how the ruin hints at
@@ -224,16 +228,17 @@ export async function echoRuin(scene, hex = null) {
 	const echoed = ruin?.type === "ruin" ? ruin.echo ?? null : null;
 	const kept = echoed && !mythRollTaken(live, echoed) ? echoed : null;
 	// Unless it already echoes one, any Myth the Realm isn't playing out now (p14): one the group
-	// resolved is over there, and may come back, as a Ruin's Myth may.
-	const rolled = kept ? null : await rollFreeMyth(live);
+	// resolved is over there, and may come back, as a Ruin's Myth may. Each Ruin hints at a Myth
+	// of its own, as the book's author has said, so one another Ruin echoes is passed over too.
+	const rolled = kept ? null : await rollFreeMyth({ ...live, myths: mythsNotEchoed(realm, live, ruin) });
 	const echo = kept ?? { d6: rolled.d6, d12: rolled.d12 };
 	const rolls = rolled?.rolls ?? [];
 	if (!kept && ruin?.type === "ruin") await editRealm(scene, (current, g) => editFeature(current, g, hex, { echo }));
 
 	const { prompt, myth, page, entry } = await spreadPrompt(await loadArtIndex(), echo, "ruin");
 	await postCard(null, "omen", {
-		title: myth,
-		tagline: pageNote(page),
+		title: t("realm.landmarks.ruinEcho"),
+		tagline: [myth, pageNote(page)].filter(Boolean).join(", "),
 		img: entry?.path ?? null,
 		omen: t("realm.landmarks.ruinEchoes"),
 		text: prompt ? t("realm.landmarks.ruinPrompt", { prompt }) : null,
@@ -314,21 +319,23 @@ export async function renameLandmark(scene, hex, name, { byHand = true } = {}) {
 /**
  * Carry out what a Landmark offers, by the offer's own name. Given a hex, the
  * Landmark there must still offer it.
- * @param {string} offer One of LANDMARK_OFFERS.
+ * @param {string} offer One of LANDMARK_OFFERS, or one another rule adds (actions/landmark-offers.js).
  * @param {object} [options]
  * @param {Scene} [options.scene] The Realm, which a Ruin's echo needs.
  * @param {{col: number, row: number}|null} [options.hex] Where the Landmark is, so a Ruin keeps its Myth.
  * @returns {Promise<unknown>} Nothing for an offer that doesn't exist.
  */
 export function takeLandmarkOffer(offer, { scene = canvas.scene, hex = null } = {}) {
-	const act = OFFER_ACTIONS[offer];
-	if (!act) return Promise.resolve(null);
+	const act = Object.hasOwn(OFFER_ACTIONS, offer) ? OFFER_ACTIONS[offer] : null;
+	const added = addedLandmarkOffer(offer);
+	if (!act && !added) return Promise.resolve(null);
+	const type = hex && isRealmScene(scene) ? featureAt(getRealm(scene).realm, hex).landmark?.type : null;
 	// A card from before the Landmark was taken away or changed offers what's no longer there.
-	if (hex && isRealmScene(scene) && !landmarkOffers(featureAt(getRealm(scene).realm, hex).landmark?.type).includes(offer)) {
+	if (hex && isRealmScene(scene) && !(added ? added.offeredBy(type) : landmarkOffers(type).includes(offer))) {
 		ui.notifications.warn(t("realm.landmarks.offerGone"));
 		return Promise.resolve(null);
 	}
-	return act(scene, hex);
+	return added ? added.run(type) : act(scene, hex);
 }
 
 /** What each of LANDMARK_OFFERS does when it's taken up. */
@@ -351,9 +358,12 @@ const OFFER_ACTIONS = Object.freeze({
 export function landmarkOfferView(type, variant) {
 	const effect = landmarkEffect(type);
 	if (!effect) return null;
-	const offers = landmarkOffers(type).map((key) => key === effect.offer
-		? { key, label: t(`realm.landmarks.effects.${type}.offer`), icon: effect.icon }
-		: { key, label: t(`realm.landmarks.effects.${type}.also`), icon: effect.alsoIcon });
+	const offers = [
+		...landmarkOffers(type).map((key) => (key === effect.offer
+			? { key, label: t(`realm.landmarks.effects.${type}.offer`), icon: effect.icon }
+			: { key, label: t(`realm.landmarks.effects.${type}.also`), icon: effect.alsoIcon })),
+		...addedLandmarkOffers(type).map(({ key, label, icon }) => ({ key, label: label(type), icon }))
+	];
 	return {
 		text: t(`realm.landmarks.effects.${type}.text`),
 		variantText: isLandmarkVariant(type, variant) ? t(`realm.landmarks.variants.${type}.${variant}.text`) : null,

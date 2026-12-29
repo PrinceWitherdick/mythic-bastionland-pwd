@@ -43,7 +43,7 @@ describe("the sheet a written Myth opens with", () => {
 	it("chooses the picture with Foundry's file picker, and can take it away", () => {
 		expect(template).toContain('data-action="pickPicture"');
 		expect(template).toContain('data-action="clearPicture"');
-		expect(base).toContain("new (filePicker())({");
+		expect(base).toContain("return pickImage({");
 		// The Myth's one picture, which its buttons name by no data-picture.
 		expect(sheet).toContain("pictures: { img: { get: (myth) => myth.img, set: (myth, path) => ({ ...myth, img: path }) } }");
 		expect(base).toContain('const which = target?.dataset?.picture ?? "img";');
@@ -59,7 +59,7 @@ describe("the sheet a written Myth opens with", () => {
 	it("keeps what's typed in the next field while the last change saves, and the table's fold as left", () => {
 		// Each change saves and so draws the sheet again, which would put back the saved value.
 		expect(sheet).toContain("export class OwnMythSheet extends OwnEntrySheet {");
-		expect(base).toContain("export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {");
+		expect(base).toContain("export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2))) {");
 		const [fold] = template.match(/<details class="[^"]*__table-fold"[^>]*>/);
 		expect(fold).toContain('data-sync="table"');
 	});
@@ -121,7 +121,7 @@ describe("a written Myth wherever a Myth is read", () => {
 	});
 
 	it("is named without a page, which it hasn't got, on the cards and in the windows", () => {
-		expect(read("templates/chat/realm-key.hbs")).toContain('{{#if page}}{{localize "bastionland.realm.key.page" page=page}}, {{/if}}');
+		expect(read("templates/chat/realm-key.hbs")).toContain('{{name}}{{#if page}} <span class="bastionland-card__hint">{{localize "bastionland.realm.key.page" page=page}}</span>{{/if}}');
 		expect(read("templates/chat/wilderness.hbs")).toContain('{{#if myth.page}} <span class="bastionland-card__hint">');
 		// One helper names a thing with its page, or alone where it has none.
 		expect(artIndex).toContain('export const withPage = (name, page) => (page ? t("realm.panel.reference", { name, page }) : name);');

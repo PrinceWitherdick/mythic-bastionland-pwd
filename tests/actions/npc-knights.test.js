@@ -16,7 +16,7 @@ const createActor = vi.fn(async (data) => ({ id: "a1", ...data }));
 const makeCompanions = vi.fn(async () => ({ made: ["steed actor"], steed: "Actor.steed", gone: new Set() }));
 const markCompanions = vi.fn();
 
-vi.mock("../../module/system-id.js", () => ({ SYSTEM_ID: "mythic-bastionland" }));
+vi.mock("../../module/system-id.js", () => ({ SYSTEM_ID: "mythic-bastionland", SYSTEM_PATH: "systems/mythic-bastionland" }));
 const warn = vi.fn();
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key, warn: (...args) => warn(...args) }));
 vi.mock("../../module/actions/abilities.js", () => ({ kitWeaponNames: () => ({}) }));
@@ -30,7 +30,8 @@ vi.mock("../../module/actions/ledger.js", () => ({ withoutLedger: () => ({ ledge
 vi.mock("../../module/actions/property.js", () => ({ makeCompanions: (...args) => makeCompanions(...args), markCompanions: (...args) => markCompanions(...args) }));
 vi.mock("../../module/actions/timeline-events.js", () => ({ timelineJoined: () => null }));
 
-const { KNIGHT_KIND_CHOICE, NPC_FOLDER_FLAG, convertImportedNpcKnights, convertNpcKnights, foldNpcKnightType, joinCompany, knightKindChoice, makeNpcKnight, npcFolder, onJoinQuery, servedBySquire, setKnightKind, watchHeldNpcKnights } = await import("../../module/actions/npc-knights.js");
+const { KNIGHT_KIND_CHOICE, changesKind, convertImportedNpcKnights, convertNpcKnights, foldNpcKnightType, joinCompany, knightKindChoice, makeNpcKnight, npcFolder, onJoinQuery, setKnightKind, watchHeldNpcKnights } = await import("../../module/actions/npc-knights.js");
+const { NPC_FOLDER_FLAG } = await import("../../module/actions/folders.js");
 
 const index = {
 	knights: [{ roll: "3-07", name: "The Silk Knight", path: "silk.webp", property: [], ability: null, passion: null }],
@@ -118,11 +119,13 @@ describe("an NPC Knight", () => {
  * @param {object} details
  * @returns {object}
  */
-function worldKnight({ id = "k1", name = "Sir Brand", type = "knight", folder = null, isSquire = false, hasPlayerOwner = false, flags = {} } = {}) {
+function worldKnight({ id = "k1", name = "Sir Brand", type = "knight", folder = null, isSquire = false, hasPlayerOwner = false, flags = {}, ownership = {} } = {}) {
 	const actor = {
 		id,
+		uuid: `Actor.${id}`,
 		name,
 		type,
+		ownership,
 		folder: folder && { id: folder },
 		hasPlayerOwner,
 		system: { isSquire, knightType: "Silk", toObject: () => ({ isSquire, knightType: "Silk" }) },
@@ -153,6 +156,26 @@ describe("changing a Knight's kind", () => {
 		expect(await setKnightKind(given, false)).toBe(true);
 	});
 
+	// Every player may look at a Knight of the Company's; an NPC Knight is the Referee's alone (knights-seen.js).
+	it("hides them from the table as an NPC Knight, with their steed, and shows them again in the Company", async () => {
+		const steed = { id: "h1", uuid: "Actor.h1", documentName: "Actor", ownership: { default: 2 }, system: {} };
+		globalThis.fromUuidSync = (uuid) => (uuid === "Actor.h1" ? steed : null);
+		game.actors = [steed];
+		Actor.implementation.updateDocuments = vi.fn(async () => []);
+		const actor = worldKnight({ ownership: { default: 2 } });
+		actor.system.steed = "Actor.h1";
+		expect(await setKnightKind(actor, true)).toBe(true);
+		expect(actor.update.mock.calls[0][0]["ownership.default"]).toBe(0);
+		expect(Actor.implementation.updateDocuments).toHaveBeenLastCalledWith([{ _id: "h1", "ownership.default": 0 }]);
+		steed.ownership.default = 0;
+		const rival = worldKnight({ type: "npcKnight", ownership: { default: 0 } });
+		rival.system.steed = "Actor.h1";
+		expect(await setKnightKind(rival, false)).toBe(true);
+		expect(rival.update.mock.calls[0][0]["ownership.default"]).toBe(2);
+		expect(Actor.implementation.updateDocuments).toHaveBeenLastCalledWith([{ _id: "h1", "ownership.default": 2 }]);
+		delete globalThis.fromUuidSync;
+	});
+
 	it("leaves a Squire, a player's Knight and one already of that kind alone, and is the Referee's to do", async () => {
 		const squire = worldKnight({ isSquire: true });
 		const owned = worldKnight({ hasPlayerOwner: true });
@@ -160,7 +183,10 @@ describe("changing a Knight's kind", () => {
 		expect(await setKnightKind(squire, true)).toBe(false);
 		expect(await setKnightKind(owned, true)).toBe(false);
 		expect(await setKnightKind(already, true)).toBe(false);
+		// The sheet's NPC Knight button shows by the same test, so a player never sees it.
+		expect(changesKind(worldKnight())).toBe(true);
 		game.user.isGM = false;
+		expect(changesKind(worldKnight())).toBe(false);
 		expect(await setKnightKind(worldKnight(), true)).toBe(false);
 		for (const actor of [squire, owned, already]) expect(actor.update).not.toHaveBeenCalled();
 	});
@@ -171,25 +197,18 @@ describe("a Knight a Squire serves", () => {
 		delete globalThis.fromUuidSync;
 	});
 
-	it("isn't made an NPC Knight until the Squire is unlinked or Knighted (p7)", async () => {
+	// The book bars no NPC Knight from having a Squire: p7 only lets a small Company give its Knights one.
+	it("is made an NPC Knight, keeping the Squire", async () => {
 		const squire = { documentName: "Actor", system: { isSquire: true } };
 		globalThis.fromUuidSync = (uuid) => (uuid === "Actor.sq" ? squire : null);
 		const actor = worldKnight();
 		actor.system.squire = "Actor.sq";
-		expect(servedBySquire(actor)).toBe(true);
-		expect(await setKnightKind(actor, true)).toBe(false);
-		expect(actor.update).not.toHaveBeenCalled();
-
-		squire.system.isSquire = false;
-		expect(servedBySquire(actor)).toBe(false);
+		actor.system.toObject = () => ({ isSquire: false, knightType: "Silk", squire: "Actor.sq" });
 		expect(await setKnightKind(actor, true)).toBe(true);
-	});
-
-	it("doesn't count a Squire link to nobody", () => {
-		globalThis.fromUuidSync = () => null;
-		const actor = worldKnight();
-		actor.system.squire = "Actor.gone";
-		expect(servedBySquire(actor)).toBe(false);
+		const [update] = actor.update.mock.calls[0];
+		expect(update.type).toBe("npcKnight");
+		const system = Object.entries(update).find(([key]) => key.endsWith("system"))?.[1];
+		expect(system.squire).toBe("Actor.sq");
 	});
 });
 

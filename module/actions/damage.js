@@ -4,7 +4,8 @@ import { attackOf } from "../chat/attack-flag.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { moralePrompt, promptGroupMorale } from "../chat/morale-card.js";
 import { armourCounts, armourTotal, armourUnshielded, noteBearing, noteNamesShield, npcArmourUnshielded, shieldwallAround, shieldwallBearing, SITUATION_CONDITIONS, tokenBox, tokenDocBox } from "../rules/armour.js";
-import { DISMOUNT_FACES, damageAgainst, dismountLanded, harmTargetOf, lastingMarkBy } from "../rules/attack.js";
+import { cursedExposed, roarArmour } from "../rules/feat-marks.js";
+import { DISMOUNT_FACES, damageAgainst, dismountLanded, harmTargetOf, lastingMarkBy, woundEffects } from "../rules/attack.js";
 import { temperedDie } from "../rules/lasting-dice.js";
 import { temperWeapon } from "./lasting-dice.js";
 import { hornBlownFor } from "./stances.js";
@@ -14,7 +15,7 @@ import { abilitiesWith } from "../rules/ability-uses.js";
 import { lingeringAffliction } from "../rules/afflictions.js";
 import { downBy, slainUpdate, unwrittenFate } from "../rules/virtues.js";
 import { afflictionsUpdate } from "./afflictions.js";
-import { downOf, moraleTrigger } from "../rules/morale.js";
+import { moraleTrigger } from "../rules/morale.js";
 import { doomedBy } from "../rules/scars.js";
 import { SCANNED_MESSAGES, marksOn } from "../chat/gambit-marks.js";
 import { playDamageFx } from "./attack-fx.js";
@@ -27,11 +28,15 @@ import { seenName } from "./seen-name.js";
 import { getCalendar } from "./calendar.js";
 import { armourConditionText } from "./items.js";
 import { giveScar, offerRevenge, rollScar } from "./scars.js";
+import { offerWitnessed } from "./passions.js";
 import { timelineMortalWound, timelineWarded } from "./timeline-events.js";
 import { paragraphs } from "../rules/text.js";
 import { keepsSeat } from "../rules/property.js";
-import { playerCharacter, worldKnights } from "./knights.js";
-import { isCompanyKnight, isKnight } from "../rules/knight-types.js";
+import { passionDue } from "../rules/passions.js";
+import { companyKnights, ofCompanyKind, playerCharacter, worldKnights } from "./knights.js";
+import { isKnight } from "../rules/knight-types.js";
+import { played } from "../played.js";
+import { wallAllies } from "./wall-formation.js";
 
 /**
  * @typedef {object} WornArmour Somebody's armour, as the Damage dialog and a Greater effect weigh it.
@@ -121,17 +126,20 @@ function armourWithTicks(pieces, ticked, wearer, trapped = false) {
 /**
  * A Trap Gambit holding the target's shield until its dealer's next turn
  * (p10), so its Armour doesn't count against the Attacks made meanwhile, by
- * anybody. Ticked from the start where they have a shield to trap. Without
- * one, the Trap may have left them open some other way, such as a beast's
- * belly (p186), which the dialog offers unticked, to ignore their Armour.
+ * anybody. That starts with the Attack that bought it: every Gambit is
+ * performed before any Damage is dealt (p8), so the shield is out of the way
+ * of that blow too, as the book's author has confirmed, and in a duel each
+ * side's Trap lands before either's Damage. Ticked from the start where they
+ * have a shield to trap. Without one, the Trap may have left them open some
+ * other way, such as a beast's belly (p186), which the dialog offers
+ * unticked, to ignore their Armour.
  * @param {Actor} actor
  * @param {WornArmour} worn
- * @param {string[]} [except] Attack cards being applied now: a Gambit bought
- *   by an Attack takes hold after it, and a duel's Gambits all land at once.
+ * @param {object[]} [marks] What holds over them, read already.
  * @returns {{label: string, shielded: boolean}|null} Null when no Trap holds them. Ticked where shielded.
  */
-function trapOn(actor, worn, except = []) {
-	const mark = marksOn(actor).findLast((each) => each.key === "trap" && !except.includes(each.messageId));
+function trapOn(actor, worn, marks = marksOn(actor)) {
+	const mark = marks.findLast((each) => each.key === "trap");
 	if (!mark) return null;
 	const name = mark.by || t("gambits.marks.someone");
 	return { label: t(worn.shielded ? "damage.trapped" : "damage.trapOpen", { name }), shielded: worn.shielded };
@@ -174,20 +182,6 @@ function foughtTwoHanded(actor, except = []) {
 }
 
 /**
- * Whether someone on the map can stand in a wall: a character, not a ship or
- * wall, still on their feet, and not a steed, which is ridden rather than
- * lined up with.
- * @param {Actor} actor
- * @param {Set<string>} steeds UUIDs of the steeds Knights ride.
- * @param {string} [baseUuid] The world Actor a Token's actor was made from.
- * @returns {boolean}
- */
-function canStandInWall(actor, steeds, baseUuid) {
-	if (actor.system.virtues?.vig.value === undefined || actor.system.structure || downOf(actor)) return false;
-	return !steeds.has(actor.uuid) && !steeds.has(baseUuid);
-}
-
-/**
  * The shieldwall somebody struck stands in on the map (p10): whoever is beside
  * them on their side, and beside those, and so on. It ticks the Damage dialog's
  * shieldwall box when it gives a point of Armour, and says why when not. The
@@ -199,13 +193,10 @@ function canStandInWall(actor, steeds, baseUuid) {
 function shieldwallOnMap(actor, bearing) {
 	const token = canvas?.ready ? actor.getActiveTokens(false, false)[0] : null;
 	if (!token) return null;
-	const { disposition } = token.document;
-	if (disposition === CONST.TOKEN_DISPOSITIONS.SECRET) return null;
+	const beside = wallAllies(token);
+	if (!beside) return null;
 	const stander = (placed, bears) => ({ name: placed.document.name, bearing: bears, box: tokenBox(placed) });
-	const beside = canvas.tokens.placeables.filter((placed) => placed !== token && placed.actor && !placed.document.hidden && placed.document.disposition === disposition);
-	const steeds = beside.length ? new Set(worldKnights((each) => each.system.steed).map((each) => each.system.steed)) : null;
 	const allies = beside
-		.filter((placed) => canStandInWall(placed.actor, steeds, placed.document.actorId && `Actor.${placed.document.actorId}`))
 		.map((placed) => stander(placed, wornBearing(placed.actor)));
 	const wall = shieldwallAround(stander(token, bearing), allies, canvas.grid.size);
 	const hint = t("damage.shieldwallHint");
@@ -393,7 +384,8 @@ export function registerUnhorsed() {
  * @param {boolean} [preset.nonLethal] The Attack's Damage never Slays or leaves anybody dying.
  * @param {boolean} [preset.sparring] A practice bout's, to be shaken off afterwards (p188): nobody's Morale or revenge rides on it.
  *   Always given with nonLethal, as takeAttack gives it.
- * @param {string[]} [preset.except] Ids of the Attack cards being applied, whose own Trap doesn't hold yet.
+ * @param {string[]} [preset.except] Ids of the Attack cards being applied: how they held their shield
+ *   when the first of those was rolled is what counts, not any Attack of their own since.
  * @param {"vig"|"spi"} [preset.virtue] The Virtue past GD it comes off: SPI for a blow an Ability
  *   says harms it rather than VIG (p68), which leaves them broken rather than dying.
  * @param {boolean} [preset.auto] Taken without asking, as an affliction's Damage is each round (p173):
@@ -419,11 +411,14 @@ export async function takeDamage(actor, preset = {}) {
 	const structure = Boolean(actor.system.structure);
 	const worn = wornArmour(actor);
 	const { bearing } = worn;
+	// What an ally's Roar or a foe's Curse has over them now, where the world has Strange Knights.
+	const marks = marksOn(actor);
 	// A horn blown in their battle doubles the VIG Damage costs them (p72); SPI lost to a blow isn't VIG.
 	const vigourTimes = !spirit && virtues && hornBlownFor(actor) ? 2 : 1;
-	const trap = trapOn(actor, worn, preset.except) ?? twoHandedOn(actor, worn, preset.except);
+	const trap = trapOn(actor, worn, marks) ?? twoHandedOn(actor, worn, preset.except);
+	const roared = roarArmour(marks);
 	/** Their Armour with the pieces worn only sometimes ticked or not, and their shield trapped or not. */
-	const armourFor = (ticked, trapped) => (trapped && trap && !trap.shielded ? 0 : worn.total(ticked, trapped));
+	const armourFor = (ticked, trapped) => (trapped && trap && !trap.shielded ? 0 : worn.total(ticked, trapped) + roared);
 	const target = {
 		armour: armourFor({}, Boolean(trap?.shielded)),
 		situational: worn.situational,
@@ -432,7 +427,7 @@ export async function takeDamage(actor, preset = {}) {
 		buckler: bearing === "buckler",
 		// Whether they stand in a shieldwall on the map, which a buckler never makes. Damage taken unasked never weighs one.
 		shieldwall: virtues && bearing !== "buckler" && !preset.auto ? shieldwallOnMap(actor, bearing) : null,
-		exposed: conditions.exposed,
+		exposed: Boolean(conditions.exposed || cursedExposed(marks)),
 		character,
 		warband,
 		structure,
@@ -498,11 +493,15 @@ export async function takeDamage(actor, preset = {}) {
 		cause: preset.cause
 	});
 	await Promise.all([postCard(actor, "damage", card), recorded]);
-	// Mortally Wounded by a known hand, a Knight's Ability may rally the allies beside them against it (p42).
-	if (mortallyWounded && !warden && preset.by) await offerMortalRally(actor, preset.by);
+	played("damage", { actor, outcome: result.outcome });
 	// What the blow looks like where it landed (module/actions/attack-fx.js): after the
 	// scores are written and the card says so, since it's only the map catching up.
 	playDamageFx(actor, result.outcome);
+	// Mortally Wounded by a known hand, a Knight's Ability may rally the allies beside them against it (p42).
+	if (mortallyWounded && !warden && preset.by) await offerMortalRally(actor, preset.by);
+	// An ally seen Mortally Wounded is a Passion's moment (p66), as is one who took that Mortal Wound for somebody else and lives.
+	const stricken = warden ?? (mortallyWounded ? actor : null);
+	if (stricken && !stricken.system.slain) await offerWitnessed(stricken, alliesNear(stricken, (ally) => passionDue(ally, "allyMortalWound")));
 
 	// Down, a Knight holds no stance taken for the fight's turns.
 	// Brought down, or a creature that counts as a structure destroyed (p11).
@@ -665,19 +664,27 @@ function unaskedDamage(target, { damage = 0, ignoreArmour = false, nonLethal = f
  * The Knights who could take a Mortal Wound in somebody's place (p66): each
  * with an Ability that does it, on their feet, someone this user can change,
  * and nearby, which on the map is on the same Scene. Only an ally's: a Knight
- * or somebody a player owns, or on the map somebody on the warden's side.
+ * of the Company's or somebody a player owns, or on the map somebody on the
+ * warden's side, as an NPC Knight's Squire may be.
  * Somebody on no map at all leaves nearness for the table to judge.
  * @param {Actor} victim
  * @returns {Actor[]}
  */
-function wardensFor(victim) {
+const wardensFor = (victim) => alliesNear(victim, (actor) => actor.isOwner && abilitiesWith(actor.items.contents, "deathWard").length > 0);
+
+/**
+ * The Knights on their feet beside an ally, as wardensFor weighs it.
+ * @param {Actor} victim
+ * @param {(actor: Actor) => unknown} keep Which of them to look for, asked before their Tokens are looked up.
+ * @returns {Actor[]}
+ */
+function alliesNear(victim, keep) {
 	const base = victim.token?.baseActor ?? victim;
 	const scene = sceneOf(victim);
 	const placed = scene ? tokensOn(victim, scene) : [];
-	const ours = isCompanyKnight(victim) || Boolean(victim.hasPlayerOwner);
+	const ours = ofCompanyKind(victim) || Boolean(victim.hasPlayerOwner);
 	return worldKnights((actor) => {
-		if (actor === base || !actor.isOwner || downBy(actor.system)) return false;
-		if (!abilitiesWith(actor.items.contents, "deathWard").length) return false;
+		if (actor === base || downBy(actor.system) || !keep(actor)) return false;
 		if (!scene) return ours;
 		const near = tokensOn(actor, scene);
 		return near.length > 0 && (ours || near.some((token) => placed.some((other) => other.disposition === token.disposition)));
@@ -828,7 +835,7 @@ function outcomeLine(result, { name, character, warband, structure, fightsOn, sp
  * @param {import("../rules/attack.js").AttackState} attack
  * @param {object} [options]
  * @param {boolean} [options.scars=true] False where Scars can't be gained, such as a bloodless duel.
- * @param {string[]} [options.except] Ids of the Attack cards being applied now, whose Trap Gambits don't hold yet.
+ * @param {string[]} [options.except] Ids of the Attack cards being applied now, as takeDamage's preset takes them.
  * @param {boolean} [options.sparring] A practice bout's blow: non-lethal, and leaving no lasting mark.
  * @param {object[]|null} [options.mirrors] Where a Wound or Scar given back is kept rather than given, for
  *   landMirrors to give once every blow struck together has landed, as a duel's two do (p10).
@@ -904,7 +911,9 @@ export async function takeAttack(actor, attack, { scars = true, except = [], spa
 	if (blow.drain && wounding) await drainTo(blow.dealer, actor, result.vigourLoss);
 	// Or one that lowers them into normal sleep, or shows them a memory, if it Wounds (p166).
 	if (wounding && result.outcome !== "slain") {
-		for (const key of attack.onWound ?? []) await postCard(actor, "note", { icon: ON_WOUND_ICONS[key], text: t(`damage.onWound.${key}`, { name: actor.name }) });
+		for (const key of woundEffects(attack, blow)) await postCard(actor, "note", { icon: ON_WOUND_ICONS[key], text: t(`damage.onWound.${key}`, { name: actor.name }) });
+		// Brought down without dying, they aren't Mortally Wounded.
+		await tellOfRobbedMemory(blow.dealer, actor, result.outcome === "mortal" && !blow.nonLethal);
 	}
 	if (took.length) await postCard(actor, "note", { icon: "fa-solid fa-fire", text: took.join(" ") });
 	return result;
@@ -1003,7 +1012,7 @@ async function offerAbilityBlow(key, attackerUuid, target) {
 export function rallied(attacker) {
 	// A fight under way before one only set up, as on another Scene; the viewed one first.
 	const { combat, combatants, side } = sidesOf(attacker);
-	const allies = combat ? alliesBeside(combatants, attacker.uuid, side) : isCompanyKnight(attacker) ? worldKnights((knight) => isCompanyKnight(knight)) : [];
+	const allies = combat ? alliesBeside(combatants, attacker.uuid, side) : ofCompanyKind(attacker) ? companyKnights() : [];
 	return [...new Set(allies)].filter((ally) => ally.uuid !== attacker.uuid && isKnight(ally) && !ally.system.slain && ally.system.virtues?.spi);
 }
 
@@ -1037,8 +1046,23 @@ export function registerAbilityBlows() {
 	});
 }
 
-/** The note each of ON_WOUND posts once a Wound lands. */
-const ON_WOUND_ICONS = Object.freeze({ sleep: "fa-solid fa-bed", memory: "fa-solid fa-brain" });
+/** The note each of ON_WOUND, and a snare (snaredBy), posts once a Wound lands. */
+const ON_WOUND_ICONS = Object.freeze({ sleep: "fa-solid fa-bed", memory: "fa-solid fa-brain", snared: "fa-solid fa-link" });
+
+/**
+ * Say what a Knight whose Wounds rob memories may take with this one (p118):
+ * one memory, or with a Mortal Wound everything remembered of one subject.
+ * @param {string} dealerUuid
+ * @param {Actor} victim
+ * @param {boolean} mortal
+ */
+async function tellOfRobbedMemory(dealerUuid, victim, mortal) {
+	const dealer = fromUuidSync(dealerUuid ?? "");
+	// Only somebody with a mind has a memory to lose.
+	const [ability] = victim.system.virtues ? abilitiesWith(dealer?.items?.contents, "robsMemory") : [];
+	if (!ability) return;
+	await postCard(dealer, "note", { icon: "fa-solid fa-brain", text: t(mortal ? "damage.robsMemory.mortal" : "damage.robsMemory.wound", { name: dealer.name, target: victim.name, ability: ability.name }) });
+}
 
 /** Outcomes that leave what burns on where it landed: the blow got past their GD, and they live. */
 const LINGERING_OUTCOMES = Object.freeze(["scar", "spared", "wounded", "mortal", "warded"]);

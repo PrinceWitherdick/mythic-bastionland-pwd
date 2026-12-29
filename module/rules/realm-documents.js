@@ -23,12 +23,13 @@ import {
 	emptyRealm,
 	landmarkExtras
 } from "./realm.js";
-import { PICTURE_NAME, normaliseRealmLook, realmSetDir, sceneColours, skinFeatures, terrainExtraPictures } from "./realm-skins.js";
+import { PICTURE_NAME, normaliseRealmLook, realmSetDir, sceneColours, skinFeatures, terrainExtraPictures, terrainTints } from "./realm-skins.js";
 import { emptyVariants, pictureOf } from "./realm-pictures.js";
 import { SHORE_SHAPES, lakeWorks, riverCourses, riverNetworkPieces } from "./realm-rivers.js";
 import { MAP_ROLES, hexHidesTerrain, normaliseRealmPicture, realmPictures, withMapPlaces } from "./realm-map.js";
 import { normaliseRealmSetup } from "./realm-setup.js";
 import { isOwnMyth } from "./own-myths.js";
+import { isPractice } from "./tutorial.js";
 import {
 	BOOK_LAYOUT,
 	allHexes,
@@ -82,27 +83,34 @@ const pieceRotation = (g, rotation = 0) => (((rotation + (g.columns === false ? 
  */
 const pieceSize = (g) => ({ width: 2 * g.radius, height: g.size });
 
+/** The tint that leaves a Tile's picture as it is. */
+const UNTINTED = "#ffffff";
+
 /**
  * The picture for each part of the map, and the colours of the Scene itself.
  * Each picture is the GM's own where they've given one, otherwise the look's
  * skin in its colour set.
  * @param {import("./realm-skins.js").RealmLook|null} [look] The world's Realm look. Omit for the default.
- * @returns {{terrain: Record<number, {src: string, icon: boolean, givesWay: boolean, pictures?: string[]}>,
+ * @returns {{terrain: Record<number, {src: string, tint: string, icon: boolean, givesWay: boolean, pictures?: string[]}>,
  *   holding: Record<string, {src: string}>, landmark: Record<string, {src: string}>, myth: Record<number, {src: string}>,
  *   seat: {src: string}, river: Record<string, {src: string}>, colours: {paper: string, grid: string, barrier: string},
- *   lake: {water: {src: string}, shore: Record<string, {src: string}>, mouth: {src: string}}|null,
+ *   lake: {water: {src: string, tint: string}, shore: Record<string, {src: string, tint: string}>, mouth: {src: string}}|null,
  *   alpha: {holding: number, landmark: number, myth: number}} A terrain picture
  *   is an `icon` when it's drawn inside its hex rather than filling the hex, and `givesWay` when a Holding in its hex
  *   takes its place, as on the Blank Realm sheet. It has `pictures`, its own first, when the skin draws the terrain
  *   more than one way, in pictureOf's order; a GM's own picture is the only one. `lake` is there when the skin joins
  *   its lakes up; a GM's own Lake picture is left as it is. `alpha` is how strongly each icon is drawn, a Seat's crown
- *   as its Holding.
+ *   as its Holding. A terrain picture's `tint` is the colour its Tile is drawn through, white unless the look deepens
+ *   its colours; a GM's own picture is never tinted. A joined lake's water and shores take the Lake's.
  */
 export function realmTextures(look = null) {
 	const { skin, palette, custom, fade } = normaliseRealmLook(look);
+	const tints = terrainTints(look);
 	const dir = realmSetDir(skin, palette);
 	const picture = (name) => ({ src: custom.files[name] ?? `${dir}/${name}.svg` });
 	const skinPicture = (name) => ({ src: `${dir}/${name}.svg` });
+	// The water and the land along a shore are drawn in the Lake's colour, and deepen with it.
+	const lakePicture = (name) => ({ ...skinPicture(name), tint: tints[LAKE - 1] });
 	const features = skinFeatures(skin);
 	const joinsLakes = features.joinsLakes && !custom.files[PICTURE_NAME.terrain(LAKE)];
 
@@ -115,13 +123,14 @@ export function realmTextures(look = null) {
 				const src = `${dir}/${name}.svg`;
 				return [index + 1, {
 					src,
+					tint: tints[index],
 					icon: false,
 					givesWay: features.holdingsGiveWay,
 					...(extras.length ? { pictures: [src, ...extras.map((extra) => `${dir}/${extra}.svg`)] } : {})
 				}];
 			}
 			const icon = custom.terrainFit === "icon";
-			return [index + 1, { src: own, icon, givesWay: icon }];
+			return [index + 1, { src: own, tint: UNTINTED, icon, givesWay: icon }];
 		})),
 		holding: Object.fromEntries(HOLDING_STYLES.map((style) => [style, picture(PICTURE_NAME.holding(style))])),
 		landmark: Object.fromEntries(LANDMARK_TYPES.map((type) => [type, picture(PICTURE_NAME.landmark(type))])),
@@ -129,8 +138,8 @@ export function realmTextures(look = null) {
 		seat: picture(PICTURE_NAME.seat),
 		river: Object.fromEntries(RIVER_SHAPES.map((shape) => [shape, picture(PICTURE_NAME.river(shape))])),
 		lake: joinsLakes ? {
-			water: skinPicture(PICTURE_NAME.water),
-			shore: Object.fromEntries(SHORE_SHAPES.map((shape) => [shape, skinPicture(PICTURE_NAME.shore(shape))])),
+			water: lakePicture(PICTURE_NAME.water),
+			shore: Object.fromEntries(SHORE_SHAPES.map((shape) => [shape, lakePicture(PICTURE_NAME.shore(shape))])),
 			mouth: skinPicture(PICTURE_NAME.mouth)
 		} : null,
 		colours: sceneColours(palette),
@@ -188,6 +197,7 @@ export function tilesSettled(flags, tiles = []) {
 /**
  * @returns {object} Tile data with everything this module decides about a Tile.
  *   Every Tile is anchored on its middle, as tileCentred and tilePlaced count on.
+ *   Only a picture that comes with a tint has its Tile's set, so an icon a Referee tinted by hand keeps it.
  */
 function tileData({ centre, width, height, texture, sort, locked, hidden = false, alpha = 1, rotation = 0, name = "", flag }) {
 	return {
@@ -202,7 +212,7 @@ function tileData({ centre, width, height, texture, sort, locked, hidden = false
 		sort,
 		hidden,
 		locked,
-		texture: { src: texture.src, anchorX: 0.5, anchorY: 0.5, fit: texture.fit ?? "fill" },
+		texture: { src: texture.src, anchorX: 0.5, anchorY: 0.5, fit: texture.fit ?? "fill", ...(texture.tint ? { tint: texture.tint } : {}) },
 		flags: flagged(flag)
 	};
 }
@@ -331,6 +341,7 @@ export function realmDocuments(realm, g, textures) {
 		const picture = textures.terrain[terrain];
 		const roll = realm.variants?.[hexIndex(g, hex)] || 0;
 		const src = openWater.has(key) ? textures.lake.water.src : terrainPicture(picture, terrain, roll);
+		const tint = openWater.has(key) ? textures.lake.water.tint : picture.tint;
 		// An icon of the GM's own stands upright inside the hex's box; a picture of the whole hex is turned to fit it.
 		const shape = picture.icon
 			? { width: g.hexWidth * ICON_SCALE.terrain, height: g.hexHeight * ICON_SCALE.terrain, rotation: 0 }
@@ -340,7 +351,7 @@ export function realmDocuments(realm, g, textures) {
 			data: tileData({
 				centre: hexCentre(g, hex),
 				...shape,
-				texture: { src, fit: picture.icon ? "contain" : "fill" },
+				texture: { src, tint, fit: picture.icon ? "contain" : "fill" },
 				alpha: showing(traced(hex) || (picture.givesWay && holdingHexes.has(key))),
 				sort: REALM_SORT.terrain,
 				locked: true,
@@ -786,6 +797,14 @@ export function planRealmSync(realm, g, textures, existing, { replacing = false,
 }
 
 /**
+ * @param {object} changes What a Tile is changed by.
+ * @returns {boolean} Whether only how its picture is drawn changes, its strength or its tint, which Foundry shows
+ *   without loading the picture again.
+ */
+export const meshOnly = (changes) => Object.entries(changes)
+	.every(([key, value]) => key === "alpha" || (key === "texture" && Object.keys(value ?? {}).every((field) => field === "tint")));
+
+/**
  * @param {ReturnType<typeof planRealmSync>} plan
  * @returns {boolean} Whether the plan writes anything.
  */
@@ -796,3 +815,9 @@ export const planChanges = (plan) => Object.values(plan).some((writes) => writes
  * @returns {boolean} Whether the document is part of a Realm.
  */
 export const isRealmDocument = (data) => Boolean(realmFlag(data));
+
+/**
+ * @param {Scene|null|undefined} scene
+ * @returns {boolean} Whether a Scene holds a Realm of the campaign's, not the Tutorial's practice Realm.
+ */
+export const isCampaignRealm = (scene) => isRealmDocument(scene) && !isPractice(scene);

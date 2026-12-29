@@ -6,13 +6,14 @@ import {
 	HEX_SHARED_VERSION,
 	forgetBarrierMet,
 	forgetPartyNote,
-	forgetShared,
 	forgetTold,
+	hidePicture,
 	keepBarriersMet,
 	normaliseShared,
 	normaliseSharedRecord,
 	recordBarrierMet,
 	recordTold,
+	restoreBarriersMet,
 	setPartyNote
 } from "../rules/hex-shared.js";
 import { hexKey, inRealm } from "../rules/realm-geometry.js";
@@ -56,11 +57,8 @@ export function getHexSharedRecord(scene, hex) {
 	return normaliseSharedRecord(scene.getFlag(SYSTEM_ID, HEX_SHARED_FLAG)?.hexes?.[hexKey(hex)]);
 }
 
-/**
- * Change what's held for hexes, in one write. GMs only.
- * @type {(scene: Scene, edit: (shared: object) => object) => Promise<boolean>}
- */
-const editHexShared = hexFlagEditor({ flag: HEX_SHARED_FLAG, version: HEX_SHARED_VERSION, read: getHexShared });
+/** Change what's held for hexes, in one write. GMs only. */
+export const editHexShared = hexFlagEditor({ flag: HEX_SHARED_FLAG, version: HEX_SHARED_VERSION, read: getHexShared });
 
 /**
  * Keep what was just told to the players of a hex, as it was told.
@@ -103,6 +101,17 @@ export function recordBarriersMet(scene, met, byName) {
 export const keepHexBarriersMet = (scene, standing) => editHexShared(scene, (shared) => keepBarriersMet(shared, standing));
 
 /**
+ * Back at the Realm they had before it was rolled again, the Barriers met are those met there.
+ * @param {Scene} scene
+ * @param {import("../rules/hex-shared.js").HexShared} was The store as it stood then.
+ * @returns {Promise<boolean>}
+ */
+export const restoreHexBarriersMet = (scene, was) => editHexShared(scene, (shared) => restoreBarriersMet(shared, was));
+
+/** Take a picture of a hex back from the players. @returns {Promise<boolean>} */
+export const hideHexPicture = (scene, hex, id) => editHexShared(scene, (shared) => hidePicture(shared, hex, id));
+
+/**
  * Rub out the Company's note on a hex, on the Timeline too.
  * @returns {Promise<boolean>}
  */
@@ -117,18 +126,6 @@ export const forgetHexTold = (scene, hex, id) => editHexShared(scene, (shared) =
 
 /** Forget a Barrier was met from a hex; it stays on the map. @returns {Promise<boolean>} */
 export const forgetHexBarrierMet = (scene, hex, edge) => editHexShared(scene, (shared) => forgetBarrierMet(shared, hex, edge));
-
-/**
- * Forget all the players hold of a hex, or whichever parts `parts` names. A
- * party note forgotten comes off the Timeline too.
- * @returns {Promise<boolean>}
- */
-export async function forgetHexShared(scene, hex, parts) {
-	const noted = parts?.party !== false && Boolean(getHexSharedRecord(scene, hex)?.party);
-	const forgot = await editHexShared(scene, (shared) => forgetShared(shared, hex, parts));
-	if (forgot && noted) await timelineNoteForgotten(scene, hex);
-	return forgot;
-}
 
 /**
  * Whether the players may open a hex of a Scene's Realm.

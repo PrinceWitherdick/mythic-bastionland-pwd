@@ -4,12 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 let solo = false;
 vi.mock("../../module/actions/solo.js", () => ({ isSolo: () => solo }));
 
-const { OTHERS_AFTER, PLAYERS_FIRST, placeJoiningCombatant, registerTurnOrder, sideInitiative } = await import("../../module/actions/turn-order.js");
+const { SYSTEM_ID } = await import("../../module/system-id.js");
+const { JOINED_FLAG, OTHERS_AFTER, PLAYERS_FIRST, keepJoiningOrder, placeJoiningCombatant, registerTurnOrder, sideInitiative } = await import("../../module/actions/turn-order.js");
 
 const knight = { hasPlayerOwner: true };
 const boar = { hasPlayerOwner: false };
 
-/** A Combatant as preCreateCombatant hands it over: its actor, and the source it may change. */
+/** When a Combatant joined, as its flags keep it. */
+const joinedAt = (order) => ({ [SYSTEM_ID]: { [JOINED_FLAG]: order } });
+
+/** A Combatant as it joins: its actor, and the source it may change. */
 const joining = (actor) => ({ actor, updateSource: vi.fn() });
 
 describe("sideInitiative", () => {
@@ -28,6 +32,19 @@ describe("sideInitiative", () => {
 		// A Holding's ruler the Referee marked as one of their own Knights waits with the others.
 		expect(sideInitiative({ ...played, getFlag: () => false })).toBe(OTHERS_AFTER);
 		solo = false;
+	});
+
+	it("puts whoever follows a living Knight of the Company first with them, though no player owns them", () => {
+		const knights = {
+			alys: { type: "knight", hasPlayerOwner: true, system: {} },
+			fallen: { type: "knight", hasPlayerOwner: true, system: { slain: true } },
+			rival: { type: "npcKnight", hasPlayerOwner: false, system: {} }
+		};
+		globalThis.game = { actors: { get: (id) => knights[id] } };
+		const hound = (leader) => ({ type: "npc", hasPlayerOwner: false, getFlag: (_scope, key) => (key === "companionOf" ? leader : undefined) });
+		expect(["alys", "fallen", "rival", "gone", undefined].map((leader) => sideInitiative(hound(leader))))
+			.toEqual([PLAYERS_FIRST, OTHERS_AFTER, OTHERS_AFTER, OTHERS_AFTER, OTHERS_AFTER]);
+		delete globalThis.game;
 	});
 
 	it("counts a Combatant with no actor among the others", () => {
@@ -52,11 +69,33 @@ describe("placeJoiningCombatant", () => {
 	});
 });
 
+describe("keepJoiningOrder", () => {
+	it("puts whoever joins after everybody there, and leaves a place already given", () => {
+		const first = joining(boar);
+		keepJoiningOrder({ combatants: [] }, [first]);
+		expect(first.updateSource).toHaveBeenCalledWith({ flags: joinedAt(1) });
+		// A fight from before this was kept has nobody with a place.
+		const next = joining(boar);
+		keepJoiningOrder({ combatants: [{ flags: joinedAt(3) }, { flags: {} }, { flags: joinedAt(2) }] }, [next]);
+		expect(next.updateSource).toHaveBeenCalledWith({ flags: joinedAt(4) });
+		const given = { ...joining(boar), flags: joinedAt(2) };
+		keepJoiningOrder({ combatants: [] }, [given]);
+		expect(given.updateSource).not.toHaveBeenCalled();
+	});
+
+	it("gives several who join together a place each, in the order they're added", () => {
+		const wolves = [joining(boar), joining(boar), joining(boar)];
+		keepJoiningOrder({ combatants: [{ flags: joinedAt(4) }] }, wolves);
+		expect(wolves.map(({ updateSource }) => updateSource.mock.calls)).toEqual([5, 6, 7].map((order) => [[{ flags: joinedAt(order) }]]));
+	});
+});
+
 describe("registerTurnOrder", () => {
 	beforeEach(() => {
 		globalThis.CONFIG = {
-			Combatant: { documentClass: class Combatant { async _preCreate() { return undefined; } } },
-			Combat: { documentClass: class Combat {} }
+			Combatant: { documentClass: class Combatant { async _preCreate() { return undefined; } static async _preCreateOperation(documents, operation) { operation.seen = documents.map(({ flags }) => flags); } } },
+			// Foundry's own order: by initiative, then by random id.
+			Combat: { documentClass: class Combat { _sortCombatants(a, b) { return ((b.initiative ?? -Infinity) - (a.initiative ?? -Infinity)) || (a.id > b.id ? 1 : -1); } } }
 		};
 	});
 
@@ -71,6 +110,25 @@ describe("registerTurnOrder", () => {
 		combatant.updateSource = vi.fn();
 		await combatant._preCreate({});
 		expect(combatant.updateSource).toHaveBeenCalledWith({ initiative: PLAYERS_FIRST });
+	});
+
+	it("numbers those who join together before Foundry works out the turn", async () => {
+		registerTurnOrder();
+		const wolf = () => ({ updateSource({ flags }) { this.flags = flags; } });
+		const operation = { parent: { combatants: [{ flags: joinedAt(1) }] } };
+		await CONFIG.Combatant.documentClass._preCreateOperation([wolf(), wolf()], operation, {});
+		expect(operation.seen).toEqual([joinedAt(2), joinedAt(3)]);
+	});
+
+	it("lists each side in the order they joined, and by Foundry's own order where that isn't kept", () => {
+		registerTurnOrder();
+		const { _sortCombatants } = new CONFIG.Combat.documentClass();
+		const one = (id, initiative, order) => ({ id, initiative, flags: order ? joinedAt(order) : {} });
+		// Handed to sort on its own, as Foundry hands it.
+		const sorted = (list) => [...list].sort(_sortCombatants).map(({ id }) => id);
+		const all = [one("a", 1, 4), one("z", 1, 2), one("m", 1, 3), one("k", 2, 5), one("y", 1), one("b", 1), one("n", null, 1)];
+		expect(sorted(all)).toEqual(["k", "b", "y", "z", "m", "a", "n"]);
+		expect(sorted(all.toReversed())).toEqual(["k", "b", "y", "z", "m", "a", "n"]);
 	});
 
 	it("makes the tracker's Roll Initiative give each side's place, with no dice", async () => {

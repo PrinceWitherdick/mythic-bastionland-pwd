@@ -159,7 +159,7 @@ export function knightTableRenewal(knight, now = getCalendar(), renewal = knight
 /**
  * A line for the Season or Phase card for each Knight whose table comes round
  * with it, such as the Dust Knight's fish, restocked each new Season.
- * @param {string[]} cadences Some of RENEWAL_CADENCES.
+ * @param {string[]} cadences Some of those a Renewal's can be (rules/knight-tables.js).
  * @returns {string[]}
  */
 export function tableRenewalNotices(cadences) {

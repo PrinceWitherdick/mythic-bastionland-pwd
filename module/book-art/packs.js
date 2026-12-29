@@ -21,7 +21,49 @@ const placed = (folders) => folders
 	.filter(holdsDocuments);
 
 /**
- * Empty a world compendium, creating it first if needed, then fill it folder by folder.
+ * How Foundry lists what's in a folder: by name, unless it's told to keep the
+ * places given. Folders inside it always have one, as One to Six do, and so
+ * does a Cast in the order printed; a list of weapons has none.
+ * @param {PackFolder} folder
+ * @returns {"m"|"a"}
+ */
+const sortingOf = (folder) => ((folder.folders ?? []).length || folder.documents.every((data) => data.sort) ? "m" : "a");
+
+/**
+ * @param {CompendiumCollection} pack
+ * @param {string|null|undefined} id A folder of it.
+ * @returns {string[]} The folder's name under those it is filed in, outermost first.
+ */
+export function folderPath(pack, id) {
+	const folder = id ? pack.folders?.get(id) : null;
+	if (!folder) return [];
+	return [...(folder.ancestors ?? [])].reverse().concat(folder).map(({ name }) => name);
+}
+
+/** @returns {string} What tells a document of a compendium from the others: where it's filed, and its name. */
+const placeOf = (path, name) => JSON.stringify([...path, name]);
+
+/**
+ * The ids a compendium's documents have now, by where each is filed and its
+ * name. Filled again, each keeps its own, so a link to it still finds it, and
+ * what was brought into the world from it is still known to be its.
+ * @param {CompendiumCollection} pack
+ * @param {{_id: string, name: string, folder?: string|null, sort?: number}[]} entries Its index.
+ * @returns {(path: string[], name: string) => string|null} The id to give a document, each once, or null for a new one.
+ */
+function idsKept(pack, entries) {
+	const ids = new Map();
+	// Two of a name in one folder are told apart by their order.
+	for (const { _id, name, folder } of [...entries].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))) {
+		const place = placeOf(folderPath(pack, folder), name);
+		ids.set(place, [...(ids.get(place) ?? []), _id]);
+	}
+	return (path, name) => ids.get(placeOf(path, name))?.shift() ?? null;
+}
+
+/**
+ * Empty a world compendium, creating it first if needed, then fill it folder
+ * by folder. What it held before under the same name and folder keeps its id.
  * @param {{name: string, type: string, label: string, ownership?: object}} metadata
  *   `ownership` is set only when the compendium is created, so a GM's own choice stays.
  * @param {PackFolder[]} folders
@@ -38,20 +80,23 @@ export async function fillPack({ name, type, label, ownership }, folders) {
 	const folderClass = foundry.utils.getDocumentClass("Folder");
 
 	const index = await pack.getIndex();
+	// Read before anything is deleted, while the folders are still there to say where each is filed.
+	const keptId = idsKept(pack, index.size ? index.map((entry) => entry) : []);
 	if (index.size) await documentClass.deleteDocuments(index.map((entry) => entry._id), operation);
 	const oldFolders = pack.folders.map((folder) => folder.id);
 	if (oldFolders.length) await folderClass.deleteDocuments(oldFolders, operation);
 
-	// A level at a time, since a folder inside another needs its parent's id.
+	// A level at a time, so a folder's parent is there before it. Each is given its id here: Foundry's server hands
+	// back what it made in any order, so the folders made can't be told apart by their place in the list.
 	const documents = [];
-	let level = placed(folders).map((folder) => ({ folder, parent: null }));
+	const withIds = (level, parent, above) => placed(level).map((folder) => ({ folder, parent, path: [...above, folder.name], id: foundry.utils.randomID() }));
+	let level = withIds(folders, null, []);
 	while (level.length) {
-		const created = await folderClass.createDocuments(level.map(({ folder, parent }) => ({ name: folder.name, type, sort: folder.sort, folder: parent })), operation);
-		level = level.flatMap(({ folder }, index) => {
-			const id = created[index].id;
-			documents.push(...folder.documents.map((data) => ({ ...data, folder: id })));
-			return placed(folder.folders ?? []).map((child) => ({ folder: child, parent: id }));
+		await folderClass.createDocuments(level.map(({ folder, parent, id }) => ({ _id: id, name: folder.name, type, sort: folder.sort, sorting: sortingOf(folder), folder: parent })), { ...operation, keepId: true });
+		level = level.flatMap(({ folder, id, path }) => {
+			documents.push(...folder.documents.map((data) => ({ ...data, _id: keptId(path, data.name) ?? foundry.utils.randomID(), folder: id })));
+			return withIds(folder.folders ?? [], id, path);
 		});
 	}
-	if (documents.length) await documentClass.createDocuments(documents, operation);
+	if (documents.length) await documentClass.createDocuments(documents, { ...operation, keepId: true });
 }

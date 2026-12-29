@@ -49,6 +49,16 @@
 		{{/if}}
 	</header>
 
+	{{!-- What's left of making them, such as the roll on their page's table, on every page until it's done. --}}
+	{{#if todo.length}}
+	<nav class="bastionland-toolbar bastionland-toolbar--actions bastionland-todo" aria-label="{{localize 'bastionland.todo.label'}}">
+		<span class="bastionland-todo__label">{{localize "bastionland.todo.label"}}</span>
+		{{#each todo}}
+		<button type="button" data-action="{{action}}" data-todo="{{key}}"{{#if type}} data-type="{{type}}"{{/if}} data-tooltip="{{hint}}"><i class="fa-solid {{icon}}" inert></i> <span>{{label}}</span></button>
+		{{/each}}
+	</nav>
+	{{/if}}
+
 	<div class="tab {{tabs.knight.cssClass}}" data-group="primary" data-tab="knight">
 		<div class="bastionland-columns">
 			<div class="bastionland-column">
@@ -61,7 +71,12 @@
 					</span>
 
 					<div class="bastionland-score">
+						{{!-- A Raider keeps their Gold in the Glory box (actions/raiders.js). --}}
+						{{#if raider}}
+						<label class="bastionland-score__name bastionland-score__name--word" for="{{rootId}}-glory" data-tooltip="{{raider.hint}}">{{raider.label}}</label>
+						{{else}}
 						<label class="bastionland-score__name bastionland-score__name--word" for="{{rootId}}-glory" data-tooltip="{{localize 'bastionland.glory.hint'}}">{{localize "bastionland.glory.label"}}</label>
+						{{/if}}
 						<input id="{{rootId}}-glory" class="bastionland-box" type="number" name="system.glory" value="{{system.glory}}" min="0" step="1">
 					</div>
 				</section>
@@ -81,7 +96,11 @@
 				<div class="bastionland-pair" data-block="age" style="--bastionland-narrow-order: 9">
 					{{> "bastionland.age-choices"}}
 					<section class="bastionland-block">
+						{{#if raider}}
+						<h2 class="bastionland-heading" data-tooltip="{{raider.headingHint}}">{{raider.heading}}</h2>
+						{{else}}
 						<h2 class="bastionland-heading" data-tooltip="{{localize 'bastionland.rank.hint'}}">{{localize "bastionland.rank.label"}}</h2>
+						{{/if}}
 						<ul class="bastionland-choices">
 							{{#each ranks}}
 							<li class="bastionland-choice bastionland-pill bastionland-choice--static{{#if active}} is-active{{/if}}" data-tooltip="{{worthy}}">
@@ -120,9 +139,15 @@
 						<li class="bastionland-empty">{{localize "bastionland.posts.empty"}}</li>
 						{{/each}}
 					</ul>
-					{{#if posts.canTake}}
+					{{!-- Found a Domain shows only while the Knight rules none; the one they rule is its Ruler row above. --}}
+					{{#if (or posts.canTake posts.canFound)}}
 					<div class="bastionland-adds">
+						{{#if posts.canTake}}
 						<button type="button" class="bastionland-button" data-action="takeSeat" data-tooltip="{{localize 'bastionland.posts.takeHint'}}"><i class="fa-solid fa-chair" inert></i> {{localize "bastionland.posts.take"}}</button>
+						{{/if}}
+						{{#if posts.canFound}}
+						<button type="button" class="bastionland-button" data-action="foundDomain" data-tooltip="{{localize 'bastionland.posts.foundHint'}}"><i class="fa-solid fa-chess-rook" inert></i> {{localize "bastionland.posts.found"}}</button>
+						{{/if}}
 					</div>
 					{{/if}}
 				</section>
@@ -186,8 +211,14 @@
 				{{/if}}
 
 				<section class="bastionland-block" data-block="feats" style="--bastionland-narrow-order: 5">
-					<h2 class="bastionland-heading" data-tooltip="{{localize 'bastionland.feats.knightHint'}}">{{localize "bastionland.feats.label"}}</h2>
+					<h2 class="bastionland-heading">{{localize "bastionland.feats.label"}}</h2>
 					{{> "bastionland.feat-list"}}
+					{{!-- A Strange Knight's Feats aren't all performed in an Attack, so the others are used from here (actions/strange-knights.js). --}}
+					{{#if canUseStrangeFeat}}
+					<div class="bastionland-adds">
+						<button type="button" class="bastionland-button" data-action="useStrangeFeat" data-tooltip="{{localize 'bastionland.strangeKnights.use.hint'}}"><i class="fa-solid fa-compass" inert></i> {{localize "bastionland.strangeKnights.use.button"}}</button>
+					</div>
+					{{/if}}
 				</section>
 
 				<section class="bastionland-block" data-block="gambits" style="--bastionland-narrow-order: 6">
@@ -200,10 +231,22 @@
 			</div>
 
 			<section class="bastionland-oath" data-block="oath" style="--bastionland-narrow-order: 12">
+				{{!-- A Strange Knight swears their realm's Oath, written in by hand: its words are a blog post's, not kept here. --}}
+				{{#if strangeOath}}
+				<h2 class="bastionland-heading" data-tooltip="{{strangeOath.hint}}">{{strangeOath.label}}</h2>
+				{{#each strangeOath.lines}}
+				{{#if @root.editable}}
+				<p><input class="bastionland-blank bastionland-oath__blank" type="text" name="{{name}}" value="{{value}}" aria-label="{{label}}" placeholder="{{label}}" autocomplete="off"></p>
+				{{else}}
+				<p>{{value}}</p>
+				{{/if}}
+				{{/each}}
+				{{else}}
 				<h2 class="bastionland-heading" data-tooltip="{{localize 'bastionland.oath.hint'}}">{{localize "bastionland.oath.label"}}</h2>
 				<p>{{localize "bastionland.oath.line1"}}</p>
 				<p>{{localize "bastionland.oath.line2"}}</p>
 				<p>{{localize "bastionland.oath.line3"}}</p>
+				{{/if}}
 			</section>
 		</div>
 	</div>
@@ -213,25 +256,56 @@
 		<div class="bastionland-columns bastionland-columns--wide-last">
 			<div class="bastionland-column">
 				{{> "bastionland.steed-block"}}
-				<section class="bastionland-block">
+				<section class="bastionland-block bastionland-squire-block">
 					<h2 class="bastionland-heading">{{localize "bastionland.squire.label"}}</h2>
 					{{#if squire}}
-					<div class="bastionland-steed">
-						<img class="bastionland-steed__img" src="{{squire.img}}" alt="">
-						<button type="button" class="bastionland-item__name" data-action="openSquire">{{squire.name}}</button>
-						{{#if editable}}
-						<button type="button" class="bastionland-icon" data-action="clearSquire" data-tooltip="{{localize 'bastionland.squire.clear'}}" aria-label="{{localize 'bastionland.squire.clear'}}">
-							<i class="fa-solid fa-xmark" inert></i>
-						</button>
+					{{!-- A card of what they can do: framed as a Domain's Warbands are, with their scores
+					      down it as the front page has the Knight's, what's on them and what they hold, and under a dotted line the steed they ride, set as the
+					      Knight's own is. Their own sheets change it, but whoever plays them rolls their Saves, attacks with a
+					      weapon they hold and takes their Damage from here. The × shows only while the card is hovered or holds the
+					      focus, as the steed's does. --}}
+					<div class="bastionland-squire-card bastionland-reveal-host{{#if squire.steed}} has-steed{{/if}}{{#if squire.slain}} is-slain{{/if}}">
+						<div class="bastionland-squire-card__part">
+							<div class="bastionland-steed">
+								<img class="bastionland-steed__img" src="{{squire.img}}" alt="">
+								<button type="button" class="bastionland-item__name" data-action="openSquire">{{squire.name}}</button>
+								{{> "bastionland.harm-button" squire}}
+								{{#if editable}}
+								<button type="button" class="bastionland-icon bastionland-reveal bastionland-steed__end" data-action="clearSquire" data-tooltip="{{localize 'bastionland.squire.dismiss'}}" aria-label="{{localize 'bastionland.squire.dismiss'}}">
+									<i class="fa-solid fa-xmark" inert></i>
+								</button>
+								{{/if}}
+							</div>
+							{{> "bastionland.glance-scores" squire}}
+							{{#if squire.arms.length}}
+							<p class="bastionland-squire-card__arms">{{#each squire.arms}}<span{{#if unusable}} class="is-unusable"{{/if}}>{{#if attack}}<button type="button" class="bastionland-squire-card__attack" data-action="attackWith" data-uuid="{{../squire.uuid}}" data-item-id="{{id}}" data-tooltip="{{attack}}" aria-label="{{attack}}"><i class="fa-solid fa-swords" inert></i>{{name}}</button>{{else}}{{name}}{{/if}} <span class="bastionland-item__tags">{{tags}}</span></span> {{/each}}</p>
+							{{/if}}
+						</div>
+						{{#if squire.steed}}
+						<div class="bastionland-squire-card__part">
+							<div class="bastionland-steed">
+								<img class="bastionland-steed__img" src="{{squire.steed.img}}" alt="">
+								<div class="bastionland-steed__text">
+									<span class="bastionland-steed__title">
+										<button type="button" class="bastionland-item__name" data-action="openCompanion" data-uuid="{{squire.steed.uuid}}">{{squire.steed.name}}</button>
+									</span>
+									{{#if (or squire.steed.kind squire.steed.trample)}}
+									<span class="bastionland-item__tags">{{#if squire.steed.kind}}<span>{{squire.steed.kind}}</span>{{/if}}{{#if squire.steed.trample}}<span>{{squire.steed.trample}}</span>{{/if}}</span>
+									{{/if}}
+								</div>
+								{{> "bastionland.harm-button" squire.steed}}
+							</div>
+							{{> "bastionland.glance-scores" squire.steed}}
+						</div>
 						{{/if}}
 					</div>
 					{{else}}
 					<p class="bastionland-empty">{{squireEmpty}}</p>
-					{{#if editable}}{{#if takesSquire}}
+					{{#if editable}}
 					<div class="bastionland-adds">
 						<button type="button" class="bastionland-button" data-action="takeSquire"{{#if squireBarred}} disabled{{/if}}><i class="fa-solid fa-user-plus" inert></i> {{localize "bastionland.squire.take"}}</button>
 					</div>
-					{{/if}}{{/if}}
+					{{/if}}
 					{{/if}}
 				</section>
 				{{!-- Who follows them besides their steed and Squire, as a hawk made from their Property. --}}

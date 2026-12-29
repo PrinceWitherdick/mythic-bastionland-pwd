@@ -1,6 +1,8 @@
 import { getCalendar } from "../actions/calendar.js";
 import { crisisRoll, worldDomains } from "../actions/dominion.js";
 import { awardGlory } from "../actions/glory.js";
+import { threadsUnderWay } from "../actions/holding-threads.js";
+import { campaignRealm } from "../actions/realm.js";
 import { rollRefereeTable } from "../actions/referee-rolls.js";
 import { endTheSession, getSessionEnd } from "../actions/session-end.js";
 import { THREADS_CHANGED_HOOK, leaveOpen, openThreads } from "../actions/threads.js";
@@ -10,12 +12,10 @@ import { crisisRollsDue } from "../rules/season-log.js";
 import { offeredStep, passageStep, TIME_STEPS, timeStep, turnsSeasonOrAge } from "../rules/session-end.js";
 import { SITUATION_KIND, situationsOf } from "../rules/threads.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { SESSION_END_ID } from "../window-ids.js";
 import { timelineShown } from "./timeline-ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-
-/** One window at a time, so ending the session twice at once isn't possible. */
-const WINDOW_ID = "bastionland-session-end";
 
 /**
  * Ending a Session (Refereeing p16), as one window walking the book's
@@ -28,7 +28,8 @@ const WINDOW_ID = "bastionland-session-end";
  */
 export class SessionEnd extends HandlebarsApplicationMixin(ApplicationV2) {
 	static DEFAULT_OPTIONS = {
-		id: WINDOW_ID,
+		// One window at a time, so ending the session twice at once isn't possible.
+		id: SESSION_END_ID,
 		classes: [SYSTEM_ID, "bastionland", "bastionland-dialog", "bastionland-session-end-window"],
 		position: { width: 520, height: 720 },
 		window: { title: "bastionland.sessionEnd.title", icon: "fa-solid fa-book-open", resizable: true },
@@ -135,6 +136,9 @@ export class SessionEnd extends HandlebarsApplicationMixin(ApplicationV2) {
 				awarded: this.#glory.filter((award) => award.key === key).map((award) => award.names)
 			})),
 			crises: crisisRollsDue(worldDomains(), getCalendar()).map((domain) => ({ id: domain.id, name: domain.name })),
+			// Holdings' Threads under way, where the world has them (actions/holding-threads.js): the Realm on the canvas, or else the first there is.
+			courtThreads: threadsUnderWay(campaignRealm())
+				.map((thread) => ({ name: thread.name, said: t("sessionEnd.threads.line", thread) })),
 			plans: this.#plans,
 			recap: this.#recap,
 			shareRecap: this.#shareRecap,
@@ -310,7 +314,7 @@ export class SessionEnd extends HandlebarsApplicationMixin(ApplicationV2) {
  */
 export function openSessionEnd() {
 	if (!game.user.isGM) return null;
-	const app = foundry.applications.instances.get(WINDOW_ID) ?? new SessionEnd();
+	const app = foundry.applications.instances.get(SESSION_END_ID) ?? new SessionEnd();
 	app.render({ force: true });
 	return app;
 }

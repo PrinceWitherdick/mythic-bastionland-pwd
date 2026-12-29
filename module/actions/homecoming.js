@@ -1,6 +1,9 @@
+import { isActiveGM } from "../active-gm.js";
 import { chooseDialog } from "../apps/ui.js";
 import { t } from "../chat/cards.js";
-import { awayFromHome, cameHome, findDomainHolding, holdingLands, holdingRef, holdingRulers, parseHoldingRef, rulingKnightOf } from "../rules/dominion.js";
+import { awayFromHome, cameHome, findDomainHolding, holdingLands, holdingRef, holdingRulers, isVacant, parseHoldingRef, rulingKnightOf } from "../rules/dominion.js";
+import { courtKnight, courtMembers } from "../rules/court.js";
+import { isCompanyKnight } from "../rules/knight-types.js";
 import { soloRealm } from "../rules/solo.js";
 import { realmKnown } from "./solo.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -12,6 +15,7 @@ import { COMPANY_MOVED_HOOK } from "./journey.js";
 import { getRealm, hexHiddenByHand, isRealmScene, sceneGeometry } from "./realm.js";
 import { OWN_LANDMARK, REALM_FLAG, TERRAIN, holdingName, terrainAt } from "../rules/realm.js";
 import { realmFlag } from "../rules/realm-documents.js";
+import { isPractice } from "../rules/tutorial.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { landmarkName } from "../rules/landmarks.js";
 import { hexNumbering, hexPointWords } from "../rules/hex-numbers.js";
@@ -82,10 +86,22 @@ export function domainLands(domain, realms = realmHoldings()) {
 }
 
 /**
+ * Whether a player founding a Domain may take on one that stands ready at its
+ * Holding: nobody rules it yet, and none of the Company sits at its Court, as
+ * they do at the Seat of Power in a Courtier Start (p6).
+ * @param {Actor} domain
+ * @param {Actor[]} [knights] The world's Knights.
+ * @returns {boolean}
+ */
+export const openToFound = (domain, knights = worldKnights()) => isVacant({ domain, knight: rulingKnightOf(domain, knights) })
+	&& !courtMembers(domain.system.court).some((member) => isCompanyKnight(courtKnight(member, knights)));
+
+/**
  * Every Realm's Holdings as a list to pick from, the Realm named where there's
  * more than one. One Domain rules a Holding, and giving it to another takes it
  * from the first, which only the Referee may do: a player isn't offered a
- * Holding another Domain rules, unless it's the one this Domain has already.
+ * Holding another Domain rules, unless it's the one this Domain has already, or
+ * they're founding one, and could take on the Domain there (openToFound).
  * @param {string} selected From holdingRef.
  * @param {import("../rules/dominion.js").RealmHoldings[]} [realms]
  * @param {object} [options]
@@ -93,12 +109,16 @@ export function domainLands(domain, realms = realmHoldings()) {
  * @returns {{value: string, label: string, selected: boolean}[]}
  */
 export function holdingOptions(selected, realms = realmHoldings(), { domain = null } = {}) {
-	const many = realms.length > 1;
+	// The Tutorial's practice Realm has none of the campaign's Holdings, though one chosen there already is still listed.
+	const chosenIn = parseHoldingRef(selected)?.sceneId;
+	const offered = realms.filter(({ sceneId }) => sceneId === chosenIn || !isPractice(game.scenes.get(sceneId)));
+	const many = offered.length > 1;
 	const own = domain?.system.holding ?? "";
 	const domains = game.user.isGM ? [] : worldDomains();
+	const knights = game.user.isGM || domain ? [] : worldKnights();
 	const open = ({ sceneId, holding }) => game.user.isGM || (own && holdingRef(sceneId, holding.id) === own)
-		|| holdingRulers(realms, domains, sceneId, holding.id).every((ruler) => ruler === domain);
-	return realms.flatMap(({ sceneId, holdings }) => holdings.filter((holding) => holding.id && open({ sceneId, holding })).map((holding) => {
+		|| holdingRulers(realms, domains, sceneId, holding.id).every((ruler) => (domain ? ruler === domain : openToFound(ruler, knights)));
+	return offered.flatMap(({ sceneId, holdings }) => holdings.filter((holding) => holding.id && open({ sceneId, holding })).map((holding) => {
 		const value = holdingRef(sceneId, holding.id);
 		const label = `${holdingName(holding, t)} ${hexPointWords(holding.hex, hexNumbering(game.scenes.get(sceneId)), t)}`;
 		return { value, label: many ? `${label}, ${game.scenes.get(sceneId)?.name ?? ""}` : label, selected: value === selected };
@@ -235,7 +255,7 @@ export function seatWithHolding(actor, changes, realms) {
  * @returns {Promise<Actor[]>} The Domains that gave it up.
  */
 export async function oneDomainPerHolding(actor, changes) {
-	if (actor?.type !== "domain" || !game.users.activeGM?.isSelf) return [];
+	if (actor?.type !== "domain" || !isActiveGM()) return [];
 	const ref = foundry.utils.getProperty(changes, "system.holding");
 	if (!parseHoldingRef(ref)) return [];
 	const others = worldDomains().filter((domain) => domain !== actor && domain.id !== actor.id && domain.system.holding === ref);
@@ -263,7 +283,7 @@ function keepOneDomain(actor, changes) {
  * @returns {Promise<Actor[]>} The Domains written.
  */
 export async function seatFollowsCrown(tile, changes) {
-	if (!game.users?.activeGM?.isSelf) return [];
+	if (!isActiveGM()) return [];
 	const flag = realmFlag(tile);
 	if (flag?.kind !== "holding" || !tile.parent?.id || !tile.id) return [];
 	if (changes && !foundry.utils.hasProperty(changes, `flags.${SYSTEM_ID}.${REALM_FLAG}.seat`)) return [];

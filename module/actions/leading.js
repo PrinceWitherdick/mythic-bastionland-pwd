@@ -4,6 +4,7 @@
  * next turn.
  */
 
+import { isActiveGM } from "../active-gm.js";
 import { selectedActors } from "../canvas/selected.js";
 import { outOfFight } from "../rules/virtues.js";
 import { updateActors } from "./actor-updates.js";
@@ -96,7 +97,7 @@ export function letGoOf(leader) {
  * @param {{combatantId?: string}} current
  */
 async function onTurnChange(combat, _prior, current) {
-	if (!game.users.activeGM?.isSelf) return;
+	if (!isActiveGM()) return;
 	const leader = combat.combatants.get(current?.combatantId)?.actor;
 	if (leader) await release(ledWarbands((led) => led === leader.uuid));
 }
@@ -118,7 +119,7 @@ const fightersIn = (combats) => new Set(combats.flatMap((combat) => [...combat.c
  * @param {Combat} combat
  */
 async function onCombatEnd(combat) {
-	if (!game.users.activeGM?.isSelf) return;
+	if (!isActiveGM()) return;
 	const fought = fightersIn([combat]);
 	const fighting = fightersIn([...(game.combats ?? [])].filter((other) => other.id !== combat.id));
 	await release(ledWarbands((leader, warband) => (fought.has(leader) || fought.has(warband.uuid)) && !fighting.has(warband.uuid), [combat]));

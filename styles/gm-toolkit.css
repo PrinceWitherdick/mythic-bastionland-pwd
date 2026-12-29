@@ -6,8 +6,10 @@
  * here is only what the toolkit has of its own.
  */
 
-/* Foundry's resize stops at the window's min-width and min-height. */
-.application.bastionland-gm-toolkit {
+/* Foundry's resize stops at the window's min-width and min-height. A
+   window folding, folded or unfolding is left out, as Foundry's own windows
+   do, or the floor holds it open as a blank page. */
+.application.bastionland-gm-toolkit:not(.minimizing, .minimized, .maximizing) {
 	min-width: 650px;
 	min-height: 500px;
 }
@@ -71,9 +73,9 @@
 	text-align: left;
 }
 
-/* The rulebook beside the calendar: a bare glyph in the banner's soft ink that
-   reddens when pointed at, like the banner's other clickable words. */
-.bastionland-page button.bastionland-gm-toolkit__book {
+/* The rulebook beside the calendar, and Draw Straws beside it: a bare glyph in the
+   banner's soft ink that reddens when pointed at, like the banner's other clickable words. */
+.bastionland-page button:is(.bastionland-gm-toolkit__book, .bastionland-gm-toolkit__straws) {
 	flex: none;
 	width: auto;
 	height: auto;
@@ -90,7 +92,7 @@
 	transition: color 0.15s;
 }
 
-.bastionland-page button.bastionland-gm-toolkit__book:is(:hover, :focus-visible) {
+.bastionland-page button:is(.bastionland-gm-toolkit__book, .bastionland-gm-toolkit__straws):is(:hover, :focus-visible) {
 	outline: none;
 	background: none;
 	box-shadow: none;
@@ -1041,6 +1043,12 @@
 	color: var(--bastionland-blood);
 }
 
+/* At a Cast's foot: a Battlefield set out against it. */
+.bastionland-page .bastionland-gm-toolkit__cast-fight {
+	flex: none;
+	margin-top: 0.5rem;
+}
+
 /* The line about dropping one in sits under the Cast, out of the way. */
 .bastionland-gm-toolkit__cast-hint {
 	margin: 0.35rem 0 0;
@@ -1113,6 +1121,20 @@
 	margin-inline-start: 0.25em;
 	font-family: var(--bastionland-font-caps);
 	letter-spacing: 0.03em;
+}
+
+/* Due is in small capitals, whose middle is 2px under the die's, which stands where a capital's middle would be:
+   the die drops to them, by half of the Caps face's capital less its small capital, as an icon does in a
+   small-caps pill. Moved, not laid out again, so the line keeps its height. */
+.bastionland-page .bastionland-item__book-roll > i:has(+ .bastionland-item__due) {
+	position: relative;
+	top: 0.125em;
+}
+
+/* A table never rolled says so beside its die, in the words' own face: its
+   capitals then stand on the die's middle, where small capitals hung 2px under it. */
+.bastionland-item__unrolled {
+	margin-inline-start: 0.25em;
 }
 
 /* What the table gave, in the size of an item's notes. */
@@ -1543,6 +1565,138 @@
 	background: color-mix(in srgb, var(--bastionland-rubric) 82%, var(--bastionland-ink));
 	border-color: color-mix(in srgb, var(--bastionland-rubric) 82%, var(--bastionland-ink));
 	color: var(--bastionland-paper);
+}
+
+/* ---------------------------------------------------------------- */
+/* The Company                                                      */
+/* ---------------------------------------------------------------- */
+
+/* Each Knight is a band across the page, on the plain paper with no frame, as a Knight's own page
+   shows their Squire: the Knight, the steed they ride, their Squire and the steed that Squire
+   rides, each a picture and a name with their scores under it. A dotted line parts one band from
+   the next. */
+.bastionland-gm-toolkit__company {
+	container: bastionland-company / inline-size;
+	display: flex;
+	flex-direction: column;
+}
+
+/* Two by two while the page is narrow: the Knight beside their steed, and under them the Squire
+   beside theirs. Those side by side share their rows, so their scores stay level whichever name
+   runs longer. */
+.bastionland-gm-toolkit__band {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-rows: repeat(8, auto);
+	margin: 0;
+	padding-block: 0.75rem;
+}
+
+.bastionland-gm-toolkit__band:first-child {
+	padding-top: 0;
+}
+
+.bastionland-gm-toolkit__band + .bastionland-gm-toolkit__band {
+	border-top: 1px dotted var(--bastionland-rule);
+}
+
+/* Four rows to each: the picture and name, the scores, what's on them, and what they hold. */
+.bastionland-gm-toolkit__band-part {
+	display: grid;
+	grid-row: span 4;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: subgrid;
+	align-content: start;
+	min-width: 0;
+}
+
+.bastionland-gm-toolkit__band-part > * {
+	padding: 0.2rem 0.35rem;
+}
+
+/* A dotted line down between two side by side, though not beside a place nobody fills. */
+.bastionland-gm-toolkit__band-part:nth-child(even):not(.is-empty) {
+	border-left: 1px dotted var(--bastionland-rule);
+}
+
+/* The Squire and their steed stand a little clear of the Knight above them. */
+.bastionland-gm-toolkit__band:not(.is-short) > .bastionland-gm-toolkit__band-part:nth-child(n + 3) {
+	margin-top: 0.5rem;
+}
+
+/* Every name starts level across the band, however many lines the one beside it runs to, and the
+   scores keep to the top of their row where a neighbour's has an Armour under it. */
+.bastionland-gm-toolkit__band .bastionland-steed {
+	align-items: start;
+}
+
+.bastionland-gm-toolkit__band .bastionland-scores--card {
+	align-content: start;
+}
+
+/* Each is known by their name, set in small caps as a stat block's is, and it opens their sheet. So does their picture. */
+.bastionland-gm-toolkit__band .bastionland-steed__title > .bastionland-item__name {
+	font-family: var(--bastionland-font-caps);
+	letter-spacing: 0.03em;
+}
+
+.bastionland-gm-toolkit__band .bastionland-steed__img {
+	cursor: pointer;
+}
+
+/* What they hold, and under it who follows a Knight, kept together so a neighbour's longer line doesn't part them. */
+.bastionland-gm-toolkit__band-held {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+/* Who follows a Knight besides their steed and Squire, run on as what they hold is (bastionland-squire-card__arms). */
+.bastionland-gm-toolkit__followers > em {
+	color: var(--bastionland-ink-soft);
+}
+
+.bastionland-page .bastionland-gm-toolkit__followers .bastionland-item__name {
+	display: inline-block;
+	min-width: 0;
+	font-size: inherit;
+}
+
+/* With room for all four, the band runs straight across: Knight, steed, Squire, steed. Each kind
+   keeps its own column down the page, so a place nobody fills is left bare. A Knight and a Squire
+   have more to say under their names than a steed has, so theirs are the wider. The boxes are a
+   touch narrower. */
+@container bastionland-company (min-width: 46.5rem) {
+	.bastionland-gm-toolkit__band {
+		grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+		grid-template-rows: repeat(4, auto);
+	}
+
+	.bastionland-gm-toolkit__band:not(.is-short) > .bastionland-gm-toolkit__band-part:nth-child(n + 3) {
+		margin-top: 0;
+	}
+
+	.bastionland-gm-toolkit__band-part:not(:first-child, .is-empty) {
+		border-left: 1px dotted var(--bastionland-rule);
+	}
+
+	.bastionland-gm-toolkit__band .bastionland-scores--card {
+		--bastionland-score-box: 2.5rem;
+		--bastionland-score-max: 2.125rem;
+	}
+}
+
+/* Four across in a page no wider than this, there's no room for an Armour beside VIG, so it goes under Guard. */
+@container bastionland-company (min-width: 46.5rem) and (max-width: 66rem) {
+	.bastionland-gm-toolkit__band .bastionland-scores--card {
+		grid-template-columns: min-content var(--bastionland-score-box) var(--bastionland-score-max);
+	}
+
+	.bastionland-gm-toolkit__band .bastionland-armour--score {
+		grid-column: 1 / -1;
+		grid-row: 5;
+		padding: 0;
+	}
 }
 
 /* ---------------------------------------------------------------- */

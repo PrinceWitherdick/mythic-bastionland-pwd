@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { REALM_FLAG } from "../../module/rules/realm.js";
-import { hexCentre, hexTopLeft, realmGeometry } from "../../module/rules/realm-geometry.js";
+import { rollArrival } from "../../module/rules/company.js";
+import { LAKE, REALM_FLAG } from "../../module/rules/realm.js";
+import { hexCentre, hexIndex, hexTopLeft, realmGeometry } from "../../module/rules/realm-geometry.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 const g = realmGeometry();
+
+/** Terrain for the Realm to be read with, in place of its Scene's own, where a test sets it. */
+const painted = vi.hoisted(() => ({ terrain: null }));
+vi.mock("../../module/actions/realm.js", async (original) => {
+	const realm = await original();
+	return { ...realm, getRealm: (scene) => (painted.terrain ? { realm: painted } : realm.getRealm(scene)) };
+});
 
 /** The picture the Company is carried as: square, so it fits the hex's height. */
 const TEXTURE = { width: 100, height: 100 };
@@ -59,7 +67,7 @@ globalThis.foundry = {
 	canvas: { loadTexture: async () => TEXTURE }
 };
 
-const { cancelCompanyPlacement, isPlacingCompany, startCompanyPlacement } = await import("../../module/canvas/company-placement.js");
+const { arriveAtEdge, cancelCompanyPlacement, isPlacingCompany, isPlacingWanderers, startCompanyPlacement } = await import("../../module/canvas/company-placement.js");
 
 /** @type {Record<string, Function[]>} */
 let listeners;
@@ -128,6 +136,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	cancelCompanyPlacement({ quiet: true });
+	vi.restoreAllMocks();
 	for (const key of ["Element", "CONST", "game", "ui", "Hooks", "canvas", "window"]) delete globalThis[key];
 });
 
@@ -212,5 +221,71 @@ describe("carrying the Company to a hex", () => {
 		canvas.scene = { id: "elsewhere" };
 		await expect(startCompanyPlacement(scene, { start: "wanderer" })).resolves.toBe(false);
 		expect(controls.children).toHaveLength(0);
+	});
+});
+
+describe("Wanderers arriving at the edge of the Realm", () => {
+	beforeEach(() => {
+		// Enough of the Realm's documents for its terrain to be read: none, so every hex is blank.
+		Object.assign(scene, { tiles: [], drawings: [] });
+	});
+
+	it("offers it while the Company carried are Wanderers, and says so", async () => {
+		await startCompanyPlacement(scene, { start: "wanderer" });
+		expect(isPlacingWanderers()).toBe(true);
+		expect(ui.notifications.info).toHaveBeenCalledWith(
+			"bastionland.company.choose.wanderer bastionland.company.placing.orEdge bastionland.company.placing.stop", { permanent: true });
+	});
+
+	it("stands them in a hex rolled along the edge, ending the carrying", async () => {
+		vi.spyOn(Math, "random").mockReturnValue(0);
+		await startCompanyPlacement(scene, { start: "wanderer" });
+		expect(arriveAtEdge()).toBe(true);
+		await vi.waitFor(() => expect(scene.createEmbeddedDocuments).toHaveBeenCalled());
+
+		// The dice held still, the same hex along the edge comes up again.
+		const corner = hexTopLeft(g, rollArrival(null, g));
+		expect(scene.createEmbeddedDocuments).toHaveBeenCalledWith("Token", [expect.objectContaining({ x: Math.round(corner.x), y: Math.round(corner.y) })], {});
+		expect(isPlacingCompany()).toBe(false);
+		expect(isPlacingWanderers()).toBe(false);
+		expect(ui.notifications.remove).toHaveBeenCalledWith(note);
+		await vi.waitFor(() => expect(ui.notifications.info).toHaveBeenLastCalledWith("bastionland.company.placing.arrived"));
+	});
+
+	it("keeps them out of a Lake only where dry land is asked for", async () => {
+		// A Realm of Lake but for its last hex, which dry land leaves as the only one to roll.
+		const terrain = Array(g.cols * g.rows).fill(LAKE);
+		const shore = { col: g.cols, row: g.rows };
+		terrain[hexIndex(g, shore)] = 1;
+		vi.spyOn(Math, "random").mockReturnValue(0);
+		painted.terrain = terrain;
+		const wet = rollArrival({ terrain }, g);
+		expect(wet).not.toEqual(shore);
+		for (const [dry, hex] of [[false, wet], [true, shore]]) {
+			scene.createEmbeddedDocuments.mockClear();
+			await startCompanyPlacement(scene, { start: "wanderer" });
+			arriveAtEdge({ dry });
+			await vi.waitFor(() => expect(scene.createEmbeddedDocuments).toHaveBeenCalled());
+			const { x, y } = hexTopLeft(g, hex);
+			expect(scene.createEmbeddedDocuments).toHaveBeenCalledWith("Token", [expect.objectContaining({ x: Math.round(x), y: Math.round(y) })], {});
+		}
+		painted.terrain = null;
+	});
+
+	it("knows Wanderers by the Realm's Start when carried from the button over the map", async () => {
+		scene.getFlag = (scope, key) => (scope === SYSTEM_ID && key === "companyStart" ? "wanderer" : undefined);
+		await startCompanyPlacement(scene);
+		expect(isPlacingWanderers()).toBe(true);
+	});
+
+	it("isn't offered for any other Start, nor once nothing is carried", async () => {
+		await startCompanyPlacement(scene, { start: "ruler" });
+		expect(isPlacingWanderers()).toBe(false);
+		expect(arriveAtEdge()).toBe(false);
+		expect(ui.notifications.info).toHaveBeenCalledWith("bastionland.company.choose.ruler bastionland.company.placing.stop", { permanent: true });
+
+		cancelCompanyPlacement({ quiet: true });
+		expect(arriveAtEdge()).toBe(false);
+		expect(scene.createEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 });

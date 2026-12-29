@@ -1,0 +1,233 @@
+/*
+ * The Tutorial (module/apps/Tutorial.js): its lessons down the rail every
+ * guide window has (.bastionland-guide, styles/chat.css), the lesson being
+ * played beside it as numbered steps, and the ring a step's Show Me draws
+ * round the real button (module/apps/tutorial-ring.js).
+ */
+
+.bastionland-tutorial-window .window-content {
+	padding: 0;
+	background: var(--bastionland-paper);
+	color: var(--bastionland-ink);
+}
+
+/* The rail runs from the window's top to the foot; only the lesson scrolls. */
+.bastionland-page.bastionland-tutorial {
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+/* A lesson's name is longer than a guide's section, so the rail is wider than a guide's. */
+.bastionland-tutorial .bastionland-guide__rail {
+	width: 13rem;
+}
+
+/* Whose lessons these are, over each run of them on the rail. */
+.bastionland-tutorial__seat {
+	margin: 0.6rem 0.5rem 0.3rem;
+	padding: 0;
+	border: none;
+	color: var(--bastionland-rubric);
+	font-family: var(--bastionland-font-caps);
+	font-size: 0.95rem;
+	font-weight: normal;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.bastionland-tutorial__seat:first-child {
+	margin-top: 0;
+}
+
+.bastionland-tutorial .bastionland-guide__main {
+	display: flex;
+	flex-direction: column;
+	gap: 0.8rem;
+}
+
+.bastionland-tutorial__head .bastionland-heading {
+	margin-bottom: 0.3rem;
+}
+
+.bastionland-tutorial__head p {
+	margin: 0;
+}
+
+.bastionland-tutorial__aim {
+	font-style: italic;
+}
+
+/* What a lesson can't be played without, and the button that puts it right: a boxed well. */
+.bastionland-tutorial__lacks,
+.bastionland-tutorial__finished {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	padding: 0.7rem 0.8rem;
+	border: 1px solid var(--bastionland-rule);
+	border-radius: 3px;
+	background: rgb(var(--bastionland-sheen-rgb) / calc(0.3 * var(--bastionland-sheen)));
+}
+
+.bastionland-tutorial :is(.bastionland-tutorial__lacks, .bastionland-tutorial__finished) p {
+	margin: 0;
+}
+
+.bastionland-tutorial__finished i {
+	color: var(--bastionland-verdigris);
+}
+
+/* A row of buttons, each as wide as its words: in a column they'd take their basis as their height. */
+.bastionland-tutorial__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.bastionland-page .bastionland-tutorial__actions .bastionland-button,
+.bastionland-page .bastionland-tutorial__footer .bastionland-button {
+	flex: none;
+}
+
+.bastionland-tutorial__steps {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Its number or its tick, then its words: both stand on the title's line. */
+.bastionland-tutorial__step {
+	display: flex;
+	align-items: baseline;
+	gap: 0.6rem;
+	margin: 0;
+	padding: 0.45rem 0;
+	border-top: 1px dotted var(--bastionland-rule);
+}
+
+.bastionland-tutorial__step:first-child {
+	border-top: none;
+}
+
+.bastionland-tutorial__mark {
+	flex: none;
+	width: 1.4rem;
+	color: var(--bastionland-ink-soft);
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.05rem;
+	text-align: right;
+}
+
+.bastionland-tutorial__step.is-current .bastionland-tutorial__mark {
+	color: var(--bastionland-blood);
+}
+
+.bastionland-tutorial__step.is-done .bastionland-tutorial__mark {
+	color: var(--bastionland-verdigris);
+}
+
+.bastionland-tutorial__mark i {
+	font-size: 0.85rem;
+}
+
+.bastionland-tutorial__body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.45rem;
+	min-width: 0;
+}
+
+.bastionland-tutorial .bastionland-tutorial__step-title {
+	margin: 0;
+	padding: 0;
+	border: none;
+	color: var(--bastionland-ink);
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.05rem;
+	font-weight: normal;
+	letter-spacing: 0.03em;
+}
+
+/* A step done, or one still to come, steps back for the one being played. */
+.bastionland-tutorial .bastionland-tutorial__step:not(.is-current) .bastionland-tutorial__step-title {
+	color: var(--bastionland-ink-soft);
+}
+
+.bastionland-tutorial .bastionland-tutorial__text {
+	margin: 0;
+}
+
+/* Skipping is there, and quiet: a line of words, not a button beside Show Me. */
+.bastionland-page button.bastionland-tutorial__skip {
+	flex: none;
+	width: auto;
+	min-height: 0;
+	height: auto;
+	padding: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: var(--bastionland-ink-soft);
+	font-family: var(--bastionland-font-body);
+	font-size: var(--bastionland-font-note);
+	font-style: italic;
+}
+
+.bastionland-page button.bastionland-tutorial__skip:is(:hover, :focus-visible) {
+	color: var(--bastionland-blood);
+}
+
+.bastionland-tutorial__footer {
+	display: flex;
+	flex: none;
+	justify-content: flex-end;
+	gap: 0.6rem;
+	min-height: 0;
+	padding: 0.6rem 1rem;
+	border-top: 1px solid var(--bastionland-rule);
+}
+
+/* A lesson finished wears its tick on the rail in place of its own mark. */
+.bastionland-guide__tab.is-done:not(.is-active) i {
+	color: var(--bastionland-verdigris);
+}
+
+/*
+ * The ring round the button a step asks for. It lies over whatever holds the
+ * button, a sheet or Foundry's own sidebar, and takes no click, so the button
+ * itself is pressed. Two lines, blood inside paper, so it reads on parchment
+ * and on the map alike.
+ */
+.bastionland-tutorial-ring {
+	position: fixed;
+	/* Over every window, under Foundry's tooltips and notifications. */
+	z-index: 5000;
+	box-sizing: border-box;
+	border: 3px solid var(--bastionland-blood);
+	border-radius: 6px;
+	outline: 2px solid var(--bastionland-paper);
+	pointer-events: none;
+	animation: bastionland-tutorial-ring 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes bastionland-tutorial-ring {
+	to {
+		opacity: 0.45;
+	}
+}
+
+:root.bastionland-reduce-motion .bastionland-tutorial-ring {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bastionland-tutorial-ring {
+		animation: none;
+	}
+}

@@ -6,6 +6,7 @@ import { t } from "../chat/cards.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { onCompanyDoubleClick } from "./travels-click.js";
 import { isKnight } from "../rules/knight-types.js";
+import { armsOf } from "../actions/belonging.js";
 import { openRingOnClick } from "./combat-ring.js";
 import { tokenInFog } from "./realm-fog.js";
 
@@ -38,10 +39,13 @@ export class BastionlandToken extends foundry.canvas.placeables.Token {
 		return super.isVisible && !tokenInFog(this);
 	}
 
-	/** The Knight's painting, or "" for anyone else or a Knight who hasn't painted any. */
+	/**
+	 * The Knight's painting, or "" for anyone else or a Knight who hasn't painted
+	 * any. A Squire who hasn't shows the arms of the Knight they serve.
+	 */
 	get knightHeraldry() {
 		const actor = this.actor;
-		return isKnight(actor) ? (actor.system.heraldry ?? "") : "";
+		return isKnight(actor) ? armsOf(actor).src : "";
 	}
 
 	/** The painting this Token should show: its Knight's, or "" when there's none or it's hidden. */
@@ -208,11 +212,17 @@ function addCompanyPictureButton(hud, element) {
 	});
 }
 
-/** Keep every Knight's badge in step with their heraldry as it's painted or hidden, and offer the HUD buttons. */
+/**
+ * Keep every Knight's badge in step with their heraldry as it's painted or
+ * hidden, and offer the HUD buttons. A Squire showing their Knight's arms
+ * follows that Knight's painting, and stops once Knighted or serving another,
+ * so every Token on the Scene looks again: each draws only what has changed.
+ */
 export function registerTokenHeraldryHooks() {
+	const touches = ["system.heraldry", "system.isSquire", "system.serves"];
 	Hooks.on("updateActor", (actor, changes) => {
-		if (!foundry.utils.hasProperty(changes, "system.heraldry")) return;
-		for (const token of actor.getActiveTokens()) token.refreshHeraldry?.();
+		if (!touches.some((path) => foundry.utils.hasProperty(changes, path))) return;
+		for (const token of canvas?.tokens?.placeables ?? []) token.refreshHeraldry?.();
 	});
 	Hooks.on("updateToken", (document, changes) => {
 		const touches = ["actorId", "delta.system.heraldry", `flags.${SYSTEM_ID}.${HIDE_HERALDRY_FLAG}`];

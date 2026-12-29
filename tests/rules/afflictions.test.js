@@ -27,6 +27,7 @@ describe("immunityFromText", () => {
 		expect(immunityFromText("A shadow of a man. Cannot be harmed by blades or arrows. Hates light.")).toBe("Cannot be harmed by blades or arrows.");
 		expect(immunityFromText("Can only be hurt by weapons of silver")).toBe("Can only be hurt by weapons of silver");
 		expect(immunityFromText("Ignores all Damage while the bell tolls.")).toBe("Ignores all Damage while the bell tolls.");
+		expect(immunityFromText("Made of fog, ignores physical harm.")).toBe("Made of fog, ignores physical harm.");
 		expect(immunityFromText("Bites hard.")).toBe("");
 	});
 });

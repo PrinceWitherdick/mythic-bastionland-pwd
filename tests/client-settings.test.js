@@ -53,7 +53,7 @@ describe("registerClientSettings", () => {
 	it("registers each person's own settings, shown in Foundry's settings window", () => {
 		settings.registerClientSettings();
 		const registered = registrations();
-		expect(Object.keys(registered)).toEqual(["textSize", "contrast", "colourScheme", "typeface", "noItalics", "reduceMotion", "keywordTips", "artPreviews"]);
+		expect(Object.keys(registered)).toEqual(["textSize", "contrast", "colourScheme", "typeface", "noItalics", "reduceMotion", "keywordTips", "artPreviews", "pauseRules"]);
 		for (const config of Object.values(registered)) expect(config).toMatchObject({ scope: "client", config: true });
 		expect(registered.textSize).toMatchObject({ type: Number, range: settings.TEXT_SIZE_RANGE, default: 1 });
 		expect(Object.keys(registered.typeface.choices)).toEqual([...settings.TYPEFACES]);

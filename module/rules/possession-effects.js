@@ -2,14 +2,14 @@
  * What some Knights' possessions do when used, as their Property line or the
  * table under it words it: ease a Mortal Wound once (p40), take an affliction
  * into itself (p94), restore a Virtue or all of them (p68), call for a Save
- * when eaten (p164), cost whoever grabs or strikes first (p74, p82), or
- * Impair a foe's first Attack (p42). Read by a few words, as the book prints
+ * when eaten (p164), cost whoever grabs or strikes first (p74, p82), Impair a
+ * foe's first Attack (p42), or snare whoever they Wound (p102). Read by a few words, as the book prints
  * no stats for them. Pure, so it can be tested without Foundry.
  */
 import { VIRTUES } from "./virtues.js";
 
 /** What a possession can do when used. Blank for nothing. */
-export const POSSESSION_EFFECTS = Object.freeze(["", "easesMortal", "absorbsAffliction", "restoresOne", "restoresAll", "saveOnUse", "harmsOther", "firstAttackImpaired"]);
+export const POSSESSION_EFFECTS = Object.freeze(["", "easesMortal", "absorbsAffliction", "restoresOne", "restoresAll", "saveOnUse", "harmsOther", "firstAttackImpaired", "snaresWounded"]);
 
 /** The effects used from the possession's row, rather than seen elsewhere. */
 export const USED_EFFECTS = Object.freeze(["easesMortal", "absorbsAffliction", "restoresOne", "restoresAll", "saveOnUse", "harmsOther"]);
@@ -24,7 +24,8 @@ const READINGS = Object.freeze([
 	["restoresOne", /^restore (?:one|a) virtue$/i],
 	["saveOnUse", new RegExp(`\\b${VIRTUE} Save or\\b`, "i")],
 	["harmsOther", new RegExp(`\\b(?:who|that|anyone)\\b[^.;]*?\\b(?:lose|loses|takes?)\\s+(\\d*d\\d+)\\s+(?:${VIRTUE}|Damage)\\b`, "i")],
-	["firstAttackImpaired", /\bfirst\b[^.,;]*\bImpaired\b/i]
+	["firstAttackImpaired", /\bfirst\b[^.,;]*\bImpaired\b/i],
+	["snaresWounded", /\bWounded targets\b[^.;]*\bsnared\b/i]
 ]);
 
 /**

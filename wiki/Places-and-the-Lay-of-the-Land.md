@@ -13,9 +13,11 @@ This page is the Referee's side. What players see is on [Travels and Places](Tra
 - **A hex's row** on the Referee Toolkit's Places page. See [The Referee Toolkit](The-Referee-Toolkit).
 - When the Company comes to rest in a hex, Places opens on it for you. The **Reaching a New Hex** setting (per browser) turns this off: choose **Nothing** instead of **Open the hex in Places**. An arrival on a Realm you aren't looking at waits until you look at it.
 
+The window opens at the size you last left it, and a note box you drag taller stays that tall for its hex. Both are remembered in your browser.
+
 The window is the same one players have, wider for a Referee. A hint at the top reminds you that players see these same pages, and that only the Lay of the Land is yours alone.
 
-![The Places window on Gravenmoor, the Places page on the left with a count on each Show only pill, By Kind, and the Places of Note gathered under folding Holdings, Landmarks and Other Finds headings, and on the right Merrow Tower with the Company's Note, then the Lay of the Land with the Referee's Notes first, open on its Holding tab](images/places-and-the-lay-of-the-land-window.webp)
+![The Places window on Gravenmoor, the Places page on the left with a count on each filter pill, By Kind, and the Places of Note gathered under folding Holdings, Landmarks and Other Finds headings, and on the right Merrow Tower with the Company's Note, then the Lay of the Land: To Tell the Players, Secrets, Pictures, and the Site and Left Open lines](images/places-and-the-lay-of-the-land-window.webp)
 
 ## The three pages
 
@@ -41,7 +43,7 @@ On the **Chart** page:
 - **Show the way the Company went** draws the route.
 - **Ctrl and the mouse wheel** zoom about the pointer. **Double-click** the chart to zoom in there, and again to go back to whole. Once zoomed, **drag with either mouse button** to move about; a throw glides a little. **Whole chart** zooms back out.
 
-On the **Journey** page, three or more hexes ridden through in one Phase are told in one line, and the **chevron** beside it shows each hex. Its own **Show only** narrows the page to **First Visits**, **Arrivals**, **Told**, **Barriers** or **Notes**. An open Season shows its latest 7 days, with a button for the earlier ones. **Click a line** to open its hex. **Hover a line** and an **×** appears at its end: forget that visit, that telling, that Barrier line, or the Company's note. A Barrier forgotten here stays on the map.
+On the **Journey** page, three or more hexes ridden through in one Phase are told in one line, and the **chevron** beside it shows each hex. Its own **Show only** narrows the page to **First Visits**, **Arrivals**, **Told**, **Barriers** or **Notes**. An open Season shows its latest 7 days, with a button for the earlier ones. **Click a line** to open its hex. **Hover a line** and an **×** appears at its end: forget that visit, that telling, that Barrier line, or the Company's note. It asks first. A Barrier forgotten here stays on the map.
 
 ![The Journey page, the latest Season open with its tally, a Morning ride through 3 hexes unfolded under its chevron, a Barrier met and a note, and the earlier Seasons folded with their tallies](images/travels-and-places-journey.webp)
 
@@ -54,6 +56,7 @@ The right side shows the hex chosen, first as the players know it, then its Lay 
 - **The heading** is the hex's name, with its column and row under it. **Click the heading** to name the hex: **Enter** keeps the name, **Escape** leaves it as it was, and a blank name takes it away. Players see a name only for hexes in their own Places.
 - **The visits line** says how often and when the Company came. **Count a Visit** marks an unvisited hex as visited. The **eraser** opens **Forget What's Kept Here** (see below).
 - **The Company's Note** is the players' shared note on the hex. You can read and edit it.
+- **Sites**, in the players' windows only, lists the Sites in the hex that you've shared with them. **Open** shows their map of one. Yours are in the Lay of the Land.
 
 Three buttons sit in the window's title bar:
 
@@ -65,7 +68,7 @@ Three buttons sit in the window's title bar:
 
 ### Forget What's Kept Here
 
-The eraser on the visits line opens a window with a tick box for each kind of thing the hex keeps, each with its count: **the Company's visits**, **Spark Table rolls**, **your note**, **your secrets**, **what the players were told**, **Barriers met from here** and **the players' note**. Kinds the hex doesn't hold are left out. **Forget Everything Here** ticks them all, and the visits start ticked. Press **Forget**; this window is the only confirmation.
+The eraser on the visits line opens a window with a tick box for each kind of thing the hex keeps, each with its count: **the Company's visits**, **Spark Table rolls**, **your note**, **your secrets**, **its pictures**, **what the players were told**, **Barriers met from here** and **the players' note**. Kinds the hex doesn't hold are left out. **Forget Everything Here** ticks them all, and the visits start ticked. Press **Forget**; this window is the only confirmation.
 
 ## The Lay of the Land
 
@@ -88,26 +91,48 @@ A line under **To Tell the Players** says where the players stand:
 
 **Tell the players** sends what's in **To Tell the Players** as it stands. Players find it in their Places under **What the Referee Told You**, with when they were told. Each telling is kept, so emptying the box later doesn't take back what they already hold.
 
+### Pictures
+
+Under your notes, **Pictures** keeps pictures with the hex: a castle for a Seat of Power, a view from the pass. The players see none of them until you show one.
+
+- **Add a Picture** opens the file browser, where you choose a picture or upload one. A hex keeps up to 12.
+- Each picture has a box under it for a **caption**, if you want one. It saves as you leave the box, and players read it under the picture.
+- The line under each picture says **Not shown** or **Shown**. **Show the players** opens the picture on the screen of everyone signed in, titled by the hex as they know it, and keeps it for them: from then on it is under **Pictures** when they open the hex in their Places. With no one signed in it is kept for them all the same.
+- **Hide again** takes a picture back from the players. You keep it.
+- Click a picture to open it larger. **Show Players** in that window's title bar shows it, or shows it again.
+- The **cross** in a picture's corner, which appears as you point at it, takes the picture away from the hex, and from the players if they have it. It asks first. The file stays where it is.
+
+Showing a picture of a hex the Company hasn't reached makes it one of their places, as telling them of it does.
+
+Like your **Secrets**, a hidden picture is kept out of everything the players' windows show, but it travels with the Realm's Scene. Don't rely on it against a player who goes looking in the browser's console.
+
+### Sites in the hex
+
+A line for each [Site](Sites) in the hex says how many of its points the players have found, and **Open** opens its map. Under them:
+
+- **New Site here** starts a Site in this hex. Like any new Site, it's deleted again if you close it with nothing drawn or written on it.
+- **Choose Sites** lists every Site you've made. Tick the ones that are here and untick the ones that aren't. A Site is in one hex at a time, so ticking one that's elsewhere moves it here.
+
 ### The tabs
 
 Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows only where the hex has one. Each tab shows its count, kept rolls come first, and its buttons sit at the foot. The tab you choose is kept as you move from hex to hex. While that's **The Land**, a hex with a Myth, Holding or Landmark opens on that tab instead, in that order. A hex drawn again after a roll stays on the tab it's on. The **arrow keys**, **Home** and **End** move between tabs.
 
 | Tab | What it holds |
 | --- | --- |
-| **People** | The people met here, each with a name, their traits and who they have heard of. **Roll a Person** opens the Roll a Person window. |
-| **The Land** | Everything rolled for the land, each go side by side with its date. **Roll the Land** rolls the land, its weather and one feature on the Nature Spark Tables and keeps them. Then **Wilderness Roll here**, **Ask Somebody**, **Search the Hex** and **Look from a Vantage Point**. |
+| **People** | The people met here, each with a name, their traits and who they have heard of. Each People table stands behind a small icon, how they look and sound first. Where a table's two words say two things, each follows its column's heading; under those, a relationship, a task, an ailment and their arms each read as a phrase. Point at one for the table's name. **Roll a Person** opens the Roll a Person window. |
+| **The Land** | Everything rolled for the land, each go side by side with its date. **Roll the Land** rolls the land, its weather and one feature on the Nature Spark Tables, keeps them, and whispers you a short card of what they gave. Then **Wilderness Roll here**, **Ask Somebody**, **Search the Hex** and **Find a Vantage Point**. |
 | **Landmark** (named by its kind) | The Landmark's **Name**, with a die to rename it, and what the Landmark offers. A Sanctum also has its Seer. |
 | **Myth** | The Myth and its page, the Omens seen with **-** and **+**, its Cast, **Open in the Toolkit**, and **Revealed** or **Hidden**. |
-| **Holding** | Who rules it, the Holding's rolls, **Roll Up This Holding**, **Local Mood**, and **Grant to a Knight**. |
+| **Holding** | Who rules it, how things stood when **Local Mood** was last rolled here and when that was (for the Referee only), the Holding's rolls, **Roll Up This Holding**, **Local Mood**, **Make a Domain** or **Open the Domain**, and **Grant to a Knight**. |
 
 **Roll a Person**, **Roll the Land** and **Roll Up This Holding** appear once Import PDF has read the Spark Tables from your book; until then a line says so.
 
-![Places on a visited wilderness hex, with the Referee's Notes at the top of its Lay of the Land, and its The Land tab with one go of kept rolls (Feature, Weather and Land) and its pencil, and Roll the Land, Wilderness Roll here, Ask Somebody, Search the Hex and Look from a Vantage Point](images/places-and-the-lay-of-the-land-tabs.webp)
+![Places on a visited wilderness hex, with the Referee's Notes in two boxes, To Tell the Players and Secrets, near the top of its Lay of the Land, then Pictures, and its The Land tab with one go of kept rolls (Feature, Weather and Land) and its pencil, Roll the Land, Wilderness Roll here, Ask Somebody, Search the Hex and Find a Vantage Point](images/places-and-the-lay-of-the-land-tabs.webp)
 
 #### Changing what was rolled
 
-- **Hover a go** of rolls and click its **pencil** to open **Edit These Rolls**. Reword any roll (leave it empty to go back to what was rolled), tick **Forget this roll**, or press **Forget all of them**.
-- **Hover a person** and click their **pencil** to open **Edit This Person**: their name, each trait, who they have heard of, or **Forget this person**.
+- **Hover a go** of rolls and click its **pencil** to open **Edit These Rolls**. Reword any roll (leave it empty to go back to what was rolled), tick **Forget this roll**, or press **Forget all of them**. Forgetting asks first; answer No and the rolls stay.
+- **Hover a person** and click their **pencil** to open **Edit This Person**: their name, each trait and who they have heard of. **Delete**, beside **Save**, asks first, then takes them out of the hex for good.
 - **Hover a person's name** and click it to rename them in place.
 
 #### Landmark
@@ -115,7 +140,7 @@ Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows 
 - Type a **Name**, or press the **die** (**Name it from a random page**) to take the prompt a random page of your book prints for this kind of Landmark. A line under it says which page it came from.
 - The Landmark's offers, as buttons: a Monument's **Spend a Phase: Restore SPI**, a Hazard's **Push Through** and **Go Back**, a Ruin's **Echo a Myth**. See [Exploring the Wilderness](Exploring-the-Wilderness#landmarks).
 - The blog's Landmarks show more here: a Bridge's **Passage won** tick, a Pond's **Leads To** chip, and whether a Willow stands this Season. See [More Landmarks from the blog](Exploring-the-Wilderness#more-landmarks-from-the-blog).
-- A **Sanctum** shows its Seer, with **Roll the Seer**, **Choose the Seer** (pick any of the book's Seers, with your players' Knights' Seers on top), and **Make this Seer** to bring them into the world as an NPC.
+- A **Sanctum** shows its Seer, with **Roll the Seer**, **Choose the Seer** (pick any of the book's Seers, with your players' Knights' Seers on top), and **Make NPC Sheet** to give them an NPC sheet in the Actors tab.
 
 #### Myth
 
@@ -123,16 +148,25 @@ The Omens seen, the current and next Omen, the Myth's Cast as pills (one already
 
 #### Holding
 
-The **Ruler** row names the Knight and the Domain that rule it; each opens its sheet. **Grant to a Knight** (or **Grant to Another Knight**) picks a Knight to rule it: one with a Domain has that Domain rule it, one without founds a Domain here. Any of the book's Knights can be chosen, or one of the Referee's homebrew Knights from the **Homebrew Knights** group; one not yet in the world is made as an NPC Knight with a Domain. See [Domains and Courts](Domains-and-Courts).
+The **Ruler** row names the Knight and the Domain that rule it; each opens its sheet.
+
+**Open the Domain** opens the sheet of the Domain ruling the Holding, where its arms, Council, Court and Crises are kept. A Holding with none has **Make a Domain** instead: it makes one named for the Holding, with no Knight ruling it yet, and opens it. To change the arms a Holding flies on the map, click the shield at the head of that sheet.
+
+**Grant to a Knight** (or **Grant to Another Knight**) picks a Knight to rule it: one with a Domain has that Domain rule it, and one without takes on the Domain here if nobody rules it, or else founds one. **Knights in the World** lists the Knights already made, the Company's first. **All Knights** lists every Knight of the book, then the Referee's homebrew Knights: one already in the world says who they are and is granted it as they stand, and one not yet in the world is made as an NPC Knight with a Domain. See [Domains and Courts](Domains-and-Courts).
 
 ## Roll a Person
 
 **Roll a Person** on the People tab opens a window of the People Spark Tables, all rolled as it opens.
 
-- **Reroll All** rolls every table again.
+- **Name**, at the top, starts with a random medieval name. Click its die for another, or type your own. Left blank, they get a random name when you save.
+- **With Virtues**, under the name, rolls them VIG, CLA and SPI on d12+d6 each, as the book has the people who serve at a Holding rolled. Only you see the dice. Click its die to roll them again, or write your own over them.
+- **With Guard** gives them the Guard of one of the hirelings in your book, since the book gives a stranger none. The list beside it shows those hirelings and their Guard as examples: pick one to take its Guard, click the die for another, or type a number of your own.
+- **With a weapon** and **With armour**, beside those, hand them one of the common things in your book's Arms & Goods, with what it does. Click its die for another, or write your own over it. All four ticks stay as you leave them for the next person you roll.
+- **No rarer than**, shown once a weapon or armour is ticked, says how rare those may be. The book's only common armour is a Shield, so choose **Uncommon** for a Coat or a Helm as well.
+- **Reroll All** rolls every table again and leaves the name, and what they carry, as it is.
 - **Click a table's die** to reroll that table, or **a column's heading** to reroll that column.
 - **Click an entry** to choose it instead of what was rolled. Click it again to let it go.
-- **Save** keeps the person in the hex with a name nobody else here has, whispers you a card, and closes.
+- **Save** keeps the person in the hex under that name, with their Virtues, Guard, weapon and armour as rows of their own, whispers you a card, and closes.
 
 Nothing is kept until you save.
 

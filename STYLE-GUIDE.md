@@ -32,16 +32,18 @@ All colours, faces and the two small sizes are custom properties on `:root` in `
 | `--bastionland-rule` | `#8a7d6a` | Dashed and dotted lines, input borders, dividers |
 | `--bastionland-rubric` | `#9a3520` | Headings, their hairlines, action icons, a pointed-at word |
 | `--bastionland-blood` | `#8b1e1e` | What is on or due: an active condition, the open tab, a die that is due |
-| `--bastionland-verdigris` | `#2f6150` | Keyboard focus; a Feat or Gambit row under the pointer |
+| `--bastionland-verdigris` | `#2f6150` | Keyboard focus |
 | `--bastionland-spring`, `-harvest`, `-winter` | | A Season's own colour |
 
 Rules:
 
 - **No raw colour outside a token definition.** No hex, no `rgb()` of a colour a token already holds, and no `var(--bastionland-x, #fallback)`. **[Knight]**, guarded by `tests/styles/colour-schemes.test.js`.
 - **Shade and light go through the scheme.** A darkening wash is `rgb(var(--bastionland-shade-rgb) / a)`; a pale well is `rgb(var(--bastionland-sheen-rgb) / calc(a * var(--bastionland-sheen)))`. Never raw black or white, and never `color-mix()` with them, or a dark scheme gets it backwards. **[Knight]**, guarded.
+- **A wash laid over the map is raw black**, as Draw Straws' is and the darkening outside a frame box: it lies on the map and Foundry's own furniture, not on paper, and the scheme's shade turns pale under a dark scheme, which would veil the map in white. **[Open]**
 - **Fade text with `--bastionland-ink-soft`, never with `opacity`.** Faded ink fell below the contrast floor on parchment. Opacity is for glyphs and for a whole row that is switched off. **[Owner]**
 - The page's highlight is `--bastionland-page-sheen`; use the token, don't retype the gradient. **[Knight]**
 - **A shadow comes from one of two tokens**: `--bastionland-lift` under a panel or button held over the map, `--bastionland-float` under a list or preview that drops over a window. A shadow is dark on any paper, so these are the one place raw black is right. **[Owner]**, guarded by `tests/styles/style-guide.test.js`.
+- **A picture's path is never handed to the stylesheet in a custom property.** A `url()` in a variable is read from the folder of the stylesheet that uses it, not the page's, and nothing is drawn. Set `background-image` on the element itself, or use an `<img>`. Guarded for Draw Straws by `tests/apps/straw-draw.test.js`.
 - A local custom property is fine for a value one component computes (`--pill-pad`, `--bastionland-narrow-order`). A second name for a shared colour is not.
 
 ## 3. Type
@@ -74,11 +76,11 @@ Sizes, as the Knight sheet uses them **[Knight]**:
 Rules:
 
 - **Nothing anyone reads is under 14px, and small print is 15px.** A hint is set apart by italic and soft ink, not by being shrunk. The 14px floor is for a die chip, a numbered disc, a tally, a tab, a window-header button. Glyphs are exempt. Use the three size tokens, never a literal `15px` or `14px`. **[Owner]**, guarded by `tests/styles/text-size.test.js` and `tests/styles/style-guide.test.js`.
-- **A hint is italic**, on a sheet, in a dialog and on a card alike. **[Owner]**
+- **A hint is italic**, on a sheet, in a dialog and on a card alike. **[Owner]** The three exceptions are inside a Settings page's groups, where every row has a description, inside the groups of the window that ends a Phase, which are mostly rules, and inside the sections of the window that ends a session: a run of italic is hard to read, so those are upright, in the same soft ink and note size. The line that opens the page or the window is a hint like any other, and italic. **[Owner]**, guarded by `tests/styles/style-guide.test.js`.
 - **No text shadow anywhere**, canvas text included. **[Owner]**
 - **No placeholder is bold.** **[Owner]**
 - **No button or chip label all in capitals in the Caps face.** Its line box centres near its small capitals, so capitals alone sit 0.1em high against whatever they are centred on. Write the label in mixed case and let the face draw the small caps. A heading set in capitals on a line of its own is fine (section headings, a dialog's headings and legends, a Feat's name); where a hairline or an icon sits beside one, that mark carries the nudge, measured at the line height it is drawn at (the section heading's hairline takes `0.125em`). **[Owner]**
-- IM Fell has no bold; the browser fakes one. **Bold is for the lead words of a name, a score's abbreviation, the result just rolled and the chosen row. Never a heading.** **[Owner]**
+- IM Fell has no bold; the browser fakes one. **Bold is for the lead words of a name, a score's abbreviation, the result just rolled and the chosen row. Never a heading.** **[Owner]** The one exception is a column heading over a table of ticks, as in the window that ends a Phase. **[Owner]**
 - **A Caps button at `1rem` is an even number of whole pixels tall, and so is its words' line** (Foundry's own `line-height: normal`, so write none; no padding or height that comes to a fraction). The small capitals then always stand half a pixel under the middle. At another size the box is odd or even as the line is (`0.95rem` has an odd 19px line, so an odd box), and a 14px or 15px button may want one more pixel above the words, as a chat card's buttons do. Otherwise where the button falls on screen decides which way its words round, and half a pixel over the middle reads high. **[Owner]**, guarded by `tests/styles/icon-centre.test.js` for every button rule that sets the face; add one that takes it from a shared rule to the test's list. A label with figures centres on its capitals instead.
 - Small capitals come from the Caps face, not from `font-variant: small-caps` on the body face, which the browser fakes by shrinking capitals. **[Knight]**, guarded.
 - Italic marks a script label, a hint, an empty state, a derived value. The No Italic Text setting removes it, so italic must never be the only thing telling two things apart.
@@ -98,7 +100,9 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 
 - **The page** is `.bastionland-page`: padding `1.25rem 1.5rem 1.5rem`, a `1rem` gap between its rows, the sheen over the paper, body face at 15px, line-height 1.35. A new window's content takes this class instead of painting its own. **[Knight]**
 - **Blocks have no frame.** Columns are `1.6rem` apart down the page and `2rem` across. **[Knight]**
-- **A boxed well** (a rich text box, a dialog's fieldset, code) is a 1px `--bastionland-rule` border, `3px` radius, and a sheen fill. **[Knight]**
+- **A boxed well** (a rich text box, a dialog's or an Item window's fieldset, code) is a 1px `--bastionland-rule` border, `3px` radius, and a sheen fill. **[Knight]**
+- **A card on a sheet** shows somebody the page only reports on: a Domain's raised Warbands, a Knight's Squire (`.bastionland-squire-card`). A Warband's has a frame, a 1px rule border with a 4px rubric banner down its left edge and a `3px` radius, and the stripe's wash of ink behind it. A card with score boxes has neither frame nor wash: it stays on the plain paper, every row starting at the picture's edge. Inside, the sheet's own picture-and-name row with the name in the Caps face, then their scores down the card as the Knight sheet's front page has them, a size smaller (`.bastionland-scores--card`, from `bastionland.glance-scores`): each named beside its solid box and its dotted one, the Armour a little after VIG's boxes, then the conditions on them as the sheet's own pills. A dotted line parts one person from the next: a Squire and their steed share the card side by side where the column has room (a container query on the block), and stack where it hasn't. Its scores are changed on their own sheet, but what's wanted in play is done from the card, by whoever plays them: a Virtue's name rolls its Save, crossed swords before a weapon attack with it, and a broken heart beside the name, always in sight, takes their Damage. **[Knight]** The Referee Toolkit's Company page draws the same card for everybody in the Company, a band to each Knight (`.bastionland-gm-toolkit__band`): four across where the page has room, each kind in its own column, and two by two where it hasn't. There it is to read only, so it carries none of those controls; a name or a picture opens the sheet.
+- **The rule shown while the game is paused** lies on Foundry's own dark band rather than on parchment, so it reads as part of the pause: Foundry's light inks, centred, in every scheme (`.bastionland-pause-rules`). **[Owner]**
 - **Radii** **[Owner]**: `3px` for anything on the page (a button, a box, a card, a framed picture, a square chip); `6px` for a panel that floats over the map; `999px` for a pill; `50%` for a disc; `2px` for a striped row; `0.6rem` for a score box alone. Never Foundry's `4px` (guarded). The tab rail and the time banner hanging from the top of the screen keep their own larger corners.
 - **Shadows.** Nothing lying on the page casts one; set `box-shadow: none` on anything Foundry would shade. Only what floats has a shadow, from `--bastionland-lift` or `--bastionland-float`. The tab rail throws its own to the side it hangs from. **[Owner]**
 - **Stripes.** Every other row of a stock list or a table takes `color-mix(in srgb, var(--bastionland-ink) 6%, transparent)`. A stock list is `.bastionland-items--zebra`: `padding: 0.2rem 0.35rem` and no gap between rows. **[Owner]**
@@ -111,9 +115,12 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 - A shared button is `flex: 1 1 8rem`. Placed straight in a flex column, that basis becomes its height, so give it `flex: none` there.
 - A `<button>` with no class of its own still takes the Caps face at `1rem` and a `3px` corner, from one rule with no specificity near the top of `mythic-bastionland.css`; without it Foundry draws a plain button in its own sans face at 14px. It stays Foundry's 28px tall. Give a button `.bastionland-button` when it should be the full solid button.
 
+**Closing button** (`.bastionland-window-finish` in a `.bastionland-window-footer`): a window with one closing action, such as Realm Appearance's Apply, keeps it in a footer the page scrolls over. The solid button a size up: `2.375rem` high, `1.05rem` words. **A button over the map** takes `.bastionland-map-button`: paper, a `6px` corner and the lift.
+
 **Action line** (`.bastionland-toolbar--actions`): a sheet's actions in play, read as a line of the page. Small caps at `1.05rem` between two hairlines, rubric icons, a rubric lozenge between entries, no boxes. Hover reddens the entry and underlines its words. **[Knight]**
 
-- One-off setup actions (Domain, Knight a Squire) go in the window's title bar as header buttons, not in the action line. **[Knight]**
+- One-off setup actions (Knight a Squire) go in the window's title bar as header buttons, not in the action line. One that belongs to a block on the page goes at that block's foot instead, as Found a Domain does under Domain Posts. One that is rarely wanted, such as New Knight, goes in the menu under Toggle Controls instead (`_getHeaderControls`), where `HeaderMenuMixin` also puts Foundry's Copy Document UUID; a new document sheet takes that mixin. **[Knight]**
+- What a sheet's owner has still to do before it's finished is a second action line under the header (`.bastionland-todo`): its opening words in blood, set as a button's words are, then a button for each thing, which goes once it's done. It asks only for what the book requires. **[Knight]**
 
 **Quiet add** (`.bastionland-add`): a text button under a list, soft ink at note size, ink and an underline on hover. **Add a row** (`.bastionland-button--add`): a dashed bar the full width of the section. Neither is a solid button. **[Knight]**
 
@@ -125,6 +132,7 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 - A number that matters is a `.bastionland-box`: 3px ink border for the current value, 2px dotted rule for the maximum (`--max`). **[Knight]**
 - Native inputs, selects, tick boxes and buttons are coloured through Foundry's own variables, already remapped inside `.bastionland-page` and `.bastionland-dialog`. Don't restyle a field per window. **[Knight]**
 - Every `<select>` in a system window drops the parchment list (`module/apps/dropdown.js`). The pointed-at row takes `--bastionland-paper-deep` and rubric, not a bar of another colour. **[Knight]**
+- A `<select>` too long to look down takes `data-search` (the search box's placeholder) and `data-search-none` (what it says when nothing is found): its list then opens with a search box over the rows.
 - **A die that fills a field sits at the field's right end, on the same line**, inside the same `.form-fields`. The general rule already handles it; no per-window fix. **[Owner]**
 - **No text box whose words are thrown away.** A dialog asks for text only if it is stored and read again. **[Owner]**
 
@@ -138,7 +146,6 @@ Use `.bastionland-heading` for every section heading: rubric, Caps face, `1.35re
 | A clickable word, with its icon | Turns `--bastionland-blood`; no line or box at rest |
 | A choice pill | Circled in the rule colour; in ink once chosen |
 | An item's name; a quiet add | Underlines |
-| A Feat or Gambit row | Turns verdigris |
 | An icon button | Gets its disc |
 
 - **Only a page number has a dotted underline.** No other clickable thing gets one, and no plain word gets a box round it on hover. **[Owner]**
@@ -179,6 +186,8 @@ Anything pill-shaped that holds words carries **`bastionland-pill`** and sets on
 
 Spacing is in `rem`, from a short set **[Knight]**: `0.1`, `0.2`, `0.3`/`0.35`, `0.4`, `0.5`/`0.55`, `0.9`/`1`, `1.6`. Tight things (a row's parts) take `0.3` to `0.4rem`; a list's rows `0.2` to `0.55rem`; blocks `1.6rem`. Reach for a neighbour's value before inventing one.
 
+In an Item's window a label, its fields and its hint stand `0.3rem` apart, tick boxes `0.4rem`, and one group from the next `0.9rem`, inside a fieldset as outside it. The gap does the spacing: a hint there has no margin of its own.
+
 Motion:
 
 - A reveal or a hover fade is `120ms`. **[Knight]** Longer times are in use for a card landing or a panel sliding. **[Open]**
@@ -189,6 +198,7 @@ Motion:
 
 A sheet with pages uses the shared icon rail (`templates/actor/tab-rail.hbs`, `module/sheets/tab-rail.js`), hung outside the window's right edge. One rule serves the Knight, NPC, Domain and Toolkit. The open tab is a blood square with a paper glyph; a pointed-at one takes a faint wash of the rule colour (`color-mix(in srgb, var(--bastionland-rule) 22%, transparent)`). Chronicle comes last, then Settings. **[Owner]** for the order.
 
+- A dialog or a window too tall for one page takes the worded rail down its left side (`.bastionland-rail-dialog`, `module/apps/dialog-rail.js`): New Realm, Creating a Realm, and a weapon's, armour's, gear's or Ability's window. **[Owner]** The banner naming the page is left out where the window already has a header.
 - **A rail's open page is filled in blood**, whether the rail is icons or words: the sheet rail, a rail dialog, the Knighthood guide, a journal's list of pages. **[Owner]**
 - **A pressed toggle, or the chosen one of a segmented pair, is filled in ink.** **[Owner]**
 - Verdigris is for the keyboard's focus. The heraldry painter and the Realm palette still mark a choice with it. **[Open]**
@@ -202,12 +212,17 @@ A sheet with pages uses the shared icon rail (`templates/actor/tab-rail.hbs`, `m
 - The frame and title bar stay Foundry's. Everything inside is parchment.
 - Every window and dialog is resizable (`tests/apps/resizable-windows.test.js`).
 - A new end-of-Phase question goes in the Phase end window, not a new pop-up. **[Owner]**
+- Deleting anything kept asks first with `confirmDelete`, one thing or many, and a no loses nothing. A dialog's own Delete button stands beside Save in `bastionland-dialog__delete`. Guarded by `tests/apps/confirm-deletion.test.js`. **[Owner]**
 - Foundry's own File Picker, Settings and image popout are left as Foundry draws them. **[Owner]**
 
 **Chat cards.**
 
 - A card's template opens with an element carrying `bastionland-card`; the message itself takes the card's paper, so the colour fills the box. Guarded by `tests/styles/card-fill.test.js`.
 - One title in the Display face at `1.5rem`, a hairline under the header, body at 15px.
+- A card's title says what the card is, never which hex it's about. The hex is a chip on the line under it, from the `bastionland.hex-target` partial. **[Owner]**, guarded by `tests/chat/hex-target.test.js`.
+- A card that lists a hex in every row, as the Realm Key does, ends each row with the scope alone (`iconOnly=true`): an icon button at the row's right edge, with the hex in its tooltip. A chip in every row makes the card busy. **[Owner]**
+- The Damage on an Attack's card stands in a band of its own, `.bastionland-card__damage`: a `5px` blood banner down its left edge, a 12% wash of blood behind, and a burst and the number in blood, with how it was come by beside them. It is the one band of its kind on a card, so it stays easy to find. **[Owner]**
+- A card posted to say what became of one of the table, as Draw Straws' and Seerbones' are, puts it in the same band, `.bastionland-card__result` (`result: { who, what }` in `report.hbs`): the name large in Caps and blood, what befell them under it in ink. It is never left to the italic line under the title. **[Owner]**
 - No `svg`, `canvas` or `path` in a card: the server strips them. Dice are drawn by the `die-face` partial with a CSS mask (`tests/styles/chat-dice.test.js`).
 - A card painted in a Phase's or Season's colours sets its own paper, ink, soft ink and rule, and takes parchment's other inks.
 
@@ -252,7 +267,7 @@ What the tests hold, and what they don't:
 | Dialog skin; resizable windows | `tests/apps/dialog-style.test.js`, `tests/apps/resizable-windows.test.js` |
 | No page numbers in tooltips or alerts | `tests/tooltips.test.js`, `tests/notifications.test.js` |
 | Macro icons | `tests/assets.test.js` |
-| Size tokens; no 4px corner; shadows from the two tokens; blood on hover; Caps-face small caps; a plain button's face; italic hints; no bold heading; inert and solid icons | `tests/styles/style-guide.test.js` |
+| Size tokens; no 4px corner, a field's included; shadows from the two tokens; blood on hover; Caps-face small caps; a plain button's face; italic hints; an Item window's fieldsets and gaps; no bold heading; inert and solid icons | `tests/styles/style-guide.test.js` |
 | The Company button still under Reduce Motion | `tests/styles/map-buttons.test.js` |
 | No text shadow; no bold placeholder; no click ring | A blanket CSS rule each, no test |
 | Fade with soft ink, not opacity | Nothing |

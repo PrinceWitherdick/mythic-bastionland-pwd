@@ -16,6 +16,9 @@ export const colourNumber = (hex) => Number(hex.replace("#", "0x"));
 /** The same ink for the canvas. */
 export const INK_HEX = colourNumber(INK);
 
+/** The page's paper, --bastionland-paper in the stylesheet: what shows through heraldry left unpainted. */
+export const PAGE_PAPER = "#efe8d8";
+
 /** The paper the Realm's names and marks are lettered on, for the canvas. */
 export const PAPER_HEX = 0xf4ecd8;
 

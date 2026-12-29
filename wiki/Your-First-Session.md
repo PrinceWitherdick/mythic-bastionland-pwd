@@ -15,7 +15,7 @@ The window has two columns.
 | **Your Rulebook** | Bring in your own PDF of the book. See below. |
 | **The Company** | How many Knights have followed the call, and **Knight Those Subjects** to make them. |
 | **Solo Mode** | Tick it if you are playing alone. See [Solo Play](Solo-Play). |
-| **Where Things Are** | A short list of where Knights, Realms, Sites and the Referee's tables are made. |
+| **Where Things Are** | A short list of where Knights, Realms, Sites and the Referee's tables are. |
 | **Skip the Tours** | Stops the two Realm Tours starting by themselves. |
 | **Make Your First Realm** | Shown while the world has no Realm yet. Closes the Welcome and starts New Realm. |
 | **Done** | Closes the window. |
@@ -34,6 +34,8 @@ A new world also whispers the Referees a few cards in chat:
 - **Your First Realm**, with a **Create a Realm** button that starts New Realm.
 - **Recommended Modules**, naming Dice So Nice!, Sequencer and JB2A, SoundFx Library, FXMaster and Tokenizer, with a **Manage Modules** button. It is left out when every one of them is already on. See [Installing and Recommended Modules](Installing-and-Recommended-Modules).
 
+A roll you make to the Referees alone, or to yourself, never appears in the players' chat, not even as a row of question marks.
+
 ## The Company of Knights
 
 Each player needs a Knight. You have two ways to give them one.
@@ -50,7 +52,7 @@ Click **New Realm** at the top of the Scenes tab (or **Make Your First Realm** i
 1. On **The Realm** page, give it a name. The seed can stay as it is.
 2. On **The Company** page, leave **Place the Company on the map** ticked and choose the Company's **Start**: Wanderer, Courtier or Ruler. Pick a picture for the Company Token if you like.
 3. Click **Roll the Realm**.
-4. The **Keep this Realm?** window opens at the foot of the map. Click **Roll again** until you like what you see, then **Keep this Realm**.
+4. The **Keep this Realm?** window opens at the foot of the map. Click **Roll again** until you like what you see, or click one of the small maps to go back to a Realm you rolled past, then **Keep this Realm**.
 
 The Realm Key, with every Myth, Holding and Seer, is whispered to the Referees. Players never see it. Every way of making a Realm is on [Making a Realm](Making-a-Realm).
 
@@ -60,7 +62,8 @@ One Token stands for the whole Company. It belongs to no Actor, so every player 
 
 - A **Courtier** Company starts at the Seat of Power by itself.
 - For a **Wanderer** or **Ruler** Company, you are handed the Token to carry. A faint copy follows the pointer and snaps to the hex under it. **Left-click** a hex to stand it there. **Right-click** or press **Escape** to put it down later.
-- Whenever a Realm has no Company Token, a **Place the Company** button stands over the top edge of the map for the Referee. Click it to carry the Company again.
+- While you carry a **Wanderer** Company, **Arrive at the Edge** over the map rolls them a random hex along the Realm's edge instead. Any hex there may come up, a Lake included. Tick **Dry land only** beside the button to keep them out of the water; your browser remembers the choice.
+- Whenever a Realm has no Company Token, a **Place the Company** button stands over the top edge of the map for the Referee. Click it to carry the Company again. **Re-roll**, to its left, rolls the Realm again and opens **Keep this Realm?** once more.
 
 If the Token is ever deleted, a card whispered to the Referees offers **Put them back**. More on [Travels and Places](Travels-and-Places#the-company-token).
 
@@ -69,7 +72,7 @@ If the Token is ever deleted, a card whispered to the Referees offers **Put them
 The system uses Foundry's Tours to point at the buttons you need first.
 
 - **Your First Realm** plays when you first close the Welcome, if no Realm exists yet. It opens the Scenes tab and points at **New Realm**.
-- **The Realm's Buttons** plays once the world's first Realm is made. It points at the two buttons beside the sidebar: the footprints (**Mark the Hexes Visited**) and **Places**.
+- **The Realm's Buttons** plays once the world's first Realm is made. It points first at the crown in the scene controls, opening the Realm tools beside it, then at the two buttons beside the sidebar: the footprints (**Mark the Hexes Visited**) and **Places**. When it ends, the controls you had in hand come back.
 
 The second Tour waits until you have finished placing the Company, so its overlay never takes that click. Tick **Skip the Tours** in the Welcome to stop them starting by themselves; the choice is kept in this browser, for every world you open in it. Either Tour can be played at any time from Foundry's **Tour Management** window.
 
@@ -77,7 +80,7 @@ The second Tour waits until you have finished placing the Company, so its overla
 
 Once the Realm is on screen:
 
-- The **Phase, Season and Age** hang as one bar at the top of the screen for everyone. For a Referee, clicking it lets down **Next Phase**, **Weeks Pass**, **Months Pass**, **A Year Passes** and **End the Session**. See [Time, Phases and Seasons](Time-Phases-and-Seasons).
+- The **Phase, Season and Age** hang as one bar at the top of the screen for everyone. For a Referee, clicking it lets down **Next Phase**, **Weeks Pass**, **Months Pass**, **Years Pass** and **End the Session**. See [Time, Phases and Seasons](Time-Phases-and-Seasons).
 - **Travel** sits on the left of the map and **Rest and Exploration** on its right, with the rules and the Referee's roll buttons. See [Exploring the Wilderness](Exploring-the-Wilderness).
 - The footprints and **Places** buttons stand just left of the sidebar. See [Places and the Lay of the Land](Places-and-the-Lay-of-the-Land) and, for players, [Travels and Places](Travels-and-Places).
 - The crown in the scene controls holds the Referee's Realm tools. See [Painting and Editing the Realm](Painting-and-Editing-the-Realm).

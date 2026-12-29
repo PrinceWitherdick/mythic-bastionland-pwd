@@ -308,6 +308,18 @@ export async function timelineArrivals(scene, hexes) {
 }
 
 /**
+ * The Company never came to some hexes after all, as on a move taken back:
+ * their arrivals come off the Timeline, so a true one later is written. A
+ * Landmark found there stays found, and so does its row.
+ * @param {Scene} scene
+ * @param {{col: number, row: number}[]} hexes Each with no visit left.
+ * @returns {Promise<void>}
+ */
+export async function timelineArrivalsForgotten(scene, hexes) {
+	if (hexes.length) await forgetEverywhere(hexes.map((hex) => ({ key: timelineKeys.visit(scene.id, hex), source: "visit" })), [COMPANY_TRACK, scene]);
+}
+
+/**
  * The Company keeps a note on a hex: on the Company's thread and the Realm's,
  * the latest words written over the last, in the Season they were written.
  * A note cleared takes its row with it.
@@ -493,12 +505,50 @@ export const omensMet = (context) => ({ [OMENS_OPTION]: context });
  */
 export async function timelineOmens(scene, myth, { from, to, hex = null, news = false }) {
 	const id = completedMythId(scene.id, myth);
-	if (to < from) await forgetEverywhere(Array.from({ length: from - to }, (_, index) => timelineKeys.omen(id, to + index + 1)), [COMPANY_TRACK, scene]);
+	const title = t(news ? "timeline.auto.omenNews" : "timeline.auto.omen", { number: myth.number });
+	await omenRows(scene, { from, to, hex, key: (omen) => timelineKeys.omen(id, omen), title: () => title });
+}
+
+/**
+ * A row for each Omen newly come to pass, on the Company's thread and the
+ * Realm's; or the rows of those taken back, forgotten.
+ * @param {Scene} scene
+ * @param {object} omens
+ * @param {number} omens.from How many had come to pass.
+ * @param {number} omens.to How many have now.
+ * @param {{col: number, row: number}|null} omens.hex Where.
+ * @param {(omen: number) => string} omens.key Each one's row, by its number from 1.
+ * @param {(omen: number) => string} omens.title
+ */
+async function omenRows(scene, { from, to, hex, key, title }) {
+	const tracks = [COMPANY_TRACK, scene];
+	if (to < from) await forgetEverywhere(Array.from({ length: from - to }, (_, index) => key(to + index + 1)), tracks);
 	if (to <= from) return;
 	const { place } = placeOf(scene, hex);
-	const title = t(news ? "timeline.auto.omenNews" : "timeline.auto.omen", { number: myth.number });
-	const met = Array.from({ length: to - from }, (_, index) => ({ source: "omen", key: timelineKeys.omen(id, from + index + 1), title, place }));
-	await recordOnTracks([COMPANY_TRACK, scene], met);
+	const omens = Array.from({ length: to - from }, (_, index) => from + index + 1);
+	await recordOnTracks(tracks, omens.map((omen) => ({ source: "omen", key: key(omen), title: title(omen), place })));
+}
+
+/**
+ * Omens of a Holding's Thread come to pass, or are taken back
+ * (actions/holding-threads.js): one row for each, on the Company's thread and
+ * the Realm's. The players are told of each as it comes, at court or as news,
+ * so the row says where and which, and never the Referee's words for it.
+ * @param {Scene} scene
+ * @param {{id: string, hex: {col: number, row: number}}} holding
+ * @param {object} omens
+ * @param {number} omens.from How many had come to pass.
+ * @param {number} omens.to How many have now.
+ * @param {number} omens.count How many the Thread has.
+ */
+export async function timelineThreadOmens(scene, holding, { from, to, count }) {
+	await omenRows(scene, {
+		from,
+		to,
+		hex: holding.hex,
+		key: (omen) => timelineKeys.threadOmen(scene.id, holding.id, omen),
+		title: (number) => t(number >= count ? "timeline.auto.threadLast" : "timeline.auto.threadOmen", { number })
+	});
 }
 
 /**

@@ -34,6 +34,9 @@ import { omensMet, timelineLandmarkFound } from "./timeline-events.js";
 import { liveRealm } from "./myth-notes.js";
 import { omenSceneChips, omenSceneIds } from "./omen-scenes.js";
 import { drawWildernessTable, wildernessTableAt, wildernessTableLine } from "./wilderness-table.js";
+import { isCampaignRealm } from "../rules/realm-documents.js";
+import { isPractice } from "../rules/tutorial.js";
+import { played } from "../played.js";
 
 /**
  * Where the Company stands: the selected Tokens, or else every Token with a
@@ -112,11 +115,12 @@ export function realmAndCompany(scene, hex = null) {
 /**
  * The Realm the Company stands in, found without a word to anybody: the one on
  * the canvas, then the one the players are shown, then any other, each first
- * where the Company's own Token is.
+ * where the Company's own Token is. Never the Tutorial's practice Realm, whose
+ * Company is another one.
  * @returns {Scene|null} Null where no Realm shows where the Company is.
  */
 export function companyRealm() {
-	const realms = [...new Set([canvas?.scene, game.scenes.active, ...game.scenes])].filter((scene) => scene && isRealmScene(scene));
+	const realms = [...new Set([canvas?.scene, game.scenes.active, ...game.scenes])].filter(isCampaignRealm);
 	return realms.find((scene) => findCompanyToken(scene)) ?? realms.find((scene) => findCompany(scene, sceneGeometry(scene)).hex) ?? null;
 }
 
@@ -232,7 +236,7 @@ export async function wildernessRoll({ scene = canvas.scene, hex = null, phase =
 		// The Landmark is met once, however often the dice turn it up.
 		const landmarkSeen = outcomes.some(({ result }) => result === "landmark");
 		const { outcome, city } = rolling
-			? await rollOutcome({ whole, situation, table, mode, season: calendar.season, again, landmarkSeen, rolls })
+			? await rollOutcome({ scene, whole, situation, table, mode, season: calendar.season, again, landmarkSeen, rolls })
 			: { outcome: wildernessOutcome(whole, situation), city: null };
 		if (city) cityOmens.push(city);
 		outcomes.push(outcome);
@@ -266,6 +270,7 @@ export async function wildernessRoll({ scene = canvas.scene, hex = null, phase =
 		...recorded
 	]);
 	for (const drawn of cityOmens) await postCityOmen(drawn);
+	played("wilderness", { scene });
 
 	const outcome = outcomes.length === 1 ? outcomes[0] : { result: "several", outcomes };
 	// Made for the Company's hex before the Phase ends, as they came in, from the rules beside the map or the
@@ -282,6 +287,7 @@ export async function wildernessRoll({ scene = canvas.scene, hex = null, phase =
 /**
  * Roll one result of the Wilderness Roll, and whatever picks the Myth it falls to.
  * @param {object} options
+ * @param {Scene} options.scene
  * @param {object} options.whole The whole Realm, so one whose Myths are all resolved has nothing left to show rather than no Myths.
  * @param {ReturnType<typeof wildernessSituation>} options.situation
  * @param {import("../rules/wilderness-table.js").WildernessTable} options.table
@@ -293,7 +299,7 @@ export async function wildernessRoll({ scene = canvas.scene, hex = null, phase =
  * @returns {Promise<{outcome: object, city: object|null}>} `city` where an Omen of the City comes in place of a random
  *   Myth's (p172): the one drawCityOmen rolled, for its card to follow.
  */
-async function rollOutcome({ whole, situation, table, mode, season, again, landmarkSeen, rolls }) {
+async function rollOutcome({ scene, whole, situation, table, mode, season, again, landmarkSeen, rolls }) {
 	// A table with nothing else on it would be rolled over for ever, so there it's let go as all clear.
 	const rollOver = again && settlesWithoutTwice(table, mode);
 	let roll;
@@ -307,7 +313,8 @@ async function rollOutcome({ whole, situation, table, mode, season, again, landm
 	if (again && result === "twice") return { outcome: { result: "allClear", d6 }, city: null };
 
 	// Worthy while a living Knight-Radiant rides with the Company, unless the Referee has said otherwise.
-	const worthy = cityOmenReplaces(result, cityQuestWorthy(game.actors.filter(inCompany), cityQuestSetWorthy()), cityOmensSeen());
+	// The City's Omens are the campaign's, so none is spent on the practice ground.
+	const worthy = !isPractice(scene) && cityOmenReplaces(result, cityQuestWorthy(game.actors.filter(inCompany), cityQuestSetWorthy()), cityOmensSeen());
 	// Rolled now, so where it ends the quest a later result of the same roll goes back to the Myths.
 	const city = worthy ? await drawCityOmen() : null;
 	// No Myth's Omen is spent when the City's stands in for it.
@@ -346,7 +353,8 @@ async function meetOutcome({ scene, g, where, outcome, city, phase, index, calen
 
 	// A Curse throws the Company off course, so the next travelling Phase is blind (p14): the Company's
 	// own roll, not one the Referee makes for a hex it isn't in. Where nothing says where it is, it's the Company's.
-	if (outcome.landmark && throwsOffCourse(outcome.landmark.type) && companyMayBeAt(scene, g, where)) await strikeOffCourse(calendar);
+	// A Curse on the practice ground throws nobody of the campaign's off course.
+	if (outcome.landmark && !isPractice(scene) && throwsOffCourse(outcome.landmark.type) && companyMayBeAt(scene, g, where)) await strikeOffCourse(calendar);
 
 	const drawn = outcome.draw ? await drawWildernessTable(outcome.draw) : null;
 	if (drawn?.roll) rolls.push(drawn.roll);
@@ -368,6 +376,8 @@ function resultContext({ index, outcome, revealLandmark, scene, city, named, pha
 			complete: outcome.complete,
 			omen: t("realm.wilderness.omen", { omen: outcome.omen, count: OMEN_COUNT }),
 			omenText: outcome.complete ? null : entry?.omens?.[outcome.omen - 1] ?? null,
+			// A rule the page sets on all its Omens, such as where the Company must be to meet them.
+			omensNote: outcome.complete ? null : entry?.omensNote || null,
 			// The Scenes the Referee linked to the Omen just met, each to be activated from the card.
 			scenes: outcome.complete ? [] : omenSceneChips(omenSceneIds(scene, outcome.myth, { entry })[outcome.omen - 1])
 		};

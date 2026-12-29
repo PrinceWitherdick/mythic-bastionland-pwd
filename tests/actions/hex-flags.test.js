@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../module/actions/realm.js", () => ({ isRealmScene: (scene) => Boolean(scene?.realm), expansionUnderWay: (scene) => scene?.expanding ?? null }));
 vi.mock("../../module/chat/cards.js", () => ({ warn: vi.fn() }));
 
-const { hexFlagEditor } = await import("../../module/actions/hex-flags.js");
+const { hexFlagEditor, writeHexFlags } = await import("../../module/actions/hex-flags.js");
 const { SYSTEM_ID } = await import("../../module/system-id.js");
 const { warn } = await import("../../module/chat/cards.js");
 
@@ -70,5 +70,42 @@ describe("hexFlagEditor", () => {
 		await expect(second).resolves.toBe(false);
 		expect(scene.update).toHaveBeenCalledTimes(1);
 		expect(warn).toHaveBeenCalledWith("realm.hexesExpanding");
+	});
+});
+
+describe("writeHexFlags", () => {
+	const names = hexFlagEditor({ flag: "names", version: 1, read: () => ({ hexes: {} }) });
+	const named = names.change((before) => ({ ...before, hexes: { "1,1": { name: "Ashford" } } }));
+
+	it("sends several flags' changes in one write, leaving out one with none", async () => {
+		const noted = edit.change((before) => ({ ...before, hexes: { ...before.hexes, "1,1": { note: "A bridge" } } }));
+		await expect(writeHexFlags(scene, [noted, named])).resolves.toBe(true);
+		expect(scene.update).toHaveBeenCalledOnce();
+		const [[update]] = scene.update.mock.calls;
+		expect(update[path("hexes", "1,1")]).toEqual({ replaced: { note: "A bridge" } });
+		expect(update[`flags.${SYSTEM_ID}.names.hexes.1,1`]).toEqual({ replaced: { name: "Ashford" } });
+
+		scene.update.mockClear();
+		await writeHexFlags(scene, [edit.change((before) => before), named]);
+		expect(Object.keys(scene.update.mock.calls[0][0]).some((key) => key.includes(".notes."))).toBe(false);
+	});
+
+	it("writes nothing where none of them changes", async () => {
+		await expect(writeHexFlags(scene, [edit.change((before) => before), names.change((before) => before)])).resolves.toBe(false);
+		expect(scene.update).not.toHaveBeenCalled();
+	});
+
+	it("waits on a write to any of them, and reads each flag only then", async () => {
+		let release;
+		scene.update.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+		const first = edit(scene, (before) => ({ ...before, hexes: { ...before.hexes, "3,3": { note: "A well" } } }));
+		const read = vi.fn((before) => ({ ...before, hexes: { ...before.hexes, "4,4": { note: "A mill" } } }));
+		const both = writeHexFlags(scene, [named, edit.change(read)]);
+		await vi.waitFor(() => expect(scene.update).toHaveBeenCalledTimes(1));
+		expect(read).not.toHaveBeenCalled();
+		release();
+		await expect(first).resolves.toBe(true);
+		await expect(both).resolves.toBe(true);
+		expect(scene.update).toHaveBeenCalledTimes(2);
 	});
 });

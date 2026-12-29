@@ -1,30 +1,35 @@
+import { isActiveGM } from "../active-gm.js";
 import { hexTarget } from "../chat/hex-target.js";
 import { loadArtIndex, mythEntry, seerEntry, sparkPageOf, withPage } from "../book-art/art-index.js";
 import { postCard, t, warn } from "../chat/cards.js";
 import {
 	HEX_LORE_VERSION,
 	HEX_PROMPT_MODES,
+	addPicture,
 	arrivalSparkSet,
 	changeSpark,
 	editSparks,
-	forgetRecord,
 	forgetSpark,
 	normaliseHexLore,
 	normaliseRecord,
+	promptAsSentence,
 	recordSpark,
 	renameSpark,
 	rollsOnArrival,
+	setMood,
 	setNote,
 	setSecret,
 	sparkFromRoll,
 	takenEntries,
 	wildernessSparkSet
 } from "../rules/hex-lore.js";
-import { editedPerson, hexesWithPeople, personView } from "../rules/people.js";
+import { editedPerson, hexesWithPeople, personLayout, personView } from "../rules/people.js";
+import { armsLabels } from "../rules/person-arms.js";
 import { OMEN_COUNT, barriersAround, featureAt, hexSummary, holdingName } from "../rules/realm.js";
 import { hexKey } from "../rules/realm-geometry.js";
 import { liftRealmFog } from "./realm-fog.js";
 import { SPARK_PAGES } from "../rules/spark-tables.js";
+import { played } from "../played.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { hexFlagEditor } from "./hex-flags.js";
@@ -46,9 +51,20 @@ export const sparkWhen = (spark) => (spark.when ? t("hexLore.when", { when: cale
  * A roll kept in a hex, as the hex’s lists show it: a person is read back into their name and traits,
  * and when it was rolled is the bare date, on a line under its table.
  * @param {import("../rules/hex-lore.js").HexSpark} spark
- * @returns {{id: string, table: string, prompt: string, when: string|null, person: ReturnType<typeof personView>}}
+ * @returns {{id: string, table: string, prompt: string, when: string|null, person: (ReturnType<typeof personView> & ReturnType<typeof personLayout>)|null}}
+ *   A person with their traits laid out as well, for reading at the table.
+ * @param {object[]} [tables] The People page's tables, as the art index holds them, which tell a person's words apart.
  */
-export const sparkView = (spark) => ({ id: spark.id, table: spark.table, prompt: spark.prompt, when: spark.when ? calendarLabel(spark.when) : null, person: personView(spark) });
+export function sparkView(spark, tables = []) {
+	const person = personView(spark);
+	return {
+		id: spark.id,
+		table: spark.table,
+		prompt: spark.prompt,
+		when: spark.when ? calendarLabel(spark.when) : null,
+		person: person && { ...person, ...personLayout(person.traits, armsLabels(t), tables) }
+	};
+}
 
 /**
  * What the Realm says stands in a hex, for GMs: its Holding, Myth, Landmark
@@ -155,17 +171,17 @@ export function getHexRecord(scene, hex) {
  */
 export const hexesWithPeopleIn = (scene) => hexesWithPeople(isRealmScene(scene) ? scene.getFlag(SYSTEM_ID, HEX_LORE_FLAG) : null);
 
-/**
- * Change what's recorded for hexes, in one write. GMs only.
- * @type {(scene: Scene, edit: (lore: object) => object) => Promise<boolean>}
- */
-const editHexLore = hexFlagEditor({ flag: HEX_LORE_FLAG, version: HEX_LORE_VERSION, read: getHexLore });
+/** Change what's recorded for hexes, in one write. GMs only. */
+export const editHexLore = hexFlagEditor({ flag: HEX_LORE_FLAG, version: HEX_LORE_VERSION, read: getHexLore });
 
 /** Write what's in a hex, in the GM's own words, to tell the players. @returns {Promise<boolean>} */
 export const writeHexNote = (scene, hex, note) => editHexLore(scene, (lore) => setNote(lore, hex, note));
 
 /** Write what the GM keeps to themselves about a hex, which Tell the players never sends. @returns {Promise<boolean>} */
 export const writeHexSecret = (scene, hex, secret) => editHexLore(scene, (lore) => setSecret(lore, hex, secret));
+
+/** Keep a Holding's Local Mood as it was just rolled, dated now, in place of the last. @returns {Promise<boolean>} */
+export const keepHexMood = (scene, hex, { result, d6 }) => editHexLore(scene, (lore) => setMood(lore, hex, { result, d6, when: { ...getCalendar() } }));
 
 /**
  * Write the GM's notes for several hexes in one write.
@@ -187,8 +203,8 @@ export const editHexSparks = (scene, hex, changes) => editHexLore(scene, (lore) 
 /** Change a person kept in a hex: their name, traits and what they've heard (editedPerson). @returns {Promise<boolean>} */
 export const editHexPerson = (scene, hex, id, changes) => editHexLore(scene, (lore) => changeSpark(lore, hex, id, (spark) => editedPerson(spark, changes)));
 
-/** Forget the note, the secrets and every roll kept for a hex, or whichever of them `parts` names. @returns {Promise<boolean>} */
-export const forgetHexRecord = (scene, hex, parts) => editHexLore(scene, (lore) => forgetRecord(lore, hex, parts));
+/** Keep a picture with a hex, the Referee's own until it's shown (actions/hex-pictures.js). @returns {Promise<boolean>} */
+export const keepHexPicture = (scene, hex, picture) => editHexLore(scene, (lore) => addPicture(lore, hex, picture));
 
 /**
  * Keep rolls in a hex in one write, however many there are. They share a batch, so the hex's list
@@ -211,23 +227,21 @@ const sparkPage = async (key) => sparkPageOf(await loadArtIndex(), key);
  * for the lot.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
- * @param {{page: object, table: object, results: {column: string, roll: number, entry: string|null}[]}[]} made
+ * @param {object} page The Nature page, which every table stands on.
+ * @param {{table: object, results: {column: string, roll: number, entry: string|null}[]}[]} made
  * @param {Roll[]} [rolls] The dice behind them, for the card to carry.
  * @returns {Promise<object[]>} What was kept.
  */
-async function keepSparks(scene, hex, made, rolls = []) {
-	const cards = [];
-	const sparks = [];
-	for (const { page, table, results } of made) {
-		const spark = sparkNow({ page, table, results });
-		if (!spark) continue;
-		sparks.push(spark);
-		const taken = results.filter((result) => result.entry);
-		cards.push({ name: table.name, reference: t("spark.tagline", { page: page.name, number: page.page }), prompt: spark.prompt, results: taken });
-	}
-	if (sparks.length) await keepHexSparkRecords(scene, hex, sparks);
-	if (cards.length) await postCard(null, "hex-sparks", { hex: hexTarget(hex, scene), sparks: cards }, { rolls, mode: "gm" });
-	return cards;
+async function keepSparks(scene, hex, page, made, rolls = []) {
+	const sparks = made.map(({ table, results }) => sparkNow({ page, table, results })).filter(Boolean);
+	if (!sparks.length) return [];
+	await keepHexSparkRecords(scene, hex, sparks);
+	await postCard(null, "hex-sparks", {
+		hex: hexTarget(hex, scene),
+		lines: sparks.map(({ table, prompt }) => ({ table, prompt: promptAsSentence(prompt) })),
+		reference: t("spark.tagline", { page: page.name, number: page.page })
+	}, { rolls, mode: "gm" });
+	return sparks;
 }
 
 /**
@@ -235,19 +249,20 @@ async function keepSparks(scene, hex, made, rolls = []) {
  * card for the lot.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
- * @param {{page: object, table: object}[]} chosen
+ * @param {object} page The Nature page.
+ * @param {object[]} tables Those of its tables to roll.
  * @returns {Promise<object[]>} What was rolled.
  */
-async function rollInto(scene, hex, chosen) {
+async function rollInto(scene, hex, page, tables) {
 	const rolls = [];
 	const made = [];
 	// The dice are thrown one table at a time, so they land in the order the card reads.
-	for (const { page, table } of chosen) {
+	for (const table of tables) {
 		const { roll, results } = await rollSpark(table);
 		rolls.push(roll);
-		made.push({ page, table, results });
+		made.push({ table, results });
 	}
-	return keepSparks(scene, hex, made, rolls);
+	return keepSparks(scene, hex, page, made, rolls);
 }
 
 /**
@@ -292,7 +307,7 @@ export async function rollHexSparkSet({ scene, hex }) {
 	if (!game.user.isGM || !isRealmScene(scene)) return [];
 	const tables = await wildernessHexTables();
 	if (!tables) return [];
-	return rollInto(scene, hex, tables.set.map(({ table }) => ({ page: tables.page, table })));
+	return rollInto(scene, hex, tables.page, tables.set.map(({ table }) => table));
 }
 
 /** Whether a missing Nature page has been mentioned yet, so the word is said once and not at every hex. */
@@ -300,7 +315,7 @@ let warnedArrivalSet = false;
 
 /** @returns {boolean} Whether this browser rolls a hex the Company first rests in. */
 export const rollsFirstArrivals = () =>
-	Boolean(game.user.isGM && game.users?.activeGM?.isSelf && game.settings.get(SYSTEM_ID, FIRST_ARRIVAL_SETTING));
+	Boolean(game.user.isGM && isActiveGM() && game.settings.get(SYSTEM_ID, FIRST_ARRIVAL_SETTING));
 
 /**
  * Roll the land of a hex and one feature of it the first time the Company rests
@@ -325,7 +340,7 @@ export async function rollFirstArrival({ scene, hex }) {
 	}
 	// Looked at again now the page is in, in case another arrival filled the hex meanwhile.
 	if (getHexRecord(scene, hex)) return [];
-	return rollInto(scene, hex, set.map(({ table }) => ({ page, table })));
+	return rollInto(scene, hex, page, set.map(({ table }) => table));
 }
 
 /**
@@ -339,7 +354,7 @@ export async function rollFirstArrival({ scene, hex }) {
  */
 export async function keepHexSparks({ scene, hex, page, taken }) {
 	if (!game.user.isGM || !isRealmScene(scene)) return [];
-	return keepSparks(scene, hex, taken.map(({ table, rows }) => ({ page, table, results: takenEntries(table, rows) })));
+	return keepSparks(scene, hex, page, taken.map(({ table, rows }) => ({ table, results: takenEntries(table, rows) })));
 }
 
 /**
@@ -415,6 +430,7 @@ export async function tellPlayersAboutHex({ scene, hex, note, quiet = false, lif
 		if (!quiet) ui.notifications.info(t("hexLore.told", { hex: where }));
 		// The Referee may lift the Fog of War from it as they tell of it, so the players see what they've heard of.
 		if (liftFog) await liftRealmFog(scene, [hex], "told");
+		played("told", { scene });
 	}
 	return message;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BADGE_SHARE, heraldryBadge } from "../../module/rules/token-heraldry.js";
+import { BADGE_SHARE, heraldryBadge, shrinkSteps } from "../../module/rules/token-heraldry.js";
 
 describe("heraldryBadge", () => {
 	it("sits at a Token's top right, sized to its shorter side, hanging a little past the corner", () => {
@@ -23,6 +23,26 @@ describe("heraldryBadge", () => {
 		expect(badge.painting.x).toBeLessThan(badge.field.x);
 		expect(badge.painting.y).toBeLessThan(badge.field.y);
 		expect(badge.field.x).toBeGreaterThan(badge.outline.x);
+	});
+});
+
+describe("shrinkSteps", () => {
+	it("leaves the painting as it is when it's seen near its own size, or larger", () => {
+		for (const seen of [2.2, 3, 6]) expect(shrinkSteps(3, seen)).toBe(0);
+	});
+
+	it("leaves the graphics card less than half to shrink, and never paints smaller than it's seen", () => {
+		for (let seen = 0.2; seen < 3; seen += 0.01) {
+			const left = (3 * Math.SQRT1_2 ** shrinkSteps(3, seen)) / seen;
+			expect(left).toBeGreaterThan(0.999);
+			expect(left).toBeLessThan(1.42);
+		}
+	});
+
+	it("stops somewhere, and takes a map with no size yet as it comes", () => {
+		expect(shrinkSteps(3, 1e-9)).toBe(8);
+		expect(shrinkSteps(3, 0)).toBe(0);
+		expect(shrinkSteps(3, NaN)).toBe(0);
 	});
 });
 

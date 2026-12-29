@@ -45,7 +45,8 @@
 			</div>
 			{{/unless}}
 
-			<p class="hint">{{localize "bastionland.realm.dialog.secretHint"}}</p>
+			{{!-- A map of the Referee's own is shown whole, which its Import map page says. --}}
+			{{#unless traced}}<p class="hint">{{localize "bastionland.realm.dialog.secretHint"}}</p>{{/unless}}
 		</section>
 
 		{{#if traced}}
@@ -66,6 +67,23 @@
 			<p class="hint" data-map-mode="bare" hidden>{{localize "bastionland.realm.picture.bare.sizeIntro" side=sizeLimits.side hexes=sizeLimits.hexes}}</p>
 			{{else}}
 			{{#if draw}}<p class="hint">{{localize "bastionland.realm.setup.sizeIntro"}}</p>{{/if}}
+
+			{{#unless draw}}
+			{{#if setupStarts}}
+			{{!-- A Realm for a single session fills in the numbers below, which stay open to change (module/apps/realm-setup-fields.js). Offered while its setting is on. --}}
+			<div class="form-group">
+				<label for="bastionland-realm-start-from">{{localize "bastionland.realm.setup.starts.label"}}</label>
+				<div class="form-fields">
+					<select id="bastionland-realm-start-from" data-setup-start>
+						{{#each setupStarts}}
+						<option value="{{key}}"{{#if @first}} selected{{/if}}>{{label}}</option>
+						{{/each}}
+					</select>
+				</div>
+				<p class="hint">{{localize "bastionland.realm.setup.starts.hint"}}</p>
+			</div>
+			{{/if}}
+			{{/unless}}
 
 			{{!-- Ignoring the rules only unlocks the numbers; leaving a part off to draw by hand keeps to them, so the parts' own intro sits just above the parts. --}}
 			<label class="bastionland-check">

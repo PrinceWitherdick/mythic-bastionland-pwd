@@ -11,14 +11,17 @@ import {
 	isAttacker,
 	jointHarmTarget,
 	isBlastAttack,
+	snaredBy,
 	isIndividual,
 	lastingMarkBy,
 	canFundGambit,
 	canFundStrongGambit,
+	showsStrongGambit,
 	focusCanBeStrong,
 	changeAttack,
 	checkWielding,
 	defaultWielded,
+	wieldedAsAsked,
 	dismountLanded,
 	gambitAllowsSave,
 	gambitCanBeStrong,
@@ -150,6 +153,26 @@ describe("checkWielding", () => {
 		expect(checkWielding([poleaxe], { confined: true }).impaired).toBe(true);
 		expect(checkWielding([mace], { confined: true }).impaired).toBe(false);
 		expect(checkWielding([longbow], { confined: true, moved: true }).impaired).toBe(false);
+	});
+});
+
+describe("wieldedAsAsked", () => {
+	const cudgel = { damage: "d8", hefty: true };
+	const dagger = { damage: "d6" };
+	const shield = { damage: "d4", shield: true };
+	const bow = { damage: "d6", long: true, ranged: true };
+
+	it("opens on the weapon asked for alone, not the harder-hitting one beside it", () => {
+		expect(wieldedAsAsked([cudgel, dagger], 1, { hands: true })).toEqual([1]);
+	});
+
+	it("keeps a shield beside it where the hands allow one", () => {
+		expect(wieldedAsAsked([shield, cudgel, dagger], 2, { hands: true })).toEqual([0, 2]);
+		expect(wieldedAsAsked([bow, shield], 0, { hands: true })).toEqual([0]);
+	});
+
+	it("leaves out a shield a foe's Trap holds (p10)", () => {
+		expect(wieldedAsAsked([dagger, shield], 0, { hands: true, trapped: true })).toEqual([0]);
 	});
 });
 
@@ -1149,6 +1172,30 @@ describe("combat audit of 2026-10-29", () => {
 		expect(defaultWielded([{ ...poleaxe, damage: "d10" }, { ...sword, damage: "d8" }], { hands: 1 })).toEqual([1]);
 	});
 
+	it("snares by the weapon whose die counted, or the highest of theirs under a bonus die (p102)", () => {
+		const die = (result, item, actor = "Actor.moss") => ({ faces: 8, result, label: "d8", deniedBy: null, actor, ...(item ? { item } : {}) });
+		const attack = (dice, extra) => ({ attacker: "Actor.moss", snares: ["noose"], dice, ...extra });
+		const by = (given, index = 0) => snaredBy(given, { dealer: given.dice[index].actor, die: index });
+		expect(by(attack([die(7, "noose"), die(3, "sword")]))).toBe(true);
+		expect(by(attack([die(7, "sword"), die(3, "noose")]))).toBe(false);
+		expect(by(attack([die(8), die(6, "noose"), die(3, "sword")]))).toBe(true);
+		expect(by(attack([die(8), die(6, "sword"), die(3, "noose")]))).toBe(false);
+		// Impaired, the d4 is no weapon's own.
+		expect(by(attack([die(4)]))).toBe(true);
+		// A Dismount's d6 counted.
+		expect(snaredBy(attack([die(7, "noose")]), { dealer: "Actor.moss", die: null })).toBe(false);
+		expect(snaredBy({ attacker: "Actor.moss", dice: [die(7, "noose")] }, { dealer: "Actor.moss", die: 0 })).toBe(false);
+	});
+
+	it("keeps a joiner's snaring weapons with their own share", () => {
+		const moss = rolled([[8, 6]], { attacker: "Actor.moss", attackerName: "Moss" });
+		const joint = changeAttack(moss, { type: "join", actor: "Actor.tal", name: "Tal", melee: true, snares: ["noose", 4, ""], dice: [{ faces: 8, result: 7, label: "Noose pole", item: "noose" }] });
+		expect(joint.joined[0].snares).toEqual(["noose"]);
+		const counted = (actor) => ({ dealer: actor, die: joint.dice.findIndex((die) => die.actor === actor) });
+		expect(snaredBy(joint, counted("Actor.tal"))).toBe(true);
+		expect(snaredBy(joint, counted("Actor.moss"))).toBe(false);
+	});
+
 	it("carries a joiner's backlash and rally on their own dice", () => {
 		const moss = rolled([[8, 6]], { attacker: "Actor.moss", attackerName: "Moss" });
 		const joint = changeAttack(moss, { type: "join", actor: "Actor.tal", name: "Tal", melee: true, backlash: true, rally: true, dice: [{ faces: 8, result: 5, label: "Glaive" }] });
@@ -1166,5 +1213,55 @@ describe("checkWielding, a pair", () => {
 		expect(checkWielding([pair, shield], { hands: true }).refusal).toBe("hands");
 		expect(checkWielding([pair], { hands: true }).refusal).toBeNull();
 		expect(checkWielding([{ of: "blades" }, shield], { hands: true }).refusal).toBeNull();
+	});
+});
+
+describe("a Gambit paid for by Exerting (the blog's Knightly Grind)", () => {
+	const exerted = () => rolled([[8, 6], [6, 5]], { attacker: "Actor.k", exerted: true });
+
+	it("lets any die buy a Strong Gambit, but only a melee 8 or more shows one", () => {
+		const attack = rolled([[10, 9], [8, 6], [6, 5]], { attacker: "Actor.k", exerted: true });
+		expect([0, 1, 2].map((die) => canFundStrongGambit(attack, die))).toEqual([true, true, true]);
+		expect([0, 1, 2].map((die) => showsStrongGambit(attack, die))).toEqual([true, false, false]);
+		expect(showsStrongGambit(rolled([[10, 9]], { melee: false, strongGambits: true }), 0)).toBe(false);
+	});
+
+	it("counts as Strong whatever its die shows, once", () => {
+		const attack = exerted();
+		expect(canFundStrongGambit(attack, 0)).toBe(true);
+		const first = changeAttack(attack, { type: "gambit", die: 0, key: "repel", strong: "noSave" });
+		expect(first.gambits[0]).toMatchObject({ strong: "noSave", exerted: "Actor.k" });
+		expect(canFundStrongGambit(first, 1)).toBe(false);
+		expect(changeAttack(first, { type: "gambit", die: 1, key: "stop", strong: "noSave" }).gambits[1].strong).toBeNull();
+		// Taken back, it's there to be had again.
+		expect(canFundStrongGambit(changeAttack(first, { type: "withdraw", die: 0 }), 1)).toBe(true);
+	});
+
+	it("is one among all a Blast's cards, had again if it's taken back on the other", () => {
+		const had = changeAttack(exerted(), { type: "exertHad", had: true });
+		expect(canFundStrongGambit(had, 0)).toBe(false);
+		expect(focusCanBeStrong(had, "Actor.k")).toBe(false);
+		expect(changeAttack(had, { type: "gambit", die: 0, key: "repel", strong: "noSave" }).gambits[0].strong).toBeNull();
+		expect(changeAttack(had, { type: "exertHad", had: true })).toBeNull();
+		expect(canFundStrongGambit(changeAttack(had, { type: "exertHad", had: false }), 0)).toBe(true);
+		// A melee 8 is Strong whatever was had elsewhere.
+		expect(canFundStrongGambit({ ...rolled([[8, 8]], { attacker: "Actor.k", exerted: true }), exertHad: true }, 0)).toBe(true);
+	});
+
+	it("isn't used up by a Gambit left ordinary, nor by a melee 8 that is Strong of itself", () => {
+		const plain = changeAttack(exerted(), { type: "gambit", die: 0, key: "repel", strong: null });
+		expect(canFundStrongGambit(plain, 1)).toBe(true);
+		const strong = rolled([[8, 8], [6, 5]], { attacker: "Actor.k", exerted: true });
+		const first = changeAttack(strong, { type: "gambit", die: 0, key: "repel", strong: "noSave" });
+		expect(first.gambits[0]).not.toHaveProperty("exerted");
+		expect(canFundStrongGambit(first, 1)).toBe(true);
+	});
+
+	it("may be the one Focus buys, and is only for whoever Exerted in a joint Attack", () => {
+		const focused = changeAttack(exerted(), { type: "focus", key: "stop", strong: "noSave", actor: "Actor.k" });
+		expect(focused.gambits[0]).toMatchObject({ strong: "noSave", exerted: "Actor.k" });
+		expect(canFundStrongGambit(focused, 0)).toBe(false);
+		const joint = changeAttack(exerted(), { type: "join", actor: "Actor.tal", name: "Tal", melee: true, dice: [{ faces: 6, result: 4, label: "Knife" }] });
+		expect(joint.dice.map((_die, index) => canFundStrongGambit(joint, index))).toEqual(joint.dice.map((die) => die.actor === "Actor.k"));
 	});
 });

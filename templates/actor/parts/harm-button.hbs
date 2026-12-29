@@ -1,0 +1,6 @@
+{{!-- Take Damage for somebody shown on another's sheet, a Knight's steed or Squire, in the row of their name. Always in sight, since it's wanted in the middle of a fight. Drawn only for whoever plays them. --}}
+{{#if acts}}
+<button type="button" class="bastionland-icon bastionland-steed__end" data-action="takeDamageOf" data-uuid="{{uuid}}" data-tooltip="{{harmLabel}}" aria-label="{{harmLabel}}">
+	<i class="fa-solid fa-heart-crack" inert></i>
+</button>
+{{/if}}

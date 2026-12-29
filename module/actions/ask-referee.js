@@ -1,6 +1,7 @@
 import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { EXPLORATION_ACTS, takeExplorationAct } from "./exploration.js";
+import { rollCompanyMood } from "./local-mood.js";
 import { rollRefereeTable } from "./referee-rolls.js";
 import { gallop } from "./steeds.js";
 import { advancePhase } from "./time.js";
@@ -39,6 +40,8 @@ export function doFromRules(kind, key, { scene = canvas?.scene } = {}) {
 	if (key === "gallop") return gallop();
 	// Something that takes a whole Phase, such as a Remedy (p9): its end is offered as any Phase's is.
 	if (key === "phase") return advancePhase();
+	// A Holding's Local Mood is kept where the Company stands (p18).
+	if (key === "mood") return rollCompanyMood(scene);
 	return key === "wilderness" ? wildernessRoll({ scene }) : rollRefereeTable(key);
 }
 

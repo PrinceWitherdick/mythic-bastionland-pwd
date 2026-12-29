@@ -9,7 +9,7 @@
  * can't ride along with it.
  */
 import { t } from "../chat/cards.js";
-import { ensureDirectories, filePicker, uploadFile } from "../book-art/files.js";
+import { ensureDirectories, pickImage, uploadFile } from "../book-art/files.js";
 import { inputDialog, markActive } from "./ui.js";
 import { COMPANY_IMG_FLAG, companyPicture } from "../actions/company.js";
 import {
@@ -250,12 +250,7 @@ export function wireCompanyPicture(element) {
 	field?.addEventListener("input", markChosen);
 
 	element.querySelector("[data-company-browse]")?.addEventListener("click", () => {
-		const FilePicker = filePicker();
-		new FilePicker({
-			type: "imagevideo",
-			current: field?.value || COMPANY_IMAGE,
-			callback: choose
-		}).render({ force: true });
+		pickImage({ type: "imagevideo", current: field?.value || COMPANY_IMAGE, onPick: choose });
 	});
 
 	markChosen();

@@ -11,6 +11,7 @@ import {
 	normaliseShared,
 	recordBarrierMet,
 	recordTold,
+	restoreBarriersMet,
 	setPartyNote,
 	sharedAt,
 	toldState
@@ -18,6 +19,25 @@ import {
 
 const hex = (col, row) => ({ col, row });
 const when = { age: 1, season: "spring", day: 3, phase: "morning" };
+
+describe("restoreBarriersMet", () => {
+	const met = (shared, at, edge) => recordBarrierMet(shared, at, { edge, byName: "Eve", when, at: 5 });
+
+	it("puts back the Barriers met before, drops those met since, and leaves everything else as it is now", () => {
+		const was = met(emptyShared(), hex(2, 2), "2,2|2,3");
+		const told = recordTold(emptyShared(), hex(2, 2), { id: "a", note: "A wall", when, at: 6, messageId: "" });
+		const now = met(told, hex(4, 4), "4,4|4,5");
+		const back = restoreBarriersMet(now, was);
+		expect(sharedAt(back, hex(2, 2)).met.map(({ edge }) => edge)).toEqual(["2,2|2,3"]);
+		expect(sharedAt(back, hex(2, 2)).told).toHaveLength(1);
+		expect(sharedAt(back, hex(4, 4))).toBeNull();
+	});
+
+	it("is the same store where the Barriers met are the same", () => {
+		const shared = met(emptyShared(), hex(2, 2), "2,2|2,3");
+		expect(restoreBarriersMet(shared, structuredClone(shared))).toBe(shared);
+	});
+});
 
 describe("normaliseShared", () => {
 	it("gives an empty store for anything that isn't one", () => {

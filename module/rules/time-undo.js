@@ -1,6 +1,6 @@
 /**
  * Taking back a time advance pressed by mistake: Next Phase, Weeks Pass,
- * Months Pass, A Year Passes or a journey to a distant Realm. While one runs,
+ * Months Pass, Years Pass or a journey to a distant Realm. While one runs,
  * every write it makes is noted with what the written place held before it
  * (actions/time-undo.js); an Undo then puts back each value that still stands
  * as the advance left it, and keeps any changed since. Pure: no Foundry

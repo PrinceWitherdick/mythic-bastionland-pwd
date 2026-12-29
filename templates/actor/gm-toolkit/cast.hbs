@@ -43,5 +43,7 @@
 	<p class="bastionland-hint">{{#if missingText}}{{localize "bastionland.gmToolkit.cast.noText"}}{{else}}{{localize "bastionland.gmToolkit.cast.empty"}}{{/if}}</p>
 	{{else}}
 	<p class="bastionland-hint bastionland-gm-toolkit__cast-hint">{{localize "bastionland.gmToolkit.cast.dropHint"}}</p>
+	{{!-- At the Cast's foot: a Battlefield with whoever of it the world has ticked (newBattlefield). --}}
+	<button type="button" class="bastionland-button bastionland-gm-toolkit__cast-fight" data-action="fightCast" data-tooltip="{{localize 'bastionland.battlefield.fightTooltip'}}"><i class="fa-solid fa-scroll" inert></i> {{localize "bastionland.battlefield.fight"}}</button>
 	{{/if}}
 </details>

@@ -104,27 +104,15 @@ export function denyStanding(attack, actor, { feat = true, inReach = null } = {}
 }
 
 /**
- * Template data describing a Feat as the book prints it (p10).
- * @param {string} key
- */
-function featText(key) {
-	const { virtue } = FEATS.find((candidate) => candidate.key === key);
-	return {
-		name: t(`feats.${key}.name`),
-		tagline: t(`feats.${key}.tagline`),
-		use: t(`feats.${key}.use`),
-		cost: t("feats.saveOrFatigue", { virtue: t(`virtues.${virtue}.abbr`) })
-	};
-}
-
-/**
- * Template data describing a Feat and the Save it cost.
+ * Template data describing a Feat as the book prints it (p10), and the Save it cost.
  * @param {string} key
  * @param {import("./saves.js").SaveResult} save
  */
 export function featContext(key, save) {
 	return {
-		...featText(key),
+		name: t(`feats.${key}.name`),
+		tagline: t(`feats.${key}.tagline`),
+		use: t(`feats.${key}.use`),
 		save: saveContext(save),
 		outcome: t(save.passed ? "feats.avoidedFatigue" : "feats.becameFatigued")
 	};
@@ -138,17 +126,4 @@ export function featContext(key, save) {
  */
 export function postFeat(actor, key, save) {
 	return postCard(actor, "feat", { feat: featContext(key, save) }, { rolls: [save.roll] });
-}
-
-/**
- * Show a Feat in chat without performing it: no Save and no Fatigue. A sheet's
- * Feats do this for everyone, as a move's text is posted in Stonetop, since a
- * Feat is performed in an Attack, where its Save is made.
- * @param {Actor} actor
- * @param {string} key
- * @returns {Promise<ChatMessage>|null} Null if the actor doesn't know the Feat.
- */
-export function showFeat(actor, key) {
-	if (!FEATS.some((candidate) => candidate.key === key) || !actor.system.knowsFeat(key)) return null;
-	return postCard(actor, "feat", { feat: featText(key) });
 }

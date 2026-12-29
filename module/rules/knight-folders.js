@@ -1,7 +1,8 @@
 /**
  * Knight folders: each Knight made gets a folder of their own in the Actors
  * directory, inside one for the whole Company, and what they ride and who
- * serves them are kept in it. Pure, so it can be tested without Foundry.
+ * serves them are kept in it. An NPC Knight's is inside the NPCs folder. Pure,
+ * so it can be tested without Foundry.
  */
 import { LINKED_ACTORS } from "../config.js";
 import { isCompanyKnight } from "./knight-types.js";

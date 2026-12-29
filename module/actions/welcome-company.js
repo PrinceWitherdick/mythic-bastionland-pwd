@@ -32,8 +32,10 @@ export async function knightTheCompany(count) {
 	const names = unchosenNames(count, players, standIn, game.actors.map((actor) => actor.name));
 	// Made blank, so the unchosen-Knight hooks mark them and the filing hooks give each a folder.
 	const made = await Actor.implementation.createDocuments(names.map((name) => ({ name, type: "knight" })));
+	// Told by name, each being one of a kind: the server hands them back in any order, and a Knight is named for their player.
+	const byName = new Map(made.map((knight) => [knight.name, knight]));
 	// Each goes to a player of their own, so they're given all at once.
-	const pairs = pairKnights(made, players).filter(({ userId }) => userId);
+	const pairs = pairKnights(names.map((name) => byName.get(name)), players).filter(({ knight, userId }) => knight && userId);
 	await Promise.all(pairs.map(({ knight, userId }) => giveKnightTo(knight, userId)));
 	return { made, given: pairs.map(({ userId }) => game.users.get(userId)) };
 }

@@ -128,7 +128,9 @@
 	.bastionland-choices--inline,
 	.bastionland-session-end__list--row,
 	.bastionland-timeline__axis,
-	.bastionland-omen-scenes
+	.bastionland-omen-scenes,
+	.bastionland-hex-pictures,
+	.bastionland-person__traits
 ) > li {
 	margin: 0;
 }
@@ -158,6 +160,9 @@
 	--bastionland-font-text: 15px;
 	/* A solid button, and whatever stands beside one as tall: an even 34px, for the Caps face's even line. */
 	--bastionland-button-height: 2.125rem;
+	/* How wide the box of what a score stands at is, and the dotted box of its full: a layout with less room sets its own. */
+	--bastionland-score-box: 4rem;
+	--bastionland-score-max: 3.4rem;
 	/*
 	 * The shadow under what floats: a panel or a button held over the map, and
 	 * a list or a preview that drops over a window. Nothing lying on a page
@@ -237,6 +242,7 @@
 .bastionland-rulebook-window .window-content,
 .bastionland-rulebook-setup-window .window-content,
 .bastionland-welcome-window .window-content,
+.bastionland-tutorial-window .window-content,
 .bastionland-realm-appearance-window .window-content,
 .bastionland-book-flip-window .window-content,
 .bastionland-travels-window .window-content,
@@ -250,7 +256,7 @@
 	color: var(--bastionland-ink);
 }
 
-/* The sheets' own header buttons, such as Domain and Knight Squire, and the
+/* The sheets' own header buttons, such as Ledger and Knight Squire, and the
    Realm palette's Appearance, carry a label, where Foundry's header controls
    are bare icons. */
 .bastionland .window-header button.bastionland-header-button {
@@ -265,9 +271,25 @@
 	white-space: nowrap;
 }
 
+/* A minimized window keeps only its title and close, as Foundry hides its own
+   controls there; the rule above would otherwise show NPC, Page and
+   Ledger in the narrow bar, in place of the Knight's name. */
+.bastionland.minimized .window-header button.bastionland-header-button {
+	display: none;
+}
+
 .bastionland-header-button span {
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+/* A pixel under the label's size. The label's line is 17px, an odd number, so
+   an icon in a 14px box landed on the other half of a pixel from the words: a
+   tick box hung 2px under the capitals and stood 1px over them, or the other
+   way about as the window moved. At 13px both round alike, and a tick box
+   stands a pixel clear of the capitals above and below. */
+.bastionland-header-button > i {
+	font-size: calc(var(--bastionland-font-floor) - 1px);
 }
 
 .bastionland-header-button--muted {
@@ -311,6 +333,11 @@
 	font-size: 1rem;
 }
 
+/* A field's corner is the page's too, where Foundry's is 4px. No specificity, so a blank or a box with its own keeps it. */
+:where(.bastionland-page, .bastionland-dialog .window-content) :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+	border-radius: 3px;
+}
+
 /*
  * Foundry sets its theme's colours on each control rather than letting them
  * inherit, so they're overridden there. Dialogs paint the same parchment as the
@@ -325,7 +352,7 @@
 }
 
 /* Foundry draws a tick box as two Font Awesome layers, so it's coloured, not filled. */
-:is(.bastionland-page, .bastionland-dialog .window-content) :is(input[type="checkbox"], input[type="radio"]) {
+:is(.bastionland-page, .bastionland-dialog .window-content, .bastionland-company-tick) :is(input[type="checkbox"], input[type="radio"]) {
 	--checkbox-font-weight: unset;
 	--checkbox-background-color: var(--bastionland-rule);
 	--checkbox-checked-color: var(--bastionland-ink);
@@ -334,7 +361,19 @@
 	--input-focus-outline-color: var(--bastionland-verdigris);
 }
 
-:is(.bastionland-page, .bastionland-dialog .window-content, .mythic-bastionland-journal .journal-sidebar) :is(button, a.button) {
+/*
+ * A radio list with none chosen yet is "indeterminate" to the browser, and Foundry
+ * paints its rings in the tick's colour, which here is the paper they sit on.
+ * They're drawn as any other radio not chosen.
+ */
+:is(.bastionland-page, .bastionland-dialog .window-content) input[type="radio"]:indeterminate::before {
+	position: static;
+	color: var(--checkbox-background-color);
+	font-family: var(--font-awesome);
+}
+
+:is(.bastionland-page, .bastionland-dialog .window-content, .mythic-bastionland-journal .journal-sidebar) :is(button, a.button),
+.bastionland-travel-rules button {
 	--button-background-color: var(--bastionland-paper-deep);
 	--button-border-color: var(--bastionland-ink);
 	--button-text-color: var(--bastionland-ink);
@@ -453,11 +492,10 @@
 	.bastionland-council__knight,
 	.bastionland-council__seat,
 	.bastionland-item__equip,
-	.bastionland-move,
 	.bastionland-add,
 	.bastionland-travels__fold,
 	.bastionland-travels-journey__place,
-	.bastionland-unchosen__by-hand,
+	.bastionland-squire-card__attack,
 	.bastionland-chooser__start,
 	.bastionland-chooser__group,
 	.bastionland-knight-chooser__search-toggle,
@@ -469,7 +507,7 @@
 	.bastionland-heraldry-painter__charge,
 	.bastionland-heraldry-painter__layer-pick
 ),
-:where(.bastionland-dialog .window-content) .bastionland-icon {
+:where(.bastionland-dialog .window-content, .bastionland-card) .bastionland-icon {
 	appearance: none;
 	width: auto;
 	height: auto;
@@ -633,10 +671,14 @@ a.button:focus:not(:focus-visible) {
 	align-items: center;
 }
 
-/* In the header the verse runs as one line, its two lines parted by a slash. */
+/* In the header the verse runs as one line, its two lines parted by a slash,
+   in the title's own upright face. */
 .bastionland-header > .bastionland-verse {
 	grid-area: verse;
 	margin: 0;
+	font-family: var(--bastionland-font-display);
+	font-style: normal;
+	font-weight: normal;
 }
 
 .bastionland-header > .bastionland-verse span {
@@ -1022,7 +1064,8 @@ a.button:focus:not(:focus-visible) {
 	padding: 0.1rem 0.4rem 0.1rem 0.2rem;
 	border: 1.5px solid transparent;
 	border-radius: 999px;
-	font-size: 1.05rem;
+	/* A whole 17px: at 16.8px the face's line rounded unevenly, and a tincture's name stood a pixel above its chip. */
+	font-size: 1.0625rem;
 	white-space: nowrap;
 }
 
@@ -1165,7 +1208,8 @@ a.button:focus:not(:focus-visible) {
 	border-color: var(--bastionland-ink);
 }
 
-.bastionland-heraldry-painter__charge img {
+.bastionland-heraldry-painter__charge img,
+.bastionland-seerbones__piece-img {
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -1507,7 +1551,8 @@ a.button:focus:not(:focus-visible) {
 	box-shadow: none;
 }
 
-.bastionland-toolbar--actions button + button::before {
+.bastionland-toolbar--actions button + button::before,
+.bastionland-toolbar--actions .bastionland-todo__label + button::before {
 	content: "";
 	position: absolute;
 	top: 50%;
@@ -1539,6 +1584,20 @@ a.button:focus:not(:focus-visible) {
 .bastionland-toolbar--actions button:hover span {
 	text-decoration: underline;
 	text-underline-offset: 0.2em;
+}
+
+/* The Still to do line under a Knight's header, a second action line listing
+   what's left of making them. Its opening words are set as the buttons' are,
+   on Foundry's own line as a button's words are and not the page's taller one,
+   so they share a line with them, in the red of what is due. */
+.bastionland-todo__label {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.1875rem 0.4rem;
+	line-height: normal;
+	color: var(--bastionland-blood);
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.05rem;
 }
 
 /* ---------------------------------------------------------------- */
@@ -1607,7 +1666,7 @@ a.button:focus:not(:focus-visible) {
 
 .bastionland-scores {
 	display: grid;
-	grid-template-columns: minmax(min-content, 8.5rem) 4rem 3.4rem minmax(max-content, 1fr);
+	grid-template-columns: minmax(min-content, 8.5rem) var(--bastionland-score-box) var(--bastionland-score-max) minmax(max-content, 1fr);
 	align-items: center;
 	justify-content: start;
 	gap: 0.35rem 0.4rem;
@@ -1675,7 +1734,7 @@ a.button:focus:not(:focus-visible) {
 }
 
 .bastionland-page .bastionland-box {
-	width: 4rem;
+	width: var(--bastionland-score-box);
 	height: 3.1rem;
 	padding: 0;
 	border: 3px solid var(--bastionland-ink);
@@ -1690,7 +1749,7 @@ a.button:focus:not(:focus-visible) {
 }
 
 .bastionland-page .bastionland-box--max {
-	width: 3.4rem;
+	width: var(--bastionland-score-max);
 	height: 2.7rem;
 	border: 2px dotted var(--bastionland-rule);
 	color: var(--bastionland-ink-soft);
@@ -2049,6 +2108,15 @@ a.button:focus:not(:focus-visible) {
 	display: none;
 }
 
+/* A Strange Knight's Oath is their realm's, written in a line at a time (actions/strange-knights.js). */
+.bastionland-page .bastionland-oath__blank {
+	width: min(100%, 26rem);
+	max-width: none;
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.25rem;
+	text-align: center;
+}
+
 /* ---------------------------------------------------------------- */
 /* Property, Ability, Passion and Scars                             */
 /* ---------------------------------------------------------------- */
@@ -2084,8 +2152,11 @@ a.button:focus:not(:focus-visible) {
 }
 
 /* An NPC's or Structure's is typed in by hand, so theirs is a button opening the Armour to change:
-   the same lettering as a Knight's, reddening under the pointer. */
+   the same lettering as a Knight's, reddening under the pointer. A block as the Knight's is, the shield on
+   the line of the A and its figure: Foundry's flex button centred the two by their line boxes, and the Caps
+   face's is centred on its small capitals, so the full capital and the figure stood 2px above the shield. */
 .bastionland-page button.bastionland-armour--score {
+	display: block;
 	flex: none;
 	width: auto;
 	min-width: 0;
@@ -2142,10 +2213,11 @@ a.button:focus:not(:focus-visible) {
 }
 
 /* The title never breaks; the gloss starts beside it and wraps like prose when the line runs out. */
+/* Shrinks no narrower than its unbroken title, so long tags wrap beside it instead of running under it. */
 .bastionland-item__name {
 	display: block;
 	flex: 0 1 auto;
-	min-width: 0;
+	min-width: min-content;
 	font-size: 1.05rem;
 	font-weight: normal;
 	text-align: start;
@@ -2325,37 +2397,6 @@ a.button:focus:not(:focus-visible) {
 }
 
 /*
- * Each row is one button, the way a move is in Stonetop: a Feat makes its Save
- * and a Gambit posts its rule to chat. A viewer's Feat posts its text alone.
- * A Feat's icon at the end says which, faint until the row is hovered, as on
- * the Save rows. Gambit rows have none.
- */
-.bastionland-move {
-	display: flex;
-	align-items: baseline;
-	width: 100%;
-}
-
-.bastionland-move__text {
-	flex: 1;
-}
-
-.bastionland-move__icon {
-	align-self: center;
-	padding-left: 0.4rem;
-	font-size: 0.85rem;
-	opacity: 0.4;
-}
-
-.bastionland-move:hover {
-	color: var(--bastionland-verdigris);
-}
-
-.bastionland-move:is(:hover, :focus-visible) .bastionland-move__icon {
-	opacity: 1;
-}
-
-/*
  * An underline rather than a bottom border: a border on an inline span sits
  * under the font's whole descent, down against the line below.
  */
@@ -2366,10 +2407,6 @@ a.button:focus:not(:focus-visible) {
 	font-weight: bold;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-}
-
-.bastionland-move:hover .bastionland-feat {
-	text-decoration-color: currentcolor;
 }
 
 .bastionland-feat__cost {
@@ -2499,6 +2536,16 @@ a.button:focus:not(:focus-visible) {
 	margin: 0;
 }
 
+/*
+ * Said to the Referee once they've set the Knight and given them to a player:
+ * nothing is left for them to do, so it stands where the chooser's button was.
+ */
+.bastionland-unchosen__ready {
+	margin: 0;
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.25rem;
+}
+
 .bastionland-page .bastionland-unchosen__choose {
 	flex: 0 0 auto;
 	height: 2.75rem;
@@ -2506,24 +2553,48 @@ a.button:focus:not(:focus-visible) {
 	font-size: 1.25rem;
 }
 
-.bastionland-page .bastionland-unchosen__by-hand {
-	color: var(--bastionland-ink-soft);
-	font-size: var(--bastionland-font-note);
-	cursor: pointer;
+/*
+ * The other ways to fill the Knight in, as ordinary buttons side by side under
+ * the chooser's: filling in by hand, and, on the page a Referee hands over,
+ * rolling them in the player's place. Each keeps its label's width.
+ */
+.bastionland-unchosen__others {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
 }
 
-.bastionland-page .bastionland-unchosen__by-hand:hover {
-	color: var(--bastionland-ink);
-	text-decoration: underline;
+.bastionland-page .bastionland-unchosen__others .bastionland-button {
+	flex: 0 0 auto;
 }
 
-.bastionland-unchosen__player {
+/*
+ * What only the Referee settles: which Knight they are, where the players
+ * rolled theirs at the table, and who plays them. One under the other, the
+ * labels ending and the boxes starting on one line down the page.
+ */
+.bastionland-unchosen__referee {
+	display: grid;
+	grid-template-columns: auto auto;
+	align-items: baseline;
+	justify-content: center;
+	gap: 0.5rem 0.4rem;
 	margin-top: 1.25rem;
 }
 
-.bastionland-unchosen__player select {
-	width: auto;
-	min-width: 12rem;
+/* Each line gives its label and box to the grid above. */
+.bastionland-unchosen__row {
+	display: contents;
+}
+
+.bastionland-unchosen__row label {
+	justify-self: end;
+}
+
+.bastionland-unchosen__row select {
+	justify-self: start;
+	width: 14rem;
 }
 
 /*
@@ -2818,14 +2889,61 @@ a.button:focus:not(:focus-visible) {
 /* ---------------------------------------------------------------- */
 
 .bastionland-page--item {
-	gap: 0.75rem;
+	gap: 0.9rem;
 	padding: 1rem 1.25rem;
 }
 
 /* A button's flex basis would set its height in the page's column, not its width (an Ability's Read the uses). */
-.bastionland-page--item > .bastionland-button {
+.bastionland-page--item .bastionland-rail-dialog__page > .bastionland-button {
 	flex: none;
 	align-self: flex-start;
+}
+
+/*
+ * A weapon, armour, gear or Ability is split into pages on a rail (module/rules/item-pages.js),
+ * so its window stays short. The name stands over them and the buttons under
+ * them, and only the page shown scrolls.
+ */
+.bastionland-page--railed {
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.bastionland-page--railed > .bastionland-item-header {
+	flex: none;
+	padding: 0.8rem 1.25rem;
+	border-bottom: 1px solid var(--bastionland-rule);
+}
+
+.bastionland-page--railed > .bastionland-rail-dialog {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+
+/* Narrower than New Realm's, to leave the fields the room. */
+.bastionland-page--railed .bastionland-rail-dialog__rail {
+	width: 9.5rem;
+}
+
+.bastionland-page--railed .bastionland-rail-dialog__page {
+	gap: 0.9rem;
+}
+
+/* The description has its page to itself, so its box fills it. */
+.bastionland-page--railed .bastionland-rail-dialog__page:has(> .bastionland-item-description) {
+	flex: 1 0 auto;
+}
+
+.bastionland-page--railed .bastionland-item-description {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+}
+
+.bastionland-page--railed .bastionland-item-description prose-mirror {
+	flex: 1 0 auto;
 }
 
 .bastionland-item-header {
@@ -2881,20 +2999,36 @@ a.button:focus:not(:focus-visible) {
 
 /*
  * Foundry sets its own hints a good deal smaller than the writing they hang
- * under. Ours keep the page's size and are set apart by their softer ink.
+ * under. Ours keep the page's size and are set apart by their italic and softer ink.
  */
 .bastionland-page .hint,
 .bastionland-card .hint {
 	color: var(--bastionland-ink-soft);
 	font-size: var(--bastionland-font-note);
+	font-style: italic;
+}
+
+/* A label, its fields and its hint stand close, and the gap between groups is
+   the page's. Foundry's margin round a hint came on top of that, and parted
+   groups by whether the one above ended in a hint. */
+.bastionland-page--item .form-group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.bastionland-page--item .hint {
+	margin: 0;
 }
 
 /* Foundry lays out .form-fields only inside a standard-form, which the item
    sheet isn't, so the fields that share a row are set on it by name: "1 in 2",
    "2 of 3" and a die beside its situation. A number box that shares its row
-   keeps to a die's width; one alone is left as it is. */
+   keeps to a die's width; one alone is left as it is. In a narrow window the
+   last of a row drops underneath. */
 .bastionland-page--item .form-fields {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.4rem;
 }
@@ -2913,33 +3047,22 @@ a.button:focus:not(:focus-visible) {
 	flex: none;
 }
 
-/*
- * The specialist die and the situation it applies to share a row while there
- * is room for both; the row gap holds the text field clear of the dropdown
- * once the sheet is narrow enough to drop it underneath.
- */
-.bastionland-page .bastionland-item-specialist .form-fields,
-.bastionland-page .bastionland-item-condition .form-fields,
-.bastionland-page .bastionland-item-alternate .form-fields,
-.bastionland-page .bastionland-item-stock .form-fields {
-	flex-wrap: wrap;
-	row-gap: 0.4rem;
+/* A fieldset is framed and lit as a dialog's is (chat.css). One under a legend holds whole groups,
+   which stand as far apart in it as on the page. */
+.bastionland-page--item fieldset:not(.bastionland-qualities) {
+	gap: 0.9rem;
+	padding: 0.5rem 0.9rem 0.9rem;
 }
 
-/* A weapon's other way to fight: its qualities sit in the fieldset's own frame. */
-.bastionland-item-alternate .bastionland-qualities {
-	padding: 0;
-	border: none;
-}
-
-.bastionland-qualities {
+/* Tick boxes two abreast: in a frame of their own, or in that of the fieldset whose legend heads them. */
+.bastionland-page--item .bastionland-qualities {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.25rem 1rem;
-	margin: 0;
-	padding: 0.4rem 0.6rem;
-	border: 1px solid var(--bastionland-rule);
-	border-radius: 3px;
+	gap: 0.4rem 1rem;
+}
+
+.bastionland-page--item fieldset.bastionland-qualities {
+	padding: 0.6rem 0.9rem;
 }
 
 /*
@@ -2979,6 +3102,12 @@ a.button:focus:not(:focus-visible) {
 	background: var(--bastionland-paper);
 }
 
+.bastionland-page--railed > .bastionland-item-footer {
+	position: static;
+	flex: none;
+	padding: 0.6rem 1.25rem 0.8rem;
+}
+
 .bastionland-page .bastionland-item-footer .bastionland-button {
 	flex: 0 1 9rem;
 }
@@ -3000,9 +3129,11 @@ a.button:focus:not(:focus-visible) {
 /* NPC sheet: a stat block with room to play it                     */
 /* ---------------------------------------------------------------- */
 
-/* Foundry's resize stops at these. */
-.application.bastionland-npc,
-.application.bastionland-structure {
+/* Foundry's resize stops at these. A window folding, folded or unfolding is
+   left out, as Foundry's own windows do, or the floor holds it open as a
+   blank page in place of its title bar. */
+.application.bastionland-npc:not(.minimizing, .minimized, .maximizing),
+.application.bastionland-structure:not(.minimizing, .minimized, .maximizing) {
 	min-width: 460px;
 	min-height: 525px;
 }
@@ -3041,9 +3172,17 @@ a.button:focus:not(:focus-visible) {
 	height: 100%;
 }
 
-/* The Knight to take arms from, under the choice it belongs to. */
-.bastionland-domain-arms__knight {
+/* The Knight to take arms from, under the choice it belongs to. Foundry's fields are as wide as
+   their box, which with the step in ran past its edge: this one takes the width that's left. */
+.form-fields.bastionland-domain-arms__knight {
+	width: auto;
 	margin-inline-start: 1.6rem;
+}
+
+/* However long a Knight's name, the list and the box around it keep to the window. */
+.bastionland-choice-list:has(> .bastionland-domain-arms__knight),
+.bastionland-domain-arms__knight > select {
+	min-width: 0;
 }
 
 .bastionland-npc-header__text {
@@ -3265,6 +3404,35 @@ a.button:focus:not(:focus-visible) {
 	margin-bottom: 0.75rem;
 }
 
+/* The Attack dialog, in two columns so it's half as tall: what's fought with and how the turn stands
+   on the left, what's added to this one blow on the right. Each column is as tall as it needs, and a
+   window drawn too narrow for both stacks them. */
+.bastionland-attack__columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	align-items: start;
+	gap: 0.5rem 1rem;
+}
+
+.bastionland-attack__column,
+.bastionland-expand__column {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+/* A label of a few words beside a short box, as Improvised weapon's is, and one set in under the tick
+   it belongs to: it keeps its one line, and the box takes what's left. */
+.bastionland-dialog .bastionland-attack :is(.bastionland-attack__improvised, .bastionland-check--nested) > label {
+	flex: none;
+}
+
+.bastionland-dialog .bastionland-attack :is(.bastionland-attack__improvised, .bastionland-check--nested) > .form-fields {
+	flex: 1 1 5rem;
+	min-width: 0;
+}
+
 /* The Attack dialog's fold of what seldom comes up: a quiet line until opened. */
 .bastionland-attack__more > summary {
 	color: var(--bastionland-ink-soft);
@@ -3274,6 +3442,14 @@ a.button:focus:not(:focus-visible) {
 
 .bastionland-attack__more[open] > summary {
 	margin-bottom: 0.3rem;
+}
+
+/* Opened, its boxes run across in as many columns as the window has room for. */
+.bastionland-attack__rare {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	align-items: center;
+	gap: 0.25rem 1rem;
 }
 
 /* The Landmarks in the Domain's lands, one to a line under the sentence that leads into them. */
@@ -3489,7 +3665,11 @@ a.button:focus:not(:focus-visible) {
 	border-left-color: var(--bastionland-rule);
 }
 
-.bastionland-warband.is-spent .bastionland-warband__img {
+/* The picture of somebody Slain, a Squire on their Knight's page or anyone on the Toolkit's Company page, greys as a
+   broken Warband's does. A Slain Squire's steed keeps its colour. */
+.bastionland-warband.is-spent .bastionland-warband__img,
+.bastionland-gm-toolkit__band-part.is-slain .bastionland-steed__img,
+.bastionland-squire-card.is-slain > :first-child .bastionland-steed__img {
 	filter: grayscale(1);
 	opacity: 0.6;
 }
@@ -3546,16 +3726,23 @@ a.button:focus:not(:focus-visible) {
 }
 
 .bastionland-steed__text .bastionland-item__tags > span {
-	white-space: nowrap;
+	display: inline-block;
 }
 
-.bastionland-steed__text .bastionland-item__tags > span + span::before {
+/* A point after each but the last, so a line that breaks does so after one. */
+.bastionland-steed__text .bastionland-item__tags > span:not(:last-child)::after {
 	content: " · ";
+	white-space: pre;
 }
 
 /* A tool pushed to the row's far right, where a Domain Posts row keeps its ×, such as the Successor's ×. */
 .bastionland-steed__end {
 	margin-inline-start: auto;
+}
+
+/* Two together stand side by side there, the first of them pushed over. */
+.bastionland-steed__end ~ .bastionland-steed__end {
+	margin-inline-start: 0;
 }
 
 .bastionland-steed__img {
@@ -3565,6 +3752,188 @@ a.button:focus:not(:focus-visible) {
 	border: 1px solid var(--bastionland-rule);
 	border-radius: 3px;
 	object-fit: cover;
+}
+
+/* ---------------------------------------------------------------- */
+/* Squire on the Knight sheet                                       */
+/* ---------------------------------------------------------------- */
+
+/* A Knight's Squire, on the plain page with no frame, as the Knight's own steed is: their picture
+   beside their name, and under it their scores, what's on them and what they hold. The steed they
+   ride follows under a dotted line. */
+.bastionland-squire-block {
+	container: bastionland-squire / inline-size;
+}
+
+.bastionland-squire-card {
+	display: flex;
+	flex-direction: column;
+}
+
+/* The Squire, then their steed: each a picture and a name as the steed's row is, with their
+   scores and what's on them under it, as a Knight's own steed has them under its row. */
+.bastionland-squire-card__part,
+.bastionland-steed-stats {
+	display: flex;
+	flex-direction: column;
+}
+
+:is(.bastionland-squire-card__part, .bastionland-steed-stats) > * {
+	padding: 0.2rem 0.35rem;
+}
+
+/* A dotted line parts the two, and the steed stands in from the Squire it belongs to. */
+.bastionland-squire-card__part + .bastionland-squire-card__part {
+	margin-top: 0.25rem;
+	margin-inline-start: 1.25rem;
+	padding-top: 0.25rem;
+	border-top: 1px dotted var(--bastionland-rule);
+}
+
+/* Each is known by their name, set in small caps as a stat block's is. */
+.bastionland-squire-card .bastionland-item__name {
+	font-family: var(--bastionland-font-caps);
+	letter-spacing: 0.03em;
+}
+
+/* Their scores run down the card as they do down the front page, a size smaller and to read
+   only: the name, the box of what it stands at, the dotted box of its full, and the Armour at
+   the end of the VIG row. */
+.bastionland-scores--card {
+	--bastionland-score-box: 2.75rem;
+	--bastionland-score-max: 2.375rem;
+	grid-template-columns: min-content var(--bastionland-score-box) var(--bastionland-score-max) minmax(max-content, 1fr);
+	gap: 0.25rem 0.375rem;
+}
+
+/* The Caps face centres on its small capitals, so a Virtue's full ones are let down to the middle
+   of the boxes. Guard is mostly small capitals, and sits there already. */
+.bastionland-scores--card .bastionland-score__name {
+	padding: 0.25rem 0 0;
+}
+
+.bastionland-scores--card .bastionland-score__abbr {
+	font-size: 1.25rem;
+}
+
+.bastionland-scores--card .bastionland-score__tail {
+	font-size: var(--bastionland-font-note);
+}
+
+.bastionland-scores--card .bastionland-score__name--word {
+	padding-top: 0;
+	font-size: 1.25rem;
+}
+
+/* A figure is a shade shorter than the capital the face's line is centred on, and stood a pixel under the
+   box's middle: a pixel under it lifts it half of one. */
+.bastionland-page .bastionland-scores--card .bastionland-box {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 2rem;
+	padding-bottom: 1px;
+	border-width: 2px;
+	font-size: 1.25rem;
+	line-height: 1;
+}
+
+.bastionland-page .bastionland-scores--card .bastionland-box--max {
+	height: 1.75rem;
+	font-size: 1rem;
+}
+
+/* Capitals and a figure, let down as the Virtues are. It follows VIG's boxes after a little space,
+   rather than sitting out at the card's far edge as the front page's does. */
+.bastionland-scores--card .bastionland-armour--score {
+	justify-self: start;
+	padding: 0.3125rem 0 0 0.75rem;
+	font-size: 1.15rem;
+}
+
+/* With room for both, the Squire and their steed share the card side by side, a dotted line down
+   between them. They share its rows too, so their scores stay level whichever name runs longer.
+   The boxes are a touch narrower. Any narrower than this, and a Virtue's name, die and boxes
+   would run over the line. */
+@container bastionland-squire (min-width: 24rem) {
+	.bastionland-squire-card.has-steed {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: repeat(4, auto);
+	}
+
+	.bastionland-squire-card.has-steed > .bastionland-squire-card__part {
+		display: grid;
+		grid-row: span 4;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: subgrid;
+		align-content: start;
+	}
+
+	.bastionland-squire-card__part + .bastionland-squire-card__part {
+		margin: 0;
+		padding: 0;
+		border-top: 0;
+		border-left: 1px dotted var(--bastionland-rule);
+	}
+
+	.bastionland-squire-card.has-steed .bastionland-scores--card {
+		--bastionland-score-box: 2.5rem;
+		--bastionland-score-max: 2.125rem;
+		align-content: start;
+	}
+}
+
+/* Side by side in a narrower column, there's no room for an Armour beside VIG, so it goes under Guard. */
+@container bastionland-squire (min-width: 24rem) and (max-width: 32.5rem) {
+	.bastionland-squire-card.has-steed .bastionland-scores--card {
+		grid-template-columns: min-content var(--bastionland-score-box) var(--bastionland-score-max);
+	}
+
+	.bastionland-squire-card.has-steed .bastionland-armour--score {
+		grid-column: 1 / -1;
+		grid-row: 5;
+		padding: 0;
+	}
+}
+
+/* What the Squire holds, run on as the book lists arms: each name in ink with its die and
+   qualities after, kept whole on a line that has room for it. */
+.bastionland-squire-card__arms {
+	margin: 0;
+	font-size: var(--bastionland-font-note);
+}
+
+.bastionland-squire-card__arms > span {
+	display: inline-block;
+}
+
+/* A point after each but the last, so a line that breaks does so after one. */
+.bastionland-squire-card__arms > span:not(:last-child)::after {
+	content: " ·";
+	white-space: pre;
+}
+
+/* A weapon at hand is a button to attack with it, for whoever plays the Squire. */
+.bastionland-squire-card__attack {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3em;
+}
+
+.bastionland-squire-card__attack > i {
+	color: var(--bastionland-rubric);
+	font-size: 0.875em;
+}
+
+.bastionland-squire-card__attack:hover {
+	color: var(--bastionland-blood);
+	text-decoration: underline;
+}
+
+/* Broken, or all thrown: in the softer ink, as the row on their own sheet sits back. */
+.bastionland-squire-card__arms > .is-unusable {
+	color: var(--bastionland-ink-soft);
 }
 
 /* ---------------------------------------------------------------- */
@@ -3740,6 +4109,75 @@ a.button:focus:not(:focus-visible) {
 	flex: 0 0 auto;
 	width: auto;
 	margin-top: 0.35rem;
+}
+
+/* Roll a Person's name, with its die at the end of the line. */
+.bastionland-spark__person {
+	display: flex;
+	flex: none;
+	align-items: baseline;
+	gap: 0.5rem;
+}
+
+.bastionland-spark__person .form-fields {
+	flex: 0 1 20rem;
+	min-width: 0;
+}
+
+/* What Roll a Person's person carries: a tick box for each, its words and die beside it once ticked,
+   then how rare it may be. They wrap under each other in a narrow window. */
+.bastionland-spark__arms {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem 1.25rem;
+}
+
+.bastionland-spark__arm,
+.bastionland-spark__rarity {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+/* Only as wide as its words, so a click beside it doesn't tick it. */
+.bastionland-spark__arm .bastionland-check {
+	flex: none;
+}
+
+/* Ticked, it takes the room the line has left, so the longest of the book's weapons shows whole. */
+.bastionland-spark__arm:has(> .form-fields) {
+	flex: 1 1 20rem;
+}
+
+.bastionland-spark__arm .form-fields {
+	flex: 1 1 13rem;
+	min-width: 0;
+}
+
+/* A whole-pixel box with as much over its words as its underline takes under them, so they sit level with the
+   tick box's label: a blank's own padding leaves them a pixel high beside one. */
+.bastionland-page .bastionland-spark__arm .bastionland-blank {
+	height: 1.5rem;
+	padding: 1px 0.2rem 0;
+}
+
+/* A Guard is a number: its box holds two figures, and is no wider with room to spare. */
+.bastionland-spark__arm--short:has(> .form-fields),
+.bastionland-spark__arm--short .form-fields {
+	flex: 0 1 auto;
+}
+
+.bastionland-page .bastionland-spark__arm--short .bastionland-blank {
+	flex: 0 0 3.5rem;
+	width: 3.5rem;
+}
+
+:is(.bastionland-spark__arm, .bastionland-spark__rarity) select {
+	flex: none;
+	width: auto;
 }
 
 .bastionland-spark__grid {
@@ -4265,7 +4703,9 @@ a.button:focus:not(:focus-visible) {
 	border-bottom: 1px dotted var(--bastionland-rule);
 }
 
-/* Whole pixels around whole pixels, as .bastionland-icon explains. */
+/* Whole pixels around whole pixels, as .bastionland-icon explains. The figure is set in the body face, whose
+   line box is centred on capitals and figures: the Caps face's is centred on its small capitals, and stood
+   the figure 2px above the ring's middle. Both faces draw their figures from the same one. */
 .bastionland-site__step-number {
 	display: inline-grid;
 	place-items: center;
@@ -4273,7 +4713,7 @@ a.button:focus:not(:focus-visible) {
 	height: 1.5rem;
 	border: 1.5px solid var(--bastionland-ink);
 	border-radius: 50%;
-	font-family: var(--bastionland-font-caps);
+	font-family: var(--bastionland-font-body);
 	font-size: 0.875rem;
 }
 
@@ -4463,6 +4903,13 @@ a.button:focus:not(:focus-visible) {
 	font-size: 1rem;
 }
 
+/* The hex the Site is in: its chip, then the tools that move it or take it off. */
+.bastionland-site__hex {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
 .bastionland-page .bastionland-site__name {
 	height: auto;
 	padding: 0 0.3rem;
@@ -4583,6 +5030,29 @@ a.button:focus:not(:focus-visible) {
 	content: "·";
 	margin-right: 0.35rem;
 	font-style: normal;
+}
+
+/* A Site's pictures, drawn with a hex's tiles (bastionland-hex-pictures): the Referee's in the key, under the
+   notes and under each point, and those shown to the players under their map. */
+
+/* The Referee's tiles are wider, for the line under each that says whether it's shown. */
+.bastionland-site__pictures {
+	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+
+/* Add a picture of this point, beside the eye that says whether it's found. */
+.bastionland-site__entry-tools {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.bastionland-site__shown {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 0.4rem;
 }
 
 /* ---------------------------------------------------------------- */
@@ -4737,10 +5207,11 @@ a.button:focus:not(:focus-visible) {
 	font-size: 1.1rem;
 }
 
+/* Whole pixels, 42px around 22px: at 41.6px around 22.4px a kept score's figure rounded over a pixel under the middle. */
 .bastionland-page .bastionland-chooser__score .bastionland-box {
 	width: 100%;
-	height: 2.6rem;
-	font-size: 1.4rem;
+	height: 2.625rem;
+	font-size: 1.375rem;
 }
 
 /* The Glory a Knight replacing one who fell may start with (p195), under the Starts. */
@@ -5129,9 +5600,114 @@ a.button:focus:not(:focus-visible) {
 	display: block;
 }
 
+/* The ring that marks the hex on the map (canvas/sighted-marks.js), before the
+   words for what was seen there from afar. It stands on the line's own baseline,
+   which puts its question level with the words. */
+.bastionland-hex-readout__ring {
+	display: inline-block;
+	box-sizing: border-box;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin-inline-end: 0.35rem;
+	border: 1px solid currentcolor;
+	border-radius: 50%;
+	font-size: 0.875rem;
+	font-weight: bold;
+	line-height: 1.125rem;
+	text-align: center;
+}
+
 .bastionland-hex-readout__notes {
 	color: var(--bastionland-ink-soft);
 	font-style: italic;
+}
+
+/*
+ * The Basic Rules shown while the game is paused (module/apps/pause-rules.js):
+ * one dark band behind both Foundry's Game Paused banner and the rule under it,
+ * so they read as one thing. The band is Foundry's own, drawn darker and tall
+ * enough for the two; its banner gives up its band, its turning clock
+ * and its swelling and shrinking, and its words stand still in the top of this one. The
+ * writing is light in every Colour Scheme, as the band is dark in each.
+ *
+ * The pointer goes through the band to the map; a tap on the rule brings the
+ * next and a hover keeps it up. The fades are FADE_MS and TAPPED_FADE_MS there.
+ */
+.bastionland-pause-rules {
+	/* Clear of the banner's words, and up by half of what they and the rule come to, about the middle of the screen. */
+	padding: 80px 1rem 1rem;
+	position: fixed;
+	z-index: calc(var(--z-index-canvas, 0) + 1);
+	top: calc(50vh - 129px);
+	right: 0;
+	left: 0;
+	display: flex;
+	justify-content: center;
+	background: linear-gradient(
+		to right,
+		transparent,
+		var(--color-cool-5-75) calc(50% - 22rem * var(--bastionland-text-size, 1)),
+		var(--color-cool-5-75) calc(50% + 22rem * var(--bastionland-text-size, 1)),
+		transparent
+	);
+	pointer-events: none;
+}
+
+/* Foundry gives every figure a margin, which would stand the banner below the band's top. */
+.bastionland-pause-rules ~ #pause {
+	top: calc(50vh - 129px);
+	height: 72px;
+	margin: 0;
+	background: none;
+	animation: none;
+}
+
+.bastionland-pause-rules ~ #pause > img {
+	display: none;
+}
+
+.bastionland-pause-rules__card {
+	flex: 0 1 40rem;
+	color: var(--color-light-2);
+	cursor: pointer;
+	font-family: var(--bastionland-font-body);
+	font-size: 1.15rem;
+	font-variant-numeric: lining-nums;
+	line-height: 1.35;
+	pointer-events: auto;
+	text-align: center;
+}
+
+/* As tall as the longest rule whichever is up, so the band keeps its height, and the line under it its place, as they change. */
+.bastionland-pause-rules__rule {
+	box-sizing: border-box;
+	min-height: 8.25rem;
+	/* How long is the script's to say. */
+	transition: opacity var(--bastionland-pause-fade) ease-in-out;
+}
+
+.bastionland-pause-rules.is-fading .bastionland-pause-rules__rule {
+	opacity: 0;
+}
+
+.bastionland-pause-rules__rule > .bastionland-heading {
+	justify-content: center;
+	color: var(--color-light-3);
+}
+
+/* Centred, a heading has no margin to run a line out to. */
+.bastionland-pause-rules__rule > .bastionland-heading::after {
+	content: none;
+}
+
+.bastionland-pause-rules__words {
+	margin: 0;
+	text-wrap: balance;
+}
+
+.bastionland-pause-rules__card > .bastionland-pause-rules__next {
+	margin: 0.4rem 0 0;
+	color: var(--color-light-3);
 }
 
 /*
@@ -5160,16 +5736,6 @@ a.button:focus:not(:focus-visible) {
 /* Open, a panel runs all the way to the map's foot, however little it holds; folded, it's only its header. */
 .bastionland-travel-rules:has(.bastionland-travel-rules__body) {
 	height: var(--travel-rules-max-height, 60vh);
-}
-
-.bastionland-travel-rules button {
-	--button-background-color: var(--bastionland-paper-deep);
-	--button-border-color: var(--bastionland-ink);
-	--button-text-color: var(--bastionland-ink);
-	--button-hover-background-color: var(--bastionland-ink);
-	--button-hover-border-color: var(--bastionland-ink);
-	--button-hover-text-color: var(--bastionland-paper);
-	--button-focus-outline-color: var(--bastionland-verdigris);
 }
 
 .bastionland-travel-rules__sheet {
@@ -5941,13 +6507,6 @@ button.bastionland-dice:focus-visible {
 	gap: 0.5rem 1.6rem;
 }
 
-.bastionland-expand__column {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-	min-width: 0;
-}
-
 @container (width < 40rem) {
 	.bastionland-expand__columns {
 		grid-template-columns: minmax(0, 1fr);
@@ -6099,24 +6658,52 @@ button.bastionland-dice:focus-visible {
 }
 
 /* Held against the Realm’s map as the canvas pans: Finish under it, placed by
-   RealmDrawing, and Place the Company over it, placed by CompanyButton. */
+   RealmDrawing, and the bar over it with Place the Company in, placed by
+   CompanyButton. */
 button.bastionland-realm-drawing__finish,
-button.bastionland-company-button {
+.bastionland-company-bar {
 	position: fixed;
 	z-index: calc(var(--z-index-canvas, 0) + 1);
+	transform: scale(calc(var(--ui-scale, 1) * var(--bastionland-text-size, 1)));
+	transform-origin: top left;
+}
+
+/* Their size, which each takes as .bastionland-map-button. */
+button.bastionland-map-button {
 	width: auto;
 	height: auto;
 	min-height: 0;
 	padding: 0.375rem 1.1rem;
 	font-size: 1.2rem;
-	transform: scale(calc(var(--ui-scale, 1) * var(--bastionland-text-size, 1)));
-	transform-origin: top left;
 }
 
-/* Every button floating over the map, these two and the combat ring's below:
-   paper, the floating panel's corner and the lift, filled in ink when pointed at. */
-button.bastionland-realm-drawing__finish,
-button.bastionland-company-button,
+/* The button and, while it's Arrive at the Edge, the tick box beside it, as tall
+   as it is so the two read as a pair. The map between them can still be clicked. */
+.bastionland-company-bar {
+	display: flex;
+	gap: 12px;
+	width: max-content;
+	pointer-events: none;
+}
+
+.bastionland-company-bar > * {
+	flex: none;
+	pointer-events: auto;
+}
+
+/* Re-roll, left of Place the Company: hung off the bar's left end, outside its
+   width, so the button it stands beside stays centred over the map. It's sized
+   as that button is, so the two stand as tall. */
+button.bastionland-company-reroll {
+	position: absolute;
+	top: 0;
+	right: calc(100% + 12px);
+}
+
+/* Everything floating over the map, these and the combat ring's buttons below:
+   paper, the floating panel's corner and the lift. A button fills with ink when pointed at. */
+button.bastionland-map-button,
+.bastionland-company-tick,
 #hud #bastionland-combat-ring .bastionland-combat-ring__button {
 	border: 1px solid var(--bastionland-ink);
 	border-radius: 6px;
@@ -6131,10 +6718,8 @@ button.bastionland-company-button,
 	transition: none;
 }
 
-button.bastionland-realm-drawing__finish:hover,
-button.bastionland-realm-drawing__finish:focus-visible,
-button.bastionland-company-button:hover,
-button.bastionland-company-button:focus-visible,
+button.bastionland-map-button:hover,
+button.bastionland-map-button:focus-visible,
 #hud #bastionland-combat-ring .bastionland-combat-ring__button:hover,
 #hud #bastionland-combat-ring .bastionland-combat-ring__button:focus-visible {
 	background: var(--bastionland-ink);
@@ -6204,10 +6789,11 @@ button.bastionland-company-button:focus-visible,
 /* The Company off the map is the one thing standing between the Referee and
    play, so its button is filled in rubric and a ring swells out from it until
    it's hovered. The ring is a layer of its own that only grows and fades, so
-   it never repaints over the canvas, and the button's transform (its scale) is
-   left alone. Drawn under the words; the button is a stacking context, being
-   fixed, so the ring stays inside it. */
+   it never repaints over the canvas. Drawn under the words; the button is a
+   stacking context, so the ring stays inside it. */
 button.bastionland-company-button {
+	position: relative;
+	isolation: isolate;
 	border-color: var(--bastionland-rubric);
 	background: var(--bastionland-rubric);
 	color: var(--bastionland-paper);
@@ -6264,6 +6850,15 @@ button.bastionland-company-button:is(:hover, :focus-visible)::after {
 	button.bastionland-company-button {
 		box-shadow: var(--bastionland-lift), 0 0 0 3px color-mix(in srgb, var(--bastionland-rubric) 45%, transparent);
 	}
+}
+
+/* Dry land only, beside Arrive at the Edge: drawn as the button is, above, in the
+   body's own lettering. */
+.bastionland-company-tick {
+	padding: 0 0.75rem;
+	font-family: var(--bastionland-font-body);
+	font-size: 1rem;
+	cursor: pointer;
 }
 
 /* While a Realm's picture is slid into place: what to do and the buttons that
@@ -6349,7 +6944,7 @@ button.bastionland-company-button:is(:hover, :focus-visible)::after {
 	font-family: var(--bastionland-font-caps);
 }
 
-body.bastionland-map-sliding :is(button.bastionland-realm-drawing__finish, button.bastionland-company-button) {
+body.bastionland-map-sliding :is(button.bastionland-realm-drawing__finish, .bastionland-company-bar) {
 	display: none;
 }
 
@@ -6727,9 +7322,21 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 
 /* Who rules a Holding: the Knight in bold, then their Domain, each opening its
    sheet, read as words rather than drawn as buttons. */
-.bastionland-hex-lore__rulers {
+.bastionland-hex-lore__rulers,
+.bastionland-hex-lore__mood {
 	flex-wrap: wrap;
 	gap: 0.2rem 1rem;
+}
+
+/* How things stood, with when beside it on the same line where there's room. */
+.bastionland-hex-lore__mood {
+	align-items: baseline;
+	/* Foundry sets a form's fields against the right edge; these are words, and read from the left as the ruler's do. */
+	justify-content: flex-start;
+}
+
+.bastionland-hex-lore__mood > span {
+	flex: 0 1 auto;
 }
 
 .bastionland-hex-lore__ruler {
@@ -6888,6 +7495,11 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	cursor: pointer;
 }
 
+/* With no sentence before it, the word starts its line where the lines above start theirs. */
+.bastionland-page button.bastionland-hex-lore__told-tell.is-leading {
+	margin-left: 0;
+}
+
 .bastionland-page button.bastionland-hex-lore__told-tell:hover {
 	background: none;
 	color: var(--bastionland-blood);
@@ -6922,6 +7534,91 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 
 .bastionland-hex-lore__told-state.is-stale > i {
 	color: var(--bastionland-rubric);
+}
+
+/* The pictures kept with a hex, the Referee's under their notes and those shown to the players in theirs:
+   tiles side by side, as many as the pane has room for. */
+.bastionland-hex-pictures {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+	gap: 0.55rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* The Referee's tiles are wider, for the line under each that says whether it's shown. */
+.bastionland-travels-hex__gm .bastionland-hex-pictures {
+	grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.bastionland-hex-pictures__tile {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	min-width: 0;
+}
+
+/* The picture itself, framed, cut to one shape so the tiles line up; it opens whole in a window of its own. */
+.bastionland-page button.bastionland-hex-pictures__open {
+	display: block;
+	flex: none;
+	width: 100%;
+	height: auto;
+	min-height: 0;
+	aspect-ratio: 4 / 3;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--bastionland-rule);
+	border-radius: 3px;
+	background: rgb(var(--bastionland-shade-rgb) / 0.08);
+	box-shadow: none;
+	cursor: zoom-in;
+}
+
+.bastionland-page button.bastionland-hex-pictures__open:hover {
+	border-color: var(--bastionland-ink);
+	background: rgb(var(--bastionland-shade-rgb) / 0.08);
+}
+
+.bastionland-hex-pictures__open > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: none;
+	border-radius: 0;
+	object-fit: cover;
+}
+
+/* The cross that takes a picture away, in its corner over the picture, on a disc of paper so it shows on any picture. */
+.bastionland-icon.bastionland-hex-pictures__remove {
+	position: absolute;
+	top: 0.25rem;
+	right: 0.25rem;
+	background: var(--bastionland-paper);
+	color: var(--bastionland-ink);
+}
+
+.bastionland-icon.bastionland-hex-pictures__remove:hover {
+	background: var(--bastionland-paper);
+	color: var(--bastionland-blood);
+}
+
+/* A tile is a column, where a field would take its basis as its height. */
+.bastionland-page input.bastionland-hex-pictures__caption {
+	flex: none;
+	width: 100%;
+	min-width: 0;
+}
+
+/* A caption as the players read it, under the picture. */
+.bastionland-hex-pictures__words {
+	margin: 0;
+	color: var(--bastionland-ink-soft);
+	font-size: var(--bastionland-font-note);
+	overflow-wrap: anywhere;
 }
 
 /* Each part of Edit this hex is penned in. */
@@ -7294,11 +7991,9 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	line-height: 1;
 }
 
-/* A person kept in a hex (hex-spark.hbs): their name, then a row for each trait, the table's name beside what it
-   gave, rather than every trait run together in bold. The rows stack once the column is too narrow for both, and
-   pair off two to a row once it is wide. */
+/* A person kept in a hex (hex-spark.hbs): their name, then what's told of them (person-traits.hbs), which a chat
+   card shows too. */
 .bastionland-hex-lore__prompt {
-	container-type: inline-size;
 	min-width: 0;
 }
 
@@ -7336,52 +8031,121 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	font-size: 1.3rem;
 }
 
-.bastionland-person__traits {
-	display: grid;
-	grid-template-columns: max-content 1fr;
-	gap: 0.15rem 0.7rem;
-	margin: 0.25rem 0 0.2rem;
+/* What's told of a person, on two columns, in two lists. In the first a table whose words say two things takes a
+   whole row behind its mark, a word to each column after that column's heading. In the second a table whose words
+   read on as one takes half a row, so two sit side by side: kept apart from the first, so no word is taken for a
+   heading. The first column is wider by the mark's room, so the words have as much in each. How they look and
+   sound come first, the same size as the rest; the last looked for are paler. The parts are spaced by the gap,
+   whatever margins the page or a card gives. */
+.bastionland-person__told {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	margin: 0.2rem 0 0.15rem;
 }
 
-.bastionland-person__traits dt {
-	color: var(--bastionland-ink-soft);
-	font-family: var(--bastionland-font-caps);
-	font-size: var(--bastionland-font-note);
-	font-weight: normal;
-	letter-spacing: 0.03em;
-}
-
-/* Foundry colours every dd itself, light under its dark theme. */
-.bastionland-person__traits dd {
+.bastionland-person__told > * {
 	margin: 0;
+}
+
+.bastionland-person__traits {
+	--person-gap: 1rem;
+	/* A mark and the gap after it. */
+	--person-mark: 1.65rem;
+	--person-columns: minmax(0, calc((100% - var(--person-gap) + var(--person-mark)) / 2)) minmax(0, 1fr);
+	display: grid;
+	grid-template-columns: var(--person-columns);
+	gap: 0.15rem var(--person-gap);
+	padding: 0;
+	list-style: none;
+}
+
+/* Foundry colours a list's entries itself, light under its dark theme. */
+.bastionland-person__trait {
+	min-width: 0;
 	color: var(--bastionland-ink);
 	font-weight: normal;
 }
 
-@container (max-width: 18rem) {
+/* The same two columns and the same gap as the list's, so its second word stands where the list's second column does. */
+.bastionland-person__traits--keyed > .bastionland-person__trait {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: var(--person-columns);
+	gap: 0 var(--person-gap);
+}
+
+/* Words that couldn't be told apart, and one column's word alone, have the row to themselves. */
+.bastionland-person__traits--keyed .bastionland-person__part:only-child {
+	grid-column: 1 / -1;
+}
+
+.bastionland-person__trait.is-minor {
+	color: var(--bastionland-ink-soft);
+}
+
+.bastionland-person__part {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+/* Every mark has the same room, so the words line up down a column whatever the mark's width. */
+.bastionland-person__part > i {
+	flex: none;
+	width: calc(var(--person-mark) - 0.4rem);
+	color: var(--bastionland-ink-soft);
+	font-size: var(--bastionland-font-floor);
+	text-align: center;
+}
+
+/* A column's heading before its word, and the name of a table that has no mark before its row. */
+.bastionland-person__key {
+	flex: none;
+	color: var(--bastionland-ink-soft);
+	font-family: var(--bastionland-font-caps);
+	font-size: var(--bastionland-font-note);
+	letter-spacing: 0.03em;
+}
+
+.bastionland-person__words {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* A wide pane holds two tables to a row, four words across, with room enough for even columns. */
+@container (min-width: 40rem) {
 	.bastionland-person__traits {
-		grid-template-columns: 1fr;
-		gap: 0;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 
-	.bastionland-person__traits dd {
-		margin-bottom: 0.2rem;
+	.bastionland-person__traits--keyed > .bastionland-person__trait {
+		grid-column: span 2;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
-/* With room for two, the traits pair off across the row, read left to right, so a person is half as tall. */
-@container (min-width: 28rem) {
-	.bastionland-person__traits {
-		grid-template-columns: max-content 1fr max-content 1fr;
+/* Too narrow for two words side by side: everything one under another, in its order, a second word set in under the first. */
+@container (max-width: 15rem) {
+	.bastionland-person__traits,
+	.bastionland-person__traits--keyed > .bastionland-person__trait {
+		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.bastionland-person__traits dt:nth-of-type(even) {
-		padding-left: 1rem;
+	.bastionland-person__traits--keyed .bastionland-person__part:not(:first-child) {
+		padding-left: var(--person-mark);
 	}
+}
+
+/* Their Virtues, Guard and arms, where they were rolled any: one line, as the book sets a stranger's figures. */
+.bastionland-person__stats {
+	color: var(--bastionland-ink);
+	font-variant-numeric: lining-nums;
 }
 
 .bastionland-person__heard {
-	margin: 0 0 0.15rem;
 	color: var(--bastionland-ink-soft);
 	font-style: italic;
 }
@@ -8436,6 +9200,56 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	border-color: var(--bastionland-rule);
 }
 
+/* A Myth being dragged onto another's number (row-drag.js): it rides the pointer
+   above the others, and takes no pointer itself so the row beneath it is found.
+   The row it would trade with is outlined in ink. */
+.bastionland-myth-chooser__list.is-sorting {
+	user-select: none;
+}
+
+:is(.bastionland-myth-chooser__list, .bastionland-chooser__grid).is-sorting,
+:is(.bastionland-myth-chooser__list, .bastionland-chooser__grid).is-sorting * {
+	cursor: grabbing;
+}
+
+.bastionland-myth-chooser__myth.is-dragging {
+	position: relative;
+	z-index: 1;
+	border-color: var(--bastionland-ink);
+	pointer-events: none;
+	opacity: 0.85;
+}
+
+.bastionland-myth-chooser__myth.is-drop-target,
+.bastionland-myth-chooser__myth.is-empty.is-drop-target {
+	border-style: dashed;
+	border-color: var(--bastionland-ink);
+}
+
+/* A Myth of the table being dragged onto a row (row-drag.js wireDragOnto): a
+   copy rides the pointer over the window, the card it came from fades, and
+   every row of the Realm's is outlined as a place to let go. */
+.bastionland-page .bastionland-chooser__card.is-dragging {
+	opacity: 0.4;
+}
+
+.bastionland-myth-chooser__list.is-receiving .bastionland-myth-chooser__myth:not(.is-drop-target) {
+	border-color: var(--bastionland-rule);
+}
+
+.bastionland-page.bastionland-drag-ghost {
+	position: fixed;
+	z-index: 1000;
+	flex: none;
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 3px;
+	opacity: 0.9;
+	pointer-events: none;
+}
+
 /* A number with no Myth, since one was taken out: an outline waiting to be filled. */
 .bastionland-myth-chooser__myth.is-empty {
 	border-style: dashed;
@@ -8512,9 +9326,16 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	border: none;
 }
 
-.bastionland-page .bastionland-myth-chooser__all {
+/* What's done to all of the Realm's Myths at once, under them. */
+.bastionland-myth-chooser__all {
+	display: flex;
 	flex: none;
-	align-self: flex-start;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.bastionland-page .bastionland-myth-chooser__all .bastionland-button {
+	flex: none;
 }
 
 /* Foundry's fixed button height squeezed the name and its hex line on top of
@@ -9143,6 +9964,60 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	line-height: 1.35;
 }
 
+/*
+ * A long list with a search box over it. The box stays put while the rows
+ * scroll under it, and the list opens at a height the eye can take in.
+ */
+.bastionland-dropdown.is-searchable {
+	display: flex;
+	flex-direction: column;
+	max-height: 24rem;
+	padding-top: 0;
+	overflow: hidden;
+}
+
+.is-searchable > .bastionland-dropdown__list {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.bastionland-dropdown > .bastionland-dropdown__search,
+.bastionland-dropdown > .bastionland-dropdown__search:focus {
+	flex: none;
+	width: 100%;
+	height: 2.1rem;
+	margin: 0;
+	padding: 0 0.85rem;
+	border: none;
+	border-bottom: 1px solid var(--bastionland-rule);
+	border-radius: 0;
+	outline: none;
+	background: transparent;
+	box-shadow: none;
+	color: var(--bastionland-ink);
+	font-family: var(--bastionland-font-body);
+	font-size: var(--bastionland-font-note);
+}
+
+.bastionland-dropdown__search::placeholder {
+	color: var(--bastionland-ink-soft);
+}
+
+.bastionland-dropdown__none {
+	flex: 1 0 auto;
+	padding: 0.35rem 0.85rem;
+	color: var(--bastionland-ink-soft);
+	font-family: var(--bastionland-font-body);
+	font-size: var(--bastionland-font-note);
+	font-style: italic;
+}
+
+.bastionland-dropdown :is(.bastionland-dropdown__option, .bastionland-dropdown__group, .bastionland-dropdown__none)[hidden] {
+	display: none;
+}
+
 /* Room around each word, which the browser's own list gives none of. */
 .bastionland-dropdown__option {
 	padding: 0.35rem 0.85rem;
@@ -9243,6 +10118,28 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	background: var(--bastionland-paper-deep);
 }
 
+/* A Knight's page of the book fills the window's width and scrolls, where
+   Foundry's picture window would fit it whole, too small to read. */
+.application.bastionland-knight-page-window .window-content {
+	padding: 0;
+}
+
+.application.bastionland-knight-page-window figure {
+	display: block;
+	flex: 1;
+	min-height: 0;
+	padding: 0;
+	overflow-y: auto;
+}
+
+.application.bastionland-knight-page-window figure img {
+	display: block;
+	width: 100%;
+	max-width: none;
+	height: auto;
+	max-height: none;
+}
+
 .bastionland-rulebook-setup__buttons {
 	display: flex;
 	flex-wrap: wrap;
@@ -9259,10 +10156,24 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 }
 
 /* Realm Appearance: skins, colour sets and the GM's own pictures. */
-/* Two panes: the choices, and a column with the Preview and Apply that stays in view while
+/* The page scrolls over a footer that holds Apply, the window's one closing action, drawn as every window's is
+   (.bastionland-window-finish in chat.css). The Homebrew Skin maker is framed the same way, its Save in the footer. */
+.bastionland-realm-appearance-frame {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.bastionland-realm-appearance-frame > .bastionland-page {
+	min-height: 0;
+}
+
+/* Two panes: the choices, and a column with the Preview that stays in view while
    they scroll. The two share the width alike; a window narrowed by hand wraps the column
-   under the choices, full width. */
-.bastionland-page.bastionland-realm-appearance {
+   under the choices, full width. The Homebrew Skin maker shares the page's class and its frame without this one,
+   and is one column, its sections each the full width. */
+.bastionland-page.bastionland-realm-appearance--panes {
 	flex-direction: row;
 	flex-wrap: wrap;
 	align-items: flex-start;
@@ -9536,6 +10447,18 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	height: 3.03rem;
 }
 
+/* A terrain's hex seen through its tint, as its Tile is on the map: the picture multiplies the colour laid behind it,
+   which is cut to the hex so none shows at the corners. */
+.bastionland-realm-appearance__group figure.is-tinted {
+	isolation: isolate;
+	background: var(--bastionland-hex-tint);
+	clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.bastionland-realm-appearance__group figure.is-tinted img {
+	mix-blend-mode: multiply;
+}
+
 .bastionland-realm-appearance__group figcaption {
 	position: absolute;
 	right: 0;
@@ -9558,6 +10481,17 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 
 .bastionland-welcome p {
 	margin: 0;
+}
+
+/* No single word left on a paragraph's last line. */
+.bastionland-welcome :is(p, dd) {
+	text-wrap: pretty;
+}
+
+/* A tick box's hint stands close under its label, in line with the words. */
+.bastionland-welcome .bastionland-check + .hint {
+	margin-top: -0.35rem;
+	padding-left: 1.65rem;
 }
 
 .bastionland-welcome__masthead {
@@ -9617,7 +10551,7 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	flex-direction: column;
 	gap: 0.6rem;
 	margin: 0;
-	padding: 0.6rem 0.75rem;
+	padding: 0.6rem;
 	border: 1px solid var(--bastionland-rule);
 	border-radius: 3px;
 	background: rgb(var(--bastionland-sheen-rgb) / calc(0.25 * var(--bastionland-sheen)));
@@ -9628,11 +10562,12 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	align-items: start;
-	gap: 0.5rem;
+	gap: 0.4rem;
 }
 
+/* As wide as the widest of the marks, so none reaches its label. */
 .bastionland-welcome__always {
-	width: 13px;
+	width: 1.25rem;
 	margin-top: 0.2rem;
 	color: var(--bastionland-verdigris);
 	font-size: var(--bastionland-font-note);
@@ -9658,12 +10593,35 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	color: var(--bastionland-verdigris);
 }
 
-.bastionland-welcome__found > i,
-.bastionland-welcome__done > i {
-	margin-right: 0.25rem;
+/* The mark in a column of its own, on the first line, so words that wrap stay clear of it. */
+.bastionland-welcome :is(.bastionland-welcome__found, .bastionland-welcome__done) {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.4rem;
 }
 
-.bastionland-welcome__done code {
+.bastionland-welcome :is(.bastionland-welcome__found, .bastionland-welcome__done) > i {
+	flex: none;
+	line-height: inherit;
+}
+
+/* Where the copy is read from: the button at the end of the line that says so,
+   and the path on a line to itself, as it's nearly the width of the column. */
+.bastionland-welcome__copy {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.3rem 0.4rem;
+	margin-top: 0.3rem;
+}
+
+.bastionland-welcome__copy > .bastionland-welcome__done {
+	margin-top: 0;
+}
+
+.bastionland-welcome__copy > code {
+	grid-area: 2 / 1 / auto / -1;
+	justify-self: start;
 	overflow-wrap: anywhere;
 	white-space: normal;
 }
@@ -9673,9 +10631,9 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	display: inline-flex;
 	align-items: center;
 	gap: 0.3rem;
+	grid-area: 1 / 2;
 	width: auto;
-	margin-left: 0.4rem;
-	vertical-align: middle;
+	margin: 0;
 	height: 1.5rem;
 	padding: 0 0.5rem;
 	font-family: var(--bastionland-font-caps);
@@ -9763,7 +10721,8 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 }
 
 .bastionland-welcome__where dt i {
-	width: 1.1rem;
+	flex: none;
+	width: 1.25rem;
 	color: var(--bastionland-rubric);
 	text-align: center;
 }
@@ -9771,10 +10730,17 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 @container (width < 30rem) {
 	.bastionland-welcome__where {
 		grid-template-columns: minmax(0, 1fr);
+		row-gap: 0.1rem;
 	}
 
+	/* Under its name's words, past the icon, and closer to it than to the next name. */
 	.bastionland-welcome__where dd {
-		margin-bottom: 0.3rem;
+		margin-bottom: 0.45rem;
+		padding-left: 1.65rem;
+	}
+
+	.bastionland-welcome__where dd:last-of-type {
+		margin-bottom: 0;
 	}
 }
 
@@ -9941,11 +10907,75 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	box-shadow: none;
 }
 
+/* The Combat tab's row of controls, which module/actions/muster.js adds the
+   Referee's buttons to. Core lays it out as buttons, title, buttons and leans
+   on both sides being as wide as each other to keep the title in the middle;
+   with more buttons on the left it isn't, and the title is squeezed onto two
+   lines. Three columns, the outer two sharing what the title leaves, hold it
+   in the middle whatever stands either side. */
+.combat-sidebar .combat-tracker-header .encounter-controls {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+}
+
+.combat-sidebar .combat-tracker-header .encounter-controls .control-buttons {
+	flex-wrap: nowrap;
+}
+
+/* Each side is only as wide as its buttons: stretched over its column, core's
+   `.flexrow > *` would grow them to fill it. */
+.combat-sidebar .combat-tracker-header .encounter-controls .control-buttons.left {
+	justify-self: start;
+}
+
+.combat-sidebar .combat-tracker-header .encounter-controls .control-buttons.right {
+	justify-self: end;
+}
+
+/* Core keeps a button it has switched off as a blank of its own width. On the
+   left that is Roll All and Roll NPCs with nobody in the fight, and their
+   blanks push the title off the middle. */
+.combat-sidebar .combat-tracker-header .encounter-controls .control-buttons.left .inline-control:disabled {
+	display: none;
+}
+
+.combat-sidebar .combat-tracker-header .encounter-controls .encounter-title {
+	white-space: nowrap;
+}
+
+/* New Battlefield stands beside Create Combat (addCreateButton in
+   module/actions/muster.js). With no fight on the Scene the two are wide and
+   share the row. Core's own words broke over two lines in half the row on
+   v13, where they are Create Encounter: each button keeps to one line and is
+   as wide as its words need, and a pair too long for the row in another
+   language sits one above the other. */
+.combat-sidebar .combat-tracker-header .encounters .combat-control-lg {
+	white-space: nowrap;
+}
+
+.combat-sidebar .combat-tracker-header .encounters:has(> .combat-control-lg) {
+	flex-wrap: wrap;
+}
+
+/* With more fights on a Scene than core gives a tab each, the row is plus, a
+   count between two arrows, gear, and the count is in the middle only while
+   each side is one button wide. The gear keeps as much clear on its left as
+   the Battlefield's button takes after the plus. */
+.combat-sidebar .combat-tracker-header .encounters.cycle [data-action="bastionlandBattlefield"] ~ [data-action="trackerSettings"] {
+	margin-left: calc(var(--button-size) + var(--element-spacing-half));
+}
+
 /* A step of the system's Tours that opens to the left of what it points at
    (module/apps/realm-tour.js) sits only core's 5px off it, near enough to touch
    the button. Core anchors it by `right`, so a right margin moves it further out. */
 #tooltip.bastionland-tour.text-left {
 	margin-right: 12px;
+}
+
+/* The same for a step that opens to the right, which core anchors by `left`:
+   the crown's, moved past the Realm tools opened beside it. */
+#tooltip.bastionland-tour.text-right {
+	margin-left: 12px;
 }
 
 /* The Visited Marks window (module/apps/VisitedMarks.js): each mark beside a
@@ -10185,4 +11215,302 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	font-size: 16px;
 	line-height: 1;
 	white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- */
+/* A game laid over the whole screen                                */
+/* ---------------------------------------------------------------- */
+
+/* What Draw Straws (straws.css) and Seerbones (below) share: a dark wash over
+   the whole screen with a parchment card in its middle (module/apps/table-card.js).
+   Over every window, under Foundry's tooltips and notifications. The wash lies
+   on the map and Foundry's own furniture, not on paper, so it's dark under every
+   Colour Scheme: the scheme's own shade turns pale on dark paper, and would veil
+   the map in white. */
+.bastionland-table-card {
+	position: fixed;
+	inset: 0;
+	z-index: 5000;
+	display: grid;
+	place-items: center;
+	padding: 1rem;
+	background-color: rgb(0 0 0 / 0.6);
+	animation: bastionland-table-card-in 200ms ease-out;
+}
+
+@keyframes bastionland-table-card-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bastionland-table-card {
+		animation: none;
+	}
+}
+
+.bastionland-table-card__card {
+	flex: none;
+	gap: 0.5rem;
+	width: min(100%, 46rem);
+	max-height: 100%;
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 6px;
+	box-shadow: var(--bastionland-lift);
+}
+
+/* Whose turn it is, or how it ended. */
+.bastionland-table-card__turn {
+	margin: 0;
+	font-size: 1.3rem;
+	text-align: center;
+}
+
+.bastionland-table-card.is-over .bastionland-table-card__turn {
+	color: var(--bastionland-blood);
+}
+
+/* Someone's picture, cropped square. The book prints a dark band and a pale line round each Knight,
+   down a picture far taller than it is wide, so the crop would keep that frame at the top and
+   sides and lose it along the bottom. The printed one is trimmed off the face below and drawn
+   again here, whole, in the print's own colours under every Colour Scheme. Each game says how big. */
+.bastionland-table-card__frame {
+	position: relative;
+	box-sizing: border-box;
+	flex: none;
+	border: var(--frame-band, 3px) solid #18272d;
+	border-radius: 3px;
+	background: var(--bastionland-paper-deep);
+	overflow: hidden;
+}
+
+.bastionland-table-card__frame::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 1px solid #d8d6c8;
+	pointer-events: none;
+}
+
+/* Run past the frame by the width of the printed one. */
+.bastionland-table-card__face {
+	display: block;
+	width: 106%;
+	max-width: none;
+	height: 106%;
+	margin: -3%;
+	border: none;
+	object-fit: cover;
+	object-position: top;
+}
+
+/* A name, such as a hand's or a Knight's. */
+.bastionland-table-card__label {
+	display: inline-block;
+	padding: var(--pill-padding-top, 0.0625rem) 0.6rem var(--pill-padding-bottom, 0.0625rem);
+	border: var(--pill-border, 1px) solid var(--bastionland-rule);
+	border-radius: 999px;
+	color: var(--bastionland-ink);
+	font-size: 1rem;
+}
+
+/* The one that matters: the hand opened, the killer, whoever drew the short straw. */
+.bastionland-table-card__label.is-active {
+	border-color: var(--bastionland-blood);
+	background: var(--bastionland-blood);
+	color: var(--bastionland-paper);
+}
+
+.bastionland-table-card__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+/* The shared button would stretch the row's width. */
+.bastionland-table-card__actions .bastionland-button {
+	flex: none;
+	min-width: 9rem;
+}
+
+/* ---------------------------------------------------------------- */
+/* Seerbones                                                        */
+/* ---------------------------------------------------------------- */
+
+/* Laid aside while a question about it is asked, which would open under it. */
+.bastionland-seerbones.is-aside {
+	display: none;
+}
+
+.bastionland-seerbones__card {
+	/* The fists' height, in whole pixels so the names under them fall on one. */
+	--h: round(clamp(5.5rem, 19vh, 11rem), 1px);
+}
+
+.bastionland-seerbones__title,
+.bastionland-seerbones__kind,
+.bastionland-seerbones__last {
+	margin: 0;
+	text-align: center;
+}
+
+/* Kept a line tall while it's empty, so the hands don't jump as the first are opened. */
+.bastionland-seerbones__last {
+	min-height: 1lh;
+}
+
+.bastionland-seerbones__hands {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1rem;
+	user-select: none;
+}
+
+.bastionland-seerbones__hand {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.3rem;
+	min-width: 0;
+}
+
+/* Room for the pieces over a fist, whether or not there are any. */
+.bastionland-seerbones__held {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	justify-content: center;
+	gap: 0.3rem;
+	min-height: 3.5rem;
+}
+
+.bastionland-seerbones__fist {
+	display: block;
+	height: var(--h);
+}
+
+.bastionland-seerbones__fist-img {
+	display: block;
+	width: auto;
+	max-width: none;
+	height: 100%;
+	border: none;
+	pointer-events: none;
+}
+
+.bastionland-seerbones__fist.is-right .bastionland-seerbones__fist-img {
+	transform: scaleX(-1);
+}
+
+.bastionland-page button:is(.bastionland-seerbones__fist, .bastionland-seerbones__piece) {
+	min-height: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	cursor: pointer;
+	transition: transform 120ms ease-out;
+}
+
+/* A fist or a piece pointed at stirs, to say it can be picked. */
+.bastionland-page button:is(.bastionland-seerbones__fist, .bastionland-seerbones__piece):hover {
+	transform: translateY(-4px);
+}
+
+.bastionland-page button.bastionland-seerbones__fist {
+	height: var(--h);
+}
+
+.bastionland-seerbones__piece,
+.bastionland-page button.bastionland-seerbones__piece {
+	display: block;
+	flex: none;
+	width: 3.5rem;
+	height: 3.5rem;
+}
+
+.bastionland-seerbones__pouch {
+	display: flex;
+	justify-content: center;
+	gap: 0.9rem;
+	min-height: 5.25rem;
+}
+
+.bastionland-seerbones__slot {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+/* A piece in this user's hand leaves its place in the pouch faint. */
+.bastionland-seerbones__slot.is-taken .bastionland-seerbones__piece {
+	opacity: 0.3;
+}
+
+/* A hand's name, and the killer's mark, never broken over two lines. */
+.bastionland-seerbones__label {
+	white-space: nowrap;
+}
+
+.bastionland-seerbones__seats {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem 1.6rem;
+}
+
+.bastionland-seerbones__seat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.2rem;
+	min-width: 6rem;
+	max-width: 11rem;
+	text-align: center;
+}
+
+.bastionland-seerbones__face {
+	--frame-band: 2px;
+	width: 3.5rem;
+	height: 3.5rem;
+}
+
+/* Whoever the game waits on, and in the end whoever won. */
+.bastionland-seerbones__seat.is-turn .bastionland-seerbones__face {
+	outline: 2px solid var(--bastionland-blood);
+	outline-offset: 1px;
+}
+
+.bastionland-seerbones__seat.is-turn .bastionland-seerbones__name {
+	color: var(--bastionland-blood);
+}
+
+.bastionland-seerbones__seat.is-out .bastionland-seerbones__face {
+	opacity: 0.4;
+}
+
+/* Kept a piece tall while it's empty, so the card doesn't jump as the first is won. */
+.bastionland-seerbones__own {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.2rem;
+	min-height: 1.75rem;
+}
+
+.bastionland-seerbones__own .bastionland-seerbones__piece {
+	width: 1.75rem;
+	height: 1.75rem;
+}
+
+/* While a move is being answered, nothing else can be done. */
+.bastionland-seerbones.is-waiting .bastionland-seerbones__card {
+	cursor: progress;
+}
+
+.bastionland-seerbones.is-waiting :is(button, input) {
+	pointer-events: none;
 }

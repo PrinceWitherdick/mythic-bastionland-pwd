@@ -1,18 +1,17 @@
+import { isActiveGM } from "../active-gm.js";
 import { loadArtIndex } from "../book-art/art-index.js";
 import { chooseRulebookPdf, importBookArt } from "../book-art/importer.js";
 import { openReader } from "./BookReader.js";
 import { t } from "../chat/cards.js";
 import { learntWallNow } from "../server-now.js";
-import { INDEX_VERSION } from "../rules/book-art.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { rereadDue } from "./reread-due.js";
 import {
 	fetchKeptRulebook,
 	fetchRulebook,
 	foundRulebook,
 	hasRulebook,
-	importedVersion,
 	keepRulebook,
-	missingRulebook,
 	rereadingBy,
 	rulebookPath,
 	setFoundRulebook,
@@ -89,7 +88,7 @@ async function settleFoundRulebook() {
  * @returns {Promise<boolean>} Whether it tried the import, so rereadOldImport needn't this load.
  */
 export async function adoptKeptRulebook(isGreeted) {
-	if (!game.user?.isGM || !game.users.activeGM?.isSelf) return false;
+	if (!game.user?.isGM || !isActiveGM()) return false;
 	if (!hasRulebook() || foundRulebook() !== "pending" || isGreeted()) return false;
 	ui.notifications.info(t("rulebook.adopted"));
 	openReader()?.reload();
@@ -115,9 +114,8 @@ export async function adoptKeptRulebook(isGreeted) {
  * @param {() => boolean} isGreeted Whether the Welcome opens for this world.
  */
 export async function rereadOldImport(isGreeted) {
-	if (!game.user?.isGM || !game.users.activeGM?.isSelf) return;
-	if (!hasRulebook() || foundRulebook() === "pending" || isGreeted()) return;
-	if (importedVersion() >= INDEX_VERSION || missingRulebook() === rulebookPath() || !(await loadArtIndex())) return;
+	if (!game.user?.isGM || !isActiveGM()) return;
+	if (!rereadDue() || isGreeted() || !(await loadArtIndex())) return;
 	if (!(await takeReread())) return;
 	try {
 		const { file, missing } = await fetchKeptRulebook();

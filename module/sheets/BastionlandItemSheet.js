@@ -1,11 +1,14 @@
+import { wireDialogRail } from "../apps/dialog-rail.js";
 import { t } from "../chat/cards.js";
 import { ARMOUR_KINDS, PROPERTY_TYPES } from "../config.js";
 import { RARITIES } from "../rules/arms-and-goods.js";
 import { ARMOUR_CONDITIONS } from "../rules/armour.js";
+import { itemPages } from "../rules/item-pages.js";
 import { POSSESSION_EFFECTS } from "../rules/possession-effects.js";
 import { ALTERNATE_FLAGS, DIE_SIZES, SPECIALIST_DICE, insteadOfChanges, insteadOfOptions } from "../rules/attack.js";
 import { scarForRoll } from "../rules/scars.js";
 import { ABILITY_NEEDS, ABILITY_POWERS, ATTACK_GRANTS, usesFrom } from "../rules/ability-uses.js";
+import { PASSION_TRIGGERS } from "../rules/passions.js";
 import { AFFLICTION_TIMES } from "../rules/afflictions.js";
 import { ABILITY_CADENCES, RESTOCK_CADENCES } from "../rules/restock.js";
 import { STANCE_LAPSES } from "../rules/stances.js";
@@ -13,16 +16,21 @@ import { VIRTUES } from "../rules/virtues.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { isKnight } from "../rules/knight-types.js";
 import { KIT_FLAG } from "../rules/ability-kits.js";
+import { HeaderMenuMixin } from "./header-menu.js";
+import { ViewableMixin } from "./viewable.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
+
+/** A window with a rail: wide enough for the rail beside its fields, and no taller than its pages want. An Ability's are the longer. */
+const railedWindow = (type) => ({ width: 640, height: type === "ability" ? 640 : 624 });
 
 /**
  * One sheet for every item type; the template shows the fields each type has.
  * Opened by `openNew`, it writes an item the actor doesn't have yet and only
  * adds it when the player saves.
  */
-export class BastionlandItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+export class BastionlandItemSheet extends ViewableMixin(HandlebarsApplicationMixin(HeaderMenuMixin(ItemSheetV2))) {
 	static DEFAULT_OPTIONS = {
 		// Not "bastionland-item": that is the class on an item's row in a sheet's
 		// list, and its padding and rule would be painted around this window.
@@ -40,7 +48,8 @@ export class BastionlandItemSheet extends HandlebarsApplicationMixin(ItemSheetV2
 	static PARTS = {
 		sheet: {
 			template: templatePath("item/item-sheet.hbs"),
-			scrollable: [""]
+			// A page scrolls beside its rail; a Passion's or a Scar's window scrolls whole.
+			scrollable: ["", ".bastionland-rail-dialog__main"]
 		}
 	};
 
@@ -69,6 +78,17 @@ export class BastionlandItemSheet extends HandlebarsApplicationMixin(ItemSheetV2
 	/** Updates to the actor's other weapons, made once this one's change is written. */
 	#partnerUpdates = [];
 
+	/** @type {string|null} The page on the rail last chosen, kept as each change draws the window again. */
+	#page = null;
+
+	/** @override */
+	_initializeApplicationOptions(options) {
+		const applied = super._initializeApplicationOptions(options);
+		const { type } = options.document;
+		if (itemPages(type).length) applied.position = { ...applied.position, ...railedWindow(type), ...options.position };
+		return applied;
+	}
+
 	/** @returns {boolean} Whether this sheet is writing an item that hasn't been added yet. */
 	get isNew() {
 		return !this.item.id;
@@ -78,6 +98,7 @@ export class BastionlandItemSheet extends HandlebarsApplicationMixin(ItemSheetV2
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		const item = this.item;
+		const pages = itemPages(item.type, this.#page).map((page) => ({ ...page, label: t(`item.pages.${page.key}`) }));
 
 		return Object.assign(context, {
 			item,
@@ -85,11 +106,17 @@ export class BastionlandItemSheet extends HandlebarsApplicationMixin(ItemSheetV2
 			systemFields: item.system.schema.fields,
 			typeLabel: game.i18n.localize(`TYPES.Item.${item.type}`),
 			isNew: this.isNew,
+			// The pages on the rail; none for a Passion or a Scar.
+			pages,
+			shown: Object.fromEntries(pages.map(({ key, active }) => [key, active])),
 			// An Ability, Passion or Scar is nothing you could hold, so it has no picture.
 			hasPicture: !["ability", "passion", "scar"].includes(item.type),
 			isWeapon: item.type === "weapon",
 			isArmour: item.type === "armour",
 			isScar: item.type === "scar",
+			isPassion: item.type === "passion",
+			// The moment a Passion is offered on, for one the system can see (p66, p92).
+			triggerOptions: Object.fromEntries(PASSION_TRIGGERS.map((key) => [key, t(`passion.triggers.${key || "none"}`)])),
 			// A Humiliation settles on revenge, so it names whoever it's owed on (p9).
 			byRevenge: item.type === "scar" && Boolean(scarForRoll(item.system.roll)?.byRevenge),
 			isGear: item.type === "gear",
@@ -136,6 +163,19 @@ export class BastionlandItemSheet extends HandlebarsApplicationMixin(ItemSheetV2
 		});
 	}
 
+	/** @override */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		wireDialogRail(this.element, { onShow: (key) => (this.#page = key) });
+	}
+
+	/** @override */
+	_onClose(options) {
+		super._onClose(options);
+		// Opened again, it opens on its first page.
+		this.#page = null;
+	}
+
 	/**
 	 * The actor's other weapons, as the "Instead of" choice weighs them.
 	 * @returns {import("../rules/attack.js").EitherWeapon[]}
@@ -175,21 +215,23 @@ export class BastionlandItemSheet extends HandlebarsApplicationMixin(ItemSheetV2
 	}
 
 	/**
-	 * Fill in an Ability's uses from its own words: "twice per day".
+	 * Fill in an Ability's uses from its own words: "twice per day". They're read
+	 * as they stand in the window, and the fields filled in there: what's typed on
+	 * an Ability not yet added is nowhere else, and drawing it again would lose it.
 	 * @this {BastionlandItemSheet}
 	 */
 	static async #onReadUses() {
-		const uses = usesFrom(this.item.system.description);
-		if (!uses.restock) {
-			ui.notifications.info(t("ability.noUsesRead", { name: this.item.name }));
+		const field = (name) => this.form.querySelector(`[name="${name}"]`);
+		const { quantity, restock } = usesFrom(field("system.description").value);
+		if (!restock) {
+			ui.notifications.info(t("ability.noUsesRead", { name: field("name").value || this.item.name }));
 			return;
 		}
-		const changes = { "system.quantity": uses.quantity, "system.restock": uses.restock };
+		field("system.quantity.value").value = quantity.value;
+		field("system.quantity.max").value = quantity.max;
+		field("system.restock").value = restock;
 		// One not yet added is written when the window is saved.
-		if (this.isNew) {
-			this.item.updateSource(changes);
-			await this.render();
-		} else await this.item.update(changes);
+		if (!this.isNew) await this.submit();
 	}
 
 	/**

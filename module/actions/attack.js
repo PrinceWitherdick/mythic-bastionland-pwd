@@ -17,6 +17,7 @@ import {
 	isShieldItem,
 	knownWeakness,
 	newAttackState,
+	hasAttackDice,
 	parseDice,
 	readImprovised,
 	unreadDiceTerms,
@@ -26,29 +27,39 @@ import {
 	swarmImpairs,
 	trampleJoins,
 	weaknessFaces,
+	wieldedAsAsked,
 	wieldsInHands
 } from "../rules/attack.js";
-import { PACK_FLAG, joinablePool, newPack, packAsJoining, packAttackState, packDice, packJoinsDice, packPreview } from "../rules/pack.js";
+import { PACK_FLAG, heldByPacks, joinablePool, newPack, packAsJoining, packAttackState, packDice, packJoinsDice, packPreview } from "../rules/pack.js";
+import { ROAR_DIE } from "../rules/feat-marks.js";
 import { impairedItem, impairsWhole } from "../rules/gambit-marks.js";
 import { countAfter, isAtHand, isCounted, isUsedUp } from "../rules/restock.js";
 import { WOUND_EFFECTS, abilityOffers, abilityUpdatesAfterAttack, declarableBy, declaredGrants, linkedAbilities, sideCounts, unmetNeed, warbandFighting } from "../rules/ability-uses.js";
 import { KIT_FLAG } from "../rules/ability-kits.js";
-import { combatantOf, keepLastingDice, lastingDiceOf, lastingDieLabel } from "./lasting-dice.js";
-import { diceAimedAt, diceForBlow } from "../rules/lasting-dice.js";
+import { combatantOf, dropSpentDice, keepLastingDice, lastingDiceOf, lastingDieLabel } from "./lasting-dice.js";
+import { planStrangeFeat, strangeAttackOffer, strangeBlast } from "./strange-knights.js";
+import { sceptreFeat } from "./sceptres.js";
+import { diceAimedAt, diceForBlow, withoutSpent } from "../rules/lasting-dice.js";
 import { downBy, outOfFight } from "../rules/virtues.js";
+import { deletionUpdate } from "../compat.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chatIsPublic, gmIds, playBlowFx } from "./attack-fx.js";
 import { alternateText } from "./items.js";
 import { recallAttack, rememberAttack, rememberedTicks, wieldedWith } from "./attack-memory.js";
 import { knockedDownIn, openDuelFor, saveDuelChange } from "./duel.js";
 import { mountedNow } from "../rules/duel.js";
-import { featContext, payFeat, rollFeat } from "./feats.js";
+import { featContext, payFeat, postFeat, rollFeat } from "./feats.js";
 import { leaderCandidates } from "./leading.js";
 import { structureHarm } from "../rules/structures.js";
 import { causedBy } from "./ledger.js";
 import { isKnight } from "../rules/knight-types.js";
+import { titleKnightType } from "../rules/creation.js";
+import { EXERT_FLAG, KNIGHTLY_GRIND_SETTING } from "../rules/knightly-grind.js";
+import { ruleFlag } from "../blog-setting.js";
 import { handsLeft } from "./scars.js";
 import { steedOf } from "./steeds.js";
+import { isSteed } from "../rules/property.js";
+import { spearwallsAt } from "./wall-formation.js";
 import { offerDrawnFire } from "./knight-powers.js";
 import { wornWarnings } from "./possession-effects.js";
 
@@ -77,7 +88,7 @@ export function specialistLabel(weapon) {
  */
 
 /** What an Attack reads off a weapon's or shield's system data. */
-const WIELDED_KEYS = Object.freeze(["damage", "hefty", "long", "slow", "ranged", "blast", "ignoresArmour", "heftyMounted", "trample", "specialist", "usedUp", "noHand", "lingers"]);
+const WIELDED_KEYS = Object.freeze(["damage", "hefty", "long", "slow", "ranged", "blast", "ignoresArmour", "heftyMounted", "trample", "specialist", "usedUp", "noHand", "lingers", "nonLethal", "description"]);
 
 /**
  * Worn or wielded items that add Attack dice: weapons, and armour with an
@@ -115,7 +126,7 @@ function attackSources(armed) {
  */
 function armedWith(actor) {
 	return actor.items
-		.filter((item) => item.system.equipped && (parseDice(item.system.damage).length || parseDice(item.system.alternate?.damage ?? "").length))
+		.filter((item) => item.system.equipped && hasAttackDice(item.system))
 		.map((item) => ({
 			id: item.id,
 			name: item.name,
@@ -202,7 +213,8 @@ function shatter(wielded) {
 
 /**
  * Spend what an Attack uses up, once it's rolled: a thrown weapon, the lance a
- * charge shatters (p92), an Ability's use (p112), and bonus dice kept for the
+ * charge shatters (p92), an Ability's use (p112), what a Knight paid to Exert
+ * for, a die that was theirs for one blow only, and bonus dice kept for the
  * rest of the fight. Kept as plain data, so a Pack card can spend it when its
  * dice are rolled, and a Pack called off spends none of it. What it does to
  * the actor's items is one write, each item's changes merged, so the Ledger
@@ -222,9 +234,16 @@ export async function spendAttack(actor, spend) {
 		// An Ability good once an Attack is ready again for this one, and those used here spend a use.
 		...(owner ? abilityUpdatesAfterAttack(items, spend.abilities) : [])
 	]) merged.set(update._id, { ...merged.get(update._id), ...update });
+	// One after the other, since both write the same list. A Pack card made before it kept `once` has none.
+	const settleDice = async () => {
+		if (spend.once?.length) await dropSpentDice(actor, spend.once);
+		if (spend.keep.length) await keepLastingDice(actor, spend.keep);
+	};
 	await Promise.all([
 		merged.size ? actor.updateEmbeddedDocuments("Item", [...merged.values()], { ...causedBy("attack"), ...(thrown.length ? { [USED_UP_OPTION]: true } : {}) }) : null,
-		spend.keep.length ? keepLastingDice(actor, spend.keep) : null
+		// Only the payment this Attack had: one made since, while it waited on a Pack card, is for another.
+		spend.exert && owner && actor.flags?.[SYSTEM_ID]?.[EXERT_FLAG] === spend.exert ? actor.update(deletionUpdate(`flags.${SYSTEM_ID}.${EXERT_FLAG}`)) : null,
+		settleDice()
 	]);
 }
 
@@ -318,17 +337,43 @@ function watchCombined(dialog, dice, describe) {
 }
 
 /**
- * A Knight's steed and its trample, which joins a mounted charge at enemies on foot (p10).
- * A steed that's down, or Exhausted at VIG 0, carries nobody into a charge.
+ * What an NPC rides that is written among its own attacks, as the Knights
+ * Warband's "charger (d8 trample)" is (p11): a weapon that tramples, named for
+ * a steed. A beast's own trample is named for what it does, and is its Attack.
  * @param {Actor} actor
- * @returns {{steed: Actor, trample: Item[]}|null} Null without a steed that tramples.
+ * @returns {Item[]}
+ */
+const ownMount = (actor) => (actor.type === "npc"
+	? actor.items.filter((item) => item.type === "weapon" && item.system.equipped && item.system.trample && isSteed(item.name) && isAtHand(item.system) && parseDice(item.system.damage).length)
+	: []);
+
+/**
+ * What a charge tramples with: the steed they ride, or one written among an
+ * NPC's own attacks, whose trample joins only a charge at enemies on foot,
+ * as any steed's does (p10). A steed that's down, or Exhausted at VIG 0,
+ * carries nobody into a charge.
+ * @param {Actor} actor
+ * @returns {{name: string, trample: Item[], own: boolean}|null} Null without a steed that tramples.
+ *   `own` where it's the NPC's own, which a foe's Impair may hold as any weapon of theirs.
  */
 function mountOf(actor) {
 	const steed = steedOf(actor);
 	if (steed && (downBy(steed.system) || steed.system.virtues?.vig.value === 0)) return null;
 	const trample = steed?.items?.filter((item) => item.type === "weapon" && item.system.trample && parseDice(item.system.damage).length) ?? [];
-	return trample.length ? { steed, trample } : null;
+	if (trample.length) return { name: steed.name, trample, own: false };
+	const ridden = ownMount(actor);
+	return ridden.length ? { name: ridden.map(({ name }) => name).join(", "), trample: ridden, own: true } : null;
 }
+
+/**
+ * What strikes that a foe's Impair could hold (p186): what's wielded, and an
+ * NPC's own mount where it charges.
+ * @param {AttackSource[]} chosen
+ * @param {object} choice The dialog's expanded form data.
+ * @param {ReturnType<typeof mountOf>} mount
+ * @returns {Item[]}
+ */
+const strikingItems = (chosen, choice, mount) => [...chosen.map(({ item }) => item), ...(mount?.own && choice.charge ? mount.trample : [])];
 
 /**
  * The Tokens this user has targeted, as an Attack card records them.
@@ -380,7 +425,8 @@ function followAim(dialog, duel = null) {
 		if (user !== game.user) return;
 		show();
 		// What the dialog checks at its targets, such as several of them without a Blast, is read again too.
-		dialog.element.querySelector?.("form")?.dispatchEvent(new Event("change"));
+		// A window just answered or closed has no element left, though it's still followed for a moment.
+		dialog.element?.querySelector("form")?.dispatchEvent(new Event("change"));
 	});
 	return () => {
 		Hooks.off("targetToken", id);
@@ -400,16 +446,24 @@ function sameTargets(a, b) {
 }
 
 /**
+ * What they've put into Packs still waiting to be rolled, read off the cards
+ * themselves, so a Pack called off or deleted gives it back.
+ * @param {Actor} actor
+ * @returns {ReturnType<typeof heldByPacks>}
+ */
+const heldNow = (actor) => heldByPacks(Array.from(game.messages ?? [], (message) => message.flags?.[SYSTEM_ID]?.[PACK_FLAG]), actor.uuid);
+
+/**
  * What the Attack dialog weighs at its targets: a steed's trample barred, the
  * weaknesses known, a Warband's at-individuals tick, the lasting dice offered
- * at them, and the lines said about them. The signature tells whether other
+ * at them, a spearwall they stand in, and the lines said about them. The signature tells whether other
  * targets would draw the dialog any differently.
  * @param {Actor} actor
  * @param {{uuid: string, name: string}[]} aimedAt
  * @param {object} by
- * @returns {{chargeBarred: string|null, weaknesses: object[], individuals: object|null, lasting: object[], said: string[], signature: string}}
+ * @returns {{chargeBarred: string|null, weaknesses: object[], individuals: object|null, lasting: object[], said: string[], spearwall: boolean, signature: string}}
  */
-function weighTargets(actor, aimedAt, { joining, duel, mount, warband, ticks, combatant }) {
+function weighTargets(actor, aimedAt, { joining, duel, mount, warband, ticks, combatant, marks = [] }) {
 	// Nobody on foot among the targets leaves the steed nobody to trample.
 	const chargeBarred = mount ? trampleBarred(aimedAt, duel) : null;
 	// A joint Attack is one Attack, so a weakness whose die is already on the card adds no second (p188).
@@ -418,8 +472,20 @@ function weighTargets(actor, aimedAt, { joining, duel, mount, warband, ticks, co
 	const individuals = warband ? individualsTick(aimedAt, ticks.againstIndividuals) : null;
 	// One kept against a single foe is offered only at them (p42).
 	const aimedActors = aimedAt.map(({ uuid }) => fromUuidSync(uuid)?.actor?.uuid).filter(Boolean);
-	const lasting = diceAimedAt(lastingDiceOf(actor, combatant), aimedActors).map((die) => ({ ...die, label: die.label || t("attack.bonus") }));
+	// Nor is one offered that's already in a Pack waiting to be rolled, which is said instead.
+	const kept = lastingDiceOf(actor, combatant);
+	const free = withoutSpent(kept, heldNow(actor).once);
+	const held = [...withoutSpent(kept, free).map(lastingDieLabel), ...(exertHeld(actor) ? [t("attack.heldExert")] : [])];
+	const lasting = [
+		...diceAimedAt(free, aimedActors).map((die) => ({ ...die, label: die.label || t("attack.bonus") })),
+		// An ally's Roar gives a die to each blow while it holds, one for each (rules/feat-marks.js).
+		...marks.filter((mark) => mark.key === "roar").map(({ by }) => ({ faces: ROAR_DIE, label: t("strangeKnights.marks.roarDie", { name: by }) }))
+	];
+	// A spearwall they stand in on the map, which nobody can Attack on the turn they charge it (p10).
+	const spearwall = spearwallsAt(aimedAt).map(({ name, count }) => t("attack.spearwallFound", { name, count }));
 	const said = [
+		...(held.length ? [t("attack.heldByPack", { held: held.join(", ") })] : []),
+		...spearwall,
 		// A swarm aimed at is named, so a Blast, which isn't Impaired by it, can be chosen before rolling.
 		...aimedAt.filter((target) => standingOf(target).swarm).map(({ name }) => t("attack.swarmHint", { name })),
 		...aimedAt.flatMap(targetDownHint),
@@ -435,7 +501,7 @@ function weighTargets(actor, aimedAt, { joining, duel, mount, warband, ticks, co
 		lasting,
 		said
 	]);
-	return { chargeBarred, weaknesses, individuals, lasting, said, signature };
+	return { chargeBarred, weaknesses, individuals, lasting, said, spearwall: spearwall.length > 0, signature };
 }
 
 /** Boxes drawn for the targets themselves, which open as the new targets have them rather than as answered. */
@@ -620,7 +686,10 @@ function readWielding(actor, sources, choice, { joining = null, duel = null, off
 	const warband = actor.system.scale === "warband";
 	// A Blast however it comes; checkWielding adds a Blast weapon, of those not set aside.
 	const blast = isBlastAttack({
-		granted: declaredGrants(choice, offers, declarableBy(actor)).blast,
+		granted: withFeats(declaredGrants(choice, offers, declarableBy(actor)), {
+			strange: { blast: strangeBlast(actor, choice) },
+			smite: choice.smite ? smiteWith(chosen, choice.smite) : null
+		}).blast,
 		smite: choice.smite,
 		againstIndividuals: warband && Boolean(choice.againstIndividuals)
 	});
@@ -641,6 +710,45 @@ function readWielding(actor, sources, choice, { joining = null, duel = null, off
 		trapped
 	});
 	return { chosen, check, situation };
+}
+
+/**
+ * @typedef {object} BlowFeat What a Feat adds to the blow it's declared for.
+ * @property {string} [name] Labels its die.
+ * @property {number|null} [die]
+ * @property {boolean} [blast]
+ * @property {boolean} [ignoresArmour]
+ */
+
+/**
+ * What the Sceptres a Smite is made with add to it (rules/sceptres.js): nothing
+ * with none that betters one, or while the Sceptres aren't in use.
+ * @param {AttackSource[]} chosen What strikes.
+ * @param {string} mode How the Smite was declared. One for its d12 has that die already, and never a second.
+ * @returns {BlowFeat}
+ */
+function smiteWith(chosen, mode) {
+	const gives = Object.assign({}, ...sceptreFeat({ items: chosen.map((source) => source.item).filter(Boolean) }, "smite"));
+	return { ...gives, name: t("feats.smite.name"), die: mode === "d12" ? null : gives.die };
+}
+
+/**
+ * Add to what was declared for a blow what its Feats give it, besides a
+ * Smite's own d12 or Blast, so both are read from one place.
+ * @param {ReturnType<typeof declaredGrants>} declared
+ * @param {object} feats
+ * @param {BlowFeat|null} [feats.strange] A Strange Knight's (actions/strange-knights.js).
+ * @param {BlowFeat|null} [feats.smite] A Smite's, from smiteWith.
+ * @returns {ReturnType<typeof declaredGrants>}
+ */
+function withFeats(declared, { strange = null, smite = null }) {
+	const dieOf = (feat) => (feat?.die ? [{ die: `d${feat.die}`, name: feat.name }] : []);
+	return {
+		...declared,
+		dice: [...dieOf(strange), ...declared.dice, ...dieOf(smite)],
+		blast: Boolean(declared.blast || strange?.blast || smite?.blast),
+		ignoresArmour: Boolean(declared.ignoresArmour || smite?.ignoresArmour)
+	};
 }
 
 /**
@@ -700,7 +808,7 @@ const leaderOf = (leaders, choice) => leaders.find((candidate) => candidate.uuid
 function weaponDiceOf(chosen, choice, { mount, leader }, swung = readImprovised(choice.improvised)) {
 	const weaponGroups = [
 		{ items: chosen, label: null, own: true },
-		{ items: mount && choice.charge ? mount.trample : [], label: mount?.steed.name, trample: true },
+		{ items: mount && choice.charge ? mount.trample : [], label: mount?.own ? null : mount?.name, trample: true, own: mount?.own },
 		{ items: leader ? leaderArms(leader) : [], label: leader?.name }
 	];
 	// Something grabbed and swung, such as a barrel, whose die the Referee rules (p194). It's a
@@ -718,7 +826,7 @@ function weaponDiceOf(chosen, choice, { mount, leader }, swung = readImprovised(
 					faces,
 					label: label ?? source.name,
 					trample,
-					...(own ? { item: source.item.id } : {})
+					...(own ? { item: (source.item ?? source).id } : {})
 				})))),
 			...swung.dice.map((faces) => ({ faces, label: improvised.name, trample: false }))
 		]
@@ -734,18 +842,19 @@ const WEAPON_REFUSALS = new Set(["twoWays", "hefty", "long", "armLost", "hands",
  * @param {Actor} actor
  * @param {AttackSource[]} chosen
  * @param {ReturnType<typeof checkWielding>} check
- * @param {import("../rules/gambit-marks.js").Mark[]} [marks] Gambits a foe landed on them.
- * @param {boolean} [smite] Smite is ticked.
- * @param {boolean} [unarmed] Nothing strikes: no weapon dice at all, as weaponDiceOf reads them (p10).
+ * @param {import("../rules/gambit-marks.js").Mark[]} marks Gambits a foe landed on them.
+ * @param {boolean} smite Smite is ticked.
+ * @param {boolean} unarmed Nothing strikes: no weapon dice at all, as weaponDiceOf reads them (p10).
+ * @param {Item[]} striking What a foe's Impair could hold, from strikingItems.
  * @returns {{weapons: string[], others: string[]}}
  */
-function wieldingProblems(actor, chosen, check, marks = [], smite = false, unarmed = false) {
+function wieldingProblems(actor, chosen, check, marks, smite, unarmed, striking) {
 	const weapons = [];
 	const others = [];
 	if (check.refusal) (WEAPON_REFUSALS.has(check.refusal) ? weapons : others).push(t(`attack.refusals.${check.refusal}`, { name: actor.name }));
 	for (const { index, reason } of check.setAside) weapons.push(t(`attack.setAside.${reason}`, { name: chosen[index].name }));
 	// A foe's Impair on one of their weapons holds any Attack made with it (p186).
-	const held = impairedItem(marks, check.usable.map((index) => chosen[index].item));
+	const held = impairedItem(marks, striking);
 	if (held) weapons.push(t("attack.weaponImpaired", { name: held }));
 	if (check.impaired) others.push(t("attack.confinedImpaired"));
 	// An Impaired Attack can't benefit from Feats (p8), so Smite isn't made, and costs nothing. Weighed
@@ -754,6 +863,26 @@ function wieldingProblems(actor, chosen, check, marks = [], smite = false, unarm
 	if (smite && impairment({ confined: check.impaired, weapon: held, unarmed }).impaired) others.push(t("attack.smiteImpaired"));
 	return { weapons, others };
 }
+
+/**
+ * What they paid to Exert for, so one Gambit of their next Attack counts as
+ * Strong, where the world has the Knightly Grind (actions/knightly-grind.js).
+ * @param {Actor} actor
+ * @returns {string|boolean|null} The payment's id, or true for one made before payments had ids.
+ */
+const exertPaid = (actor) => ruleFlag(KNIGHTLY_GRIND_SETTING, actor, EXERT_FLAG);
+
+/**
+ * @param {Actor} actor
+ * @returns {boolean} Whether what they paid for is already in a Pack waiting to be rolled.
+ */
+const exertHeld = (actor) => heldNow(actor).exert.includes(exertPaid(actor));
+
+/**
+ * @param {Actor} actor
+ * @returns {string|boolean} What they paid to Exert for and can still have with an Attack, or false.
+ */
+const exertedNow = (actor) => (!exertHeld(actor) && exertPaid(actor)) || false;
 
 /**
  * Fill a dialog's list of problems, hiding it while there are none.
@@ -793,9 +922,10 @@ function watchWielding(dialog, actor, sources, marks, aim, { mount, leaders }) {
 		const { chosen, check } = read;
 		const swung = readImprovised(choice.improvised);
 		// Unarmed is Impaired (p10), weighed on the dice the Attack would roll.
-		const { weaponDice } = weaponDiceOf(check.usable.map((index) => chosen[index]), choice, { mount, leader: leaderOf(leaders, choice) }, swung);
+		const usable = check.usable.map((index) => chosen[index]);
+		const { weaponDice } = weaponDiceOf(usable, choice, { mount, leader: leaderOf(leaders, choice) }, swung);
 		const unread = unreadDice(choice, swung);
-		const { weapons, others } = wieldingProblems(actor, chosen, check, marks, Boolean(choice.smite), !weaponDice.length);
+		const { weapons, others } = wieldingProblems(actor, chosen, check, marks, Boolean(choice.smite), !weaponDice.length, strikingItems(usable, choice, mount));
 		// Without a list in the weapons fieldset, everything is said in the one below.
 		showProblems(weaponList, weapons);
 		showProblems(list, [...unread, ...(weaponList ? [] : weapons), ...others]);
@@ -806,6 +936,35 @@ function watchWielding(dialog, actor, sources, marks, aim, { mount, leaders }) {
 		read = { choice, ...readWielding(actor, sources, choice, aim) };
 		show(choice);
 	};
+	// A charge is what runs onto a spearwall (p10), so ticking it opens the fold its box is in.
+	const more = form.querySelector(".bastionland-attack__more");
+	// Charging somebody seen in a spearwall is charging the spearwall (p10), so its box follows the
+	// charge, ahead of the reading below. The wall is theirs to form, so it can still be unticked.
+	const wall = form.querySelector("input[name='spearwall']");
+	const charge = form.querySelector("input[name='charge']");
+	let found = Boolean(wall && "found" in wall.dataset);
+	/** Whether the box is ticked for the charge, rather than by hand, which is never undone for them. */
+	let followed = false;
+	const follow = () => {
+		if (found && charge?.checked) {
+			if (!wall.checked) wall.checked = followed = true;
+		} else if (followed) wall.checked = followed = false;
+	};
+	form.addEventListener("change", (event) => {
+		if (!wall) return;
+		const { target } = event;
+		if (target === wall) followed = false;
+		if (found && target === charge) wall.checked = followed = charge.checked;
+		// Whoever it's aimed at has changed: Tokens targeted (followAim), or the duel ticked or not.
+		if (target === form || target?.name === "duel") {
+			const was = found;
+			const duelOn = Boolean(form.querySelector("input[name='duel']")?.checked);
+			found = spearwallsAt(aimFor(aim.joining, duelOn ? aim.duel : null)).length > 0;
+			if (found === was) return;
+			follow();
+			if (more && wall.checked) more.open = true;
+		}
+	});
 	form.addEventListener("change", update);
 	// Dice are read as they're typed, so a slip shows before Enter rolls it. Only the box typed in
 	// has changed since the form was last read; leaving it reads the whole form again.
@@ -813,12 +972,26 @@ function watchWielding(dialog, actor, sources, marks, aim, { mount, leaders }) {
 		const { name, value } = event.target;
 		if (DICE_BOXES.some((box) => box.name === name)) show({ ...read.choice, [name]: value });
 	});
+	if (found && charge?.checked) wall.checked = followed = true;
 	update();
-	// A charge is what runs onto a spearwall (p10), so ticking it opens the fold its box is in.
-	const more = form.querySelector(".bastionland-attack__more");
 	form.addEventListener("change", (event) => {
 		if (more && event.target.name === "charge" && event.target.checked) more.open = true;
 	});
+}
+
+/**
+ * Offer to keep the bonus dice for the rest of the fight only once some are
+ * typed: with none, there's nothing to keep, and the box would be one more to read.
+ * @param {foundry.applications.api.DialogV2} dialog
+ */
+function offerKeepWithBonus(dialog) {
+	const form = dialog.element?.querySelector?.("form");
+	const bonus = form?.querySelector("input[name='bonus']");
+	const keep = form?.querySelector("[data-keep-bonus]");
+	if (!bonus || !keep) return;
+	const show = () => (keep.hidden = !bonus.value.trim());
+	bonus.addEventListener("input", show);
+	show();
 }
 
 /**
@@ -858,7 +1031,9 @@ function openingWielded(actor, sources, remembered, mounted, marks = []) {
  */
 function leaderArms(leader) {
 	const marks = marksOn(leader);
-	const atHand = armedWith(leader).filter(({ item }) => isAtHand(item.system));
+	// Nor does a steed's trample, their own or one written on their sheet: the charge is the Warband's.
+	const ridden = ownMount(leader);
+	const atHand = armedWith(leader).filter(({ item }) => isAtHand(item.system) && !ridden.includes(item));
 	const free = atHand.filter(({ item }) => impairedItem(marks, [item]) === null);
 	const sources = free.length ? free : atHand;
 	const kept = defaultWielded(sources.map((source) => source.system), { mounted: Boolean(leader.system.conditions?.mounted), hands: countsHands(leader), trapped: shieldTrapped(marks) });
@@ -952,6 +1127,7 @@ function whyCantAttack(actor) {
  * @param {import("../rules/gambit-marks.js").Mark[]} opening.marks
  * @param {{uuid: string, name: string}[]} opening.aimedAt
  * @param {string[]} opening.said What's said of the targets, as weighTargets words it.
+ * @param {boolean} opening.spearwall Whether any of them stands in a spearwall on the map.
  * @param {ReturnType<typeof weaknessesOf>} opening.weaknesses
  * @param {object[]} opening.offers
  * @param {{ours: number, theirs: number}|null} opening.sides
@@ -961,8 +1137,10 @@ function whyCantAttack(actor) {
  * @param {Actor[]} opening.leaders
  * @returns {object}
  */
-function attackDialogContext({ actor, joining, sources, armed, wielded, remembered, ticks, individuals, mounted, duel, mount, chargeBarred, startsImpaired, marks, aimedAt, said, weaknesses, offers, sides, lasting, combatant, warband, leaders }) {
+function attackDialogContext({ actor, joining, sources, armed, wielded, remembered, ticks, individuals, mounted, duel, mount, chargeBarred, startsImpaired, marks, aimedAt, said, spearwall, weaknesses, offers, sides, lasting, combatant, warband, leaders }) {
 	const { conditions } = actor.system;
+	// The Knight they are, a player's or the Referee's: nothing for a Squire, or anybody who is no Knight.
+	const knightType = titleKnightType(actor.system);
 	return {
 		// Who the blow is at, said before it's rolled.
 		aim: aimLine(aimedAt),
@@ -981,12 +1159,18 @@ function attackDialogContext({ actor, joining, sources, armed, wielded, remember
 		// Worn or wielded, but broken or all used up, so not offered.
 		unavailable: unavailableNames(armed),
 		moved: movedThisTurn(actor),
+		// Beginning the turn engaged sets aside only a purely ranged weapon (p10), so only somebody
+		// offered one is asked whether they did.
+		ranged: sources.some((item) => item.system.ranged),
 		// Read off the world rather than remembered, so it follows the steed.
 		mounted,
 		// A sparring bout says so, since its Damage is shaken off afterwards (p188).
 		duel: duel && t(duel.duel.sparring ? "duel.attackInSparring" : "duel.attackIn", { kind: t(`duel.kinds.${duel.duel.kind}.label`), name: duel.opponent.name }),
-		charge: mount && t("attack.charge", { steed: mount.steed.name, dice: mount.trample.map((item) => item.system.damage).join(" + ") }),
+		charge: mount && t(mount.own ? "attack.chargeOwn" : "attack.charge", { steed: mount.own ? mount.name.toLowerCase() : mount.name, dice: mount.trample.map((item) => item.system.damage).join(" + ") }),
 		chargeBarred,
+		// A charge remembered from the last blow isn't taken as one at a spearwall, which would refuse the Attack.
+		chargeChecked: ticks.chargeChecked && !spearwall,
+		spearwallFound: spearwall,
 		exhausted: conditions.exhausted,
 		impaired: startsImpaired,
 		marks: [
@@ -1005,9 +1189,14 @@ function attackDialogContext({ actor, joining, sources, armed, wielded, remember
 		// What the ticks bring is said as they're made (wieldingProblems).
 		// Nothing on the sheet to swing is no bar: something to hand may be swung as an improvised weapon (p194).
 		smiteDisabled: conditions.fatigued || startsImpaired,
+		// A Strange Knight's own Feat for an Attack, where the world has them (actions/strange-knights.js).
+		strangeFeat: strangeAttackOffer(actor, { impaired: startsImpaired }),
 		// The fold of what seldom comes up opens on its own where a tick in it was remembered,
 		// or a remembered charge, which runs onto the spearwall in it (p10), opens ticked.
-		moreOpen: ticks.confined || Boolean(mount && !chargeBarred && ticks.chargeChecked),
+		moreOpen: ticks.confined || spearwall || Boolean(mount && !chargeBarred && ticks.chargeChecked),
+		// Whose the Abilities are, over their box: a Knight's own comes with the Knight they are, so it's
+		// plain where a die such as Punitive Stroke's comes from.
+		abilityLegend: knightType ? t("attack.abilityOf", { type: knightType }) : t("attack.ability"),
 		abilityOffers: offers.map((offer) => ({
 			id: offer.id,
 			label: t("attack.useAbility", {
@@ -1025,7 +1214,12 @@ function attackDialogContext({ actor, joining, sources, armed, wielded, remember
 			// What a Wound from it does, picked before the blow where it could do more than one thing (p166).
 			effects: offer.effects.map((key, index) => ({ key, label: t(`attack.grant.${key}`), selected: index === 0 }))
 		})),
-		declarations: declarableBy(actor).filter((key) => !WOUND_EFFECTS.includes(key)).map((key) => ({ key, label: t(`attack.grant.${key}`), hint: t(`attack.grant.${key}Hint`) })),
+		declarations: declarableBy(actor).filter((key) => !WOUND_EFFECTS.includes(key)).map((key) => ({
+			key,
+			label: t(`attack.grant.${key}`),
+			hint: t(`attack.grant.${key}Hint`)
+		})),
+		exerted: Boolean(exertedNow(actor)),
 		// What a Wound does besides is one thing or none (p166), so it's picked rather than ticked.
 		woundEffects: declarableBy(actor).filter((key) => WOUND_EFFECTS.includes(key)).map((key) => ({ key, label: t(`attack.grant.${key}`) })),
 		lasting: lasting.map((die, index) => ({ index, label: lastingDieLabel(die) })),
@@ -1047,9 +1241,10 @@ function attackDialogContext({ actor, joining, sources, armed, wielded, remember
  * @param {boolean} blow.melee
  * @param {AttackSource[]} blow.chosen What strikes.
  * @param {AttackPlan["smite"]} blow.smite
- * @param {ReturnType<typeof declaredGrants>} blow.declared
- * @returns {{typedBonus: {faces: number, label: string}[], bonusDice: {faces: number, label: string, item?: string}[]}}
- *   `typedBonus` is what was typed in, which may be kept for the rest of the fight.
+ * @param {ReturnType<typeof declaredGrants>} blow.declared With what the blow's Feats give it, from withFeats.
+ * @returns {{typedBonus: {faces: number, label: string}[], bonusDice: {faces: number, label: string, item?: string}[], onceDice: object[]}}
+ *   `typedBonus` is what was typed in, which may be kept for the rest of the fight; `onceDice` the kept dice
+ *   this blow has that were theirs for one blow only.
  */
 function bonusDiceOf({ choice, lasting, melee, chosen, smite, declared }) {
 	const typedBonus = parseDice(choice.bonus).map((faces) => ({ faces, label: t("attack.bonus") }));
@@ -1068,9 +1263,9 @@ function bonusDiceOf({ choice, lasting, melee, chosen, smite, declared }) {
 	}
 	// Smite for a lasting mark adds no dice: the Wound it deals leaves the mark (p187).
 	if (smite?.mode === "d12") bonusDice.push({ faces: 12, label: t("feats.smite.name") });
-	// A die an Ability adds to the blow it's used in, as a charge's +d12 (p92).
+	// A die an Ability or another Feat adds to the blow it's used in, as a charge's +d12 (p92).
 	for (const { die, name } of declared.dice) bonusDice.push(...parseDice(die).map((faces) => ({ faces, label: name })));
-	return { typedBonus, bonusDice };
+	return { typedBonus, bonusDice, onceDice: keptForBlow.filter((die) => die.once) };
 }
 
 /**
@@ -1087,6 +1282,8 @@ function bonusDiceOf({ choice, lasting, melee, chosen, smite, declared }) {
  * @param {boolean} made.warband
  * @param {Actor|null} made.leader
  * @param {AttackPlan["smite"]} made.smite
+ * @param {import("./strange-knights.js").StrangePlan|null} [made.strange] A Strange Knight's Feat, its cost rolled.
+ * @param {object[]} [made.onceDice] Kept dice the blow has that go once it's made.
  * @param {AttackSource[]} made.chosen What strikes.
  * @param {ReturnType<typeof declaredGrants>} made.declared
  * @param {Item[]} made.linked Abilities that gave a weapon wielded.
@@ -1094,7 +1291,7 @@ function bonusDiceOf({ choice, lasting, melee, chosen, smite, declared }) {
  * @param {{faces: number, label: string}[]} made.typedBonus
  * @returns {Pick<AttackPlan, "declare"|"spend"|"settle">}
  */
-function attackCosts({ actor, joining, choice, remembered, riding, warband, leader, smite, chosen, declared, linked, impaired, typedBonus }) {
+function attackCosts({ actor, joining, choice, remembered, riding, warband, leader, smite, strange = null, onceDice = [], chosen, declared, linked, impaired, typedBonus }) {
 	const declare = async () => {
 		// Their next Attack with this actor opens on what they chose here. A join draws no Wait box,
 		// so the Wait they last ticked on an Attack of their own stays as it was.
@@ -1109,6 +1306,8 @@ function attackCosts({ actor, joining, choice, remembered, riding, warband, lead
 		if (actor.isOwner && Object.keys(update).length) await actor.update(update);
 		// The Smite's Save is already rolled, so it's paid for as it's made, called off or not.
 		if (smite) await payFeat(actor, smite.save, "smite");
+		// A Strange Knight's Feat is paid for the same way, its cost rolled before the blow.
+		if (strange) await strange.pay();
 	};
 	const spend = {
 		items: [...new Set(chosen.map(({ item }) => item.id))],
@@ -1117,13 +1316,32 @@ function attackCosts({ actor, joining, choice, remembered, riding, warband, lead
 		abilities: [...new Set([...declared.used.map((offer) => offer.id), ...linked.map((item) => item.id)])],
 		// Bonus dice kept with them for the rest of the fight, as an Ability that grows with each blow says.
 		// An Impaired Attack gains no bonus dice (p8), so it has none to keep.
-		keep: choice.keepBonus && !impaired ? typedBonus.map(({ faces, label }) => ({ faces, label })) : []
+		keep: choice.keepBonus && !impaired ? typedBonus.map(({ faces, label }) => ({ faces, label })) : [],
+		// A die that was theirs for their next blow only has had it. An Impaired blow had none.
+		once: impaired ? [] : onceDice,
+		// What they paid to Exert for is had with one of this blow's Gambits.
+		exert: choice.exert ? exertedNow(actor) : false
 	};
 	const settle = async () => {
 		await declare();
 		await spendAttack(actor, spend);
 	};
 	return { declare, spend, settle };
+}
+
+/**
+ * Pay for the Feats an Attack declared whose cost was rolled before the Attack
+ * came to nothing, and tell the table, since no Attack card will.
+ * @param {Actor} actor
+ * @param {{smite: AttackPlan["smite"], strange: import("./strange-knights.js").StrangePlan|null}} feats
+ */
+async function payUnmade(actor, { smite, strange }) {
+	if (smite) {
+		await postFeat(actor, "smite", smite.save);
+		await payFeat(actor, smite.save, "smite");
+	}
+	// Its own card says what it cost.
+	if (strange) await strange.pay();
 }
 
 /**
@@ -1134,17 +1352,20 @@ function attackCosts({ actor, joining, choice, remembered, riding, warband, lead
  * @param {Actor} actor
  * @param {import("../rules/attack.js").AttackState|ReturnType<typeof packAsJoining>|null} [joining] The card
  *   they join, whose targets they strike: an Attack card, or a Pack card still gathering.
+ * @param {object} [asked]
+ * @param {string|null} [asked.weapon] Id of the one weapon the Attack was asked for with, which opens ticked.
  * @returns {Promise<AttackPlan|null>} Null if the dialog was closed or the Attack can't be made.
  */
-async function planAttack(actor, joining = null) {
+async function planAttack(actor, joining = null, { weapon = null } = {}) {
 	const cant = whyCantAttack(actor);
 	if (cant) {
 		ui.notifications.warn(cant);
 		return null;
 	}
 	const armed = armedWith(actor);
-	const sources = attackSources(armed);
 	const mount = mountOf(actor);
+	// An NPC's own mount tramples only on a charge (p10), so it's offered there rather than among the weapons.
+	const sources = attackSources(armed).filter(({ item }) => !(mount?.own && mount.trample.includes(item)));
 	const { conditions } = actor.system;
 	const warband = actor.system.scale === "warband";
 
@@ -1165,8 +1386,14 @@ async function planAttack(actor, joining = null) {
 	// A rider thrown in an earlier exchange of the joust fights on afoot (p10).
 	const thrown = duel?.duel.kind === "joust" && duel.duel.exchanges > 0 && actor.system.mounted === false;
 	const mounted = (duel?.duel.kind === "joust" && !thrown) || Boolean(conditions.mounted) || Boolean(remembered?.mounted && !thrown);
-	const wielded = openingWielded(actor, sources, remembered, mounted, marks);
+	// Asked for with one weapon, it opens on that, whatever was last rolled with.
+	const askedFor = weapon ? sources.findIndex((source) => source.item.id === weapon) : -1;
+	const wielded = askedFor < 0
+		? openingWielded(actor, sources, remembered, mounted, marks)
+		: wieldedAsAsked(sources.map((source) => source.system), askedFor, { mounted, hands: countsHands(actor), trapped: shieldTrapped(marks) });
 	const ticks = rememberedTicks(remembered);
+	// Asked for with the steed itself, from its line on an NPC's sheet, it's a charge.
+	if (weapon && mount?.own && mount.trample.some((item) => item.id === weapon)) ticks.chargeChecked = true;
 	// Abilities that lend a blow something: one with no limit comes ticked, one with uses waits to be spent.
 	const offers = abilityOffers(Array.from(actor.items ?? []));
 	// What the dialog weighs its Blast-only checks against, and the steed that draws its charge box.
@@ -1187,7 +1414,7 @@ async function planAttack(actor, joining = null) {
 			warn("attack.selfTarget", { name: actor.name });
 			return null;
 		}
-		const weighed = weighTargets(actor, aimedAt, { joining, duel: weighedIn, mount, warband, ticks, combatant });
+		const weighed = weighTargets(actor, aimedAt, { joining, duel: weighedIn, mount, warband, ticks, combatant, marks });
 		// Targeted anew, though they draw the dialog no differently: the blow is rolled at them as answered.
 		const retargeted = aimWeighed !== null;
 		const unchanged = retargeted && weighed.signature === aimWeighed.signature;
@@ -1197,7 +1424,7 @@ async function planAttack(actor, joining = null) {
 			// What these targets change, such as a weakness or a steed's trample, is shown before it's rolled.
 			ui.notifications.info(t("attack.retargeted", { name: actor.name }));
 		}
-		const { chargeBarred, weaknesses, individuals, lasting, said } = aimWeighed;
+		const { chargeBarred, weaknesses, individuals, lasting, said, spearwall } = aimWeighed;
 		let stopFollowingAim = () => {};
 		// What was answered before the targets changed, opened on again.
 		const prefill = data;
@@ -1208,11 +1435,14 @@ async function planAttack(actor, joining = null) {
 				template: "attack",
 				context: attackDialogContext({
 					actor, joining, sources, armed, wielded, remembered, ticks, individuals, mounted, duel, mount, chargeBarred,
-					startsImpaired, marks, aimedAt, said, weaknesses, offers, sides, lasting, combatant, warband, leaders
+					startsImpaired, marks, aimedAt, said, spearwall, weaknesses, offers, sides, lasting, combatant, warband, leaders
 				}),
 				ok: { label: t(joining ? "attack.joinRoll" : "attack.roll"), icon: "fa-solid fa-dice" },
+				// Wide enough for its two columns side by side; drawn narrower, they stack.
+				position: { width: 660 },
 				render: (_event, dialog) => {
 					if (prefill) refillAttackForm(dialog, prefill);
+					offerKeepWithBonus(dialog);
 					watchWielding(dialog, actor, sources, marks, aim, { mount, leaders });
 					// A joined Attack's targets are its card's; a blow of one's own follows the targeting, or the duel while it's ticked.
 					if (!joining) stopFollowingAim = followAim(dialog, duel);
@@ -1234,7 +1464,7 @@ async function planAttack(actor, joining = null) {
 
 	const choice = foundry.utils.expandObject(data);
 	const { chosen: picked, check, situation } = readWielding(actor, sources, choice, aim);
-	const declared = declaredGrants(choice, offers, declarableBy(actor));
+	let declared = declaredGrants(choice, offers, declarableBy(actor));
 	if (check.refusal) {
 		warn(`attack.refusals.${check.refusal}`, { name: actor.name });
 		return null;
@@ -1278,7 +1508,7 @@ async function planAttack(actor, joining = null) {
 	// What rolls, as the dialog weighed it while it was answered.
 	const { weaponItems, improvised, weaponDice } = weaponDiceOf(chosen, choice, { mount, leader });
 	// A foe's Impair on one weapon holds this Attack only if it's made with that weapon (p186).
-	const impairedWeapon = impairedItem(marks, chosen.map(({ item }) => item));
+	const impairedWeapon = impairedItem(marks, strikingItems(chosen, choice, mount));
 	// Impaired is read off the actor and the marks on them, never declared in the dialog.
 	const impairedBy = impairment({ condition: startsImpaired, confined: check.impaired, weapon: impairedWeapon, unarmed: !weaponDice.length });
 	const { impaired } = impairedBy;
@@ -1292,13 +1522,20 @@ async function planAttack(actor, joining = null) {
 		if (save) smite = { mode: choice.smite, feat: featContext("smite", save), roll: save.roll, save };
 	}
 
-	const { typedBonus, bonusDice } = bonusDiceOf({ choice, lasting, melee, chosen, smite, declared });
+	// A Strange Knight's Feat for an Attack is declared the same way, and as little use to an Impaired one.
+	const strange = choice.strange && !impaired ? await planStrangeFeat(actor, { charging: situation.charging }) : null;
+
+	declared = withFeats(declared, { strange, smite: smite ? smiteWith(chosen, smite.mode) : null });
+
+	const { typedBonus, bonusDice, onceDice } = bonusDiceOf({ choice, lasting, melee, chosen, smite, declared });
 	// A known weakness joins each card at whoever has it, and only while it's ticked.
 	const exploited = weaknesses.filter((_weakness, index) => choice.weakness?.[index]);
 
 	let dice = impaired
 		? [{ faces: 4, label: t(weaponDice.length ? "conditions.impaired.label" : "attack.unarmed") }]
 		: [...weaponDice, ...bonusDice];
+	// A Feat that has every die of theirs rolled twice over.
+	if (strange?.doubles && !impaired) dice = [...dice, ...dice.map((die) => ({ ...die }))];
 
 	// A Blast declared for an Ability isn't a Feat, so it holds even when the Attack is Impaired.
 	const blast = isBlastAttack({ granted: declared.blast, smite: smite?.mode, againstIndividuals, weapons: chosen.map((item) => item.system) });
@@ -1308,7 +1545,9 @@ async function planAttack(actor, joining = null) {
 	const targets = aimedAt;
 	// The dialog counted a Smite for a Blast, but an Impaired Attack loses its Smite, and with it the
 	// Blast, so it can no longer be made at several targets (p8).
+	// So does a Strange Knight's Blast lost on its d6, which is paid for all the same.
 	if (!joining && targets.length > 1 && !blast) {
+		await payUnmade(actor, { smite, strange });
 		warn("attack.refusals.severalTargets", { name: actor.name });
 		return null;
 	}
@@ -1335,12 +1574,16 @@ async function planAttack(actor, joining = null) {
 	if (joining && !joining.pack && combines) {
 		// A steed's trample stays its own, since it joins only a charge at foes on foot (p10).
 		const joined = await chooseCombined(dice.filter((die) => !die.trample));
-		if (!joined) return null;
+		// Thought better of once a Feat's cost was rolled, it's paid all the same, or closing this would roll it afresh.
+		if (!joined) {
+			await payUnmade(actor, { smite, strange });
+			return null;
+		}
 		dice = [...joined, ...dice.filter((die) => die.trample)];
 	}
 
 	return {
-		...attackCosts({ actor, joining, choice, remembered, riding, warband, leader, smite, chosen, declared, linked, impaired, typedBonus }),
+		...attackCosts({ actor, joining, choice, remembered, riding, warband, leader, smite, strange, onceDice, chosen, declared, linked, impaired, typedBonus }),
 		actor,
 		choice,
 		picked,
@@ -1426,7 +1669,7 @@ function crowdHint(offer, sides) {
  * @param {AttackPlan} plan
  * @returns {object} Part of an AttackState.
  */
-function madeWith({ actor, chosen, melee, picked, check, impaired, riding, smite, leader, warband, blast, declared, impairedWeapon }) {
+function madeWith({ actor, choice, chosen, melee, picked, check, impaired, riding, smite, leader, warband, blast, declared, impairedWeapon }) {
 	const harm = structureHarm({
 		fromSiege: actor.type === "structure",
 		large: actor.type === "npc" && Boolean(actor.system.structure),
@@ -1448,6 +1691,8 @@ function madeWith({ actor, chosen, melee, picked, check, impaired, riding, smite
 		ignoresArmour: declared.ignoresArmour || chosen.some((item) => item.system.ignoresArmour),
 		// Gambits from this Attack's dice are Strong without an 8+, as an Ability may make them.
 		strongGambits: declared.strongGambits,
+		// One of them is, whatever its die shows, for a Knight who Exerted.
+		exerted: Boolean(choice.exert && exertedNow(actor)),
 		// Nothing keeps its target from harm (p54).
 		ignoresImmunity: declared.ignoresImmunity,
 		// Its maker takes d6 should the target stay up (p54), or their allies' SPI comes back should it fall (p74).
@@ -1460,6 +1705,8 @@ function madeWith({ actor, chosen, melee, picked, check, impaired, riding, smite
 		alone: declared.alone,
 		// What a Wound from it does besides, picked before the blow (p166).
 		onWound: ON_WOUND.filter((key) => declared[key]),
+		// The weapons that snare whoever they Wound (p102), so only a Wound from one of them does.
+		snares: weaponsIn(chosen).filter((item) => item.system.effect === "snaresWounded").map((item) => item.id),
 		// What it shatters as it lands, as a charge its lance (p92).
 		shattered: declared.shatters ? weaponsIn(chosen).map((item) => item.name) : [],
 		// What burns on where its Damage lands, as a flask of acid (p173).
@@ -1551,7 +1798,7 @@ function diceAt(plan, group) {
 		: [...dice.filter((die) => !(trampleOut && die.trample)), ...individuals, ...(impaired ? [] : weaknessDice(group, exploited))];
 	return {
 		cardDice,
-		trampleOut: trampleOut ? { name: mount.steed.name, reason: "mountedFoe" } : null,
+		trampleOut: trampleOut ? { name: mount.name, reason: "mountedFoe" } : null,
 		impaired: unarmed || swarmed,
 		swarm: swarmed
 	};
@@ -1605,10 +1852,12 @@ function playStoredBlows(blows, attacker = blows ? fromUuidSync(blows.attacker) 
  * where the table declares Deny and Gambits and applies the Damage. A Blast
  * against several targeted Tokens rolls separately for each, one card apiece.
  * @param {Actor} actor
+ * @param {object} [asked]
+ * @param {string|null} [asked.weapon] Id of one weapon to open ticked, for an Attack asked for by clicking it.
  * @returns {Promise<ChatMessage[]|null>}
  */
-export async function attack(actor) {
-	const plan = await planAttack(actor);
+export async function attack(actor, { weapon = null } = {}) {
+	const plan = await planAttack(actor, null, { weapon });
 	if (!plan) return null;
 	const { targets, inDuel } = plan;
 	// Gathered on a Pack card first, so allies attacking too roll with it at the same time (p8), and an
@@ -1650,13 +1899,17 @@ export async function attack(actor) {
 
 /**
  * Show dice rolled into a card that's already posted, as Dice So Nice shows a
- * new card's, to the table or only to GMs as the chat would. Adding a roll to a
- * posted message keeps its tooltip but tumbles nothing.
+ * new card's: to whoever sees the card where it was whispered, whatever this
+ * user's own chat is set to, and otherwise to the table or only to GMs as the
+ * chat would. Adding a roll to a posted message keeps its tooltip but tumbles
+ * nothing.
  * @param {Roll[]} rolls
+ * @param {ChatMessage} message The card they were rolled into.
  */
-export function showRolls(rolls) {
+export function showRolls(rolls, message) {
 	if (!game.dice3d) return;
-	const whisper = chatIsPublic() ? null : gmIds();
+	const readers = message.whisper?.length ? [...new Set([...message.whisper, message.blind ? null : message.author?.id].filter(Boolean))] : null;
+	const whisper = readers ?? (chatIsPublic() ? null : gmIds());
 	for (const roll of rolls) game.dice3d.showForRoll(roll, game.user, true, whisper);
 }
 
@@ -1672,7 +1925,7 @@ export function showRolls(rolls) {
  * refuse it, a Gambit or Deny having been declared while the dialog stood open.
  * @param {Actor} actor Whoever joins.
  * @param {import("../rules/attack.js").AttackState} attackState The card they join.
- * @returns {Promise<{change: object, settle: () => Promise<void>}|null>} The card's `join` change
+ * @returns {Promise<{change: object, settle: (message: ChatMessage) => Promise<void>}|null>} The card's `join` change
  *   (see changeAttack), or null if the dialog was closed or the join can't be made.
  */
 export async function joinAttack(actor, attackState) {
@@ -1691,9 +1944,9 @@ export async function joinAttack(actor, attackState) {
 			// Made as their own card would be, a joining Warband led from the front as on one (p11).
 			...withCard(madeWith(plan), card)
 		},
-		settle: async () => {
+		settle: async (message) => {
 			await plan.settle();
-			showRolls(rolls);
+			showRolls(rolls, message);
 			playBlows(plan);
 		}
 	};
@@ -1770,7 +2023,7 @@ async function gatherPack(plan, at) {
  * is declared once the card takes them; what it uses up waits for the roll.
  * @param {Actor} actor Whoever joins.
  * @param {import("../rules/pack.js").PackState} pack
- * @returns {Promise<{change: object, settle: () => Promise<void>}|null>} The card's `join`
+ * @returns {Promise<{change: object, settle: (message: ChatMessage) => Promise<void>}|null>} The card's `join`
  *   change (see changePack), or null if the dialog was closed or the join can't be made.
  */
 export async function joinPack(actor, pack) {
@@ -1779,9 +2032,9 @@ export async function joinPack(actor, pack) {
 	const rolls = plan.smite?.roll ? [plan.smite.roll] : [];
 	return {
 		change: { type: "join", ...packShareOf(plan, diceAt(plan, pack.targets)), rolls: rolls.map((roll) => roll.toJSON()) },
-		settle: async () => {
+		settle: async (message) => {
 			await plan.declare();
-			showRolls(rolls);
+			showRolls(rolls, message);
 		}
 	};
 }

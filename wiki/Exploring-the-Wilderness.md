@@ -27,7 +27,7 @@ For a **Referee**, each section holds the button for what it describes:
 | **Wilderness Roll for the Company** | Wilderness Roll | See [below](#the-wilderness-roll). |
 | **Roll Travelling Blind**, **Roll Dire Weather**, **Roll Local Mood** | Other Travelling Tables | Rolls that table. |
 | **Lose d6** and a Virtue | Supplies, Night, Sleep, Winter | Asks who suffers that hardship and rolls their losses. |
-| **Search the Hex**, **Look from a Vantage Point** | Searching, Vision | See [Exploring a hex](#exploring-a-hex). |
+| **Search the Hex**, **Find a Vantage Point** | Searching, Vision | See [Exploring a hex](#exploring-a-hex). |
 | **Ask Somebody** | Gathering Folklore | See [Exploring a hex](#exploring-a-hex). |
 
 The section that presses now is marked: Night at night, Sleep and Supplies each morning, Winter all Winter. Its **Lose d6** button is filled red.
@@ -40,12 +40,12 @@ To hide the panels in your own browser only, untick **Travel Rules beside the Re
 
 One Token stands for the whole Company, and every player can move it. While it is dragged, Foundry's ruler names the pace beside the distance (**Trek**, **Gallop**, **Cruise**, or too far for one Phase) and tints the path to match. Each move that stops in a new hex whispers the Referees a **Where the Company Came** card. It counts the hexes travelled this Phase, has an **End the** (Phase) button, since travelling takes the whole Phase, and says that any Wilderness Roll comes as it ends. It also offers what the hex calls for:
 
-- **A Myth's hex**: entering it shows the Myth's next Omen. **Reveal its next Omen** does it.
-- **A Holding**: **Local Mood** rolls how things stand there.
+- **A Myth's hex**: entering it shows the Myth's next Omen. **Reveal its next Omen** does it. If a Knight's Passion is to enter one, the card also has a button that restores their SPI, resolved Myth or not.
+- **A Holding**: **Local Mood** rolls how things stand there. The last roll is kept in the hex, on the Holding tab of its [Lay of the Land](Places-and-the-Lay-of-the-Land#the-tabs), until it's rolled again.
 - **A second hex this Phase** is a Gallop: **Gallop** costs each steed d6 VIG. A third is a Cruise, and further is noted as beyond any way of travelling.
 - **Dire weather** keeps the Company in its hex. **Keep them where they were** moves the Token back.
 
-Nothing is spent until you press a button, so a Token dragged by mistake costs nothing. To take a move back, press `Ctrl`+`Z` as for any Token: the visits and pace it made are forgotten, and whatever it found stays found.
+Nothing is spent until you press a button, so a Token dragged by mistake costs nothing. To take a move back, press **Take the move back** on its card: the Company's Token goes back where it set off, the visits and pace the move made are forgotten, the card goes, and whatever the move found stays found. It takes back the Company's last move only, whoever made it, and only while the Company is still where that move ended. It still works after a reload. Whoever dragged the Token can press `Ctrl`+`Z` instead, as for any Token, until they reload.
 
 The Company can't travel while no Referee is logged in, since nothing of the journey would be kept. A player's move is refused and says so.
 
@@ -95,7 +95,7 @@ The roll is the book's d6 until you change it. To roll a supplement's table, or 
 
 - **Die**: d4, d6, d8, d10, d12, d20 or d100.
 - **Rolled**: once, or twice. Twice can mean that both results count, that the higher or the lower is kept, or that the two are added together.
-- **Results**: each has the numbers it covers, what it brings, and whether it counts always, only travelling or only camping. Numbers with no result are all clear, and a line under the table says which those are. Numbers the die can't roll, such as 5 and 6 on a d4, are marked in red, with a warning under the table. A table holds up to 100 results, and there can be up to 40 tables besides the Main Table.
+- **Results**: each has the numbers it covers, what it brings, and whether it counts always, only travelling or only camping. Numbers with no result are all clear, and a line under the table says which those are. Numbers the die can't roll, such as 5 and 6 on a d4, are marked in red, with a warning under the table. Removing a result asks first. A table holds up to 100 results, and there can be up to 40 tables besides the Main Table.
 
 | It brings | What happens |
 | --- | --- |
@@ -120,18 +120,18 @@ The Wilderness card, and the Landmark tab of a hex in Places, carry what each ki
 | Monument | **Spend a Phase: Restore SPI** | Tick who takes part, steeds and followers included; their SPI is restored in full, as a Sacrament would. The Phase's end comes next. |
 | Hazard | **Push Through** | Asks which Virtue the Hazard takes (most often VIG) from a list, and who pushes through, steeds and followers included; each loses d6 of it. |
 | Hazard | **Go Back** | Sends the Company Token back to the hex it came from. |
-| Ruin | **Echo a Myth** | Rolls a Myth the Realm isn't playing out now, a resolved one included, and whispers it to the Referees, to hint at. |
+| Ruin | **Echo a Myth** | Rolls a Myth the Realm isn't playing out now, a resolved one included, and whispers it to the Referees, to hint at. Each Ruin gets a Myth of its own: one another Ruin already echoes isn't rolled. To choose the Myth yourself, use **Echoes** in [Edit hex](Painting-and-Editing-the-Realm#edit-this-hex). |
 | Curse | | Throws the Company off course: travel in the next Phase is travelling blind. |
 
 A Landmark found by a roll that stayed in its Phase is met as that Phase ends, so a Monument's rest and a Hazard's **Go Back** end that Phase first, then take the next.
 
-While a Curse holds, the Referee Toolkit's Time page shows **Thrown Off Course**, with **Roll Travelling Blind** and **They Hold Their Course** to let the blight go. During the cursed Phase, each move of the Company Token is rolled for already.
+While a Curse holds, the Referee Toolkit's Time page shows **Thrown Off Course**, with **Roll Travelling Blind** and **They Hold Their Course** to let the blight go. During the cursed Phase, each move of the Company Token is rolled for already. Whenever a Travelling Blind roll sends the Company back or to one side, the hex it made for isn't counted as visited.
 
 An **Other** Landmark is one of your own. It has no button: give it a name in Places, and keep what it holds in the hex's **Referee's Notes**.
 
 ### More Landmarks from the blog
 
-Chris McDowall, who made Mythic Bastionland, offers six more Landmarks in a post on his blog, More Landmarks. They aren't from the book, so they're off until the Referee turns on **More Landmarks (Blog)** in the world settings (see [World Settings Reference](World-Settings-Reference)). While it's on, they are rolled into new Realms and offered wherever you place a Landmark. Turning it off again leaves those already placed where they are.
+Chris McDowall, who made Mythic Bastionland, offers six more Landmarks in a post on his blog, [More Landmarks](https://www.bastionland.com/2025/10/more-landmarks.html). They aren't from the book, so they're off until the Referee turns on **More Landmarks (Blog)** in the world settings (see [World Settings Reference](World-Settings-Reference)). While it's on, they are rolled into new Realms and offered wherever you place a Landmark. Turning it off again leaves those already placed where they are.
 
 Each one's tab in Places says, in the system's own words, what it is and links the post. Some carry more:
 
@@ -166,11 +166,11 @@ Spends a Phase searching. Choose what it is spent on:
 
 **The Phase passes** is ticked by default; untick it where you rule otherwise.
 
-### Look from a Vantage Point
+### Find a Vantage Point
 
 The Company takes in this hex and a rough idea of the land around: the neighbours' terrain and the Barriers between. Myths and Landmarks out there keep their secrets.
 
-Where something stands in a hex around, the **Seen from Afar** window lists it. Tick each one to mark, add a few words of what they see if you like, and press **Mark Their Map**. Each gets an unnamed mark on the players' map, and the readout says **Something stands here**, until the Company gets there.
+Where something stands in a hex around, the **Seen from Afar** window lists it. Tick each one to mark, add a few words of what they see if you like, and press **Mark Their Map**. Each gets an unnamed mark on the players' map, a question mark in a ring, and the readout says **Something stands here** beside the same ring, until the Company gets there.
 
 ### Mark it on the players' map
 
@@ -202,7 +202,7 @@ Point at a hex of a Realm and a label under the map's bottom edge names it: its 
 
 ### Hex chips on chat cards
 
-Every card that names a hex carries a chip for it: the Wilderness card, the Realm Key, folklore and survey cards, the hex rolls, people and more.
+Every card that names a hex carries a chip for it: the Wilderness card, the Realm Key, folklore and survey cards, the hex rolls, people and more. The Realm Key, which lists a hex in every row, shows only the chip's scope icon, with the hex in its tooltip.
 
 - **Point at a chip** to ring that hex on the map.
 - **Click it** to go there, switching to that Realm's Scene first if another is up. Only your own view moves.

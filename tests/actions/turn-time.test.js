@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /** The world's calendar, who the Company dialog ticks, and where the Company stands. */
 let calendar;
 let ticked;
+/** Names whose Grows box is ticked though they take no part. */
+let growing;
 let standing;
 let risk;
 let nextEvent;
@@ -18,7 +20,7 @@ vi.mock("../../module/apps/ui.js", () => ({
 	chooseDialog: vi.fn(async () => null),
 	inputDialog: vi.fn(async (options) => {
 		if (options.template !== "company") return null;
-		return Object.fromEntries(options.context.members.flatMap((member) => [[`include-${member.index}`, ticked.includes(member.name)], [`older-${member.index}`, ticked.includes(member.name)]]));
+		return Object.fromEntries(options.context.members.flatMap((member) => [[`include-${member.index}`, ticked.includes(member.name)], [`older-${member.index}`, ticked.includes(member.name) || growing.includes(member.name)]]));
 	})
 }));
 vi.mock("../../module/apps/actor-pick.js", () => ({ chooseActor: vi.fn(async () => null), chooseOne: vi.fn(async () => null) }));
@@ -66,6 +68,7 @@ vi.mock("../../module/actions/phase-end.js", () => ({
 }));
 vi.mock("../../module/actions/wilderness.js", () => ({ companySituation: () => standing, omenMetThisPhase: () => false, wildernessRoll: vi.fn() }));
 vi.mock("../../module/actions/knights.js", () => ({
+	ofCompanyKind: (actor) => actor?.type === "knight",
 	companyKnights: () => game.actors.filter((actor) => actor.type === "knight"),
 	inCompany: () => true,
 	playerCharacter: (actor) => Boolean(actor.player)
@@ -74,7 +77,7 @@ vi.mock("../../module/actions/myth-notes.js", () => ({ getMythNotes: () => ({}) 
 vi.mock("../../module/actions/realm.js", () => ({ getRealm: () => ({ realm: { myths: [] } }), isRealmScene: () => false }));
 vi.mock("../../module/actions/afflictions.js", () => ({ burnMorningAfflictions: vi.fn(), sufferMorningAfflictions: vi.fn(async () => null) }));
 
-const { advancePhase, journeyToDistantRealm, turnAge, turnSeason, weeksPass } = await import("../../module/actions/time.js");
+const { advancePhase, journeyToDistantRealm, rollAging, turnAge, turnSeason, weeksPass } = await import("../../module/actions/time.js");
 const { postCard } = await import("../../module/chat/cards.js");
 const { rollRefereeTable, forgetWeatherRun } = await import("../../module/actions/referee-rolls.js");
 const { askPhaseEnd, forgetDeprived, takeMorningLosses } = await import("../../module/actions/phase-end.js");
@@ -110,6 +113,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	calendar = { age: 1, year: 1, season: "harvest", day: 4, phase: "afternoon" };
 	ticked = [];
+	growing = [];
 	standing = { situation: { holding: false } };
 	risk = "winter";
 	nextEvent = { key: "eldermass", collection: false };
@@ -132,6 +136,15 @@ afterEach(() => {
 	delete globalThis.ui;
 	delete globalThis.Roll;
 	delete globalThis.Actor;
+});
+
+describe("growing older", () => {
+	it("sets each Virtue's roll on the card as words, not at a score's size", async () => {
+		await rollAging(someone("Sir Ash"), "old");
+		const { lines } = vi.mocked(postCard).mock.calls.find(([, template]) => template === "creation")[2];
+		expect(lines).toHaveLength(6);
+		expect(lines.every((line) => line.text)).toBe(true);
+	});
 });
 
 describe("the Season's turn, for the Company", () => {
@@ -214,6 +227,37 @@ describe("the Age's turn", () => {
 		await turnAge();
 		expect(written(sir)).toMatchObject({ "system.glory": 3, "system.age": "mature" });
 		expect(calendar).toMatchObject({ age: 2, season: "spring", phase: "morning" });
+	});
+
+	it("grows a Knight older who is ticked to, though they take no part, and asks about them only once (p17)", async () => {
+		const away = someone("Sir Away", { player: true, glory: 1, gainsGlory: true });
+		const stays = someone("Sir Stays", { glory: 1, gainsGlory: true });
+		// Told apart by their UUIDs, so each has a row.
+		Object.assign(away, { uuid: "Actor.away" });
+		Object.assign(stays, { uuid: "Actor.stays" });
+		game.actors = [away, stays];
+		growing = ["Sir Away"];
+		await turnAge();
+		expect(written(away)).toMatchObject({ "system.age": "mature" });
+		expect(written(stays)["system.age"]).toBeUndefined();
+		// Each had a row of their own in Years Pass, so Growing Older has nobody left to ask about.
+		const { inputDialog } = await import("../../module/apps/ui.js");
+		expect(vi.mocked(inputDialog).mock.calls.filter(([options]) => options.template === "company").map(([options]) => options.context.members.map((member) => member.name))).toEqual([["Sir Away", "Sir Stays"]]);
+	});
+
+	it("lists the NPCs given an Age ticked to grow older, and leaves alone any the Referee unticks (p17, p203)", async () => {
+		const grows = someone("Guide", { type: "npc" });
+		const stays = someone("Hermit", { type: "npc" });
+		const ageless = someone("Boar", { type: "npc", age: "" });
+		for (const actor of [grows, stays, ageless]) actor.uuid = `Actor.${actor.name}`;
+		game.actors = [grows, stays, ageless];
+		ticked = ["Guide"];
+		await turnAge();
+		const { inputDialog } = await import("../../module/apps/ui.js");
+		const asked = vi.mocked(inputDialog).mock.calls.map(([options]) => options).find(({ context }) => context?.intro === "time.aging.newAgeOthers");
+		expect(asked.context.members.map(({ name, included }) => [name, included])).toEqual([["Guide", true], ["Hermit", true]]);
+		expect(written(grows)).toMatchObject({ "system.age": "mature" });
+		expect(written(stays)["system.age"]).toBeUndefined();
 	});
 
 	it("gives every living Knight 1 Glory, ticked or not, the Referee's NPC Knights too, but no Squire or the Slain (p6, p17)", async () => {

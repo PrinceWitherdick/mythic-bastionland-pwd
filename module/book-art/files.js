@@ -15,9 +15,26 @@ export const filePicker = () => foundry.applications.apps.FilePicker.implementat
 export const canBrowseFiles = () => Boolean(globalThis.game?.user?.can("FILES_BROWSE"));
 
 /**
+ * Let the user choose a picture through the FilePicker, which uploads as well.
+ * A user who may not browse files is told so, rather than nothing happening.
+ * @param {object} options
+ * @param {string} [options.current] Where it opens: the picture there now, or the last one chosen.
+ * @param {string} [options.type] A FilePicker type, such as "imagevideo" for one that may be a video.
+ * @param {(src: string) => unknown} options.onPick What to do with the one chosen.
+ * @returns {Promise<Application>|null} Null where the picker can't open.
+ */
+export function pickImage({ current = "", type = "image", onPick }) {
+	if (!canBrowseFiles()) {
+		ui.notifications.warn("bastionland.portrait.cantBrowse", { localize: true });
+		return null;
+	}
+	const picker = new (filePicker())({ type, current, callback: onPick });
+	return picker.render({ force: true });
+}
+
+/**
  * Let the user choose a picture for one of a document's fields, starting at
- * the one it holds now. A user who may not browse files is told so, rather
- * than nothing happening.
+ * the one it holds now.
  * @param {foundry.abstract.Document} document
  * @param {string} [field] The path the chosen picture is written to.
  * @param {string} [type] A FilePicker type, such as "image" for a picture that can't be a video.
@@ -25,16 +42,11 @@ export const canBrowseFiles = () => Boolean(globalThis.game?.user?.can("FILES_BR
  * @returns {Promise<Application>|null} Null where the picker can't open.
  */
 export function pickImageInto(document, field = "img", type = "imagevideo", also = {}) {
-	if (!canBrowseFiles()) {
-		ui.notifications.warn("bastionland.portrait.cantBrowse", { localize: true });
-		return null;
-	}
-	const picker = new (filePicker())({
+	return pickImage({
 		type,
 		current: foundry.utils.getProperty(document, field),
-		callback: (path) => document.update({ [field]: path, ...also })
+		onPick: (path) => document.update({ [field]: path, ...also })
 	});
-	return picker.render({ force: true });
 }
 
 /**

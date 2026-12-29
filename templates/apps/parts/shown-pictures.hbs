@@ -1,0 +1,10 @@
+{{!-- The pictures of a hex or a Site the Referee has shown the players, each opening larger. A sheet that can't be changed
+      has its controls disabled, so these are marked viewable (sheets/viewable.js). --}}
+<ul class="bastionland-hex-pictures">
+	{{#each pictures}}
+	<li class="bastionland-hex-pictures__tile" data-picture="{{id}}">
+		<button type="button" class="bastionland-hex-pictures__open" data-action="openPicture" data-viewable aria-label="{{localize "bastionland.pictures.open"}}"><img src="{{src}}" alt="{{caption}}" loading="lazy"></button>
+		{{#if caption}}<p class="bastionland-hex-pictures__words">{{caption}}</p>{{/if}}
+	</li>
+	{{/each}}
+</ul>

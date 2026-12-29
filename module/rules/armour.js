@@ -133,8 +133,27 @@ export function noteBearing(note) {
  * @typedef {object} WallStander Somebody on the map, as a shieldwall weighs them.
  * @property {string} name
  * @property {"shield"|"buckler"|null} bearing From shieldwallBearing or noteBearing.
+ * @property {boolean} [spear] Whether they bear a spear or similar, for a spearwall.
  * @property {{x: number, y: number, w: number, h: number}} box Where their Token stands, in pixels.
  */
+
+/** How many allies it takes to form a wall (p10). */
+export const SPEARWALL_ALLIES = 3;
+
+/**
+ * What the book sets against a charge: spears, "or similar" (p10). Read off
+ * the name, so any shafted weapon with a point or blade to brace counts, as
+ * the book's own polearms, pikes, billhooks and halberds do. A javelin is
+ * thrown, and a long axe or staff has no point to set.
+ */
+const SPEAR_LIKE = /spear|(?<![a-z])pikes?\b|polearm|\blances?\b|poleaxe|bill-?hook|halberd|glaive|guisarme|partisan|trident/i;
+
+/**
+ * Whether any of somebody's weapons is a spear or similar, to stand in a spearwall with (p10).
+ * @param {{name: string}[]} weapons What they hold.
+ * @returns {boolean}
+ */
+export const bearsSpear = (weapons) => weapons.some(({ name }) => SPEAR_LIKE.test(String(name ?? "")));
 
 /**
  * Whether two Tokens stand side by side: their boxes touch, or all but touch,
@@ -213,6 +232,21 @@ export function shieldwallAround(struck, allies, size) {
 	}
 	const wall = standingWith(struck, allies.filter((each) => each.bearing === "shield"), size);
 	return { count: wall.length, formed: wall.length >= 3, unshielded: [] };
+}
+
+/**
+ * The spearwall somebody stands in (p10): 3 or more allies side by side who all
+ * bear spears or similar, which no enemy can Attack on the turn they charge it.
+ * As with shields, an archer beside the wall is no part of it.
+ * @param {WallStander} struck
+ * @param {WallStander[]} allies Everybody else on their side.
+ * @param {number} size One grid space, in pixels.
+ * @returns {{count: number, formed: boolean}} `count` includes whoever was struck.
+ */
+export function spearwallAround(struck, allies, size) {
+	if (!struck.spear) return { count: 0, formed: false };
+	const { length } = standingWith(struck, allies.filter((each) => each.spear), size);
+	return { count: length, formed: length >= SPEARWALL_ALLIES };
 }
 
 /**
@@ -317,9 +351,6 @@ export function greaterEffects(items, npc = null) {
 	}
 	return effects;
 }
-
-/** What a Strong Gambit's Greater effect may take with a blade, where an Ability says so (p114). */
-export const SEVER_EFFECTS = Object.freeze(["limb", "head"]);
 
 /**
  * The cuts an Ability lets a Greater effect make (p114): a limb, and a head

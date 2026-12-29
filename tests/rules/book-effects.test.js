@@ -26,7 +26,7 @@ const knightOn = (page) => ({
 
 /** The Ability fields a kit may set: what AbilityModel keeps, besides its grants. */
 const ABILITY_FIELDS = new Set([
-	"bonusDie", "needs", "lastingDie", "situational", "armourFloor", "armourBonus", "doublesShield", "lapses", "onMove", "tempers", "crowd", "weapon", ...ABILITY_POWERS
+	"bonusDie", "needs", "lastingDie", "situational", "armourFloor", "armourBonus", "doublesShield", "lapses", "onMove", "tempers", "crowd", "weapon", "quantity", "restock", ...ABILITY_POWERS
 ]);
 
 describe("the Abilities the Knight pages give effects", () => {

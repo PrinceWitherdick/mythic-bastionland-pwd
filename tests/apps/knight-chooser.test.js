@@ -68,3 +68,47 @@ describe("10 is average (p177)", () => {
 		expect(lang.bastionland.chooser.averageHint).toMatch(/10 is an average Virtue \(p177\)/);
 	});
 });
+
+describe("a blank Knight the Referee said is one Knight", () => {
+	it("is read from their sheet on every draw, and only while they're still to be chosen", () => {
+		expect(app).toMatch(/async _prepareContext\(options\) \{[\s\S]*?this\.#listed = \{ book: entries, own \};[\s\S]*?const \{ entry: preset, unseen \} = this\.#preset\(\);/);
+		expect(app).toContain('const type = this.actor && !this.#knighting ? presetTypeOf(this.actor) : "";');
+		expect(app).toContain("const entry = presetEntry(type, this.#allEntries());");
+		// The window is drawn again when a Knight's Knight changes, theirs too.
+		expect(app).toContain('if ("knightType" in system || "slain" in system || "isSquire" in system || "name" in changes) redraw();');
+	});
+
+	it("shows that Knight, with the Knights to pick from folded away", () => {
+		expect(app).toMatch(/if \(preset\) \{\s*this\.roll = preset\.roll;\s*this\.group = preset\.d6;/);
+		expect(app).toContain("if (preset || unseen) {");
+		expect(app).toMatch(/if \(this\.#browsing\) \{\s*this\.#browsing = false;\s*if \(this\.rendered\) this\.#slide\(-this\.#widened\);/);
+		// Folded before the page is told whether they're open.
+		expect(app.indexOf("this.#browsing = false;")).toBeLessThan(app.indexOf("browsing: this.#browsing,"));
+	});
+
+	it("says the Referee chose them where the dice and Choose your own would be", () => {
+		const knight = template.slice(template.indexOf('{{localize "bastionland.chooser.knight"}}{{/if}}</h2>'), template.indexOf('<section class="bastionland-chooser__browse"'));
+		expect(knight).toMatch(/\{\{#if preset\}\}[\s\S]*<p class="bastionland-hint">\{\{preset\}\}<\/p>\s*\{\{else\}\}[\s\S]*data-action="rollKnight"[\s\S]*data-action="browse"[\s\S]*chooser\.knightHint"\}\}<\/p>\s*\{\{\/if\}\}/);
+		expect(app).toContain('preset: unseen ? t("chooser.presetUnseen") : preset && t(game.user.isGM ? "chooser.presetHintGM" : "chooser.presetHint"),');
+		expect(lang.bastionland.chooser.presetHint).toBe("The Referee chose this Knight for you.");
+	});
+
+	// The dice and Choose your own aren't drawn at all, as above.
+	it("lets nobody pick another", () => {
+		expect(app).toMatch(/_canPick\(roll\) \{\s*\/\/ The Referee said which Knight they are\.\s*const \{ entry: preset, unseen \} = this\.#preset\(\);\s*if \(preset \|\| unseen\) return false;/);
+	});
+
+	it("offers a player nobody else where they can't be shown the Knight the Referee set, and says whom to ask", () => {
+		expect(app).toContain("return { entry, unseen: Boolean(type) && !entry && !game.user.isGM };");
+		// Nothing picked before stays picked, so Apply is off, and it does nothing if pressed as that changes.
+		expect(app).toContain("else if (unseen) this.roll = null;");
+		expect(app).toMatch(/static async #onApply\(\) \{\s*const \{ entry: preset, unseen \} = this\.#preset\(\);\s*if \(unseen\) return this\.render\(\);/);
+		expect(template).toContain("{{#unless @root.presetUnseen}}<p class=\"bastionland-empty\">{{localize \"bastionland.chooser.noSelection\"}}</p>{{/unless}}");
+		expect(lang.bastionland.chooser.presetUnseen).toContain("ready for players");
+	});
+
+	it("applies that Knight as it stands when Apply is pressed, and still asks for the scores first", () => {
+		expect(app).toContain("const entry = preset ?? this.#allEntries().find((candidate) => candidate.roll === this.roll);");
+		expect(app.indexOf("const entry = preset ??")).toBeLessThan(app.indexOf("if (fresh && scoresMissing(this.#scores).length) {"));
+	});
+});

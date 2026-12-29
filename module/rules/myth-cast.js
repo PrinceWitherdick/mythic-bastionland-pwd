@@ -14,6 +14,12 @@ import { joinLines } from "./text.js";
 /** The flag an actor carries under the system's scope: `{myth, from}`, or `{myth: null}` for one taken out of a Cast. */
 export const CAST_FLAG = "cast";
 
+/**
+ * @param {{myth?: string|null, from?: string|null}|null|undefined} flag An actor's CAST_FLAG.
+ * @returns {string|null} Which of the book's Cast they are, the same for all made of one entry; null for anybody else.
+ */
+export const castId = (flag) => (flag?.myth && flag.from ? `${flag.myth}|${flag.from}` : null);
+
 /** The City Quest's Cast (p172) is the one Cast however many Realms there are. */
 export const CITY_CAST = "city";
 

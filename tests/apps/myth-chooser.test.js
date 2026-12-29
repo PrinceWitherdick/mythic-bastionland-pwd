@@ -50,7 +50,7 @@ describe("the window for a Realm's Myths", () => {
 
 	it("changes only which Myth it is: the number and the hex stay as they were", () => {
 		// Every change goes through the one place, which puts the Myth back in its own hex under its own number.
-		expect(app).toContain('const placeMyth = (realm, g, { number, hex, d6, d12, own }) => placeFeature(realm, g, hex, { kind: "myth", number, ...(own ? { own } : { d6, d12 }), omen: 0 });');
+		expect(readFileSync(join(import.meta.dirname, "../../module/rules/realm-edits.js"), "utf8")).toContain('export const placeMyth = (realm, g, { number, hex, d6, d12, own }) => placeFeature(realm, g, hex, { kind: "myth", number, ...(own ? { own } : { d6, d12 }), omen: 0 });');
 		expect(app).toContain("const hex = myth?.hex ?? remoteMythHex(freshRandom(), g, realm);");
 		expect(app).toContain("return hex ? placeMyth(realm, g, { number, hex, ...roll }) : realm;");
 		expect(app).toContain("rolled.reduce((next, myth) => placeMyth(next, g, myth), realm)");
@@ -267,5 +267,60 @@ describe("the Myths table filling the window", () => {
 		expect(styles).toMatch(/\.bastionland-myth-chooser__realm \{[^}]*container-type: inline-size;/);
 		expect(styles).toMatch(/\.bastionland-myth-chooser__thumb \{[^}]*width: clamp\(/);
 		expect(styles).toMatch(/\.bastionland-myth-chooser__pick \{[^}]*justify-content: flex-start;/);
+	});
+});
+
+describe("putting the Realm's Myths in another order", () => {
+	it("trades two Myths' numbers when one row is dragged onto another, or moved with Alt and an arrow key", () => {
+		expect(template).toContain('data-number="{{number}}"{{#if key}} data-key="{{key}}"{{/if}}>');
+		expect(template).toContain('aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"');
+		expect(app).toContain("wireRowDrag(list, {");
+		// A number with no Myth takes one, but has none to move, and a row's dice are pressed, never dragged.
+		expect(app).toContain('movable: (row) => !row.classList.contains("is-empty"),');
+		expect(app).toContain('fixed: ".bastionland-myth-chooser__die",');
+		expect(app).toContain("const MOVE_KEYS = Object.freeze({ ArrowUp: -1, ArrowDown: 1 });");
+		// The Myth is found by its key as it moves, since its row may still show the number it had before the last move.
+		expect(app).toContain("await moveMythNumber(scene, (realm) => realm.myths.find((myth) => mythKey(myth) === key)?.number, to)");
+		expect(app).toContain("this.#moveMyth(row.dataset.key, (number) => number + step);");
+		expect(app).toContain("if (event.repeat && this.#moving) return;");
+	});
+
+	it("keeps the Myth on show, and the one with the focus, as they change numbers", () => {
+		expect(app).toContain("this.number = swappedNumber(this.number, moved.from, moved.to);");
+		expect(app).toContain("key: myth.number === undefined ? null : mythKey(myth),");
+		expect(app).toContain("async _preRender(context, options) {");
+	});
+
+	it("shows the row carried and the row it would trade with", () => {
+		for (const rule of [".bastionland-myth-chooser__myth.is-dragging {", ".bastionland-myth-chooser__myth.is-drop-target,", ".bastionland-myth-chooser__list.is-sorting {"]) expect(styles, rule).toContain(rule);
+		expect(styles).toMatch(/\.bastionland-myth-chooser__myth\.is-dragging \{[^}]*pointer-events: none;/);
+	});
+
+	it("gives a Myth of the table dragged onto a row that number, as Make it Myth N does", () => {
+		expect(app).toContain("wireDragOnto(grid, {");
+		expect(app).toContain('items: ".bastionland-chooser__card[data-roll], .bastionland-chooser__card[data-own]",');
+		// One the Realm already has is moved on the left, never taken twice.
+		expect(app).toContain('movable: (card) => !card.classList.contains("is-taken"),');
+		expect(app).toContain("await MythChooser.#onUseRoll.call(this);");
+		expect(app).toContain("onStart: () => removeArtPreview(root),");
+		// Dropped on a number that has a Myth, it replaces it only once the Referee says so.
+		const drop = app.slice(app.indexOf("async #dropMyth(card, number) {"));
+		expect(drop.indexOf('title: t("mythChooser.replaceTitle"),')).toBeGreaterThan(-1);
+		expect(drop.indexOf("if (!confirmed) return;")).toBeLessThan(drop.indexOf("await MythChooser.#onUseRoll.call(this);"));
+		expect(styles).toMatch(/\.bastionland-page\.bastionland-drag-ghost \{[^}]*pointer-events: none;/);
+	});
+
+	it("shuffles them all from a button beside Roll them all again, keeping the Myth on show", () => {
+		const all = template.slice(template.indexOf('<div class="bastionland-myth-chooser__all">'));
+		expect(all.indexOf('data-action="rollAll"')).toBeLessThan(all.indexOf('data-action="shuffleMyths"'));
+		expect(template).toContain("{{#if canShuffle}}");
+		expect(app).toContain("shuffleMyths: MythChooser.#onShuffleMyths,");
+		expect(app).toContain("this.number = numberAfter(this.number, trades);");
+	});
+
+	it("lets Edit this hex give a Myth any of the Realm's numbers, the same way", () => {
+		expect(hexEdit).toContain("numbers: Array.from({ length: mythSlots(realm) }, (_, index) => index + 1)");
+		expect(hexEdit).toContain('if (field === "number") return moveMythNumber(scene, (realm) => featureAt(realm, hex).myth?.number, whole(value)).then(Boolean);');
+		expect(hexEdit).not.toMatch(/case "number":/);
 	});
 });

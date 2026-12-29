@@ -12,7 +12,7 @@ describe("the Attack dialog's Impaired", () => {
 	});
 
 	it("tells the player what an Impaired Attack rolls, when they are Impaired", () => {
-		expect(template).toContain('{{#if impaired}}\n\t\t<p class="hint">{{localize "bastionland.attack.impaired"}}</p>');
+		expect(template).toMatch(/\{\{#if impaired\}\}\s*<p class="hint">\{\{localize "bastionland\.attack\.impaired"\}\}<\/p>/);
 	});
 });
 
@@ -50,8 +50,38 @@ describe("what the Attack dialog shows", () => {
 		}
 	});
 
-	it("leaves out the Abilities' fieldset where no Ability lends the blow anything", () => {
-		expect(render({})).not.toContain("bastionland.attack.declared");
-		expect(render({ abilityOffers: [{ id: "a", label: "Thunder Strike: Blast", hint: "", effects: [] }] })).toContain("bastionland.attack.declared");
+	it("lists what an Ability lends the blow in a box of its own, headed with whose it is", () => {
+		const html = render({ abilityLegend: "True Knight’s Ability", abilityOffers: [{ id: "a", label: "Punitive Stroke: +d10", hint: "", effects: [] }] });
+		const declared = html.slice(html.indexOf("bastionland.attack.declared"));
+		// Not among the bonus dice and Smite, where nothing said it was the Knight's own.
+		expect(declared.slice(0, declared.indexOf("</fieldset>"))).not.toContain('name="ability.a"');
+		const own = html.slice(html.indexOf("<legend>True Knight’s Ability</legend>"));
+		expect(own.slice(0, own.indexOf("</fieldset>"))).toContain('name="ability.a"');
+		// Nobody without one has the box at all.
+		expect(render({ abilityLegend: "Ability" })).not.toContain("<legend>Ability</legend>");
+	});
+
+	// The window is half as tall for being two columns wide, so what each box is for is a tooltip.
+	it("stands in two columns, with nothing explained in a line of its own", () => {
+		const html = render({ sources: [{ id: "mace", name: "Mace", tags: "d8" }], smiteKnown: true, canKeep: true, canWait: true });
+		expect(html.match(/class="bastionland-attack__column"/g)).toHaveLength(2);
+		expect(html).not.toContain('class="hint"');
+		for (const key of ["improvisedHint", "bonusHint", "smiteHint"]) expect(html).toContain(`data-tooltip="bastionland.attack.${key}"`);
+	});
+
+	// Over the whole row, the tip stood over the box or the list being used.
+	it("gives a field's tooltip to its name alone, never to the box or the list beside it", () => {
+		const html = render({ smiteKnown: true, warband: true, leaders: [] });
+		expect(html).not.toMatch(/class="form-group[^"]*"[^>]*data-tooltip/);
+		for (const key of ["improvisedHint", "bonusHint", "smiteHint", "leaderHint"]) expect(html).toMatch(new RegExp(`<label for="[^"]+" data-tooltip="bastionland\\.attack\\.${key}"`));
+	});
+
+	it("asks whether the turn began engaged only of somebody offered a ranged weapon, all it changes", () => {
+		expect(render({})).not.toContain('name="engaged"');
+		expect(render({ ranged: true })).toContain('name="engaged"');
+	});
+
+	it("draws keeping the bonus dice hidden, to be shown once some are typed", () => {
+		expect(render({ canKeep: true })).toMatch(/<label[^>]*data-keep-bonus hidden[^>]*>\s*<input type="checkbox" name="keepBonus">/);
 	});
 });

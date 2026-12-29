@@ -20,7 +20,7 @@ All of these do the whole job. Run them as a Referee: the import saves files, an
 
 From a script, `game.system.api.bringInRulebook()` does the same.
 
-![The Welcome to Mythic Bastionland window, its Your Rulebook column on the left showing The art and tables marked as imported with a date, and A copy to read in Foundry showing the path the world reads its rulebook from, with the Choose a di](images/bringing-in-your-rulebook-welcome.webp)
+![The Welcome to Mythic Bastionland window, its Your Rulebook column on the left showing The art and tables marked as imported with a date, and A copy to read in Foundry with the path the world reads its rulebook from, above the Choose the PDF button](images/bringing-in-your-rulebook-welcome.webp)
 
 ## The Your Rulebook window
 
@@ -40,6 +40,7 @@ The import reads the PDF in your browser. Nothing is uploaded anywhere except in
 **Pictures**
 
 - Every Knight's and Seer's portrait, and every Myth's illustration.
+- A picture of each Knight's whole page, which **Page** on their sheet opens. All 72 take about 17 MB, saved once for every world on the server.
 - A square token cut around each Knight's face. Knights already in the world, and their tokens on Scenes, are switched to it.
 
 **Text for the choosers and sheets**
@@ -51,7 +52,7 @@ The import reads the PDF in your browser. Nothing is uploaded anywhere except in
 
 **Rules text laid over the interface**
 
-Wherever the system shows a rule in the book's own words, it reads those words from your copy: Travel and Exploration beside the Realm map, the Knighthood help, the rule word popups, the Scars, the seasonal events, the Council and the Court, and more. Until the book is in, each of these shows a short line of the system's own, or nothing, with the page to read.
+Wherever the system shows a rule in the book's own words, it reads those words from your copy: Travel and Exploration beside the Realm map, the Knighthood help, the rule word popups, the Basic Rules shown while the game is paused, the Scars, the seasonal events, the Council and the Court, and more. Until the book is in, each of these shows a short line of the system's own, or nothing, with the page to read.
 
 **Compendiums (world compendiums, made by the import)**
 
@@ -71,7 +72,7 @@ Every other browser signed in picks up the new pictures and text by itself; nobo
 
 When the import ends, a **PDF Imported** window lists what was read:
 
-- how many of each kind of picture were saved, and how much of each kind of text was read;
+- how many of each kind of picture were saved, the Knights' whole pages among them, and how much of each kind of text was read;
 - the Spark Tables, the City Quest, the rules pages and the rules text passages, each as "read of total";
 - how many items and actors went into each compendium and into the world's folders;
 - how many Knights and tokens were given their square token;
@@ -79,7 +80,7 @@ When the import ends, a **PDF Imported** window lists what was read:
 
 Below that, **Needs a look** lists anything that couldn't be read, by kind, roll and page, with the reason. A clean import says **Every picture was found and saved.** Close the window to finish.
 
-![The PDF Imported report window after a full import, listing the counts of Knight, Seer and Myth art saved and text read, the Spark Tables, City Quest, rules pages and rules text read, the Arms & Goods and NPCs compendium lines, and the inde](images/bringing-in-your-rulebook-report.webp)
+![The PDF Imported report window after a full import, listing the counts of Knight, Seer and Myth art and Knight pages saved and text read, the Spark Tables, City Quest and rules pages, with more to scroll to, and under the list where the index was saved](images/bringing-in-your-rulebook-report.webp)
 
 ## A different edition
 
@@ -95,7 +96,7 @@ You don't need to run it after a system update. When an update reads more of the
 
 The copy every world keeps is saved at the same place, `mythic-bastionland-art/mythic-bastionland.pdf`. When a world with no book loads and finds that file already there, kept by another world:
 
-- **A new world** points itself at it. The Welcome says **We already have your rulebook**, and imports the art and tables by itself while you watch. There is nothing to choose; **Choose a different PDF** is there if you want another.
+- **A new world** points itself at it. The Welcome says **Your rulebook is already on this server**, and imports the art and tables by itself while you watch. There is nothing to choose; **Choose a different PDF** is there if you want another.
 - **A world already in play** points itself at it on the next load, says so in a notice, and imports the art and tables, ending on the same report.
 
 A world whose Referee pressed **Forget It** stays without a book, even though the file is still there. Choosing a book again undoes that.

@@ -383,6 +383,35 @@ describe("a once-only press another user asks to keep", () => {
 		expect(kept.flags[SYSTEM_ID].spentButtons).toEqual([]);
 	});
 
+	it("takes the rest of a choice with the one its asker may press, and nothing outside it", async () => {
+		// Each button is somebody's: the first is this user's, the others aren't.
+		const mine = [];
+		globalThis.DOMParser = class {
+			parseFromString() {
+				const buttons = [{ dataset: { onceGroup: "a" } }, { dataset: { onceGroup: "a" } }, { dataset: {} }];
+				mine.splice(0, mine.length, buttons[0]);
+				return { querySelectorAll: () => buttons };
+			}
+		};
+		const mayPress = (_message, _user, button) => mine.includes(button);
+		const spend = (...indexes) => CONFIG.queries[`${SYSTEM_ID}.spendButton`]({ messageId: "m1", keys: indexes.map((index) => `[data-test]#${index}`) }, { user: { id: "u1" } });
+		const kept = () => {
+			const message = chatMessage(true, 3);
+			game.messages.set("m1", message);
+			return message;
+		};
+		registerCardButtons({ selector: "[data-test]", handler: async () => true, once: true, mayPress });
+		kept();
+		expect(await spend(0, 2)).toBe(false);
+		expect(await spend(1)).toBe(false);
+		expect(await spend(0, 1)).toBe(true);
+		// Every button of the kind one choice, as two Raiders' are.
+		registerCardButtons({ selector: "[data-test]", handler: async () => true, once: true, oneChoice: true, mayPress });
+		kept();
+		expect(await spend(1, 2)).toBe(false);
+		expect(await spend(0, 1, 2)).toBe(true);
+	});
+
 	it("spends the Referee's own buttons for another GM who asks", async () => {
 		registerCardButtons({ selector: "[data-referee]", gmOnly: true, handler: async () => true, once: true });
 		const kept = { ...chatMessage(true), content: "<button data-referee></button>" };

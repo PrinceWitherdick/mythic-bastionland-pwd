@@ -29,10 +29,11 @@ import { keepPartyNote, recordBarriersMet } from "../actions/hex-shared.js";
 import { recordHexVisits } from "../actions/journey.js";
 import { fillKnightFromBook, rollKnightTable } from "../actions/knight-tables.js";
 import { echoRuin } from "../actions/landmarks.js";
+import { seenByTable } from "../actions/knights-seen.js";
 import { castKey } from "../actions/myth-cast.js";
 import { editMythNote } from "../actions/myth-notes.js";
 import { replaceMyth, resolveMyth } from "../actions/myth-resolve.js";
-import { actorData } from "../actions/npc.js";
+import { actorData, castData } from "../actions/npc.js";
 import { resolveScar } from "../actions/scars.js";
 import { createRealmScene, editRealm, editRealmByHand, getRealm, sceneGeometry } from "../actions/realm.js";
 import { rollRefereeTable, rollSpark } from "../actions/referee-rolls.js";
@@ -42,9 +43,12 @@ import { endTheSession } from "../actions/session-end.js";
 import { addThread, keepThreadRoll } from "../actions/threads.js";
 import { nameSuccessor } from "../actions/succession.js";
 import { deleteHexJournals } from "../actions/hex-journals.js";
+import { HOLDING_THREADS_SETTING, setHoldingThread } from "../actions/holding-threads.js";
+import { blogRulesShown } from "../blog-setting.js";
 import { SITE_JOURNALS_SETTING, deleteSiteJournals, keepSiteJournal } from "../actions/site-journals.js";
 import { writeSightings } from "../actions/sighted.js";
-import { SITE_FLAG, SITE_SHEET_CLASS } from "../actions/sites.js";
+import { TEST_FLAG } from "../actions/test-world-macro.js";
+import { SITE_FLAG, SITE_HEX_FLAG, SITE_SHEET_CLASS, siteHexValue } from "../actions/sites.js";
 import { OWN_KNIGHT_FLAG, OWN_KNIGHT_SHEET_CLASS, findOwnKnightsFolder, ownKnightIndexEntry, ownKnightsFolder, ownSeerIndexEntry } from "../actions/own-knights.js";
 import { OWN_MYTH_FLAG, OWN_MYTH_SHEET_CLASS, findOwnMythsFolder, ownMythsFolder } from "../actions/own-myths.js";
 import { announcePhase, closeSeason, hardshipFor, passTime, rollAging } from "../actions/time.js";
@@ -55,16 +59,17 @@ import { ensureTimelineJournal, findTimelineJournal, mutateTrack, timelinePages,
 import { MUSTERED_FLAG, ORIGIN_FLAG, letWarbandGo, wearWarbandDown } from "../actions/warbands.js";
 import { drawWeather, setWeather } from "../actions/weather.js";
 import { findByRoll, loadArtIndex, mythEntry, pageNote, seerEntry } from "../book-art/art-index.js";
-import { GOODS_PACKS } from "../book-art/goods-folders.js";
+import { goodsActorsIn } from "../book-art/goods-folders.js";
 import { postCard, t } from "../chat/cards.js";
 import { TASK_SCOPE_ICONS, newTask } from "../rules/council-tasks.js";
 import { newCourtMember } from "../rules/court.js";
-import { STANDARD_KIT, chosenKnightUpdate, knightItems, knightUpdate, startFor } from "../rules/creation.js";
+import { standardKitNames } from "../actions/knight-gear.js";
+import { chosenKnightUpdate, knightItems, knightUpdate, startFor } from "../rules/creation.js";
 import { crisesDrawn, crisisFor, crisisResult, holdingRef } from "../rules/dominion.js";
 import { createDuel } from "../rules/duel.js";
 import { hasTable } from "../rules/knight-tables.js";
 import { CAST_FLAG } from "../rules/myth-cast.js";
-import { SQUIRE_EQUIPMENT, SQUIRE_GUARD, SQUIRE_IMAGE, SQUIRE_VIRTUE_ROLL, ponySystem, squireEquipment, squireItems, squireSystem } from "../rules/squires.js";
+import { PONY_NAME_FLAG, SQUIRE_EQUIPMENT, SQUIRE_GUARD, SQUIRE_IMAGE, SQUIRE_VIRTUE_ROLL, ponySystem, squireEquipment, squireItems, squireSystem } from "../rules/squires.js";
 import { CHARGES, chargePath } from "../rules/heraldry-charges.js";
 import { MAX_INLINE_LENGTH, PAINTING_HEIGHT, PAINTING_WIDTH, PAINT_SCALE, randomArms } from "../rules/heraldry.js";
 import { rollKnightName } from "../rules/knight-names.js";
@@ -82,14 +87,13 @@ import { hexKey, sameHex } from "../rules/realm-geometry.js";
 import { sightable } from "../rules/sighted.js";
 import { emptySite, numberedPoints, revealEntrance, revealPoint, rollSite, SITE_EDGES } from "../rules/sites.js";
 import { HARDSHIPS, PHASES, nextAge, nextSeason, seasonKey } from "../rules/time.js";
-import { VIRTUES } from "../rules/virtues.js";
+import { VIRTUES, track } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { deletionEntry, replacementEntry } from "../compat.js";
 import { barriersBeside, companionActorData, heraldrySvg, isSteed, isWilderness, pickPlaces, propertyItems, seasonRoad } from "./plan.js";
 import { hexNumberWords } from "../rules/hex-numbers.js";
 
-/** Marks every document the macro makes, so running it again can find and delete them. */
-export const TEST_FLAG = "testWorld";
+export { TEST_FLAG };
 
 /** The GM Toolkit flag keeping the calendar, notes and Seasons as they were, to put back. */
 export const BEFORE_FLAG = "testWorldBefore";
@@ -381,7 +385,10 @@ const FOLLOW_UPS_A_SEASON = 2;
 const SIGHTINGS = Object.freeze(["Smoke, and a tower behind it", "Something tall and pale on the ridge", "Lights after dark"]);
 
 /** The world settings the story changes, to put back as they were. */
-const SETTINGS = Object.freeze(["weather", "cityQuest", "sessionEnd", SITE_JOURNALS_SETTING]);
+const SETTINGS = Object.freeze(["weather", "cityQuest", "sessionEnd", SITE_JOURNALS_SETTING, HOLDING_THREADS_SETTING]);
+
+/** Whether the world has one of those settings: Holding Threads is only there with the rest of the blog's rules. */
+const hasSetting = (key) => key !== HOLDING_THREADS_SETTING || blogRulesShown();
 
 /** The weather the Company is left in. */
 const WEATHER_NOW = "rain";
@@ -394,12 +401,6 @@ const WEATHER_NOW = "rain";
 const isTestDocument = (document) => document?.flags?.[SYSTEM_ID]?.[TEST_FLAG] === true;
 
 const testFlags = () => ({ [SYSTEM_ID]: { [TEST_FLAG]: true } });
-
-/**
- * Seen by every player, as a played Knight is by their own: so their Timeline
- * threads aren't kept from the players, and the Company's rows name them.
- */
-const seenByAll = () => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER });
 
 /** @returns {boolean} Whether the world holds a test world already. */
 export function hasTestWorld() {
@@ -510,7 +511,7 @@ async function removeTestWorld() {
 		await setCalendar(before.calendar);
 		await removeTimelineRows(before);
 		// A test world made before the settings were kept leaves them as they are.
-		for (const [key, value] of Object.entries(before.settings ?? {})) await game.settings.set(SYSTEM_ID, key, value);
+		for (const [key, value] of Object.entries(before.settings ?? {}).filter(([kept]) => hasSetting(kept))) await game.settings.set(SYSTEM_ID, key, value);
 		if (before.settings) await drawWeather();
 		await toolkit.update(Object.fromEntries([
 			["system.notes", before.notes ?? ""],
@@ -577,7 +578,7 @@ async function buildTestWorld() {
 			notes: toolkit.system.notes,
 			seasons: foundry.utils.deepClone(toolkit.system.seasons ?? {}),
 			threads: foundry.utils.deepClone(toolkit.system.threads ?? {}),
-			settings: Object.fromEntries(SETTINGS.map((key) => [key, foundry.utils.deepClone(game.settings.get(SYSTEM_ID, key))])),
+			settings: Object.fromEntries(SETTINGS.filter(hasSetting).map((key) => [key, foundry.utils.deepClone(game.settings.get(SYSTEM_ID, key))])),
 			timeline: timelineBefore()
 		}
 	});
@@ -585,6 +586,8 @@ async function buildTestWorld() {
 	await ensureTimelineJournal();
 	// So its Sites get their Journal entries, whatever this world had chosen. Removing it puts the setting back.
 	await game.settings.set(SYSTEM_ID, SITE_JOURNALS_SETTING, true);
+	// And so the Seat's Thread shows, a rule from the author's blog that is off until a world asks for it.
+	if (hasSetting(HOLDING_THREADS_SETTING)) await game.settings.set(SYSTEM_ID, HOLDING_THREADS_SETTING, true);
 
 	const hook = Hooks.on("preCreateChatMessage", tagMessage);
 	try {
@@ -608,7 +611,6 @@ async function buildTestWorld() {
  * @returns {object}
  */
 function warbandData(name, { vig, cla, spi, guard, armour, armourNote, epithet }) {
-	const track = (value) => ({ value, max: value });
 	return { type: "npc", name, system: { epithet, virtues: { vig: track(vig), cla: track(cla), spi: track(spi) }, guard: track(guard), armour, armourNote } };
 }
 
@@ -852,9 +854,7 @@ class TestGame {
 	async makeOwnMyth(number) {
 		const myth = this.myth(number);
 		if (!myth) return;
-		// A Myth of the book the Realm doesn't hold lends its picture, so the picture is nobody else's here.
-		const held = new Set(this.realm.myths.map(({ d6, d12 }) => `${d6}-${d12}`));
-		const img = this.index?.myths?.findLast((entry) => entry.path && !held.has(`${entry.d6}-${entry.d12}`))?.path ?? "";
+		const img = this.spareMythPicture();
 		// Filed with the Referee's other Myths, as New Myth files one. A folder made for it goes with the test world.
 		const had = findOwnMythsFolder();
 		const folder = had ?? await ownMythsFolder();
@@ -868,7 +868,14 @@ class TestGame {
 			}
 		});
 		if (!entry) return;
+		this.ownMyth = entry;
 		await editRealmByHand(this.scene, (realm, g) => placeFeature(realm, g, myth.hex, { kind: "myth", number, own: entry.id, omen: 0, revealed: false }));
+	}
+
+	/** @returns {string} The picture of a Myth of the book the Realm doesn't hold, so it's nobody else's here; "" without the book's. */
+	spareMythPicture() {
+		const held = new Set(this.realm.myths.map(({ d6, d12 }) => `${d6}-${d12}`));
+		return this.index?.myths?.findLast((entry) => entry.path && !held.has(`${entry.d6}-${entry.d12}`))?.path ?? "";
 	}
 
 	/**
@@ -920,7 +927,7 @@ class TestGame {
 		if (!entry) return;
 		const knight = ownKnightIndexEntry(entry);
 		await actor.update(chosenKnightUpdate(knight, ownSeerIndexEntry(entry)));
-		const kitNames = Object.fromEntries(STANDARD_KIT.map(({ key }) => [key, t(`chooser.kit.${key}`)]));
+		const kitNames = standardKitNames();
 		await actor.createEmbeddedDocuments("Item", knightItems(knight, kitNames));
 		await this.knightTable(actor);
 	}
@@ -931,7 +938,7 @@ class TestGame {
 	 */
 	async makeKnights() {
 		const start = startFor(START);
-		const kitNames = Object.fromEntries(STANDARD_KIT.map(({ key }) => [key, t(`chooser.kit.${key}`)]));
+		const kitNames = standardKitNames();
 		const scores = [...VIRTUES, "guard"];
 		for (const spec of COMPANY) {
 			const entry = findByRoll(this.index?.knights, spec.roll);
@@ -953,7 +960,8 @@ class TestGame {
 				type: "knight",
 				folder: this.folders.Actor.id,
 				flags: testFlags(),
-				ownership: seenByAll(),
+				// Seen by the table, as a played Knight is: their Timeline threads aren't kept from the players, and the Company's rows name them.
+				ownership: seenByTable(),
 				...foundry.utils.expandObject(update),
 				items: [...items, ...knightItems({ ...knight, property: [] }, kitNames)]
 			});
@@ -1202,6 +1210,10 @@ class TestGame {
 		const myth = this.myth(number);
 		if (!myth) return;
 		await replaceMyth(this.scene, myth, this.index);
+		// The new one may be the Myth that lent the Referee's own its picture, so another lends it.
+		const own = this.ownMyth?.getFlag(SYSTEM_ID, OWN_MYTH_FLAG);
+		const img = this.spareMythPicture();
+		if (own && own.img !== img) await this.ownMyth.setFlag(SYSTEM_ID, OWN_MYTH_FLAG, { ...own, img });
 	}
 
 	/**
@@ -1442,6 +1454,17 @@ class TestGame {
 		// Written over in Winter and not told again: their Travels still hold what they were told in Spring, and the GM's line reads out of date.
 		await this.note(this.places.seat?.hex, `The Court of ${this.names.seat}. The steward keeps a cold hall, and has sold the good candlesticks. The cook talks.`);
 		await this.secret(this.places.seat?.hex, "The steward owes money all over the Realm, and the envoy knows to whom.");
+		// The Seat's Thread (actions/holding-threads.js), begun: its first Omen is what the Company found at court.
+		await setHoldingThread(this.scene, this.places.seat?.hex, {
+			name: "The Steward’s Debts",
+			omens: [
+				"The hall is cold and the good candlesticks are gone. The steward says they are away being mended.",
+				"A moneylender’s riders wait at the gate and will not say for whom.",
+				"The steward is missing at open court, and so is the Realm’s seal.",
+				"A stranger holds court with the seal in hand, and reads out what the Realm now owes."
+			],
+			met: 1
+		});
 		await hardshipFor(HARDSHIPS.find(({ key }) => key === "winter"), this.company);
 		const road = seasonRoad(this.realm, this.g, this.here, mythHex ? [{ name: "myth", hex: mythHex }] : []);
 		await this.travel(road, {
@@ -1632,7 +1655,7 @@ class TestGame {
 			flags: { [SYSTEM_ID]: { [TEST_FLAG]: true, [CAST_FLAG]: key } }
 		});
 		for (const [index, person] of entry.cast.entries()) {
-			const data = actorData(person);
+			const data = castData(person, key);
 			const met = index === 0 ? html(`Met on the road in Harvest of Age 2. Knows where ${entry.name} will show itself next.`) : "";
 			await Actor.implementation.create({
 				type: data.type,
@@ -1667,17 +1690,18 @@ class TestGame {
 		const equipment = await new Roll("1d6").evaluate();
 		rolls.push(equipment);
 		const names = { dagger: t("chooser.kit.dagger"), ...Object.fromEntries(SQUIRE_EQUIPMENT.map(({ key }) => [key, t(`squire.equipment.${key}`)])) };
-		lines.push({ label: t("squire.equipmentRoll", { roll: equipment.total }), value: names[squireEquipment(equipment.total).key] });
+		lines.push({ label: t("squire.equipmentRoll", { roll: equipment.total }), value: names[squireEquipment(equipment.total).key], text: true });
 
 		const folder = knight.folder?.id ?? this.folders.Actor.id;
-		const pony = await Actor.implementation.create({ name: t("squire.pony", { name: SQUIRE_NAME }), type: "npc", system: ponySystem(), folder, flags: testFlags() });
+		const ponyName = t("squire.pony", { name: SQUIRE_NAME });
+		const pony = await Actor.implementation.create({ name: ponyName, type: "npc", system: ponySystem(), folder, flags: { [SYSTEM_ID]: { ...testFlags()[SYSTEM_ID], [PONY_NAME_FLAG]: ponyName } } });
 		const squire = await Actor.implementation.create({
 			name: SQUIRE_NAME,
 			type: "knight",
 			img: SQUIRE_IMAGE,
 			folder,
 			flags: testFlags(),
-			ownership: seenByAll(),
+			ownership: seenByTable(),
 			system: {
 				...squireSystem(virtues),
 				serves: knight.uuid,
@@ -1686,7 +1710,7 @@ class TestGame {
 			},
 			items: squireItems(equipment.total, names)
 		});
-		lines.push({ label: t("steed.label"), value: pony.name });
+		lines.push({ label: t("steed.label"), value: pony.name, text: true });
 		await knight.update({ "system.squire": squire.uuid });
 		await timelineSquireTaken(knight, squire);
 		this.squire = squire;
@@ -1716,7 +1740,7 @@ class TestGame {
 			img: DOMAIN_IMAGE,
 			folder: this.folders.Actor.id,
 			flags: testFlags(),
-			ownership: seenByAll(),
+			ownership: seenByTable(),
 			system: {
 				holding: this.holdingOf(holding),
 				seat: false,
@@ -1990,33 +2014,27 @@ class TestGame {
 
 	/** @returns {Promise<object|null>} The book's first Warband (p11), from the Beasts & Hirelings compendium Import PDF fills. */
 	async bookWarband() {
-		const pack = game.packs?.get(`world.${GOODS_PACKS.actors.name}`);
-		if (!pack?.visible) return null;
-		try {
-			const warband = (await pack.getDocuments()).find((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.warbands"));
-			return warband ? game.actors.fromCompendium(warband) : null;
-		} catch (error) {
-			console.warn(`${SYSTEM_ID} | Couldn't read the book's Warbands`, error);
-			return null;
-		}
+		const warband = (await goodsActorsIn("warbands"))[0];
+		return warband ? game.actors.fromCompendium(warband) : null;
 	}
 
 	/**
-	 * Two Sites: the Drowned Chapel, explored, with what the Company found
-	 * written in; and a barrow prepared for later, not yet visited.
+	 * Two Sites: the Drowned Chapel, in its hex and explored, with what the
+	 * Company found written in; and a barrow prepared for later, not yet
+	 * visited and in no hex.
 	 * @param {{col: number, row: number}} hex The ruin's.
 	 */
 	async makeSites(hex) {
 		const JournalEntry = foundry.utils.getDocumentClass("JournalEntry");
 		// Each Site's journal is made at once, rather than a moment after, so it's there when the macro says it's done.
-		const create = async (name, site) => keepSiteJournal(await JournalEntry.create({
+		const create = async (name, site, at = null) => keepSiteJournal(await JournalEntry.create({
 			name,
 			folder: this.folders.JournalEntry.id,
-			flags: { core: { sheetClass: SITE_SHEET_CLASS }, [SYSTEM_ID]: { [SITE_FLAG]: site, [TEST_FLAG]: true } }
+			flags: { core: { sheetClass: SITE_SHEET_CLASS }, [SYSTEM_ID]: { [SITE_FLAG]: site, ...(at ? { [SITE_HEX_FLAG]: siteHexValue(this.scene, at) } : {}), [TEST_FLAG]: true } }
 		}));
 
 		let chapel = rollSite(emptySite(), createRandom(`${REALM_SEED}-chapel`));
-		chapel.notes = `${this.names.ruin}, at ${hexNumberWords(hex, null, t)}. A pilgrim chapel the mere rose over. Explored in Harvest of Age 1.`;
+		chapel.notes = `A pilgrim chapel the mere rose over. Explored in Harvest of Age 1.`;
 		const used = { feature: 0, danger: 0, treasure: 0 };
 		for (const key of numberedPoints(chapel)) {
 			const point = chapel.points[key];
@@ -2031,7 +2049,7 @@ class TestGame {
 		for (const key of numberedPoints(chapel)) {
 			if (chapel.points[key].entrance === "open") chapel = revealEntrance(chapel, key, true);
 		}
-		await create(this.names.ruin, chapel);
+		await create(this.names.ruin, chapel, hex);
 
 		const barrow = rollSite(emptySite(), createRandom(`${REALM_SEED}-barrow`));
 		barrow.notes = "A barrow the Seer mentioned. Rolled up ahead of time; the Company haven't found it yet.";

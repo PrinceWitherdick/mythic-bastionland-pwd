@@ -1,6 +1,7 @@
 import { changedKey } from "../compat.js";
 import { COMPANY_LAST_HEX_FLAG } from "./company.js";
 import { HEX_LORE_FLAG } from "./hex-lore.js";
+import { HOLDING_THREADS_FLAG } from "./holding-threads.js";
 import { COMPANY_MOVES_FLAG, HELD_BACK_FLAG, JOURNEY_FLAG } from "./journey.js";
 import { MYTH_NOTES_FLAG } from "./myth-notes.js";
 import { REALM_FOG_FLAG } from "./realm-fog.js";
@@ -44,6 +45,8 @@ export const hexStoreFlags = () => hexFlags ??= new Map([
 	[MYTH_NOTES_FLAG, { journal: false, toolkit: ["myths", "time"] }],
 	// The Fog of War: the map, the readout and Places draw it, and the Lay of the Land lifts it.
 	[REALM_FOG_FLAG, { journal: false, toolkit: ["places"] }],
+	// A Holding's Thread, kept by the Holding's id, which the Lay of the Land shows in its hex.
+	[HOLDING_THREADS_FLAG, { journal: false, toolkit: ["places", "time"] }],
 	[COMPANY_LAST_HEX_FLAG, { journal: false, toolkit: [] }],
 	[COMPANY_MOVES_FLAG, { journal: false, toolkit: [] }]
 ]);

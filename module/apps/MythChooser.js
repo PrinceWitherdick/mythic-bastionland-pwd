@@ -5,9 +5,14 @@
  * rivers ran, so this window lists them and lets them be rolled again, one at
  * a time or all at once, or chosen by hand from the whole table, or from the
  * Myths the Referee has written for themselves. Only which Myth it is
- * changes: each Myth keeps its number and stays in its hex.
+ * changes: each Myth keeps its number and stays in its hex. The numbers are
+ * the Referee's to order: a Myth dragged onto another's row, or moved with Alt
+ * and an arrow key, trades numbers with it, and all of them can be shuffled
+ * (myth-numbers.js). A Myth of the
+ * table dragged onto a row is given that number, as Make it Myth N would.
  */
 import { hexLabel } from "../actions/hex-names.js";
+import { moveMythNumber, shuffleMythNumbers } from "../actions/myth-numbers.js";
 import { newOwnMyth, openOwnMyth, ownMythEntries, readOwnMyth } from "../actions/own-myths.js";
 import { editRealmByHand, getRealm } from "../actions/realm.js";
 import { secretsKeptOn } from "../actions/solo.js";
@@ -16,26 +21,29 @@ import { t } from "../chat/cards.js";
 import { isDie } from "../rules/book-art.js";
 import { isOwnMyth, mythWithOwn } from "../rules/own-myths.js";
 import { freshRandom } from "../rules/random.js";
-import { placeFeature } from "../rules/realm-edits.js";
+import { placeFeature, placeMyth } from "../rules/realm-edits.js";
 import { remoteMythHex } from "../rules/realm-generator.js";
-import { mythRolls, mythSlots, mythWithRoll, rollFreeMyth, rollMythsAgain } from "../rules/realm-myths.js";
+import { recordOfRef } from "../rules/knight-refs.js";
+import { mythRollKey, mythRolls, mythSlots, mythWithRoll, numberAfter, rollFreeMyth, rollMythsAgain, swappedNumber } from "../rules/realm-myths.js";
 import { searchable } from "../rules/text.js";
 import { templatePath } from "../system-id.js";
 import { BastionlandChooser, OWN_GROUP } from "./BastionlandChooser.js";
+import { removeArtPreview } from "./art-preview.js";
+import { wireDragOnto, wireRowDrag } from "./row-drag.js";
 import { confirmDialog, fitCards, renderWhenIdle } from "./ui.js";
+
+/** The keys that move the Myth whose row has the focus up or down a number, with Alt held. */
+const MOVE_KEYS = Object.freeze({ ArrowUp: -1, ArrowDown: 1 });
+
+/**
+ * Which Myth of the Realm one is, whatever its number: its Tile, or its roll before it has one.
+ * @param {object} myth
+ * @returns {string}
+ */
+const mythKey = (myth) => myth.id ?? myth.own ?? mythRollKey(myth);
 
 /** The Myths on one d6 result of the table, one for each face of the d12. */
 const D6_RESULT_MYTHS = 12;
-
-/**
- * Put a Myth of the book, or one the Referee wrote, under one of the Realm's
- * numbers, in its hex. Its Omens start unmet: they belong to the Myth, not to the place.
- * @param {object} realm
- * @param {object} g
- * @param {{number: number, hex: object, d6?: number, d12?: number, own?: string}} myth
- * @returns {object} The Realm with it.
- */
-const placeMyth = (realm, g, { number, hex, d6, d12, own }) => placeFeature(realm, g, hex, { kind: "myth", number, ...(own ? { own } : { d6, d12 }), omen: 0 });
 
 /**
  * The Referee's window for which Myths a Realm holds: the Realm's own down one
@@ -51,6 +59,7 @@ export class MythChooser extends BastionlandChooser {
 			removeMyth: MythChooser.#onRemoveMyth,
 			rollMyth: MythChooser.#onRollMyth,
 			rollAll: MythChooser.#onRollAll,
+			shuffleMyths: MythChooser.#onShuffleMyths,
 			useRoll: MythChooser.#onUseRoll,
 			pickOwn: MythChooser.#onPickOwn,
 			writeMyth: () => newOwnMyth(),
@@ -79,6 +88,12 @@ export class MythChooser extends BastionlandChooser {
 
 	/** @type {ResizeObserver|null} Watches the table for the window being made larger or smaller. */
 	#resizing = null;
+
+	/** @type {string|null} The Realm's Myth whose row had the focus, by its key, to give it back once drawn again: under another number, it's another row. */
+	#focusKey = null;
+
+	/** How many moves are still being written. */
+	#moving = 0;
 
 	/**
 	 * A Myth of the book's table picked lets go of one of the Referee's own.
@@ -130,6 +145,8 @@ export class MythChooser extends BastionlandChooser {
 		return Object.assign(context, {
 			notice: this.index ? null : t("mythChooser.noIndex"),
 			anyMyths: myths.length > 0,
+			// One Myth alone has no other to trade numbers with.
+			canShuffle: myths.length > 1,
 			// Every number the Realm's Myths go by, one taken out of the Realm left empty to be given another.
 			myths: Array.from({ length: slots }, (_, index) => {
 				const myth = myths.find((candidate) => candidate.number === index + 1);
@@ -182,9 +199,17 @@ export class MythChooser extends BastionlandChooser {
 	}
 
 	/** @override */
+	async _preRender(context, options) {
+		await super._preRender(context, options);
+		const focused = this.element?.contains(document.activeElement) ? document.activeElement.closest?.(".bastionland-myth-chooser__myth") : null;
+		if (focused?.dataset.key) this.#focusKey ??= focused.dataset.key;
+	}
+
+	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
 		const root = this.element;
+		this.#wireMoves(root);
 		// The table's cards grow and shrink with the window. Each draw brings a new grid to watch.
 		this.#resizing?.disconnect();
 		const grid = root.querySelector(".bastionland-chooser__grid");
@@ -261,6 +286,112 @@ export class MythChooser extends BastionlandChooser {
 	}
 
 	/**
+	 * Let the Realm's Myths be put in another order: a row dragged onto another
+	 * trades numbers with it, and Alt with an arrow key moves the Myth whose row
+	 * has the focus up or down one. A number with no Myth takes one, but has
+	 * none to move.
+	 * @param {HTMLElement} root
+	 */
+	#wireMoves(root) {
+		const list = root.querySelector(".bastionland-myth-chooser__list");
+		if (!list) return;
+		const numberOf = (row) => Number(row.dataset.number);
+		wireRowDrag(list, {
+			rows: ".bastionland-myth-chooser__myth",
+			movable: (row) => !row.classList.contains("is-empty"),
+			fixed: ".bastionland-myth-chooser__die",
+			onDrop: (from, to) => this.#moveMyth(from.dataset.key, numberOf(to))
+		});
+		// A Myth of the table, the book's or the Referee's own, dragged onto a row. One the Realm has is moved on the left.
+		const grid = root.querySelector(".bastionland-chooser__grid");
+		if (grid) {
+			wireDragOnto(grid, {
+				items: ".bastionland-chooser__card[data-roll], .bastionland-chooser__card[data-own]",
+				movable: (card) => !card.classList.contains("is-taken"),
+				onto: list,
+				rows: ".bastionland-myth-chooser__myth",
+				onStart: () => removeArtPreview(root),
+				onDrop: (card, row) => this.#dropMyth(card, numberOf(row))
+			});
+		}
+		list.addEventListener("keydown", (event) => {
+			const step = MOVE_KEYS[event.key];
+			const row = event.target.closest?.(".bastionland-myth-chooser__myth");
+			if (!step || !event.altKey || event.ctrlKey || event.metaKey || !row || row.classList.contains("is-empty")) return;
+			// Foundry's own keys would pan the map with the arrows.
+			event.preventDefault();
+			event.stopPropagation();
+			// Held down, the key waits for the last move; pressed again, it moves the Myth on from wherever that leaves it.
+			if (event.repeat && this.#moving) return;
+			this.#focusKey = row.dataset.key;
+			this.#moveMyth(row.dataset.key, (number) => number + step);
+		});
+		const key = this.#focusKey;
+		this.#focusKey = null;
+		if (key) list.querySelector(`.bastionland-myth-chooser__myth[data-key="${CSS.escape(key)}"] .bastionland-myth-chooser__pick`)?.focus();
+	}
+
+	/**
+	 * Give a Myth of the table dragged onto one of the Realm's rows to that
+	 * number, as Make it Myth N does: it takes the place of the Myth there, in
+	 * its hex, or goes in a remote hex of its own where the number has none.
+	 * A Myth already under that number is replaced only once the Referee says
+	 * so. It's left picked, under that number, as though chosen by hand.
+	 * @param {HTMLElement} card
+	 * @param {number} number
+	 * @returns {Promise<void>}
+	 */
+	async #dropMyth(card, number) {
+		const own = card.dataset.own ?? null;
+		const roll = own ? null : mythRolls().find((candidate) => candidate.roll === card.dataset.roll);
+		if (!own && !roll) return;
+		const there = this.#myths.find((candidate) => candidate.number === number);
+		if (there) {
+			const escape = foundry.utils.escapeHTML;
+			const confirmed = await confirmDialog({
+				title: t("mythChooser.replaceTitle"),
+				icon: "fa-solid fa-dragon",
+				message: t("mythChooser.replaceConfirm", {
+					name: escape(mythEntry(this.index, own ? { own } : roll).name),
+					old: escape(mythEntry(this.index, there).name),
+					number
+				}),
+				yes: { label: t("mythChooser.replaceYes"), icon: "fa-solid fa-feather-pointed" }
+			});
+			if (!confirmed) return;
+		}
+		this.number = number;
+		this.own = own;
+		this.roll = roll?.roll ?? null;
+		await MythChooser.#onUseRoll.call(this);
+	}
+
+	/**
+	 * Give one of the Realm's Myths another number, the one there taking its own.
+	 * It's found by its key as it moves: its row may not have been drawn since the last.
+	 * The Myth on show stays on show, under whichever number it now has.
+	 * @param {string} key
+	 * @param {number|((from: number) => number)} to
+	 * @returns {Promise<void>}
+	 */
+	async #moveMyth(key, to) {
+		const scene = this.scene;
+		if (!scene) return;
+		this.#moving++;
+		try {
+			const moved = await moveMythNumber(scene, (realm) => realm.myths.find((myth) => mythKey(myth) === key)?.number, to);
+			if (!moved) {
+				this.#focusKey = null;
+				return;
+			}
+			this.number = swappedNumber(this.number, moved.from, moved.to);
+			if (this.rendered) await this.render();
+		} finally {
+			this.#moving--;
+		}
+	}
+
+	/**
 	 * How one Myth reads, whether it's the Realm's, the book's or the Referee's own.
 	 * @param {{d6: number|null, d12: number|null, own?: string, number?: number, hex?: object}} myth
 	 * @returns {object}
@@ -269,6 +400,7 @@ export class MythChooser extends BastionlandChooser {
 		const { name, page, roll, entry } = mythEntry(this.index, myth);
 		return {
 			number: myth.number ?? null,
+			key: myth.number === undefined ? null : mythKey(myth),
 			name,
 			img: entry?.path ?? null,
 			hex: myth.hex ? hexLabel(myth.hex, this.scene) : null,
@@ -380,13 +512,26 @@ export class MythChooser extends BastionlandChooser {
 	}
 
 	/**
+	 * Put the Realm's Myths in another order at random: only their numbers
+	 * change. The Myth on show stays on show, under whichever number it now has.
+	 * @this {MythChooser}
+	 */
+	static async #onShuffleMyths() {
+		const scene = this.scene;
+		const trades = scene && (await shuffleMythNumbers(scene));
+		if (!trades) return;
+		this.number = numberAfter(this.number, trades);
+		if (this.rendered) await this.render();
+	}
+
+	/**
 	 * Give the Myth chosen from the table, or the Referee's own one picked, to the Myth of the Realm on show.
 	 * @this {MythChooser}
 	 */
 	static #onUseRoll() {
 		if (this.own) return this.#setMyth(this.number, { own: this.own });
-		const roll = mythRolls().find((candidate) => candidate.roll === this.roll);
-		return roll ? this.#setMyth(this.number, { d6: roll.d6, d12: roll.d12 }) : Promise.resolve();
+		const roll = recordOfRef(this.roll);
+		return roll ? this.#setMyth(this.number, roll) : Promise.resolve();
 	}
 
 	/**

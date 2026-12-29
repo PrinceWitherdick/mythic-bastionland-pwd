@@ -60,6 +60,19 @@
 		</section>
 		{{/if}}
 
+		{{!-- Holdings' Threads under way (actions/holding-threads.js), to keep in mind for next time. --}}
+		{{#if courtThreads.length}}
+		<section class="bastionland-session-end__section">
+			<h3 class="bastionland-heading">{{localize "bastionland.sessionEnd.threads.title"}}</h3>
+			<p class="bastionland-hint">{{localize "bastionland.sessionEnd.threads.hint"}}</p>
+			<ul class="bastionland-session-end__list">
+				{{#each courtThreads}}
+				<li><span><strong>{{name}}</strong> · {{said}}</span></li>
+				{{/each}}
+			</ul>
+		</section>
+		{{/if}}
+
 		{{!-- Crisis Rolls a Domain never made this Season (p20), before it turns. --}}
 		{{#if crises.length}}
 		<section class="bastionland-session-end__section">
@@ -112,8 +125,8 @@
 		</section>
 	</div>
 
-	<footer class="bastionland-session-end__footer">
-		<button type="button" class="bastionland-session-end__finish" data-action="finish" {{#unless ready}}data-tooltip="{{localize 'bastionland.sessionEnd.needStep'}}"{{/unless}}>
+	<footer class="bastionland-window-footer">
+		<button type="button" class="bastionland-window-finish" data-action="finish" {{#unless ready}}data-tooltip="{{localize 'bastionland.sessionEnd.needStep'}}"{{/unless}}>
 			<i class="fa-solid fa-book-open" inert></i> {{localize "bastionland.sessionEnd.finish"}}
 		</button>
 	</footer>

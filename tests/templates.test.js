@@ -2,8 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import Handlebars from "handlebars";
 import { describe, expect, it } from "vitest";
-import { AGES, ARMOUR_KINDS, DERIVED_CONDITIONS, FEATS, GAMBIT_DETAILS, GAMBITS, LINKED_ACTORS, MARKED_CONDITIONS, NPC_SCALES, PROPERTY_TYPES } from "../module/config.js";
+import { AGES, ARMOUR_KINDS, DERIVED_CONDITIONS, FEATS, GAMBITS, LINKED_ACTORS, MARKED_CONDITIONS, NPC_SCALES, PROPERTY_TYPES } from "../module/config.js";
 import { BOOK_TEXT_KIND, CITY_QUEST_KIND, KINDS, PROBLEM_REASONS, RULES_KIND, SPARK_KIND } from "../module/rules/book-art.js";
+import { OUTCOMES as SEERBONES_OUTCOMES } from "../module/rules/seerbones.js";
 import { RULE_PAGES } from "../module/rules/rule-pages.js";
 import { STANDARD_KIT, STARTS } from "../module/rules/creation.js";
 import { GLORY_AWARDS, RANKS } from "../module/rules/glory.js";
@@ -109,7 +110,6 @@ describe("localization", () => {
 		...LINKED_ACTORS.map(({ label }) => label),
 		...partsOf("feats", FEATS.map((feat) => feat.key), ["name", "tagline", "summary", "use"]),
 		...GAMBITS.flatMap((key) => [`gambits.${key}`, `gambits.names.${key}`]),
-		...GAMBIT_DETAILS.map((key) => `gambits.details.${key}`),
 		...STRONG_GAMBITS.map((key) => `attack.strong.${key}`),
 		...SET_ASIDE_REASONS.map((key) => `attack.setAside.${key}`),
 		...ATTACK_REFUSALS.map((key) => `attack.refusals.${key}`),
@@ -195,6 +195,14 @@ describe("localization", () => {
 		...LANDMARK_TYPES.map((key) => `realm.landmarks.${key}`),
 		// Each sort of Grotto, Fountain and Willow has a name and a note of its own.
 		...Object.entries(LANDMARK_VARIANTS).flatMap(([type, variants]) => partsOf(`realm.landmarks.variants.${type}`, [...variants], ["label", "text"])),
+		...["bone", "shell", "acorn", "ring", "die"].flatMap((piece) => [`seerbones.pieces.${piece}`, `seerbones.thePieces.${piece}`]),
+		...SEERBONES_OUTCOMES.map((outcome) => `seerbones.outcomes.${outcome}`),
+		...["won", "card"].flatMap((group) => ["killer", "most", "last", "gaveUp"].map((how) => `seerbones.${group}.${how}`)),
+		...["hands", "handWords", "pickHand"].flatMap((group) => ["left", "right"].map((hand) => `seerbones.${group}.${hand}`)),
+		...partsOf("seerbones.games", ["hunter", "apprentice"], ["name", "detail", "rules"]),
+		...["killer", "deal", "hide", "pick"].map((phase) => `seerbones.turn.${phase}.theirs`),
+		...["killer.yours", "deal.yours", "hide.yours.hunter", "hide.yours.apprentice", "pick.yours.hunter", "pick.yours.apprentice"].map((key) => `seerbones.turn.${key}`),
+		...partsOf("seerbones.cast.moves", ["referee", "clarity"], ["name", "detail"]),
 		"blogLandmarks.setting.name",
 		"blogLandmarks.setting.hint",
 		...COMPANY_STARTS.flatMap((start) => [`company.starts.${start}.name`, `company.starts.${start}.hint`]),
@@ -222,6 +230,9 @@ describe("localization", () => {
 		...[...REALM_LAYOUTS.filter((key) => key !== BOOK_LAYOUT), BARE_MAP].map((key) => `realm.picture.layouts.names.${key}`),
 		...partsOf("realm.look.skins", REALM_SKINS, ["label", "hint"]),
 		...REALM_PALETTES.map(({ key }) => `realm.look.palettes.${key}`),
+		// Why a look's colours can't be deepened (deepening in realm-skins.js).
+		"realm.look.deepen.dark",
+		"realm.look.deepen.full",
 		...RIVER_SHAPES.map((shape) => `realm.look.rivers.${shape}`),
 		...TERRAIN_FITS.map((fit) => `realm.look.fits.${fit}`),
 		...REALM_PROBLEMS.map((reason) => `realm.problems.${reason}`),

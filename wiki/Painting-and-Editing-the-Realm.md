@@ -12,7 +12,7 @@ Click the **crown** (**Realm**) in the scene controls. Its tools, top to bottom:
 | **Paint the Realm** | Picks up the brush and opens the palette. See below. |
 | **Fog brush** | Lifts the Fog of War from a hex, or lets it back. Shows only while this Realm's fog is on. See [Fog of War](#fog-of-war). |
 | **Wilderness Roll** | Makes the Wilderness Roll for the hex the Company stands in. See [Exploring the Wilderness](Exploring-the-Wilderness#the-wilderness-roll). |
-| **Reroll the Realm** | Rolls a new Realm onto this Scene, after asking. Tokens and anything else on the Scene stay, and so do the parts you left to draw by hand. |
+| **Reroll the Realm** | Rolls a new Realm onto this Scene, after asking, as often as you like until you keep one. Tokens and anything else on the Scene stay, and so do the parts you left to draw by hand. |
 | **Realm Appearance** | Opens the Realm Appearance window. See [Realm Appearance and Skins](Realm-Appearance-and-Skins). |
 | **Fog of War** | Opens the Fog of War window for this Realm. See [Fog of War](#fog-of-war). |
 | **Import map** | Lays a picture of your own map under the Realm, or changes or removes the one there. See [Making a Realm](Making-a-Realm#importing-a-map-you-drew). |
@@ -98,7 +98,7 @@ Every Realm edit can be taken back: painting, rivers, Barriers, Holdings, Landma
 - **Ctrl+Y** or **Ctrl+Shift+Z** redoes. You can rebind this as **Redo a Realm edit** in Foundry's Configure Controls.
 - **Undo** and **Redo** buttons sit at the foot of the palette, of Edit this hex, and of the Creating a Realm window's rail.
 
-Each Realm Scene keeps its own history, for you alone, until the page reloads. **Reroll the Realm** can't be undone, and it clears the history.
+Each Realm Scene keeps its own history, for you alone, until the page reloads. **Reroll the Realm** clears the history; its own window is where you go back to the Realm you had.
 
 Undo takes back only your own edits. What play has done since stays done: a Myth found, an Omen met, a Barrier run into, a Landmark named as the Company first met it.
 
@@ -113,9 +113,9 @@ Each field saves as soon as you change it.
 - **Terrain**: the hex's terrain.
 - **In this hex**: Nothing, Holding, Myth or Landmark.
 - A **Holding** has its **Style**, its **Name**, a **Seat of Power** tick, and **Disputed**, for a Seat another Holding also claims.
-- A **Myth** has its **Number**, the Myth rolled for it with **Roll** and **Choose**, the Omens seen with **-** and **+**, and whether it is revealed to players. **Choose** opens the Realm's Myths window on this one. A Myth rolled anew with **Roll** starts with no Omens seen; dice you type in by hand are a correction, and keep them.
-- A **Landmark** has its **Type** and its **Name**. A Sanctum also has its Seer, with **Roll**. A Grotto, Fountain or Willow has **Which** of its three it is, with a die to roll it. A Pond has **Leads To**: the other Pond it's paired with, or none, so it leads out of this Realm.
-- **Barriers**: each of the hex's six edges, set to None, Hidden or Revealed.
+- A **Myth** has its **Number**, which **Myth** it is, picked from a list you can search by name, or with **Roll** and **Choose**, the Omens seen with **-** and **+**, and whether it is revealed to players. **Choose** opens the Realm's Myths window on this one. Myths the Realm already has are greyed out in the list. A Myth picked or rolled anew starts with no Omens seen; dice you type in by hand are a correction, and keep them.
+- A **Landmark** has its **Type**. Its name is in the [Lay of the Land](Places-and-the-Lay-of-the-Land). A Sanctum also has its **Seer**: open the list and type part of a name to find one, or use **Roll**. A Seer already living at another Sanctum says where. A Ruin has the Myth it **Echoes**, from a list of those the Realm isn't playing out and no other Ruin echoes. A Grotto, Fountain or Willow has **Which** of its three it is, with a die to roll it. A Pond has **Leads To**: the other Pond it's paired with, or none, so it leads out of this Realm.
+- **Barriers**: which of the hex's six edges are barred. They're only listed here: lay, reveal or remove one with the [Barrier brush](#barriers).
 - **Undo** and **Redo** at the foot.
 
 If you make a hex a Myth when all six of the Realm's Myths already stand on the map, a **Move a Myth Here** window asks which one to move. It keeps its roll and the Omens seen.
@@ -130,13 +130,15 @@ To change one hex's picture, click it again with the same terrain in the brush. 
 
 ## Reroll the Realm
 
-**Reroll the Realm** rolls a new Realm onto the Scene in view. It asks first, and names any parts you set up to draw by hand, which it keeps. Tokens, Tiles and Drawings of your own stay. A new Realm Key is whispered to the Referees, and the Undo history is cleared.
+**Reroll the Realm** rolls a new Realm onto the Scene in view. It asks first, and names any parts you set up to draw by hand, which it keeps. Tokens, Tiles and Drawings of your own stay, and the Undo history is cleared.
 
-On a Realm already in play, the warning says what stays and what goes. The Company's visits and hex notes stay. Marks of things seen from afar are cleared, and so are Barriers met that the new roll takes away. A Courtier Company at the old Seat of Power moves to the new one. Any Domain ruling a Holding here is named, so you can give it its new Holding on its sheet.
+The [Keep this Realm?](Making-a-Realm#keep-this-realm) window then opens, as it does for a new Realm. **Roll again** until one suits, or click one of its small maps to go back to a Realm rolled earlier. The first of them is the Realm you had: keep that one and nothing has changed. Keep a new one and its Realm Key is whispered to the Referees.
+
+On a Realm already in play, the warning says what stays and what goes. The Company's visits and hex notes stay. Marks of things seen from afar are cleared as each new Realm is laid, and so are Barriers met that the new roll takes away; go back to the Realm you had and they return with it. A Courtier Company at the old Seat of Power moves to the new one. Any Domain ruling a Holding here is named, so you can give it its new Holding on its sheet.
 
 ## Expand the map
 
-**Expand the map** makes a Realm bigger once play is under way: when the Knights come to rule more land, or the Company walks off the edge. Say how many hexes to add to the north, south, west and east. The map is drawn small with the new hexes round it, with the size it will be, such as "14 by 12, 168 hexes". A map can run to 60 hexes a side and 900 in all.
+**Expand the map** makes a Realm bigger once play is under way: when the Knights come to rule more land, or the Company walks off the edge. Say how many hexes to add to the north, south, west and east. The map is drawn small with the new hexes round it, with the size it will be, such as "14 by 12, 168 hexes". A map can run to 60 hexes a side and 900 in all. Close [Keep this Realm?](Making-a-Realm#keep-this-realm) first: the map can't grow while you are still choosing a Realm.
 
 Every hex keeps what it holds, and every Token, Tile, Drawing, Note, light, sound, Wall and Region stands on the land it stood on. So does everything kept for a hex: its name, the Lay of the Land, visits, what the players were told, things seen from afar, its Journal entry, threads in the Referee Toolkit, and its Timeline rows. Each player's view stays on the same land.
 

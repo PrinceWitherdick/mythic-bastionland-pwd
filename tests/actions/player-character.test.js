@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { COMPANY_KNIGHT_FLAG, inCompany, playerCharacter } from "../../module/actions/knights.js";
+import { COMPANY_KNIGHT_FLAG, changesRiding, inCompany, playerCharacter, servesNpcKnight } from "../../module/actions/knights.js";
 import { isCompanyKnight } from "../../module/rules/knight-types.js";
 
 /** Whether the world is set to solo play. */
@@ -26,6 +26,15 @@ describe("inCompany", () => {
 		expect(inCompany(null)).toBe(false);
 	});
 
+	it("counts a Knight the Referee added, whoever owns them", () => {
+		const added = { [COMPANY_KNIGHT_FLAG]: true };
+		expect(inCompany(knight({}, false, added))).toBe(true);
+		// Their Morale is a player's Knight's, then, and not an NPC's.
+		expect(playerCharacter(knight({}, false, added))).toBe(true);
+		// An NPC Knight never rides, whatever the mark says.
+		expect(inCompany({ ...knight({}, false, added), type: "npcKnight" })).toBe(false);
+	});
+
 	it("counts the Referee's Knights in solo play, unless marked as one of their own", () => {
 		solo = true;
 		expect(inCompany(knight())).toBe(true);
@@ -33,6 +42,16 @@ describe("inCompany", () => {
 		expect(inCompany(knight({}, false, { [COMPANY_KNIGHT_FLAG]: false }))).toBe(false);
 		// A Knight a player holds rides with the Company whatever the mark says.
 		expect(inCompany(knight({}, true, { [COMPANY_KNIGHT_FLAG]: false }))).toBe(true);
+	});
+});
+
+describe("changesRiding", () => {
+	it("tells of all that says who rides, for them and for a Squire of theirs, and of nothing else", () => {
+		for (const changes of [{ ownership: {} }, { type: "knight" }, { system: { isSquire: true } }, { system: { serves: "Actor.k" } }, { system: { slain: false } }]) {
+			expect(changesRiding(changes)).toBe(true);
+		}
+		expect(changesRiding({ system: { glory: 3 } })).toBe(false);
+		expect(changesRiding({ name: "Eve" })).toBe(false);
 	});
 });
 
@@ -44,6 +63,39 @@ describe("an NPC Knight", () => {
 		solo = true;
 		expect(inCompany(npcKnight())).toBe(false);
 		expect(playerCharacter(npcKnight())).toBe(false);
+	});
+
+	it("keeps a Squire serving them out of the Company too, and wavering as NPCs do", () => {
+		const master = npcKnight();
+		globalThis.fromUuidSync = (uuid) => (uuid === "Actor.npc" ? master : uuid === "Actor.k" ? knight({}, true) : null);
+		try {
+			const theirs = knight({ isSquire: true, serves: "Actor.npc" });
+			expect(servesNpcKnight(theirs)).toBe(true);
+			expect(playerCharacter(theirs)).toBe(false);
+			solo = true;
+			expect(inCompany(theirs)).toBe(false);
+			// A Squire of the Company's Knight, or serving nobody, is the Company's still.
+			const companys = knight({ isSquire: true, serves: "Actor.k" });
+			expect(servesNpcKnight(companys)).toBe(false);
+			expect(inCompany(companys)).toBe(true);
+			expect(playerCharacter(knight({ isSquire: true, serves: "" }))).toBe(true);
+			expect(servesNpcKnight(master)).toBe(false);
+		} finally {
+			delete globalThis.fromUuidSync;
+		}
+	});
+
+	it("leaves a Squire a player owns in the Company, whoever they serve", () => {
+		const master = npcKnight();
+		globalThis.fromUuidSync = () => master;
+		try {
+			const tam = knight({ isSquire: true, serves: "Actor.npc" }, true);
+			expect(servesNpcKnight(tam)).toBe(false);
+			expect(inCompany(tam)).toBe(true);
+			expect(playerCharacter(tam)).toBe(true);
+		} finally {
+			delete globalThis.fromUuidSync;
+		}
 	});
 
 	it("is never counted in what the whole Company does, though a Knight no player holds yet may be", () => {

@@ -11,7 +11,7 @@ import { looksWooden } from "./armour.js";
 import { ALTERNATE_QUALITIES, SPECIALIST_DICE } from "./attack.js";
 import { countsAsHeftyMounted, parseAttacks, parseStatLine, RANGED_NAME } from "./stat-blocks.js";
 import { capitalise, paragraphs, parentheticals, splitOutside } from "./text.js";
-import { VIRTUES } from "./virtues.js";
+import { VIRTUES, track } from "./virtues.js";
 import { isKnight } from "./knight-types.js";
 
 const COMMA = /^,/;
@@ -394,8 +394,8 @@ function readChunk(chunk) {
 	// Damage that burns on each round once it lands (p173).
 	const keepsOn = keepsOnFrom(attack.note);
 	if (keepsOn) system.lingers = keepsOn;
-	// SPI lost should a banner fall (p62).
-	Object.assign(system, lossOf(own));
+	// SPI lost should a banner fall (p62), or whoever it Wounds snared (p102).
+	Object.assign(system, lossOf(own), effectOf(group.inner));
 	return [{ item: { type: "weapon", name: counted.name, system } }, ...rest];
 }
 
@@ -599,7 +599,6 @@ export const isSteed = (name) => /steed|horse|charger|stallion|\bmare\b|destrier
  * @returns {{type: "npc", name: string, system: object, items: object[]}}
  */
 export function companionActorData({ name, stats, armour, trample, attacks = [], notes }, { trampleName = "Trample" } = {}) {
-	const track = (value) => ({ value, max: value });
 	const virtues = Object.fromEntries(VIRTUES.filter((key) => Number.isInteger(stats[key])).map((key) => [key, track(stats[key])]));
 	const weapon = (weaponName, damage, system = {}) => ({ type: "weapon", name: weaponName, system: { damage, ...system, equipped: true } });
 	return {

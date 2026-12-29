@@ -4,7 +4,8 @@
 // among them is only where they start from. Whoever was caught unready still
 // makes the Surprise Save (surprise.js), which passes over their first turn.
 
-import { sidesWithCompany } from "./knights.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { fightsWithCompany } from "./knights.js";
 
 /** Where the players' side stands in the turn order. */
 export const PLAYERS_FIRST = 2;
@@ -14,12 +15,13 @@ export const OTHERS_AFTER = 1;
 
 /**
  * Where a character comes into the turn order. In solo play the Referee plays
- * the Company too, so a Knight riding with it is on the players' side.
+ * the Company too, so a Knight riding with it is on the players' side, and so
+ * is whoever follows one, as a hound does.
  * @param {Actor|null|undefined} actor
  * @returns {number}
  */
 export function sideInitiative(actor) {
-	return sidesWithCompany(actor) ? PLAYERS_FIRST : OTHERS_AFTER;
+	return fightsWithCompany(actor) ? PLAYERS_FIRST : OTHERS_AFTER;
 }
 
 /**
@@ -32,6 +34,38 @@ export function placeJoiningCombatant(combatant, data) {
 	if (Number.isFinite(data?.initiative)) return;
 	combatant.updateSource({ initiative: sideInitiative(combatant.actor) });
 }
+
+/** The Combatant flag holding when it joined its Combat, counting up from 1. */
+export const JOINED_FLAG = "joined";
+
+/**
+ * @param {Combatant} combatant
+ * @returns {number} When it joined its Combat, or 0 for one from before that was kept.
+ */
+const joinedAt = (combatant) => Number(combatant?.flags?.[SYSTEM_ID]?.[JOINED_FLAG]) || 0;
+
+/**
+ * Keep when each Combatant joined: after everybody there, in the order they're
+ * added. One that comes with its place, as a copy does, keeps it.
+ * @param {Combat|null|undefined} combat
+ * @param {Combatant[]} joining All those added together, none of them in the Combat yet.
+ */
+export function keepJoiningOrder(combat, joining) {
+	let last = Math.max(0, ...[...(combat?.combatants ?? [])].map(joinedAt));
+	for (const combatant of joining) {
+		if (!joinedAt(combatant)) combatant.updateSource({ flags: { [SYSTEM_ID]: { [JOINED_FLAG]: ++last } } });
+	}
+}
+
+/**
+ * Everybody on a side shares one initiative, which Foundry settles by their
+ * random ids. Whoever joined first is listed first instead, so three wolves
+ * read 1, 2, 3.
+ * @param {Combatant} a
+ * @param {Combatant} b
+ * @returns {number} 0 where initiative, or nothing kept, tells them apart.
+ */
+const byJoining = (a, b) => ((a.initiative ?? null) === (b.initiative ?? null) ? joinedAt(a) - joinedAt(b) : 0);
 
 /**
  * Called during init. A Combatant takes its side's place as it joins, and
@@ -47,9 +81,26 @@ export function registerTurnOrder() {
 			if (allowed !== false) placeJoiningCombatant(this, data);
 			return allowed;
 		}
+
+		/**
+		 * Foundry works the turn order out here from the Combatants as they stand, so their places come first.
+		 * @override
+		 */
+		static async _preCreateOperation(documents, operation, user) {
+			keepJoiningOrder(operation.parent, documents);
+			return super._preCreateOperation(documents, operation, user);
+		}
 	};
 	const BaseCombat = CONFIG.Combat.documentClass;
 	CONFIG.Combat.documentClass = class BastionlandCombat extends BaseCombat {
+		/**
+		 * Foundry hands this to a sort on its own, so it can't read `this`.
+		 * @override
+		 */
+		_sortCombatants(a, b) {
+			return byJoining(a, b) || super._sortCombatants(a, b);
+		}
+
 		/**
 		 * Set each Combatant's place, with no dice to roll and no card to post for them.
 		 * @override

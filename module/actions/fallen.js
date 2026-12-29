@@ -14,9 +14,9 @@ import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { makeFreshKnight } from "./new-knight.js";
 import { canRise, riseFromDeath } from "./knight-powers.js";
-import { COMPANION_FLAG, linkedActor } from "./belonging.js";
+import { COMPANION_FLAG, livingSteedOf } from "./belonging.js";
 import { knightSquire } from "./squires.js";
-import { inCompany, playersOf, worldKnights } from "./knights.js";
+import { COMPANY_KNIGHT_FLAG, addedToCompany, inCompany, playersOf, worldKnights } from "./knights.js";
 import { timelineFallen, timelineTookUp } from "./timeline-events.js";
 
 /**
@@ -56,8 +56,7 @@ export const worldCompanions = ({ players = true } = {}) => game.actors.map((act
  */
 export function companionsOf(knight, { companions } = {}) {
 	const held = { uuid: knight.uuid, id: knight.id, squire: knight.system.squire, steed: knight.system.steed };
-	const linked = linkedActor(knight.system.steed);
-	const steed = linked && !linked.system?.slain ? linked : null;
+	const steed = livingSteedOf(knight);
 	const actors = companions ?? worldCompanions({ players: false });
 	const followers = followersOf(held, actors, squireOf(held, actors)).map((entry) => entry.actor);
 	return steed ? [steed, ...followers] : followers;
@@ -196,7 +195,8 @@ async function makeAnotherKnight(fallen) {
 		name: t("fallen.newName"),
 		ownership: game.user.isGM ? foundry.utils.deepClone(fallen.ownership) : null,
 		companyGlory,
-		replacement: true
+		replacement: true,
+		added: game.user.isGM && addedToCompany(fallen)
 	});
 }
 
@@ -282,7 +282,8 @@ async function takeUp(fallen, taken, icon) {
 }
 
 /**
- * Hand whoever is taken up to the players who owned the fallen Knight. Only a
+ * Hand whoever is taken up to the players who owned the fallen Knight, and keep
+ * them in the Company where the Referee had added the fallen one to it. Only a
  * GM can give a document away; a player who already owns them needs nothing.
  * @param {Actor} actor
  * @param {Actor} fallen
@@ -295,5 +296,6 @@ function handOver(actor, fallen) {
 		if (user === "default") continue;
 		ownership[user] = Math.max(ownership[user] ?? 0, level);
 	}
-	return actor.update({ ownership });
+	const added = addedToCompany(fallen) ? { [`flags.${SYSTEM_ID}.${COMPANY_KNIGHT_FLAG}`]: true } : {};
+	return actor.update({ ownership, ...added });
 }

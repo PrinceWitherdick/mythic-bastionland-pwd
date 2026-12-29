@@ -16,7 +16,10 @@ vi.mock("../../module/chat/cards.js", () => ({
 	warn: vi.fn()
 }));
 vi.mock("../../module/actions/calendar.js", () => ({ getCalendar: () => when, calendarLabel: () => "spring day 2" }));
-vi.mock("../../module/actions/journey.js", () => ({ getHexVisits: (_scene, at) => visitsAt(journey, at) }));
+vi.mock("../../module/actions/journey.js", () => ({
+	getHexVisits: (_scene, at) => visitsAt(journey, at),
+	editJourney: { change: () => () => ({}) }
+}));
 vi.mock("../../module/actions/sighted.js", () => ({ sightedMarkAt: () => null }));
 vi.mock("../../module/actions/timeline-events.js", () => ({ timelinePartyNote: vi.fn(async () => {}), timelineNoteForgotten: vi.fn(async () => {}) }));
 vi.mock("../../module/actions/realm.js", () => ({
@@ -30,13 +33,13 @@ vi.mock("../../module/actions/realm.js", () => ({
 const { warn } = await import("../../module/chat/cards.js");
 const {
 	forgetHexPartyNote,
-	forgetHexShared,
 	getHexShared,
 	onPartyNoteQuery,
 	recordToldHex,
 	registerHexSharedQuery,
 	writePartyNote
 } = await import("../../module/actions/hex-shared.js");
+const { forgetHexParts } = await import("../../module/actions/hex-forget.js");
 
 /** A Realm Scene whose flag writes land on it, the way v13's `==` and `-=` keys do. */
 function fakeScene() {
@@ -99,7 +102,7 @@ describe("forgetting", () => {
 		await writePartyNote(scene, visited, "Camp here");
 		await forgetHexPartyNote(scene, visited);
 		expect(getHexShared(scene).hexes["3,4"].party).toBeUndefined();
-		await forgetHexShared(scene, visited);
+		await forgetHexParts(scene, visited);
 		expect(scene.flags[SYSTEM_ID].hexShared.hexes).toEqual({});
 	});
 
@@ -111,13 +114,13 @@ describe("forgetting", () => {
 		expect(timelineNoteForgotten).toHaveBeenCalledTimes(1);
 
 		await recordToldHex(scene, visited, { note: "A ford." });
-		await forgetHexShared(scene, visited);
+		await forgetHexParts(scene, visited);
 		expect(timelineNoteForgotten).toHaveBeenCalledTimes(1);
 
 		await writePartyNote(scene, visited, "Camp here");
-		await forgetHexShared(scene, visited, { told: true, met: true, party: false });
+		await forgetHexParts(scene, visited, { told: true, met: true, party: false });
 		expect(timelineNoteForgotten).toHaveBeenCalledTimes(1);
-		await forgetHexShared(scene, visited);
+		await forgetHexParts(scene, visited);
 		expect(timelineNoteForgotten).toHaveBeenCalledTimes(2);
 	});
 });

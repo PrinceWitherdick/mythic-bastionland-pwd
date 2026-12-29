@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canJoinPack, changePack, joinablePool, newPack, packAsJoining, packAttackState, packCombines, packDice, packJoinsDice, packPreview, unspentShares } from "../../module/rules/pack.js";
+import { canJoinPack, changePack, heldByPacks, joinablePool, newPack, packAsJoining, packAttackState, packCombines, packDice, packJoinsDice, packPreview, unspentShares } from "../../module/rules/pack.js";
 
 const boar = [{ uuid: "Scene.s.Token.boar", name: "Boar" }];
 
@@ -34,6 +34,18 @@ describe("a Pack card gathering dice before the roll (p56)", () => {
 		expect(canJoinPack(pack)).toBe(false);
 		expect(changePack(pack, ally("Actor.bors", "Bors", [{ faces: 6, label: "Sword" }]))).toBeNull();
 		expect(changePack(pack, { type: "roll", shares: 2 })).toBeNull();
+	});
+
+	it("holds each attacker's one-blow dice and Exert until it's rolled or called off", () => {
+		const once = [{ faces: 12, label: "Hate", once: true }];
+		const pack = changePack(horde(), { ...ally("Actor.anne", "Anne", [{ faces: 4, label: "Dagger" }]), spend: { once, exert: "paid-1" } });
+		expect(heldByPacks([null, pack], "Actor.anne")).toEqual({ once, exert: ["paid-1"] });
+		expect(heldByPacks([pack], "Actor.horde")).toEqual({ once: [], exert: [] });
+		const rolling = changePack(pack, { type: "roll", shares: 2 });
+		expect(heldByPacks([rolling], "Actor.anne").exert).toEqual(["paid-1"]);
+		const nothing = { once: [], exert: [] };
+		expect(heldByPacks([changePack(rolling, { type: "posted", message: "m" })], "Actor.anne")).toEqual(nothing);
+		expect(heldByPacks([changePack(pack, { type: "callOff" })], "Actor.anne")).toEqual(nothing);
 	});
 
 	it("won't close for a roll made before somebody else joined", () => {
@@ -169,12 +181,12 @@ describe("what the dice window says a Pack will roll (p11, p56)", () => {
 });
 
 describe("calling off, reopening and spending a Pack", () => {
-	const spend = { items: ["spear", 5, ""], shatters: 1, abilities: ["pack"], keep: [{ faces: 6, label: "Bonus", extra: true }, { faces: "x" }] };
+	const spend = { items: ["spear", 5, ""], shatters: 1, abilities: ["pack"], keep: [{ faces: 6, label: "Bonus", extra: true }, { faces: "x" }], once: [{ faces: 12, label: "Hate", once: true, extra: true }, { faces: 5 }], exert: 1 };
 
 	it("keeps only what it's sure of in what a share uses up", () => {
 		const pack = changePack(horde(), { ...ally("Actor.anne", "Anne", [{ faces: 4, label: "Dagger" }]), spend, combine: true });
-		expect(pack.shares[1].spend).toEqual({ items: ["spear"], shatters: true, abilities: ["pack"], keep: [{ faces: 6, label: "Bonus" }] });
-		expect(horde().shares[0].spend).toEqual({ items: [], shatters: false, abilities: [], keep: [] });
+		expect(pack.shares[1].spend).toEqual({ items: ["spear"], shatters: true, abilities: ["pack"], keep: [{ faces: 6, label: "Bonus" }], once: [{ faces: 12, label: "Hate", once: true }], exert: true });
+		expect(horde().shares[0].spend).toEqual({ items: [], shatters: false, abilities: [], keep: [], once: [], exert: false });
 	});
 
 	it("joins dice where anybody who joined has an Ability that does, once somebody else is there", () => {

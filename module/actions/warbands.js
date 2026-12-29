@@ -1,4 +1,4 @@
-import { GOODS_PACKS } from "../book-art/goods-folders.js";
+import { goodsActorsIn } from "../book-art/goods-folders.js";
 import { confirmDialog, inputDialog } from "../apps/ui.js";
 import { postCard, statLabels, t } from "../chat/cards.js";
 import { PICK_BLANK, pickedFrom } from "../rules/pick-list.js";
@@ -16,10 +16,12 @@ import {
 	warbandStatLine,
 	willNotFollowOrders
 } from "../rules/warbands.js";
+import { played } from "../played.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { causedBy } from "./ledger.js";
 import { timelineDismissed, timelineMustered } from "./timeline-events.js";
 import { MUSTERED_FLAG, madeOwnership, shareMade } from "./belonging.js";
+import { lostLine } from "./virtue-loss.js";
 
 /**
  * Raising soldiers and keeping them (p11). A Holding musters its Warbands
@@ -92,16 +94,7 @@ export function musterView(domain) {
  * compendium. None when it hasn't, or this user can't read it.
  * @returns {Promise<Actor[]>}
  */
-async function warbandsFromBook() {
-	const pack = game.packs.get(`world.${GOODS_PACKS.actors.name}`);
-	if (!pack?.visible) return [];
-	try {
-		return (await pack.getDocuments()).filter((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.warbands"));
-	} catch (error) {
-		console.error(`${SYSTEM_ID} | Couldn't read the book's Warbands`, error);
-		return [];
-	}
-}
+const warbandsFromBook = () => goodsActorsIn("warbands");
 
 /**
  * Ask which Warband is raised, and where its soldiers are drawn from.
@@ -262,7 +255,6 @@ export async function wearWarbandDown(warband, strain) {
 	const spi = strainedSpirit(from, roll.total);
 	await warband.update({ [`system.virtues.${UPKEEP_VIRTUE}.value`]: spi }, causedBy("upkeep"));
 
-	const abbr = t(`virtues.${UPKEEP_VIRTUE}.abbr`);
 	await postCard(warband, "report", {
 		title: t("warband.upkeep.title"),
 		tagline: t(`warband.upkeep.strains.${strain}.label`),
@@ -270,10 +262,11 @@ export async function wearWarbandDown(warband, strain) {
 			name: warband.name,
 			lines: [
 				t(`warband.upkeep.strains.${strain}.text`),
-				t("time.hardship.lost", { amount: roll.total, virtue: abbr, from, to: spi })
+				lostLine({ virtue: UPKEEP_VIRTUE, roll, from, to: spi })
 			]
 		}],
 		hint: willNotFollowOrders(spi) ? t("warband.upkeep.broken", { name: warband.name }) : t("warband.upkeep.notDamage")
 	}, { rolls: [roll] });
+	played("upkeep", { actor: warband });
 	return { loss: roll.total, spi };
 }

@@ -1,3 +1,4 @@
+import { isActiveGM } from "./module/active-gm.js";
 import { calendarLabel, getCalendar, registerCalendarSetting, watchCalendar } from "./module/actions/calendar.js";
 import { registerCityQuestSetting, rollCityOmen } from "./module/actions/city-quest.js";
 import { awardGlory } from "./module/actions/glory.js";
@@ -7,25 +8,43 @@ import { registerJourneyHooks } from "./module/actions/journey.js";
 import { registerNightTravel } from "./module/actions/night-travel.js";
 import { registerSolo } from "./module/actions/solo.js";
 import { registerBlogLandmarks } from "./module/actions/blog-landmarks.js";
+import { registerOneSessionRealms } from "./module/actions/one-session-realms.js";
+import { registerHoldingThreads } from "./module/actions/holding-threads.js";
+import { registerFeastPursuits } from "./module/actions/feast-pursuits.js";
+import { registerKnightlyGrind } from "./module/actions/knightly-grind.js";
+import { registerRaiders } from "./module/actions/raiders.js";
+import { registerBlogTables } from "./module/actions/blog-tables.js";
+import { registerBlogPreview } from "./module/blog-setting.js";
+import { registerBigCompanies } from "./module/actions/big-companies.js";
+import { registerMythicRivers } from "./module/actions/mythic-rivers.js";
+import { registerSceptres } from "./module/actions/sceptres.js";
+import { openSeerbones, registerSeerbones, watchSeerbones } from "./module/actions/seerbones.js";
+import { registerRefereeExtras } from "./module/actions/referee-extras.js";
+import { registerStrangeKnights } from "./module/actions/strange-knights.js";
 import { registerDuplicateKnightGuard, registerDuplicateKnights } from "./module/actions/knights.js";
 import { registerSkyAndWeather } from "./module/actions/sky-weather.js";
+import { registerFounding } from "./module/actions/found-domain.js";
 import { registerHomecoming } from "./module/actions/homecoming.js";
+import { registerPersonArmsSettings } from "./module/actions/person-arms.js";
 import { registerPhaseEndSettings } from "./module/actions/phase-end.js";
-import { fileWaitingKnights, registerKnightFolderHooks } from "./module/actions/knight-folders.js";
+import { DOMAIN_FOLDER_STEP, fileExistingDomains, fileWaitingDomains, registerDomainFolderHooks } from "./module/actions/domain-folder.js";
+import { NPC_KNIGHT_FOLDERS_STEP, fileLooseNpcKnights, fileWaitingKnights, registerKnightCreateDialog, registerKnightFolderHooks } from "./module/actions/knight-folders.js";
 import { openOfferedKnights, registerUnchosenKnightHooks } from "./module/actions/new-knight.js";
 import { watchTableRenewals } from "./module/actions/knight-tables.js";
 import { watchRestocks } from "./module/actions/restock.js";
 import { KNIGHT_TOKEN_NAMES_STEP, registerKnightTokenNames, showExistingKnightNames } from "./module/actions/knight-token-names.js";
-import { KNIGHT_TOKEN_LINK_STEP, linkExistingKnightTokens, registerKnightTokenLink } from "./module/actions/knight-token-link.js";
+import { FOLLOWER_TOKEN_LINK_STEP, KNIGHT_TOKEN_LINK_STEP, STEED_TOKEN_LINK_STEP, linkExistingFollowerTokens, linkExistingKnightTokens, linkExistingSteedTokens, registerCompanionTokenLink, registerKnightTokenLink } from "./module/actions/knight-token-link.js";
+import { KNIGHTS_SEEN_STEP, registerKnightsSeen, showExistingKnights } from "./module/actions/knights-seen.js";
 import { registerThreadsWatch } from "./module/actions/threads.js";
 import { registerMuster } from "./module/actions/muster.js";
+import { newBattlefield, registerBattlefield } from "./module/actions/battlefield.js";
 import { markTheSlain, SLAIN_STEP } from "./module/actions/slain.js";
 import { COUNCIL_RETAINERS_STEP, seatCouncilRetainers } from "./module/actions/court.js";
 import { registerLedgerHooks } from "./module/actions/ledger.js";
 import { addNewRealmButton, keepRealmLooks, moveRealmPictures, newRealm, registerRealmSettings, stepRealmHistory } from "./module/actions/realm.js";
 import { openRefereeRolls, registerWeatherStreakSetting, rollLuck, rollRefereeTable } from "./module/actions/referee-rolls.js";
 import { registerSessionEndSetting } from "./module/actions/session-end.js";
-import { eventLabel, seasonEventsNow } from "./module/actions/season-events.js";
+import { eventLabel, registerMonthNames, seasonEventsNow } from "./module/actions/season-events.js";
 import { SESSION_MACRO_STEP, ensureSessionHotbar, seedSessionMacro } from "./module/actions/session-macro.js";
 import { SITE_MACRO_STEP, ensureSiteHotbar, seedSiteMacro } from "./module/actions/site-macro.js";
 import { pickWeather, registerWeatherHooks, registerWeatherSetting } from "./module/actions/weather.js";
@@ -33,7 +52,7 @@ import { addNewSiteButton, newSite } from "./module/actions/sites.js";
 import { registerOwnKnightRenameHooks } from "./module/actions/own-knight-renames.js";
 import { addNewKnightButton, newOwnKnight, renameOldOwnKnightsFolder } from "./module/actions/own-knights.js";
 import { addNewMythButton, newOwnMyth, renameOldOwnMythsFolder } from "./module/actions/own-myths.js";
-import { registerCompanionQueries, watchCompanySize } from "./module/actions/squires.js";
+import { SQUIRE_PONY_NAMES_STEP, registerCompanionQueries, registerPonyNames, registerSquiresAnyCompany, renameSquirePonies, watchCompanySize } from "./module/actions/squires.js";
 import { registerSteedNames } from "./module/actions/steeds.js";
 import { COMPANION_LINES_STEP, COMPANION_NAMES_STEP, KNIGHT_PROPERTY_STEP, POSSESSION_DETAILS_STEP, POSSESSION_EFFECTS_STEP, POSSESSION_SPLITS_STEP, THROWN_AND_PAIRS_STEP, catchUpThrownAndPairs, dropCompanionLines, dropOwnerFromCompanionNames, fillPossessionDetails, fillPossessionEffects, retypeKnightProperty, splitKnightGear } from "./module/actions/property.js";
 import { TABLE_RESULTS_STEP, routeTableResults } from "./module/actions/table-stats.js";
@@ -51,6 +70,7 @@ import { registerTimeUndo, undoAdvance, undoOffer } from "./module/actions/time-
 import { registerRulerDeaths } from "./module/actions/dominion.js";
 import { registerAbilityBlows, registerUnhorsed } from "./module/actions/damage.js";
 import { registerKnightPowers } from "./module/actions/knight-powers.js";
+import { PASSION_TRIGGERS_STEP, fillPassionTriggers, registerPassionCards } from "./module/actions/passions.js";
 import { registerPossessionEffects } from "./module/actions/possession-effects.js";
 import { registerLastingQueries } from "./module/actions/lasting-dice.js";
 import { TEST_WORLD_MACRO_STEP, seedTestWorldMacro, syncTestWorldMacro, populateTestWorld } from "./module/actions/test-world-macro.js";
@@ -69,7 +89,9 @@ import { SiteSheet } from "./module/apps/SiteSheet.js";
 import { OwnKnightSheet } from "./module/apps/OwnKnightSheet.js";
 import { OwnMythSheet } from "./module/apps/OwnMythSheet.js";
 import { openSparkTables, registerSparkTablesSetting, toggleSparkTables } from "./module/apps/SparkTables.js";
+import { registerPauseRules, showPauseRules } from "./module/apps/pause-rules.js";
 import { registerPhaseBanner, showPhaseBanner } from "./module/apps/PhaseBanner.js";
+import { showSeerbones } from "./module/apps/SeerbonesTable.js";
 import { registerRealmTour, registerToursSetting } from "./module/apps/realm-tour.js";
 import { registerTravelRulesSetting } from "./module/apps/TravelRules.js";
 import { openWildernessTables, registerWildernessTablesMenu } from "./module/apps/WildernessTables.js";
@@ -77,7 +99,7 @@ import { WELCOME_STEP, greetGM, openWelcome, registerWelcome, welcomeOnlyNewWorl
 import { addSoloTag } from "./module/apps/solo-tag.js";
 import { addDirectoryButton } from "./module/apps/ui.js";
 import { GOODS_FOLDERS_STEP, seedGoodsFolders } from "./module/book-art/goods-folders.js";
-import { CAST_DETAILS_STEP, CAST_LEADERS_AND_BOWS_STEP, LINGERING_CAST_STEP, NPC_PACK_STEP, OR_ATTACKS_STEP, fillCastDetails, markLingeringAttacks, markOrAttacks, mendCastLeadersAndBows, openNpcPack, seedNpcPack } from "./module/book-art/npc-pack.js";
+import { BORROWED_ATTACKS_STEP, CAST_DETAILS_STEP, CAST_LEADERS_AND_BOWS_STEP, CAST_MISREADINGS_STEP, CAST_WEAPON_NAMES_STEP, LINGERING_CAST_STEP, NPC_PACK_STEP, OR_ATTACKS_STEP, TOOLKIT_CAST_MARKS_STEP, fillCastDetails, fillOwedNpcPack, lendBorrowedAttacks, markLingeringAttacks, markOrAttacks, markToolkitCast, mendCastLeadersAndBows, mendCastMisreadings, nameCastWeapons, openNpcPack, seedNpcPack } from "./module/book-art/npc-pack.js";
 import { importBookArt } from "./module/book-art/importer.js";
 import { squareKnightTokens } from "./module/book-art/square-tokens.js";
 import { ensureImportMacro, registerBookArtSettings } from "./module/book-art/macro.js";
@@ -97,12 +119,14 @@ import { registerAttackCards } from "./module/chat/attack-card.js";
 import { registerPackCards } from "./module/chat/pack-card.js";
 import { registerUsedUpNotices } from "./module/actions/attack.js";
 import { registerGambitMarks } from "./module/chat/gambit-marks.js";
+import { registerStoppedMoves } from "./module/actions/stopped-move.js";
 import { t } from "./module/chat/cards.js";
 import { registerMoraleCards } from "./module/chat/morale-card.js";
 import { FXMASTER_CARD_STEP, WELCOME_CARDS_STEP, postFxMasterCard, postWelcomeCards, registerWelcomeCards } from "./module/chat/welcome-cards.js";
 import { registerCompanyLostCard } from "./module/chat/company-lost.js";
 import { registerExplorationCards } from "./module/chat/exploration-card.js";
 import { registerHexTargets } from "./module/chat/hex-target.js";
+import { registerHiddenRolls } from "./module/chat/hidden-rolls.js";
 import { registerPostedAt } from "./module/chat/posted-at.js";
 import { learnServerClock } from "./module/server-now.js";
 import { registerFallenCards } from "./module/chat/fallen-card.js";
@@ -137,7 +161,7 @@ import { registerFonts } from "./module/fonts.js";
 import { BastionlandItemSheet } from "./module/sheets/BastionlandItemSheet.js";
 import { DomainSheet } from "./module/sheets/DomainSheet.js";
 import { GmToolkitSheet } from "./module/sheets/GmToolkitSheet.js";
-import { KnightSheet, registerDomainButtonHooks } from "./module/sheets/KnightSheet.js";
+import { KnightSheet } from "./module/sheets/KnightSheet.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
 import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
 import { StructureSheet } from "./module/sheets/StructureSheet.js";
@@ -148,7 +172,15 @@ import { RULEBOOK_MACRO_STEP, ensureRulebookHotbar, seedRulebookMacro } from "./
 import { LUCK_MACRO_STEP, ensureLuckHotbar, seedLuckMacro } from "./module/actions/luck-macro.js";
 import { ATTACK_MACRO_STEP, attackFromHotbar, ensureAttackHotbar, seedAttackMacro } from "./module/actions/attack-macro.js";
 import { PLACES_MACRO_STEP, ensurePlacesHotbar, seedPlacesMacro } from "./module/actions/places-macro.js";
+import { TUTORIAL_MACRO_STEP, ensureTutorialHotbar, seedTutorialMacro } from "./module/actions/tutorial-macro.js";
+import { listenForPlay } from "./module/actions/tutorial.js";
+import { openTutorial } from "./module/apps/Tutorial.js";
+import { registerPracticeGround } from "./module/tutorial/ground.js";
+import { registerTutorialPreview, tutorialOn } from "./module/tutorial/preview.js";
 import { TIMELINE_MACRO_STEP, ensureTimelineHotbar, seedTimelineMacro } from "./module/actions/timeline-macro.js";
+import { drawStraws, registerStrawDraw } from "./module/actions/straws.js";
+import { STRAWS_MACRO_STEP, ensureStrawsHotbar, seedStrawsMacro } from "./module/actions/straws-macro.js";
+import { showStrawDraw } from "./module/apps/StrawDraw.js";
 import { registerHexSharedQuery } from "./module/actions/hex-shared.js";
 import { openHex, openPlaces, reopenablePlaces } from "./module/apps/TravelsPlaces.js";
 import { ensureHotbarOrder } from "./module/actions/hotbar-order.js";
@@ -170,7 +202,7 @@ import { registerRemedyQuery, registerRestAfterCombat, restAfterCombat, warnDyin
 import { registerHandOverQuery } from "./module/actions/hand-over.js";
 import { rollHirelingVirtues } from "./module/actions/npc.js";
 import { registerAfflictionHooks } from "./module/actions/afflictions.js";
-import { ABILITY_KITS_STEP, ABILITY_LISTS_STEP, BOOK_EFFECT_KITS_STEP, LINKED_KITS_STEP, POWER_KITS_STEP, fillAbilityKits, fillAbilityLists, fillBookEffectKits, fillLinkedKits, fillPowerKits, registerAbilityCards, watchSunsets } from "./module/actions/abilities.js";
+import { ABILITY_KITS_STEP, ABILITY_LISTS_STEP, BOOK_EFFECT_KITS_STEP, LATER_KITS_STEP, LINKED_KITS_STEP, POWER_KITS_STEP, fillAbilityKits, fillAbilityLists, fillBookEffectKits, fillLaterKits, fillLinkedKits, fillPowerKits, registerAbilityCards, watchSunsets } from "./module/actions/abilities.js";
 
 const ITEM_MODELS = {
 	weapon: WeaponModel,
@@ -208,7 +240,13 @@ const API = Object.freeze({
 	// a player's, which once showed the calendar to read, says where it stands.
 	openTimePanel: () => (game.user.isGM ? openGmToolkit("time") : ui.notifications.info(calendarLabel(getCalendar()))),
 	openSessionEnd,
+	// A game of Seerbones, while the world has them in use: anybody may ask for one.
+	openSeerbones: () => openSeerbones(),
+	// Draw Straws among the Company's Knights, for the Referee's macro.
+	drawStraws,
 	newSite,
+	// A page of parchment for a fight, the Company down one side and their foes down the other.
+	newBattlefield,
 	newOwnMyth,
 	newOwnKnight,
 	openGmToolkit,
@@ -224,6 +262,8 @@ const API = Object.freeze({
 	openRulebookSetup,
 	toggleRulebook,
 	openWelcome,
+	// The lessons, for everybody's Tutorial macro.
+	openTutorial,
 	// The (TEST ONLY) Populate World macro, which can't import populate.js by path under the release bundle.
 	populateTestWorld
 });
@@ -314,6 +354,7 @@ Hooks.once("init", () => {
 	// which render outside any sheet.
 	foundry.applications.handlebars.loadTemplates({
 		"bastionland.item-row": templatePath("actor/parts/item-row.hbs"),
+		"bastionland.realm-pictures": templatePath("apps/parts/realm-pictures.hbs"),
 		"bastionland.item-stock": templatePath("item/parts/stock.hbs"),
 		"bastionland.add-item": templatePath("actor/parts/add-item.hbs"),
 		"bastionland.virtue-scores": templatePath("actor/parts/virtue-scores.hbs"),
@@ -328,6 +369,8 @@ Hooks.once("init", () => {
 		"bastionland.gambit-list": templatePath("actor/parts/gambit-list.hbs"),
 		"bastionland.scar-list": templatePath("actor/parts/scar-list.hbs"),
 		"bastionland.steed-block": templatePath("actor/parts/steed-block.hbs"),
+		"bastionland.glance-scores": templatePath("actor/parts/glance-scores.hbs"),
+		"bastionland.harm-button": templatePath("actor/parts/harm-button.hbs"),
 		"bastionland.book-table-line": templatePath("actor/parts/book-table-line.hbs"),
 		"bastionland.table-sentence": templatePath("actor/parts/table-sentence.hbs"),
 		"bastionland.renewal-die": templatePath("actor/parts/renewal-die.hbs"),
@@ -351,13 +394,18 @@ Hooks.once("init", () => {
 		"bastionland.realm-picture": templatePath("dialogs/parts/realm-picture.hbs"),
 		"bastionland.save-result": templatePath("chat/parts/save-result.hbs"),
 		"bastionland.die-face": templatePath("chat/parts/die-face.hbs"),
+		"bastionland.card-acts": templatePath("chat/parts/acts.hbs"),
 		"bastionland.spark-entries": templatePath("chat/parts/spark-entries.hbs"),
 		"bastionland.settings-tab": templatePath("actor/parts/settings-tab.hbs"),
 		"bastionland.hex-gm": templatePath("apps/parts/hex-gm.hbs"),
+		"bastionland.book-own-options": templatePath("apps/parts/book-own-options.hbs"),
+		"bastionland.picture-tiles": templatePath("apps/parts/picture-tiles.hbs"),
+		"bastionland.shown-pictures": templatePath("apps/parts/shown-pictures.hbs"),
 		"bastionland.travels-list": templatePath("apps/parts/travels-list.hbs"),
 		"bastionland.travels-hex-detail": templatePath("apps/parts/travels-hex-detail.hbs"),
 		"bastionland.hex-heading": templatePath("apps/parts/hex-heading.hbs"),
 		"bastionland.hex-spark": templatePath("apps/parts/hex-spark.hbs"),
+		"bastionland.person-traits": templatePath("apps/parts/person-traits.hbs"),
 		"bastionland.spark-pick-tables": templatePath("apps/parts/spark-pick-tables.hbs"),
 		"bastionland.travels-tab": templatePath("actor/parts/travels-tab.hbs"),
 		"bastionland.timeline-thread": templatePath("apps/parts/timeline-thread.hbs"),
@@ -416,6 +464,7 @@ Hooks.once("init", () => {
 	registerPackCards();
 	registerUsedUpNotices();
 	registerGambitMarks();
+	registerStoppedMoves();
 
 	// Attacks drawn on the map and heard at the table, for a world with Sequencer,
 	// JB2A and the SoundFx Library.
@@ -436,6 +485,8 @@ Hooks.once("init", () => {
 	registerExplorationCards();
 	// A hex a card names rings on the map when pointed at, and takes the map there when clicked.
 	registerHexTargets();
+	// A hidden roll never reaches the chat, or the dice, of anybody it isn't for.
+	registerHiddenRolls();
 	// Each message is stamped with the time of day, which the Realm's growth log is kept by; this computer's clock is set by the server's first.
 	learnServerClock();
 	registerPostedAt();
@@ -465,6 +516,8 @@ Hooks.once("init", () => {
 
 	// Each Knight gets a folder of their own in the Company's, where their steed and Squire are kept.
 	registerKnightFolderHooks();
+	// Domains are kept together in a folder of their own, rather than with the Knights who rule them.
+	registerDomainFolderHooks();
 
 	// A Knight made blank shows an empty page until they're chosen, and opens for the player they're given to.
 	registerUnchosenKnightHooks();
@@ -509,6 +562,8 @@ Hooks.once("init", () => {
 	registerArtIndexStamp();
 	// The rules text the system shows is the book's own, read from the GM's PDF.
 	registerBookText();
+	// The Basic Rules, one at a time while the game is paused.
+	registerPauseRules();
 	game.keybindings.register(SYSTEM_ID, "openRulebook", {
 		name: "bastionland.rulebook.keybinding.name",
 		hint: "bastionland.rulebook.keybinding.hint",
@@ -581,6 +636,8 @@ Hooks.once("init", () => {
 
 	// Whether a Spark Table roll runs its highlight, as each browser left the tick box.
 	registerSparkTablesSetting();
+	// Whether Roll a Person hands them a weapon or armour, and how rare, as each browser left it.
+	registerPersonArmsSettings();
 	// 6 opens them for the GM, ahead of the hotbar's own 6; players' 6 still runs their macro.
 	game.keybindings.register(SYSTEM_ID, "openSparkTables", {
 		name: "bastionland.spark.keybinding.name",
@@ -603,6 +660,10 @@ Hooks.once("init", () => {
 	registerSkyAndWeather();
 	// A player's ask for a search, a Wilderness Roll and the like, done from the Referee's card.
 	registerAskReferee();
+	// The Tutorial's practice ground: its cards, and a player's asking for their practice Knight.
+	registerPracticeGround(openTutorial);
+	// And the hidden setting without which a world has no Tutorial, until it's finished.
+	registerTutorialPreview();
 	// A Courtier Start made before the Knights seats them at Court from the Referee's card later.
 	registerSeatingLater();
 	// The Season card's buttons that roll a new Myth for each resolved one (p27).
@@ -616,6 +677,7 @@ Hooks.once("init", () => {
 	registerAbilityBlows();
 	// Knights' Abilities that call for a card or a choice, and Possessions used from the sheet.
 	registerKnightPowers();
+	registerPassionCards();
 	registerPossessionEffects();
 	// A weapon tempered by a Wound its owner can't record for the user applying it (p98).
 	registerLastingQueries();
@@ -623,17 +685,37 @@ Hooks.once("init", () => {
 	registerSolo();
 	// No two characters are the same Knight from the book, unless the Referee says they may be.
 	registerDuplicateKnights();
+	// Squires are for a Company of 2 Knights or fewer (p7), unless the Referee says any may take them.
+	registerSquiresAnyCompany();
+	// The rules from the author's blog, most of them out of sight until they're ready: this says whether, so it comes first.
+	registerBlogPreview();
 	registerBlogLandmarks();
+	registerOneSessionRealms();
+	registerHoldingThreads();
+	registerFeastPursuits();
+	registerKnightlyGrind();
+	registerStrangeKnights();
+	registerRaiders();
+	registerRefereeExtras();
+	registerBlogTables();
+	registerMythicRivers();
+	registerBigCompanies();
+	registerSceptres();
+	registerSeerbones();
+	registerMonthNames();
 	registerWildernessTables();
 	registerWildernessTablesMenu();
 	registerDuplicateKnightGuard();
 	// A ruler back at their Holding from a long absence makes the Crisis Roll.
 	registerHomecoming();
+	registerFounding();
 
 	// Players may make their own Knights, and Create Actor offers them nothing else.
 	registerPlayerKnightDialog();
 	// A Referee's Create Actor offers NPC Knight as a choice under Knight, not as a type beside NPC.
 	registerNpcKnightCreateChoice();
+	// A player's Knight is filed in the Company, so Create Actor offers them no folder.
+	registerKnightCreateDialog();
 	// Foundry's own windows that come up in play (Create, Delete, User Configuration, hex and Site journals) wear the parchment.
 	registerCoreWindowSkin();
 
@@ -644,13 +726,21 @@ Hooks.once("init", () => {
 	registerKnightTokenNames();
 	// A Knight's Token is the Knight: what lands on it lands on their sheet.
 	registerKnightTokenLink();
+	// So are the Tokens of the steed they ride and of their followers.
+	registerCompanionTokenLink();
+	// Every player may look at a Knight of the Company's, read only.
+	registerKnightsSeen();
 	// The Combat tracker's button that brings the Company onto the Scene and into the fight.
 	registerMuster();
+	// And the one beside it that sets a fight out on a page of parchment, with whoever is to be in it.
+	registerBattlefield();
 	// What's left open is drawn again on every client once the Toolkit's list of it changes.
 	registerThreadsWatch();
 
 	// A steed renamed by its Knight keeps what the book called it under the name.
 	registerSteedNames();
+	// A Squire's pony nobody has named is renamed with its Squire.
+	registerPonyNames();
 
 	// What the Referee finishes for a player's companions: sharing those they made,
 	// parting a Knight and Squire, and restoring the Company members a Remedy reaches.
@@ -658,6 +748,8 @@ Hooks.once("init", () => {
 	registerRemedyQuery();
 	// A possession a player hands to a character they don't own.
 	registerHandOverQuery();
+	// Draw Straws: the cup every screen shows, and a player's pull from it.
+	registerStrawDraw();
 	// The card that offers everybody their rest once a Combat ends.
 	registerRestAfterCombat();
 
@@ -695,7 +787,7 @@ Hooks.once("setup", () => {
 Hooks.on("getCombatContextOptions", addSurpriseOption);
 
 /** Each macro's hotbar slot, given in this order once world setup is done. */
-const HOTBAR_MACROS = [ensureToolkitHotbar, ensureSessionHotbar, ensureRulebookHotbar, ensureLuckHotbar, ensureAttackHotbar, ensurePlacesHotbar, ensureTimelineHotbar, ensureSiteHotbar];
+const HOTBAR_MACROS = [ensureToolkitHotbar, ensureSessionHotbar, ensureRulebookHotbar, ensureLuckHotbar, ensureAttackHotbar, ensurePlacesHotbar, ensureTimelineHotbar, ensureSiteHotbar, ensureStrawsHotbar, ensureTutorialHotbar];
 
 /** One-time work for each world, run in this order by the active GM. */
 const WORLD_SETUP = Object.freeze([
@@ -709,10 +801,13 @@ const WORLD_SETUP = Object.freeze([
 	{ key: LUCK_MACRO_STEP, run: seedLuckMacro },
 	{ key: ATTACK_MACRO_STEP, run: seedAttackMacro },
 	{ key: PLACES_MACRO_STEP, run: seedPlacesMacro },
+	// Not done until the world has the Tutorial, so it's given the macro on the load after that.
+	{ key: TUTORIAL_MACRO_STEP, run: () => (tutorialOn() ? seedTutorialMacro() : false) },
 	{ key: TIMELINE_MACRO_STEP, run: seedTimelineMacro },
 	{ key: SITE_MACRO_STEP, run: seedSiteMacro },
 	{ key: TOOLKIT_MACRO_STEP, run: seedToolkitMacro },
 	{ key: SESSION_MACRO_STEP, run: seedSessionMacro },
+	{ key: STRAWS_MACRO_STEP, run: seedStrawsMacro },
 	// Once only, so a GM who takes it away again under Configure Permissions keeps it away.
 	{ key: PLAYER_KNIGHTS_STEP, run: grantPlayerActorCreate },
 	// In the Macro Directory only, never on a hotbar.
@@ -721,6 +816,8 @@ const WORLD_SETUP = Object.freeze([
 	// Worlds that imported the book before there was an NPCs compendium. Import PDF fills it itself,
 	// and either way it takes in the Seers compendium there used to be.
 	{ key: NPC_PACK_STEP, run: seedNpcPack },
+	// Worlds whose Cast had weapons named by the sentence they're in. Before the steps below, which find them by name.
+	{ key: CAST_WEAPON_NAMES_STEP, run: nameCastWeapons },
 	// Worlds that imported the book before attacks printed with "or" were one or the other.
 	{ key: OR_ATTACKS_STEP, run: markOrAttacks },
 	// Worlds that imported the book before swarms had a scale and each of a Cast carried its Cast's note.
@@ -756,6 +853,13 @@ const WORLD_SETUP = Object.freeze([
 	{ key: COMPANION_LINES_STEP, run: dropCompanionLines },
 	{ key: POWER_KITS_STEP, run: fillPowerKits, repeats: ABILITY_KITS_STEP },
 	{ key: TABLE_RESULTS_STEP, run: routeTableResults },
+	// The Knight audit of 2026-12-24: Passions offered as their moment comes, five more Abilities' kits, a
+	// weapon that snares whoever it Wounds, and table results that fight with the weapon's own dice.
+	{ key: PASSION_TRIGGERS_STEP, run: fillPassionTriggers },
+	{ key: LATER_KITS_STEP, run: fillLaterKits, repeats: ABILITY_KITS_STEP },
+	// Weapons alone, since effects were read on armour and gear before, and one a Referee cleared there isn't put back.
+	{ key: "possessionSnares", run: () => fillPossessionDetails({ only: ["effect"], types: ["weapon"] }), repeats: POSSESSION_EFFECTS_STEP },
+	{ key: "tableResultsBorrowed", run: () => routeTableResults({ borrowed: true }), repeats: TABLE_RESULTS_STEP },
 	// Worlds that imported the book before a weapon's Damage could burn on each round (p173).
 	{ key: LINGERING_CAST_STEP, run: markLingeringAttacks },
 	// Again, for the Cast the book fields only as Warbands though their names don't say so.
@@ -764,12 +868,22 @@ const WORLD_SETUP = Object.freeze([
 	{ key: "fightsOnCast", run: fillCastDetails, repeats: "warbandCast" },
 	// Worlds whose Cast had bows that weren't ranged, and the Militia's leader's longbow as the Warband's own (p11).
 	{ key: CAST_LEADERS_AND_BOWS_STEP, run: mendCastLeadersAndBows },
+	// Worlds made before the Cast printed with no attack were lent the one their author has since given.
+	{ key: BORROWED_ATTACKS_STEP, run: lendBorrowedAttacks },
+	// Cast the Referee Toolkit made while it left off whom the book fields as a Warband, or who fights on.
+	{ key: TOOLKIT_CAST_MARKS_STEP, run: markToolkitCast },
+	// Worlds that imported the book before the rest of the Cast's stat blocks were read rightly.
+	{ key: CAST_MISREADINGS_STEP, run: mendCastMisreadings },
 	// After it, so the older steeds it finds are drawn the same as the new.
 	{ key: GOODS_PICTURES_STEP, run: pictureExistingGoods },
 	// Knights made while their Tokens showed their name to no one.
 	{ key: KNIGHT_TOKEN_NAMES_STEP, run: showExistingKnightNames },
 	// Knights made while their Tokens took a copy of them, so a blow on the map never reached the sheet.
 	{ key: KNIGHT_TOKEN_LINK_STEP, run: linkExistingKnightTokens },
+	// Steeds taken while their Tokens took a copy of them, so a blow on the map never reached the rider's page.
+	{ key: STEED_TOKEN_LINK_STEP, run: linkExistingSteedTokens },
+	// And their followers, such as a hawk from a Knight's Property.
+	{ key: FOLLOWER_TOKEN_LINK_STEP, run: linkExistingFollowerTokens },
 	// Worlds from before Slain was a mark, when VIG 0 alone told the dead.
 	{ key: SLAIN_STEP, run: markTheSlain },
 	// Domains from before the Council was filled from the Court, when its seats were names written in.
@@ -787,9 +901,18 @@ const WORLD_SETUP = Object.freeze([
 	{ key: "hexNotesPages", run: tidyKeptJournals, repeats: "keptJournalPages" },
 	// Worlds from before the toolkit was the Referee's, whose toolkit and macro are still called GM Toolkit.
 	{ key: REFEREE_NAME_STEP, run: renameOldToolkit },
+	// Ponies made while Squires were named for their Knight, and still called "Squire to Eve’s Pony" after their Squire was named.
+	{ key: SQUIRE_PONY_NAMES_STEP, run: renameSquirePonies },
 	// Last, so every step before it still finds the Referee's Knights as Knights: worlds from before NPC
 	// Knights were an Actor type, whose Knights in the NPCs folder are played by the Referee.
-	{ key: NPC_KNIGHTS_STEP, run: convertNpcKnights }
+	{ key: NPC_KNIGHTS_STEP, run: convertNpcKnights },
+	// After it, so those it makes are filed too: NPC Knights from before each had a folder of their own.
+	{ key: NPC_KNIGHT_FOLDERS_STEP, run: fileLooseNpcKnights },
+	// Domains made while each was kept with the Knight ruling it.
+	{ key: DOMAIN_FOLDER_STEP, run: fileExistingDomains },
+	// After it, so the Referee's own Knights are told from the Company's: Knights made while only their player could
+	// open their sheet. Once only, so a Knight the Referee hides again under Configure Ownership stays hidden.
+	{ key: KNIGHTS_SEEN_STEP, run: showExistingKnights }
 ]);
 
 Hooks.once("ready", async () => {
@@ -797,6 +920,13 @@ Hooks.once("ready", async () => {
 	watchWrites();
 	// The Phase at the top of the screen, for everyone at the table.
 	showPhaseBanner();
+	// A game of Seerbones being played, for a browser that loads in the middle of one; or one it's being asked to.
+	showSeerbones();
+	watchSeerbones();
+	// A draw of straws under way, for a browser that loads in the middle of one.
+	showStrawDraw();
+	// A world often loads paused.
+	showPauseRules();
 	// Each kind of Timeline entry in the colour the Referee chose for it.
 	applyKindColours();
 	// A world from when the Timeline was on or off has that as a choice of where it shows.
@@ -813,11 +943,15 @@ Hooks.once("ready", async () => {
 	watchHeldNpcKnights();
 	// Knights made while no GM was on get their folders now.
 	fileWaitingKnights();
+	// And Domains made then go in with the others.
+	fileWaitingDomains();
 	// The written Knights' and Myths' folders, made as "Your Knights" and "Your Myths", are called Homebrew now.
 	renameOldOwnKnightsFolder().catch(logFailure("Couldn't rename the Homebrew Knights folder"));
 	renameOldOwnMythsFolder().catch(logFailure("Couldn't rename the Homebrew Myths folder"));
 	// A Knight given to this player while they were away opens for them to choose.
 	openOfferedKnights();
+	// What is played ticks the steps of whichever lesson the Tutorial has open.
+	if (tutorialOn()) listenForPlay();
 	// A Knight's table rolled again each Season, Night or Day is marked, and its player told, when that time comes.
 	watchCalendar();
 	watchTableRenewals();
@@ -831,14 +965,16 @@ Hooks.once("ready", async () => {
 	// A world with no rulebook takes up the one another world kept on this server, however old the world.
 	// Setup waits on the look only while a new world's welcome cards are still to post, so they don't ask
 	// for a book that's already there; after that, the hotbars and the Toolkit don't wait on the server.
-	const finding = game.users.activeGM?.isSelf ? findKeptRulebook().catch(logFailure("Couldn't look for a kept rulebook")) : Promise.resolve();
+	const finding = isActiveGM() ? findKeptRulebook().catch(logFailure("Couldn't look for a kept rulebook")) : Promise.resolve();
 	const setup = (isSetupDone(WELCOME_CARDS_STEP) ? Promise.resolve() : finding).then(() => runWorldSetup(WORLD_SETUP));
 	// Its import runs beside the load rather than holding it up, and a failure is logged rather than thrown.
 	// A world last imported by an older Import PDF reads its book again, for what the new one reads better.
 	Promise.all([finding, setup])
 		.then(() => adoptKeptRulebook(welcomesThisWorld))
 		.then((adopted) => adopted || rereadOldImport(welcomesThisWorld))
-		.catch(logFailure("Couldn't take up the kept rulebook"));
+		.catch(logFailure("Couldn't take up the kept rulebook"))
+		.then(fillOwedNpcPack)
+		.catch(logFailure("Couldn't fill the NPCs compendium again"));
 	await Promise.all([
 		restoreOpenSheets(),
 		// Once every macro has its slot, the GM Toolkit (a player's Attack) is put in the first,
@@ -855,9 +991,6 @@ Hooks.once("ready", async () => {
 	// A new world's GM is welcomed last, on top of any sheets that came back.
 	greetGM();
 });
-
-// The Domain button on a Knight's sheet follows the Domain being renamed or deleted.
-registerDomainButtonHooks();
 
 // New Site sits in the Journal directory for GMs, and the rulebook for GMs and
 // for players the GM offers it to.

@@ -10,15 +10,19 @@ const { newRealm } = await import("../../module/actions/realm.js");
 const { hasRulebook } = await import("../../module/rulebook/store.js");
 const { RECOMMENDED_MODULES, WELCOME_CARDS, postFxMasterCard, postWelcomeCards, registerWelcomeCards } = await import("../../module/chat/welcome-cards.js");
 
+/** Whether the world has the unfinished Tutorial. */
+let tutorial;
 let created;
 let hooks;
 
 beforeEach(() => {
+	tutorial = true;
 	created = [];
 	hooks = {};
 	globalThis.game = {
 		user: { isGM: true },
 		system: { title: "Mythic Bastionland" },
+		settings: { get: (_namespace, key) => (key === "tutorialPreview" ? tutorial : undefined) },
 		i18n: { localize: (key) => key }
 	};
 	globalThis.foundry = { applications: { handlebars: { renderTemplate: vi.fn(async (_path, data) => `<button data-welcome-card="${data.card}">${data.label}</button>`) } } };
@@ -37,18 +41,24 @@ afterEach(() => {
 });
 
 describe("postWelcomeCards", () => {
-	it("whispers the GMs an Import PDF card, a Create a Realm card, then a Recommended Modules card", async () => {
+	it("whispers the GMs an Import PDF card, a Create a Realm card, a Tutorial card, then a Recommended Modules card", async () => {
 		await postWelcomeCards(() => true);
 		expect(created.map((data) => data.flags[SYSTEM_ID].welcomeCard)).toEqual(WELCOME_CARDS);
-		expect(WELCOME_CARDS).toEqual(["import", "realm", "modules"]);
-		expect(created.map((data) => data.mode)).toEqual(["gm", "gm", "gm"]);
+		expect(WELCOME_CARDS).toEqual(["import", "realm", "tutorial", "modules"]);
+		expect(created.map((data) => data.mode)).toEqual(["gm", "gm", "gm", "gm"]);
 		expect(created[0].speaker).toEqual({ alias: "Mythic Bastionland" });
+	});
+
+	it("says nothing of the Tutorial in a world without it", async () => {
+		tutorial = false;
+		await postWelcomeCards(() => true);
+		expect(created.map((data) => data.flags[SYSTEM_ID].welcomeCard)).toEqual(["import", "realm", "modules"]);
 	});
 
 	it("doesn't ask for the PDF when the world already has its rulebook", async () => {
 		hasRulebook.mockReturnValueOnce(true);
 		await postWelcomeCards(() => true);
-		expect(created.map((data) => data.flags[SYSTEM_ID].welcomeCard)).toEqual(["realm", "modules"]);
+		expect(created.map((data) => data.flags[SYSTEM_ID].welcomeCard)).toEqual(["realm", "tutorial", "modules"]);
 	});
 
 	it("lists every recommended module on the modules card, linked to its package page", async () => {
@@ -62,7 +72,7 @@ describe("postWelcomeCards", () => {
 		const on = new Set(["dice-so-nice", "sequencer", "JB2A_DnD5e", "soundfxlibrary", "fxmaster", "vtta-tokenizer"]);
 		game.modules = { get: (id) => (on.has(id) ? { active: true } : undefined) };
 		await postWelcomeCards(() => true);
-		expect(created.map((data) => data.flags[SYSTEM_ID].welcomeCard)).toEqual(["import", "realm"]);
+		expect(created.map((data) => data.flags[SYSTEM_ID].welcomeCard)).toEqual(["import", "realm", "tutorial"]);
 	});
 
 	it("still posts it while Sequencer is on without JB2A", async () => {

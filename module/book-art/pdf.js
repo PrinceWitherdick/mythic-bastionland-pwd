@@ -1,6 +1,9 @@
-import { WEBP_QUALITY, paintedImages, rgbaPixels } from "../rules/book-art.js";
+import { PAGE_PICTURE_QUALITY, PAGE_PICTURE_WIDTH, WEBP_QUALITY, paintedImages, rgbaPixels } from "../rules/book-art.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { uploadFile } from "./files.js";
+
+/** pdf.js's AnnotationMode.DISABLE: links and notes laid over a page aren't part of its picture. */
+const NO_ANNOTATIONS = 0;
 
 /** How long to wait for pdf.js to hand over one decoded image. */
 const RESOLVE_TIMEOUT_MS = 30_000;
@@ -213,6 +216,39 @@ export async function saveImages(page, image, targets, { format }) {
 	}
 	return results;
 }
+
+/**
+ * Draw a whole page as the book prints it, and upload the picture.
+ * @param {object} page
+ * @param {ImageTarget} target
+ * @param {{type: string}} format From pagePictureFormat.
+ * @returns {Promise<string|null>} Where it was saved, or null if it couldn't be.
+ */
+export async function savePagePicture(page, { dir, fileName }, { type }) {
+	const canvas = document.createElement("canvas");
+	try {
+		const viewport = page.getViewport({ scale: PAGE_PICTURE_WIDTH / page.getViewport({ scale: 1 }).width });
+		canvas.width = Math.round(viewport.width);
+		canvas.height = Math.round(viewport.height);
+		// Drawn as for print, since pdf.js otherwise waits on animation frames, which stop while the tab is hidden.
+		await page.render({ canvasContext: canvas.getContext("2d", { alpha: false }), viewport, intent: "print", annotationMode: NO_ANNOTATIONS }).promise;
+		const blob = await canvasToBlob(canvas, type, PAGE_PICTURE_QUALITY);
+		return blob ? await uploadFile(dir, new File([blob], fileName, { type })) : null;
+	} catch (error) {
+		console.error(`${SYSTEM_ID} | Couldn't draw the page for ${fileName}`, error);
+		return null;
+	} finally {
+		freeCanvas(canvas);
+	}
+}
+
+/**
+ * What a whole page is saved as: WebP where the browser can write it, otherwise
+ * JPEG, as a page has no transparency to keep and a PNG of one is many times the size.
+ * @param {{extension: string, type: string}} format From imageFormat.
+ * @returns {{extension: string, type: string}}
+ */
+export const pagePictureFormat = (format) => (format.type === "image/webp" ? format : { extension: "jpg", type: "image/jpeg" });
 
 /**
  * WebP where the browser can write it, otherwise PNG. Both keep transparency.

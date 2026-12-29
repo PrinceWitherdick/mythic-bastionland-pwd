@@ -2,20 +2,21 @@ import { inputDialog, wireSearchBox } from "../apps/ui.js";
 import { findByRoll } from "../book-art/art-index.js";
 import { t } from "../chat/cards.js";
 import { spreads } from "../rules/book-art.js";
-import { knightTypeKey } from "../rules/creation.js";
+import { knightTypeKey, titleKnightType } from "../rules/creation.js";
 import { isOwnRecord, refOf } from "../rules/knight-refs.js";
-import { canHoldPost, domainRuledBy, holdingRef, holdingRulers, parseHoldingRef, rulingKnightOf } from "../rules/dominion.js";
+import { canHoldPost, domainRuledBy, holdingRef, holdingRulers, isVacant, parseHoldingRef, rulingKnightOf } from "../rules/dominion.js";
 import { gloryWorthyOf } from "../rules/glory.js";
-import { featureAt, holdingName } from "../rules/realm.js";
+import { holdingName } from "../rules/realm.js";
 import { escapeHTML, searchable } from "../rules/text.js";
-import { knightDomain, linkKnightDomain, worldDomains } from "./dominion.js";
-import { createDomain, foundDomain } from "./found-domain.js";
+import { sharedOwnership } from "./belonging.js";
+import { changeRuler, knightDomain, linkKnightDomain, worldDomains } from "./dominion.js";
+import { createDomain, createVacantDomain, foundDomain } from "./found-domain.js";
+import { holdingAt } from "./holding-threads.js";
 import { realmHoldings } from "./homecoming.js";
 import { knightIndex } from "./knight-index.js";
-import { worldKnights } from "./knights.js";
+import { inCompany, worldKnights } from "./knights.js";
 import { makeNpcKnight } from "./npc-knights.js";
 import { timelineHoldingGranted } from "./timeline-events.js";
-import { getRealm } from "./realm.js";
 
 /**
  * Who rules a Holding (Dominion, p20), read and given from the hex it stands
@@ -23,7 +24,8 @@ import { getRealm } from "./realm.js";
  * it rules. Any Knight of the book's table may be granted one: a Knight with
  * a Domain has it rule the Holding, a Knight of the world without one founds
  * one there, and a Knight met only in the book is made as an NPC Knight, in
- * the NPCs folder, with a Domain there ruling it.
+ * the NPCs folder, with a Domain ruling it. A Holding can have its Domain
+ * before it has a ruler, and whoever is granted it then takes that Domain on.
  */
 
 /** @returns {Actor[]} The world's Knights who could rule: knighted, so not Squires (p7), and alive. */
@@ -50,11 +52,43 @@ export function rulersOf(scene, holding) {
 	return domains.map((domain) => ({ domain, knight: rulingKnightOf(domain, knights) }));
 }
 
+export { isVacant };
+
+/** What, changed on a Domain, changes what the hex of its Holding says of who rules it. */
+const RULER_CHANGES = Object.freeze(["name", "system.holding", "system.ruler"]);
+
+/**
+ * @param {Actor} actor
+ * @param {object} [changes] As updateActor hands them; none for one made or deleted.
+ * @returns {boolean} Whether who rules a Holding may read otherwise now.
+ */
+export const rulerChangeShows = (actor, changes) => actor?.type === "domain"
+	&& (!changes || RULER_CHANGES.some((path) => foundry.utils.hasProperty(changes, path)));
+
+/**
+ * Open the sheet of the Domain ruling a Holding, where its arms, Council,
+ * Court and Crises are kept. Any Holding may be a Domain (p20), so one without
+ * is given its own first, which no Knight rules until it's granted. GMs only.
+ * @param {Scene} scene
+ * @param {{col: number, row: number}} hex The Holding's hex.
+ * @returns {Promise<Actor|null>} The Domain, or null where there's no Holding on the map there.
+ */
+export async function openHoldingDomain(scene, hex) {
+	if (!game.user.isGM) return null;
+	const holding = holdingAt(scene, hex);
+	if (!holding) return null;
+	const domain = domainsRuling(scene, holding)[0]
+		?? await createVacantDomain({ name: holdingName(holding, t), holding: holdingRef(scene.id, holding.id), seat: Boolean(holding.seat) });
+	domain?.sheet.render({ force: true });
+	return domain;
+}
+
 /**
  * @typedef {object} GrantChoice One Knight the Holding could be granted to.
  * @property {string} value  What the dialog's radio sends back.
  * @property {string} name
- * @property {string} detail What granting it to them does.
+ * @property {string} mark   What stands beside a Knight of the book's list: their roll, or that the Referee wrote them.
+ * @property {string} detail What there is to know of them, if anything.
  * @property {Actor|null} domain The Domain that would rule it, where one stands already.
  * @property {Actor|null} knight The world's Knight, where there is one.
  * @property {string|null} roll Their roll on the Knights table, or a written Knight's ref, for a Knight not yet made.
@@ -63,80 +97,88 @@ export function rulersOf(scene, holding) {
  */
 
 /**
- * Everyone the Holding could be granted to: the Knights with a Domain first,
- * then every Knight of the book's table, each as the world's Knight where
- * one has been made of them, then the Knights the Referee wrote, and last
- * any Knight of the world neither names.
+ * The world's Knights in the order they're offered: the Company's first, then the Referee's, each by name.
+ * @param {Actor[]} knights
+ * @returns {Actor[]}
+ */
+const companyFirst = (knights) => [...knights].sort((a, b) => inCompany(b) - inCompany(a) || a.name.localeCompare(b.name));
+
+/**
+ * Everyone the Holding could be granted to, in two lists: the Knights already
+ * in the world, the players' among them, and every Knight there is, the book's
+ * 72 and then those the Referee wrote. One of the second already in the world
+ * stays in it, and choosing them chooses the world's Knight, never a second one.
  * @param {object} data
  * @param {object|null} data.index The art index.
  * @param {object[]} [data.own] The Knights the Referee wrote, as ownKnightIndexEntries gives them.
  * @param {Actor[]} data.knights The world's Knights who could rule.
  * @param {Actor[]} data.domains The world's Domains.
  * @param {Actor[]} data.ruling The Domains ruling the Holding now.
- * @returns {{domained: GrantChoice[], table: GrantChoice[], own: GrantChoice[], others: GrantChoice[]}}
+ * @returns {{world: GrantChoice[], all: GrantChoice[]}}
  */
 export function grantChoices({ index, knights, domains, ruling, own = [] }) {
 	const rules = (domain) => Boolean(domain) && ruling.includes(domain);
-	const choice = (value, name, detail, { domain = null, knight = null, roll = null } = {}) => ({
-		value,
-		name,
-		detail: rules(domain) ? t("hexGm.ruler.rulesHere") : detail,
-		domain,
-		knight,
-		roll,
-		checked: rules(domain),
-		search: searchable(name)
+	// What a Domain rules, said of its Knight: this Holding, or another; nothing without a Domain.
+	const ruled = (domain) => (rules(domain) ? t("hexGm.ruler.rulesHere") : domain ? t("hexGm.ruler.hasDomain", { domain: domain.name }) : "");
+	const inWorld = companyFirst(knights);
+
+	const world = inWorld.map((knight) => {
+		const domain = knightDomain(knight);
+		const type = titleKnightType(knight.system);
+		// A Knight still called by their page, such as The Moss Knight, isn't told twice.
+		const typed = type && knightTypeKey(knight.name) !== knightTypeKey(type) ? t("hexGm.ruler.typed", { type }) : "";
+		return {
+			value: `knight:${knight.id}`,
+			name: knight.name,
+			mark: "",
+			detail: [typed, ruled(domain) || t("hexGm.ruler.noDomain")].filter(Boolean).join(" "),
+			domain,
+			knight,
+			roll: null,
+			checked: rules(domain),
+			search: searchable(`${knight.name} ${typed}`)
+		};
 	});
 
-	const domained = knights.filter((knight) => knightDomain(knight)).map((knight) => {
-		const domain = knightDomain(knight);
-		return choice(`knight:${knight.id}`, knight.name, t("hexGm.ruler.hasDomain", { domain: domain.name }), { domain, knight });
-	});
-	const placed = new Set(domained.map(({ knight }) => knight));
-	const byType = new Map(knights.map((knight) => [knightTypeKey(knight.system.knightType), knight]).filter(([type]) => type));
+	const byType = new Map();
+	for (const choice of world) {
+		const type = knightTypeKey(choice.knight.system.knightType);
+		if (type && !byType.has(type)) byType.set(type, choice);
+	}
 
 	/**
-	 * A Knight of the book or the Referee's, as the world's Knight where one has been made of them.
+	 * A Knight of the book or the Referee's, whether or not they're in the world.
 	 * @param {object|null} entry
 	 * @param {string} roll Their roll, or a written Knight's ref.
 	 * @param {string} name
-	 * @param {{isKnight: string, namedDomain: (domain: string) => string, unmade: string}} words
+	 * @param {string} mark
+	 * @returns {GrantChoice}
 	 */
-	const fromPage = (entry, roll, name, words) => {
-		const knight = entry?.name ? byType.get(knightTypeKey(entry.name)) ?? null : null;
-		if (knight && placed.has(knight)) return null;
-		if (knight) {
-			placed.add(knight);
-			return choice(`knight:${knight.id}`, knight.name, words.isKnight, { knight });
+	const fromPage = (entry, roll, name, mark) => {
+		const made = entry?.name ? byType.get(knightTypeKey(entry.name)) ?? null : null;
+		const row = { value: `book:${roll}`, name, mark };
+		if (made) {
+			const { knight, domain } = made;
+			return { ...row, detail: t("hexGm.ruler.inWorld", { name: knight.name }), domain, knight, roll: null, checked: false, search: searchable(`${name} ${knight.name}`) };
 		}
 		// A Domain may already name the Knight as its ruler, without an actor for them.
 		const domain = entry?.name ? domainRuledBy(domains, name) : null;
-		if (domain) return choice(`book:${roll}`, name, words.namedDomain(domain.name), { domain, roll });
-		return choice(`book:${roll}`, name, words.unmade, { roll });
+		return { ...row, detail: ruled(domain), domain, knight: null, roll, checked: rules(domain), search: searchable(name) };
 	};
 
-	const table = spreads().map(({ roll }) => {
-		const entry = findByRoll(index?.knights, roll);
-		const name = entry?.name ?? t("chooser.unnamed", { roll });
-		return fromPage(entry, roll, name, {
-			isKnight: t("hexGm.ruler.isKnight", { roll, book: name }),
-			namedDomain: (domain) => t("hexGm.ruler.namedDomain", { roll, domain }),
-			unmade: t("hexGm.ruler.bookKnight", { roll })
-		});
-	}).filter(Boolean);
+	const all = [
+		...spreads().map(({ roll }) => {
+			const entry = findByRoll(index?.knights, roll);
+			return fromPage(entry, roll, entry?.name ?? t("chooser.unnamed", { roll }), roll);
+		}),
+		...own.map((entry) => fromPage(entry, refOf(entry), entry.name, t("hexGm.ruler.homebrew")))
+	];
 
-	const yours = own.map((entry) => fromPage(entry, refOf(entry), entry.name, {
-		isKnight: t("hexGm.ruler.isOwnKnight", { book: entry.name }),
-		namedDomain: (domain) => t("hexGm.ruler.namedDomainOwn", { domain }),
-		unmade: t("hexGm.ruler.ownKnight")
-	})).filter(Boolean);
-
-	const others = knights.filter((knight) => !placed.has(knight)).map((knight) => choice(`knight:${knight.id}`, knight.name, t("hexGm.ruler.noDomain"), { knight }));
-
-	// Whoever rules it now is chosen to start with, or else the first offered.
-	const all = [...domained, ...table, ...yours, ...others];
-	if (!all.some(({ checked }) => checked) && all.length) all[0].checked = true;
-	return { domained, table, own: yours, others };
+	// Whoever rules it now is chosen to start with, or else the first offered. One radio list, so only one of them is.
+	const offered = [...world, ...all];
+	const chosen = offered.find(({ checked }) => checked) ?? offered[0];
+	for (const choice of offered) choice.checked = choice === chosen;
+	return { world, all };
 }
 
 /**
@@ -157,10 +199,10 @@ function wireGrantSearch(element) {
  */
 export async function grantHolding(scene, hex) {
 	if (!game.user.isGM) return null;
-	const realm = scene ? getRealm(scene)?.realm : null;
-	const holding = realm ? featureAt(realm, hex).holding : null;
-	if (!holding?.id) return null;
+	const holding = holdingAt(scene, hex);
+	if (!holding) return null;
 	const before = rulersOf(scene, holding);
+	const vacant = before.find(isVacant)?.domain ?? null;
 	const index = await knightIndex();
 	// knightIndex leaves out any written Knight sharing a book Knight's name.
 	const own = (index.knights ?? []).filter(isOwnRecord);
@@ -170,11 +212,16 @@ export async function grantHolding(scene, hex) {
 		title: t("hexGm.ruler.grantTitle", { name }),
 		icon: "fa-solid fa-chess-rook",
 		template: "grant-holding",
-		context: { intro: t("hexGm.ruler.grantIntro", { name: escapeHTML(name) }), ...choices },
+		context: {
+			intro: t("hexGm.ruler.grantIntro", { name: escapeHTML(name) }),
+			// Said once over the list, not under every Knight in it.
+			worldHint: choices.world.some(({ domain }) => !domain) ? t(vacant ? "hexGm.ruler.worldHintVacant" : "hexGm.ruler.worldHint", { domain: vacant?.name }) : "",
+			...choices
+		},
 		ok: { label: t("hexGm.ruler.grant"), icon: "fa-solid fa-chess-rook" },
 		render: (_event, dialog) => wireGrantSearch(dialog.element)
 	});
-	const chosen = [...choices.domained, ...choices.table, ...choices.own, ...choices.others].find(({ value }) => value === data?.ruler);
+	const chosen = [...choices.world, ...choices.all].find(({ value }) => value === data?.ruler);
 	if (!chosen) return null;
 
 	const ref = holdingRef(scene.id, holding.id);
@@ -187,6 +234,10 @@ export async function grantHolding(scene, hex) {
 		await domain.update({ "system.holding": ref, "system.seat": seat, ...(chosen.knight ? {} : { "system.ruler": knight.name }) });
 		// A Domain that named a Knight of the book is theirs now they're made.
 		if (!chosen.knight) await linkKnightDomain(knight, domain);
+	} else if (vacant) {
+		// The Holding's own Domain, with whatever was kept on it, is theirs, and seen by those who see them.
+		await changeRuler(vacant, { name: knight.name, knight }, { "system.holding": ref, "system.seat": seat, ...sharedOwnership(vacant, knight) });
+		domain = vacant;
 	} else if (chosen.knight) domain = await foundDomain(knight, { holding: ref });
 	else domain = await createDomain(knight, { name: holding.name || t("domain.newName", { knight: knight.name }), holding: ref, seat });
 	// Founding a Domain lets the GM choose another Holding, or none: then this one stays with its rulers.

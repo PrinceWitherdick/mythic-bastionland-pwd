@@ -98,6 +98,13 @@
 	line-height: 1.1;
 }
 
+/* Font Awesome's line stands an icon 1 to 2px over the middle of the Display
+   face's capitals. A Phase's or Season's card sizes and places its own. */
+.bastionland-card:not(.bastionland-card--painted) .bastionland-card__title > i {
+	position: relative;
+	top: 1px;
+}
+
 .bastionland-card__gloss {
 	margin: 0.15rem 0 0;
 	color: var(--bastionland-ink);
@@ -108,7 +115,10 @@
 	font-style: italic;
 }
 
-/* Whole pixels around whole pixels, as .bastionland-icon explains. */
+/* Whole pixels around whole pixels, as .bastionland-icon explains. The line is
+   whole too, not the card's 18.9px, which let the figure and the disc round
+   apart as the card moved up the log. The figure then stood a steady pixel low,
+   and the padding under it lifts it back: 7px above and below. */
 .bastionland-card__roll {
 	display: inline-grid;
 	place-items: center;
@@ -120,6 +130,8 @@
 	color: var(--bastionland-paper);
 	font-family: var(--bastionland-font-body);
 	font-size: 0.875rem;
+	line-height: 1.375rem;
+	padding-bottom: 0.125rem;
 	vertical-align: middle;
 }
 
@@ -160,6 +172,17 @@
 	font-size: var(--bastionland-font-note);
 }
 
+/* Somebody rolled on the People tables (person-traits.hbs): under their name where the card tells of several. */
+.bastionland-card__person {
+	display: flex;
+	flex-direction: column;
+}
+
+/* A card has no width to spare the first column for its mark: even columns keep two words of a table together in either. */
+.bastionland-card__person .bastionland-person__traits {
+	--person-columns: repeat(2, minmax(0, 1fr));
+}
+
 .bastionland-card__entries {
 	display: flex;
 	flex-direction: column;
@@ -167,6 +190,19 @@
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+
+/* What an entry still has to do stands clear of its words. */
+.bastionland-card__entries .bastionland-card__actions {
+	margin-top: 0.3rem;
+}
+
+/* Entries that follow another, such as a Squire's steed under their Knight's:
+   set in, with a rule down the side to tie them to it. */
+.bastionland-card__entries--under {
+	margin: 0.4rem 0 0 0.25rem;
+	padding-left: 0.75rem;
+	border-left: 1px solid var(--bastionland-rule);
 }
 
 .bastionland-card__tally {
@@ -183,6 +219,17 @@
 	font-family: var(--bastionland-font-body);
 	font-size: 1.4rem;
 	line-height: 1;
+}
+
+/* A line that is words rather than a score, such as a Squire's d72 entry: a row of its own, at the size the card is read at. */
+.bastionland-card__tally-text {
+	flex: 0 0 100%;
+}
+
+.bastionland-card__tally .bastionland-card__tally-text strong {
+	font-size: inherit;
+	font-weight: normal;
+	line-height: inherit;
 }
 
 .bastionland-card__location {
@@ -227,8 +274,15 @@
 	margin-right: 0.2rem;
 }
 
-/* The hex as a card's title: the title's own letters, with the crosshair
-   before them to say it goes somewhere. */
+/* A die in the words, which Foundry makes a roll of (a Referee's own table): its small d20 hung up to a pixel
+   under the middle of the capitals and figures beside it in the body face, and rises to them. */
+:is(.bastionland-card, .bastionland-page) a.inline-roll > i {
+	position: relative;
+	top: -0.05em;
+}
+
+/* The hex as a card's title, which no card has now: kept for those already in
+   the chat log, whose markup is saved with them. */
 .bastionland-hex-target--heading {
 	display: inline;
 	margin: 0;
@@ -246,17 +300,88 @@
 	vertical-align: 0.1em;
 }
 
+/* A band in blood, for what a card was posted to say: the Damage dealt, or what became of one of the table. */
+.bastionland-card__result,
 .bastionland-card__damage {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	font-family: var(--bastionland-font-caps);
+	border-left: 5px solid var(--bastionland-blood);
+	border-radius: 3px;
+	background: color-mix(in srgb, var(--bastionland-blood) 12%, transparent);
 }
 
-.bastionland-card__damage strong {
-	font-family: var(--bastionland-font-body);
-	font-size: 1.8rem;
+/*
+ * The Damage is what everybody at the table is waiting for, so it stands in a
+ * band of its own, in blood, with how it was come by beside the number. A
+ * settled Attack keeps it: the number is still what was dealt.
+ */
+.bastionland-card__damage {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.4rem 0.6rem;
+}
+
+.bastionland-card__damage-total {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.4rem;
+	color: var(--bastionland-blood);
+}
+
+.bastionland-card__damage-total i {
+	font-size: 1.5rem;
 	line-height: 1;
+}
+
+/* The figures' line box centres a pixel under their middle at this size, so they're lifted by it.
+   A card posted before the band was made holds the number straight in it, with no burst. */
+.bastionland-card__damage > strong,
+.bastionland-card__damage-total strong {
+	position: relative;
+	top: -1px;
+	color: var(--bastionland-blood);
+	font-size: 2.5rem;
+	line-height: 1;
+}
+
+.bastionland-card__damage-words {
+	min-width: 0;
+}
+
+.bastionland-card__damage-label {
+	display: block;
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.15rem;
+	letter-spacing: 0.04em;
+	line-height: 1.2;
+}
+
+/* Ink, not soft ink: the wash behind takes some of the contrast. */
+.bastionland-card__damage-words .bastionland-card__hint {
+	color: var(--bastionland-ink);
+	line-height: 1.25;
+}
+
+/* What a card was posted to say of one of the table, such as who drew the short straw or won at Seerbones: the Damage's band, with their name for the number.
+   Less under the words than over them, so the name's capitals and the last line's foot stand as far from the band's edges. */
+.bastionland-card__result {
+	padding: 0.5rem 0.6rem 0.25rem;
+}
+
+.bastionland-card__result-who {
+	display: block;
+	color: var(--bastionland-blood);
+	font-family: var(--bastionland-font-caps);
+	font-size: 1.5rem;
+	font-weight: normal;
+	line-height: 1.75rem;
+	overflow-wrap: anywhere;
+}
+
+.bastionland-card__result-what {
+	display: block;
+	font-size: 1.125rem;
+	line-height: 1.5rem;
 }
 
 .bastionland-card--damage.is-mortal .bastionland-card__outcome,
@@ -706,6 +831,12 @@
 	margin: 0;
 }
 
+/* A list in a message stands as far from the words around it as two paragraphs do: Foundry's own
+   margin over and under it came on top of that gap. :where, so a list with a class keeps its own. */
+:where(.bastionland-dialog .dialog-content) > :is(ul, ol) {
+	margin-block: 0;
+}
+
 /* Scoped to the body: the window title is an h1 too, and it belongs to the frame. A heading that
    carries the sheets' own class keeps its rubric and its hairline; :where, so this rule weighs no
    more than it did. */
@@ -729,7 +860,15 @@
 	font-style: italic;
 }
 
-.bastionland-dialog fieldset {
+/* The browser sets a fieldset in by 2px, off the edges of the boxes over and under it, and makes it as wide as its
+   longest line. Neither holds here, unless a fieldset's own class says otherwise. */
+:where(.bastionland-dialog, .bastionland-item-window) fieldset {
+	min-inline-size: 0;
+	margin: 0;
+}
+
+/* An item's window is a sheet, but its fieldsets are drawn as a dialog's are. */
+:is(.bastionland-dialog, .bastionland-item-window) fieldset {
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
@@ -739,7 +878,7 @@
 	background: rgb(var(--bastionland-sheen-rgb) / calc(0.25 * var(--bastionland-sheen)));
 }
 
-.bastionland-dialog legend {
+:is(.bastionland-dialog, .bastionland-item-window) legend {
 	padding: 0 0.3rem;
 	color: var(--bastionland-ink);
 	font-family: var(--bastionland-font-caps);
@@ -795,6 +934,14 @@
 	letter-spacing: 0.03em;
 }
 
+/* A button that deletes what the window edits is in blood, so it isn't taken for the Save beside it. */
+.bastionland-dialog .form-footer button.bastionland-dialog__delete {
+	--button-border-color: var(--bastionland-blood);
+	--button-text-color: var(--bastionland-blood);
+	--button-hover-background-color: var(--bastionland-blood);
+	--button-hover-border-color: var(--bastionland-blood);
+}
+
 /* The Phase's end: rolling first and moving on, one over the other, each label on one line.
    In a column a button's basis would be its height, so it takes none. */
 .bastionland-phase-end-window .form-footer {
@@ -804,6 +951,12 @@
 
 .bastionland-phase-end-window .form-footer button {
 	flex: none;
+}
+
+/* Its groups are mostly rules to read, and a run of italic is hard to: they stand upright.
+   The line that opens the window, where the Company stands, is a hint as any other. */
+.bastionland-phase-end fieldset .hint {
+	font-style: normal;
 }
 
 /* New Realm's three ways of making it stay on one row, each as wide as its label. */
@@ -866,23 +1019,56 @@
 .bastionland-phase-end__members {
 	display: grid;
 	grid-template-columns: 1fr auto auto;
-	align-items: center;
-	gap: 0.3rem 0.8rem;
+	column-gap: 0.8rem;
 	margin-top: 0.3rem;
 }
 
-.bastionland-phase-end__members > input[type="checkbox"] {
+/* Striped as a stock list is, the first name under the headings washed. */
+.bastionland-phase-end__row,
+.bastionland-battlefield__row {
+	padding: 0.2rem 0.35rem;
+	border-radius: 2px;
+}
+
+.bastionland-phase-end__row:nth-child(even),
+.bastionland-battlefield__row:nth-of-type(even) {
+	background: color-mix(in srgb, var(--bastionland-ink) 6%, transparent);
+}
+
+.bastionland-phase-end__row {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	align-items: center;
+}
+
+/* Sized to its glyph with a .bastionland-check's, below. */
+.bastionland-phase-end__row > input[type="checkbox"] {
 	justify-self: center;
 }
 
-/* A Knight's steed and followers sit under the Knight, set in a step. */
-.bastionland-phase-end__companion {
+/* A Knight's steed, Squire and followers sit under the Knight, set in a step, and the Squire's steed a step further. */
+.bastionland-phase-end__step-1 {
 	padding-left: 1.4rem;
+}
+
+.bastionland-phase-end__step-2 {
+	padding-left: 2.8rem;
 }
 
 .bastionland-phase-end__head {
 	font-size: var(--bastionland-font-text);
+	font-weight: bold;
 	text-align: center;
+}
+
+.bastionland-phase-end__head[data-tooltip] {
+	cursor: help;
+}
+
+/* Over the names, which start at the left. */
+.bastionland-phase-end__head:first-child {
+	text-align: start;
 }
 
 /*
@@ -1046,7 +1232,7 @@
 	list-style: none;
 }
 
-.bastionland-dialog .bastionland-rail-dialog__tab {
+.bastionland-rail-dialog .bastionland-rail-dialog__tab {
 	display: flex;
 	align-items: center;
 	justify-content: flex-start;
@@ -1075,13 +1261,13 @@
 	text-align: center;
 }
 
-.bastionland-dialog .bastionland-rail-dialog__tab:hover {
+.bastionland-rail-dialog .bastionland-rail-dialog__tab:hover {
 	background: color-mix(in srgb, var(--bastionland-rule) 22%, transparent);
 	color: var(--bastionland-ink);
 }
 
 /* The page shown, filled in blood as a sheet's rail marks its own. Last, so it keeps its fill while hovered. */
-.bastionland-dialog .bastionland-rail-dialog__tab.is-active {
+.bastionland-rail-dialog .bastionland-rail-dialog__tab.is-active {
 	border-color: var(--bastionland-blood);
 	background: var(--bastionland-blood);
 	color: var(--bastionland-paper);
@@ -1396,6 +1582,85 @@
 	letter-spacing: 0.12em;
 }
 
+/*
+ * Every Realm rolled so far, each drawn small in the map's own colours:
+ * clicking one lays it back on the map. They wrap onto rows, and the window
+ * grows with them up to four rows, past which they scroll (the window sets
+ * the height of four, measured from a picture). The one on the map is framed
+ * in ink, as a choice made is.
+ */
+.bastionland-keep-realm__rolls {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	padding: 0.2rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+}
+
+/*
+ * A Realm shown larger while its small picture is pointed at, in Foundry's own
+ * tooltip: a framed panel floating over the map, with no words in it.
+ */
+#tooltip.bastionland-realm-larger {
+	max-width: none;
+	padding: 0.3rem;
+	border: 1px solid var(--bastionland-ink);
+	border-radius: 6px;
+	background: var(--bastionland-paper);
+	box-shadow: var(--bastionland-float);
+}
+
+.bastionland-realm-larger__map svg {
+	display: block;
+	width: 18rem;
+	max-width: 60vw;
+	height: auto;
+	max-height: 60vh;
+	border-radius: 3px;
+}
+
+/* While a Realm is being laid the row waits with the button. */
+.bastionland-keep-realm__rolls[aria-busy="true"] {
+	opacity: 0.5;
+	pointer-events: none;
+}
+
+.bastionland-dialog .bastionland-keep-realm__roll {
+	display: block;
+	flex: none;
+	width: 4.25rem;
+	height: auto;
+	min-height: 0;
+	padding: 2px;
+	border: 1px solid var(--bastionland-rule);
+	border-radius: 3px;
+	background: none;
+	box-shadow: none;
+	line-height: 0;
+	transition: border-color 120ms;
+}
+
+.bastionland-dialog .bastionland-keep-realm__roll:hover {
+	border-color: var(--bastionland-ink);
+	background: none;
+}
+
+.bastionland-dialog .bastionland-keep-realm__roll.is-shown {
+	padding: 1px;
+	border: 2px solid var(--bastionland-ink);
+}
+
+.bastionland-keep-realm__roll svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 2px;
+	pointer-events: none;
+}
+
 /* Rolling again is the window's own doing, so its button stands in the body; the footer's is only for having done. */
 .bastionland-dialog .bastionland-keep-realm__again {
 	display: flex;
@@ -1596,7 +1861,7 @@
  * at the browser's small default box and margins, so the glyph hangs below
  * the label. Size the input to its glyph so the two centre together.
  */
-.bastionland-check > input:is([type="checkbox"], [type="radio"]) {
+:is(.bastionland-check, .bastionland-phase-end__row) > input:is([type="checkbox"], [type="radio"]) {
 	flex: none;
 	width: var(--checkbox-size);
 	height: var(--checkbox-size);
@@ -1645,20 +1910,14 @@
 	overflow: visible;
 }
 
-/* Take a Seat: the Domains stand up to three abreast, a row's fieldsets of one height.
-   A fieldset is as wide as its longest line unless told otherwise, so it may shrink to its column. */
+/* Take a Seat: the Domains stand up to three abreast, a row's fieldsets of one height. */
 .bastionland-council-seat__domains {
 	display: grid;
 	grid-template-columns: repeat(var(--seat-columns, 1), minmax(0, 1fr));
 	gap: 0.6rem;
 }
 
-.bastionland-council-seat__domains > fieldset {
-	min-inline-size: 0;
-	margin: 0;
-}
-
-/* Granting a Holding: the Knights with Domains, the book's 72 and any others
+/* Granting a Holding: the Knights in the world, then every Knight there is,
    scroll as one list under the search, rather than each in a box of its own. */
 .bastionland-grant__search {
 	width: 100%;
@@ -1672,13 +1931,22 @@
 	overflow-y: auto;
 }
 
-.bastionland-grant__none {
+/* A Knight's roll on the table, or that they're homebrew, on the line of their name. */
+.bastionland-grant__mark {
+	color: var(--bastionland-ink-soft);
+	font-size: var(--bastionland-font-note);
+}
+
+.bastionland-grant__none,
+.bastionland-pick-one__none,
+.bastionland-battlefield__none {
 	margin: 0;
 }
 
 /* A pick-one list long enough to want a search, such as Start from a book
    Knight's 72: the box over the list, which still scrolls on its own. */
-.bastionland-pick-one__search {
+.bastionland-pick-one__search,
+.bastionland-battlefield__search {
 	flex: none;
 	width: 100%;
 }
@@ -1689,8 +1957,165 @@
 	gap: 0.5rem;
 }
 
-.bastionland-pick-one__none {
-	margin: 0;
+/* A new Battlefield: its name across the top, then its two sides as the page
+   has them, in columns of one width that begin and end level: the Company on
+   the left with how the fight begins at its foot, whoever might be fought on
+   the right. A window drawn too narrow for both stacks them, and one drawn
+   taller gives them the room. */
+.bastionland-dialog .bastionland-battlefield {
+	flex: 1 0 auto;
+}
+
+/* The name's box begins beside its label, not a third of the way across. */
+.bastionland-dialog .bastionland-battlefield > .form-group > label {
+	flex: none;
+}
+
+.bastionland-battlefield__sides {
+	display: grid;
+	flex: 1 0 auto;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+	gap: 0.5rem 1rem;
+}
+
+.bastionland-battlefield__side {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+/* Every list of foes scrolls as one under the search. It is as tall as the
+   Company's side, and never less than this. It reaches into the box's padding
+   on both sides, so its words begin where the search box does and its
+   scrollbar stands clear of the rows. */
+.bastionland-battlefield__lists {
+	display: flex;
+	flex: 1 0 18rem;
+	flex-direction: column;
+	gap: 0.6rem;
+	height: 0;
+	margin-inline: -0.35rem -0.7rem;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
+/* A list's heading, and over its numbers what they are, once there is one to see. */
+.bastionland-battlefield__head {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	padding: 0.2rem 0.35rem;
+}
+
+.bastionland-battlefield__head > .bastionland-heading {
+	flex: 1;
+}
+
+/* Raised to the middle of the heading's capitals, as the heading's own line is. */
+.bastionland-battlefield__how-many {
+	position: relative;
+	top: -0.125rem;
+	flex: none;
+	font-weight: bold;
+	line-height: 1;
+}
+
+.bastionland-battlefield__list:not(:has(input[type="checkbox"]:checked)) .bastionland-battlefield__how-many {
+	display: none;
+}
+
+/* Striped as the Phase's end is, with no gap between the rows. The Company takes what room its side has over. */
+.bastionland-dialog .bastionland-battlefield__company {
+	flex: 1 0 auto;
+	gap: 0;
+}
+
+/* A row's stripe reaches past its words, so its box stands over those of How it begins. */
+.bastionland-battlefield__company > .bastionland-battlefield__row {
+	margin-inline: -0.35rem;
+}
+
+/* A Squire sits under their Knight, set in a step, as whoever follows a Knight does; a Squire's follower a step further. */
+.bastionland-battlefield__row--step1 {
+	padding-left: 1.75rem;
+}
+
+.bastionland-battlefield__row--step2 {
+	padding-left: 3.15rem;
+}
+
+/* Short, so a row with a number is little taller than one without. */
+.bastionland-dialog .bastionland-battlefield__count {
+	flex: none;
+	align-self: center;
+	width: 3.25rem;
+	height: 1.5rem;
+	text-align: center;
+}
+
+/* Only whoever is ticked says how many. */
+.bastionland-battlefield__row:not(:has(> input[type="checkbox"]:checked)) > .bastionland-battlefield__count {
+	visibility: hidden;
+}
+
+/* A fold of the lists: a Myth's Cast, or whoever is filed together, shut until
+   it is opened or a search finds somebody in it. Its heading is set as a row
+   is: its name, how many it holds, and its arrow at the row's end as on the
+   sheets. */
+.bastionland-battlefield__fold > summary {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.2rem 0.35rem;
+	border-radius: 2px;
+	list-style: none;
+	cursor: pointer;
+}
+
+.bastionland-battlefield__fold > summary::-webkit-details-marker {
+	display: none;
+}
+
+.bastionland-battlefield__fold > summary:hover {
+	background: color-mix(in srgb, var(--bastionland-ink) 6%, transparent);
+}
+
+/* A click leaves no ring; the keyboard keeps its own. */
+.bastionland-battlefield__fold > summary:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.bastionland-battlefield__fold-count {
+	flex: 1;
+	color: var(--bastionland-ink-soft);
+	font-size: var(--bastionland-font-note);
+}
+
+/* With somebody in it ticked, the count says so in the rubric's red, to be seen while the fold is shut. */
+.bastionland-battlefield__fold.is-chosen .bastionland-battlefield__fold-count {
+	color: var(--bastionland-rubric);
+}
+
+.bastionland-battlefield__fold > summary > i {
+	flex: none;
+	width: 0.75rem;
+	color: var(--bastionland-ink-soft);
+	font-size: 0.75rem;
+	text-align: center;
+}
+
+.bastionland-battlefield__fold[open] > summary > i {
+	rotate: 180deg;
+}
+
+/* Whoever is in a fold is set in a step under its heading, and a fold in a fold as far. */
+.bastionland-battlefield__fold > .bastionland-battlefield__row {
+	padding-left: 1.2rem;
+}
+
+.bastionland-battlefield__fold > .bastionland-battlefield__fold {
+	padding-left: 0.85rem;
 }
 
 /* A choice that belongs to the one above it, such as a weapon's specialist die. */
@@ -1702,6 +2127,31 @@
 .bastionland-tag {
 	font-size: var(--bastionland-font-note);
 	color: var(--bastionland-ink-soft);
+}
+
+.bastionland-dialog .dialog-content .bastionland-book-art-makes__heading {
+	margin-top: 0.5rem;
+}
+
+/* What an import makes: the kind of thing, then what of it, in two columns. */
+.bastionland-book-art-makes {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	align-items: baseline;
+	gap: 0.3rem 0.9rem;
+	margin: 0;
+}
+
+/* Foundry sets a margin under a dt, which would part a one-line row further than the rest. */
+.bastionland-book-art-makes dt {
+	margin: 0;
+	font-family: var(--bastionland-font-caps);
+	font-weight: normal;
+	letter-spacing: 0.03em;
+}
+
+.bastionland-book-art-makes dd {
+	margin: 0;
 }
 
 .bastionland-book-art-report ul {
@@ -1734,6 +2184,19 @@
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+
+/* A row of the Key: its words take the room, and the scope that shows its hex
+   keeps the right edge, so the scopes stand in a column down the card. */
+.bastionland-card__key-row {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.bastionland-card__key-words {
+	flex: 1;
+	min-width: 0;
 }
 
 /* Welcome: Recommended Modules */
@@ -1816,7 +2279,8 @@
 	--bastionland-card-icon: #e8dfa8;
 	--bastionland-paper: #1c2038;
 	--bastionland-rule: #4d4f7c;
-	background: linear-gradient(160deg, #262b4a, #11142a);
+	--bastionland-night-sky: linear-gradient(160deg, #262b4a, #11142a);
+	background: var(--bastionland-night-sky);
 }
 
 /*
@@ -1829,9 +2293,18 @@
  * bar has one shadow and rounds only its two outer corners. It sits in
  * Foundry's middle column, which scales it with the interface already.
  */
+
+/* How far a part reaches over the one before it, which for the Season is further over Night. A registered length, so it can grow and shrink as Night comes and goes. */
+@property --bastionland-banner-seam {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 40px;
+}
+
 #ui-top > .bastionland-time-banner {
-	/* How far each part fades in over the one before it. */
+	/* How far each part fades in over the one before it, and how far the Season does over Night, the one dark part. */
 	--bastionland-banner-blend: 2.5rem;
+	--bastionland-banner-dawn: 5rem;
 
 	order: -1;
 	display: inline-flex;
@@ -1894,17 +2367,52 @@
 
 /* Each later part lies over the end of the one before it and fades in from nothing, so the two lights blend. */
 .bastionland-time-banner__tab + .bastionland-time-banner__tab {
-	margin-left: calc(-1 * var(--bastionland-banner-blend));
-	mask-image: linear-gradient(to right, transparent, #000 var(--bastionland-banner-blend));
+	--bastionland-banner-seam: var(--bastionland-banner-blend);
+
+	margin-left: calc(-1 * var(--bastionland-banner-seam));
+	padding-left: calc(var(--bastionland-banner-seam) + 0.5rem);
+	mask-image: linear-gradient(to right, transparent, #000 var(--bastionland-banner-seam));
+}
+
+/*
+ * Night is nearly black and every Season nearly white, so the fade the other
+ * parts share reads as an edge between those two. Over Night the Season fades
+ * in across twice the length, slowly at either end, and Night lightens to a
+ * dusky blue beneath it. What the Season gains on its left it reaches back
+ * over Night, so neither its word nor the bar's width moves.
+ */
+.bastionland-time-banner__tab + .bastionland-time-banner__tab--season {
+	min-width: calc(13rem + var(--bastionland-banner-seam) - var(--bastionland-banner-blend));
+	/* As long as a new Phase takes to slide in, which is when the tab's value turns. */
+	transition: --bastionland-banner-seam 0.7s ease-out;
+}
+
+.bastionland-time-banner__tab[data-value="night"] + .bastionland-time-banner__tab--season {
+	--bastionland-banner-seam: var(--bastionland-banner-dawn);
+
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		rgb(0 0 0 / 0.06) calc(0.15 * var(--bastionland-banner-seam)),
+		rgb(0 0 0 / 0.22) calc(0.3 * var(--bastionland-banner-seam)),
+		rgb(0 0 0 / 0.5) calc(0.5 * var(--bastionland-banner-seam)),
+		rgb(0 0 0 / 0.78) calc(0.7 * var(--bastionland-banner-seam)),
+		rgb(0 0 0 / 0.94) calc(0.85 * var(--bastionland-banner-seam)),
+		#000 var(--bastionland-banner-seam)
+	);
+}
+
+.bastionland-time-banner__tab--phase.bastionland-card--night,
+.bastionland-time-banner__tab--phase > .bastionland-time-banner__face.bastionland-card--night {
+	padding-right: calc(var(--bastionland-banner-dawn) + 0.5rem);
+	background:
+		linear-gradient(to right, transparent calc(100% - var(--bastionland-banner-dawn)), #6a76a8),
+		var(--bastionland-night-sky);
 }
 
 /* Each wide enough for its longest word (Afternoon, Harvest, a two-figure Age), so no tab changes width as time goes round. */
 .bastionland-time-banner__tab--phase {
 	min-width: 13.5rem;
-}
-
-.bastionland-time-banner__tab--season {
-	min-width: 13rem;
 }
 
 .bastionland-time-banner__tab--age {
@@ -1998,6 +2506,8 @@
 
 .bastionland-time-banner__tab--phase > .bastionland-time-banner__face {
 	left: -1px;
+	/* Its own, not the tab's, which sets a word further left while it's Night. */
+	padding-right: calc(var(--bastionland-banner-blend) + 0.5rem);
 	border-left: 1px solid var(--bastionland-rule);
 }
 
@@ -2006,7 +2516,7 @@
 	border-right: 1px solid var(--bastionland-rule);
 }
 
-/* Next Phase across the head, Weeks Pass, Months Pass and A Year Passes, and End the Session across the foot, let down under the middle of the bar by a GM's press on it. */
+/* Next Phase across the head, Weeks Pass, Months Pass and Years Pass, and End the Session across the foot, let down under the middle of the bar by a GM's press on it. */
 .bastionland-time-banner__moves {
 	position: absolute;
 	top: calc(100% + 0.4rem);
@@ -2538,6 +3048,11 @@
 	margin-top: -0.45rem;
 }
 
+/* Only the line that opens the window slants: a run of italic is hard to read, so its sections stand upright. */
+.bastionland-session-end__section :is(.bastionland-hint, .bastionland-empty) {
+	font-style: normal;
+}
+
 .bastionland-session-end__section > :is(ul, p, textarea) {
 	align-self: stretch;
 }
@@ -2558,7 +3073,6 @@
 	margin: 0.4rem 0 0;
 	color: var(--bastionland-rubric);
 	font-size: var(--bastionland-font-note);
-	font-style: italic;
 }
 
 /* A die's result, read as the card reads it: the number, then what it gave. */
@@ -2648,7 +3162,6 @@
 .bastionland-session-end__awarded {
 	color: var(--bastionland-ink-soft);
 	font-size: var(--bastionland-font-note);
-	font-style: italic;
 }
 
 .bastionland-session-end textarea {
@@ -2659,7 +3172,16 @@
 	font-size: var(--bastionland-font-text);
 }
 
-.bastionland-session-end__footer {
+/* A Holding's Thread: its Omens are written in the page's own face, as a hex's notes are. */
+.bastionland-holding-thread textarea {
+	resize: vertical;
+	font-family: inherit;
+	font-size: var(--bastionland-font-text);
+}
+
+/* The foot of a window with one closing action, kept in sight while the page scrolls over it: Ending a Session's
+   Finish, Realm Appearance's Apply and the Homebrew Skin maker's Save. */
+.bastionland-window-footer {
 	display: flex;
 	flex-shrink: 0;
 	justify-content: center;
@@ -2668,7 +3190,7 @@
 	background: var(--bastionland-paper-deep);
 }
 
-.bastionland-session-end__finish {
+.bastionland-window-finish {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -2686,12 +3208,12 @@
 	font-size: 1.05rem;
 }
 
-.bastionland-session-end__finish:not(:disabled):hover {
+.bastionland-window-finish:not(:disabled):hover {
 	background: var(--bastionland-ink);
 	color: var(--bastionland-paper);
 }
 
-.bastionland-session-end__finish:disabled {
+.bastionland-window-finish:disabled {
 	opacity: 0.5;
 }
 

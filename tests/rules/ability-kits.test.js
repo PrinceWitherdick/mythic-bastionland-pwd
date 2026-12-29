@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ABILITY_KITS, KIT_FLAG, KIT_WEAPON_KEYS, LINKED_KIT_FIELDS, LINKED_KIT_PAGES, kitCatchUp, kitForPage, kittedAbility, kitWeapons } from "../../module/rules/ability-kits.js";
+import { ABILITY_KITS, KIT_FLAG, KIT_WEAPON_KEYS, LATER_KIT_PAGES, LINKED_KIT_FIELDS, LINKED_KIT_PAGES, kitCatchUp, kitForPage, kittedAbility, kitWeapons } from "../../module/rules/ability-kits.js";
 import {
 	ABILITY_POWERS,
 	SIGIL_MAX,
@@ -111,6 +111,16 @@ describe("kitCatchUp", () => {
 			.toEqual({ update: null, missing: [] });
 	});
 
+	it("counts uses nobody had counted, and leaves a count somebody set (p104)", () => {
+		const blank = { grants: {}, quantity: { value: null, max: null }, restock: "" };
+		expect(kitCatchUp(items(blank), kitForPage(104), "Odd Gift", SYSTEM_ID).update).toEqual({ _id: "a1", "system.quantity": { value: 3, max: 3 }, "system.restock": "day" });
+		expect(kitCatchUp(items({ grants: {}, quantity: { value: 0, max: 5 }, restock: "season" }), kitForPage(104), "Odd Gift", SYSTEM_ID).update).toBeNull();
+	});
+
+	it("gives every page in LATER_KIT_PAGES something to catch up on", () => {
+		for (const page of LATER_KIT_PAGES) expect(Object.keys(kitForPage(page)?.ability ?? {}), String(page)).not.toEqual([]);
+	});
+
 	it("names in LINKED_KIT_FIELDS every field the linked pages' kits use", () => {
 		for (const page of LINKED_KIT_PAGES) {
 			const fields = Object.keys(kitForPage(page).ability ?? {});
@@ -150,7 +160,7 @@ describe("what an Ability offers an Attack", () => {
 	});
 
 	it("finds the Abilities that can do something besides", () => {
-		expect(ABILITY_POWERS).toEqual(["rerollPool", "deathWard", "coinFlip", "sigil", "oath", "wildHorn", "mirror", "severs", "mortalRally", "seals", "breaksThrough", "drawsFire", "mendsByDay", "rises"]);
+		expect(ABILITY_POWERS).toEqual(["rerollPool", "deathWard", "coinFlip", "sigil", "oath", "wildHorn", "mirror", "severs", "mortalRally", "seals", "breaksThrough", "drawsFire", "mendsByDay", "rises", "robsMemory", "needsNothing", "breaksBonds"]);
 		const items = [ability("ward", { deathWard: true }), ability("plain", {}), { type: "weapon", system: { deathWard: true } }];
 		expect(abilitiesWith(items, "deathWard").map((item) => item.id)).toEqual(["ward"]);
 		expect(abilitiesWith(null, "deathWard")).toEqual([]);

@@ -1,9 +1,10 @@
-import { attackersOf, diceShowing } from "../rules/attack.js";
+import { attackerImpaired, attackersOf, diceShowing } from "../rules/attack.js";
 import { abilitiesWith, etchedNumber, readyForAttack } from "../rules/ability-uses.js";
 import { worldKnights } from "./knights.js";
 
 /**
- * Who could change an Attack card's dice once they're rolled: those making a
+ * Who could spend on an Attack card once it's rolled: those making it who know
+ * Focus (p10). And who could change its dice: those making a
  * joint Attack who could roll its whole pool again (p62), and the Knights whose
  * rune could turn one of its dice (p100).
  */
@@ -22,6 +23,23 @@ const askable = ({ owned = false } = {}) => (owned ? (actor) => Boolean(actor.is
  * @returns {Actor[]}
  */
 export const attackingActors = (attack, options) => attackersOf(attack).map((uuid) => fromUuidSync(uuid)).filter(Boolean).filter(askable(options));
+
+/**
+ * Whether Focus is worth offering this user on an Attack: whether somebody
+ * making it could Focus on it, going by what they know and hold now. An NPC
+ * may not know the Feat, a Strange Knight has others in its place, and a
+ * Sceptre may bar it. Those whose own share was Impaired can't (p8). Whoever
+ * is only too Fatigued for it still counts, and is told so on trying. It goes
+ * by this user's own among those making it, or, for somebody only watching,
+ * by anybody making it.
+ * @param {import("../rules/attack.js").AttackState} attack
+ * @returns {boolean}
+ */
+export function offersFocus(attack) {
+	const all = attackingActors(attack);
+	const mine = all.filter(askable({ owned: true }));
+	return (mine.length ? mine : all).some((actor) => !attackerImpaired(attack, actor.uuid) && Boolean(actor.system?.knowsFeat?.("focus")));
+}
 
 /**
  * An attacker's Abilities that roll a joint Attack's whole pool again (p62).

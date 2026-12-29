@@ -4,7 +4,7 @@ import { BOOK_PRINTS, bookTextPages, findBookText, withBookText } from "../rules
 import { routed } from "../rules/rulebook.js";
 import { rulebookPath } from "../rulebook/store.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ART_INDEX_HOOK, artIndexWritten, loadArtIndex } from "./art-index.js";
+import { ART_INDEX_HOOK, artIndexWritten, loadArtIndex, loadJson } from "./art-index.js";
 import { uploadFile } from "./files.js";
 import { openPdfUrl, withPage } from "./pdf.js";
 
@@ -91,7 +91,10 @@ async function catchUp(index) {
 		pdf = await openPdfUrl(routed(rulebookPath()));
 		const { texts } = await readBookText(pdf);
 		if (!Object.keys(texts).length) return;
-		const file = new File([JSON.stringify({ ...index, bookText: texts }, null, "\t")], INDEX_FILE, { type: "application/json" });
+		// Written over the file as it's kept, as printed: the index in hand has had its author's changes added since.
+		const printed = await loadJson(`${ART_ROOT}/${INDEX_FILE}`);
+		if (!printed) return;
+		const file = new File([JSON.stringify({ ...printed, bookText: texts }, null, "\t")], INDEX_FILE, { type: "application/json" });
 		if (!(await uploadFile(ART_ROOT, file))) return;
 		lay(texts);
 		await artIndexWritten();

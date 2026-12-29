@@ -15,6 +15,13 @@ export const escapeHTML = (text) => String(text)
 	.replaceAll("\"", "&quot;");
 
 /**
+ * @param {string[]} words
+ * @param {string} lang The language they're listed in, such as game.i18n.lang.
+ * @returns {string} Such as "Aldous, Bertrade and Cerys".
+ */
+export const listed = (words, lang) => new Intl.ListFormat(lang, { type: "conjunction" }).format(words);
+
+/**
  * @param {string} html
  * @returns {string} Its text alone, on one line.
  */
@@ -58,6 +65,13 @@ export function titleCase(text, { minorWords = MINOR_WORDS, apostrophes = false 
  * @returns {string} Each text that isn't empty as a paragraph of HTML.
  */
 export const paragraphs = (...texts) => texts.filter(Boolean).map((text) => `<p>${escapeHTML(text)}</p>`).join("");
+
+/**
+ * @param {string} credit Whose words they are, set in italics after them.
+ * @param {...string} texts As `paragraphs` takes them.
+ * @returns {string} HTML.
+ */
+export const creditedParagraphs = (credit, ...texts) => `${paragraphs(...texts)}<p><em>${escapeHTML(credit)}</em></p>`;
 
 /**
  * "The Heron" reads "the Heron" inside a sentence.
@@ -160,8 +174,13 @@ export const BULLET = /^[•●▪]\s*/;
 /** Words a wrapped line ends on in the middle of a sentence. */
 const JOINING_WORDS = new Set([
 	"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "its", "of", "on", "or", "than", "that", "the",
-	"their", "to", "with"
+	"their", "to", "with",
+	// As in "a random Bellringer".
+	"random"
 ]);
+
+/** What a wrapped line starts with where it carries on from a closed parenthesis: any word in lower case, but not dice, as "d8 trample" is an attack of its own. */
+const CARRIES_ON = /^(?!d\d)\p{Ll}/u;
 
 /**
  * @param {string} text
@@ -176,7 +195,9 @@ const openParentheses = (text) => (text.match(/\(/g)?.length ?? 0) - (text.match
  */
 function endsLine(line, next) {
 	if (openParentheses(line) > 0 || /[,;:&]$/.test(line)) return false;
-	if (/[.!?)]$/.test(line)) return true;
+	if (/[.!?]$/.test(line)) return true;
+	// "Hook (d8)" runs on into "or net (d6)", and a new line starts with a capital.
+	if (line.endsWith(")")) return !CARRIES_ON.test(next);
 	const lastWord = line.match(/(\p{L}+)$/u)?.[1].toLowerCase();
 	return /^\p{Lu}/u.test(next) && !JOINING_WORDS.has(lastWord);
 }
@@ -184,8 +205,8 @@ function endsLine(line, next) {
 /**
  * Put text the book wrapped to a narrow column back into the lines it was
  * written as. A printed line carries on into the next unless it ends a
- * sentence or a closed parenthesis, or the next starts a capitalised item after
- * a word a line could end on. A bullet always starts a new line.
+ * sentence, or a closed parenthesis the next doesn't carry on from in lower
+ * case, or the next starts a capitalised item after a word a line could end on. A bullet always starts a new line.
  * @param {string[]} lines As printed, top to bottom.
  * @param {object} [options]
  * @param {boolean} [options.bulleted] Whether every line after the first bullet belongs to a bullet, so only
@@ -213,6 +234,13 @@ export function logicalLines(lines, { bulleted = false } = {}) {
  * @returns {string} The text with its edges trimmed, or "" where there is none.
  */
 export const trimmedText = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * @param {unknown} value
+ * @param {number} most
+ * @returns {string} A name or a note on one line, trimmed, and cut to length.
+ */
+export const oneLine = (value, most) => trimmedText(value).replace(/\s+/g, " ").slice(0, most).trim();
 
 /**
  * Text as a search compares it: lower case, and with its accents taken off, so

@@ -2,7 +2,11 @@
       a GM can make one ahead of the game and give it to a player to pick up
       (p6). Only the name so far, with the chooser a click
       away. Choosing them, or filling the sheet in by hand, turns the page over
-      to the Knight's own; see module/sheets/KnightSheet.js. --}}
+      to the Knight's own; see module/sheets/KnightSheet.js. A GM may say which
+      Knight they are first, as where the players rolled theirs at the table:
+      the chooser then rolls only the rest. That's the player's to do, so the
+      GM's own page says who the Knight is ready for, and offers rolling them
+      there as a button no larger than filling in by hand, beside it. --}}
 <div class="bastionland-page bastionland-unchosen">
 	<header class="bastionland-header">
 		<div class="bastionland-header__text">
@@ -17,23 +21,47 @@
 	</header>
 
 	<section class="bastionland-unchosen__call">
-		<p class="bastionland-hint">{{unchosen.hint}}</p>
+		{{!-- The Knight they're set to be is marked as a name in it, so it's HTML. --}}
+		{{#if unchosen.ready}}<p class="bastionland-unchosen__ready">{{unchosen.ready}}</p>{{/if}}
+		<p class="bastionland-hint">{{{unchosen.hint}}}</p>
 		{{#if editable}}
+		{{#unless unchosen.handing}}
 		<button type="button" class="bastionland-button bastionland-unchosen__choose" data-action="chooseFresh">
-			<i class="fa-solid fa-chess-knight" inert></i> {{localize "bastionland.chooser.title"}}
+			<i class="fa-solid fa-chess-knight" inert></i> {{unchosen.choose}}
 		</button>
-		<button type="button" class="bastionland-unchosen__by-hand" data-action="fillByHand">{{localize "bastionland.unchosen.byHand"}}</button>
+		{{/unless}}
+		<div class="bastionland-unchosen__others">
+			{{#if unchosen.handing}}
+			<button type="button" class="bastionland-button" data-action="chooseFresh"><i class="fa-solid fa-dice" inert></i> {{unchosen.choose}}</button>
+			{{/if}}
+			<button type="button" class="bastionland-button" data-action="fillByHand"><i class="fa-solid fa-pen-nib" inert></i> {{localize "bastionland.unchosen.byHand"}}</button>
+		</div>
 		{{/if}}
-		{{#if unchosen.players.length}}
-		<p class="bastionland-line bastionland-unchosen__player">
-			<label class="bastionland-script" for="{{rootId}}-player">{{localize "bastionland.unchosen.player"}}</label>
-			<select id="{{rootId}}-player">
-				<option value="">{{localize "bastionland.unchosen.nobody"}}</option>
-				{{#each unchosen.players}}
-				<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
-				{{/each}}
-			</select>
-		</p>
+		{{#if (or unchosen.knights unchosen.players.length)}}
+		{{!-- The Referee's two say-sos, one under the other, their boxes in a column. --}}
+		<div class="bastionland-unchosen__referee">
+			{{#with unchosen.knights}}
+			<p class="bastionland-line bastionland-unchosen__row bastionland-unchosen__knight">
+				<label class="bastionland-script" for="{{@root.rootId}}-knight">{{localize "bastionland.unchosen.knight"}}</label>
+				<select id="{{@root.rootId}}-knight" data-search="{{localize 'bastionland.chooser.search'}}" data-search-none="{{localize 'bastionland.chooser.noMatch'}}">
+					<option value="">{{localize "bastionland.unchosen.theirChoice"}}</option>
+					{{#with other}}<option value="{{value}}" selected>{{label}}</option>{{/with}}
+					{{> "bastionland.book-own-options" book=book own=own}}
+				</select>
+			</p>
+			{{/with}}
+			{{#if unchosen.players.length}}
+			<p class="bastionland-line bastionland-unchosen__row bastionland-unchosen__player">
+				<label class="bastionland-script" for="{{rootId}}-player">{{localize "bastionland.unchosen.player"}}</label>
+				<select id="{{rootId}}-player">
+					<option value="">{{localize "bastionland.unchosen.nobody"}}</option>
+					{{#each unchosen.players}}
+					<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+					{{/each}}
+				</select>
+			</p>
+			{{/if}}
+		</div>
 		{{/if}}
 	</section>
 </div>

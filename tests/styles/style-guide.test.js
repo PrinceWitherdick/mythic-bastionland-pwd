@@ -40,6 +40,10 @@ describe("the style guide", () => {
 
 	it("rounds a corner on the page by 3px, never Foundry's 4px", () => {
 		expect(lines(/border-radius:[^;]*\b4px/)).toEqual([]);
+		// Foundry gives every field a 4px corner of its own.
+		const field = rules().find(({ selector }) => selector.startsWith(":where(.bastionland-page, .bastionland-dialog .window-content) :where(input"));
+		expect(field, "the rule for a field").toBeDefined();
+		expect(field.body).toMatch(/border-radius:\s*3px/);
 	});
 
 	it("draws small capitals from the Caps face, not by shrinking the body face's capitals", () => {
@@ -77,9 +81,63 @@ describe("the style guide", () => {
 	it("draws headings and hints the Knight sheet's way", () => {
 		const hint = rules().find(({ path, selector }) => path.endsWith("mythic-bastionland.css") && selector === ".bastionland-hint");
 		expect(hint.body).toMatch(/font-style:\s*italic/);
+		for (const selector of [/^\.bastionland-page \.hint,\s*\.bastionland-card \.hint$/, /^\.bastionland-dialog \.hint$/]) {
+			expect(rules().find((rule) => selector.test(rule.selector))?.body, String(selector)).toMatch(/font-style:\s*italic/);
+		}
 		for (const { selector, body } of rules()) {
 			if (/(__heading|__section-title|__due-title|legend)$/.test(selector)) expect(body, selector).not.toMatch(/font-weight:\s*bold/);
 		}
+	});
+
+	/**
+	 * A Settings group is mostly descriptions, and a run of italic is hard to read.
+	 * The line that opens the page is outside every group, and slants as any page's hint does.
+	 */
+	it("stands a Settings group's descriptions upright, and leaves the page's opening line a hint", () => {
+		const upright = rules().find(({ path, selector }) => path.endsWith("settings.css") && selector === ".bastionland-settings__group .bastionland-hint");
+		expect(upright, "a Settings group's rule for a hint").toBeDefined();
+		expect(upright.body).toMatch(/font-style:\s*normal/);
+		for (const { path, selector, body } of rules()) {
+			if (path.endsWith("settings.css") && selector !== upright.selector && /\.bastionland-hint$/.test(selector)) expect(body, selector).not.toMatch(/font-style/);
+		}
+		const page = readFileSync(join(root, "templates/actor/parts/settings-tab.hbs"), "utf8");
+		expect(page).toMatch(/<div class="bastionland-settings" data-viewable>\s*<p class="bastionland-hint">\{\{localize "bastionland\.settingsTab\.intro"\}\}<\/p>/);
+	});
+
+	/** The Phase's end is mostly rules in groups, so those stand upright too; the line saying where the Company stands slants. */
+	it("stands the rules in the Phase's end's groups upright, and leaves its opening line a hint", () => {
+		const upright = rules().find(({ selector }) => selector === ".bastionland-phase-end fieldset .hint");
+		expect(upright?.body).toMatch(/font-style:\s*normal/);
+		const window = readFileSync(join(root, "templates/dialogs/phase-end.hbs"), "utf8");
+		expect(window.slice(0, window.indexOf("<fieldset>"))).toContain('<p class="hint">{{where}}</p>');
+	});
+
+	/** Ending a session: the line that opens the window is the only one that slants. */
+	it("stands everything in the session's end upright but its opening line", () => {
+		const upright = rules().find(({ selector }) => selector === ".bastionland-session-end__section :is(.bastionland-hint, .bastionland-empty)");
+		expect(upright?.body).toMatch(/font-style:\s*normal/);
+		for (const { selector, body } of rules()) {
+			if (selector.includes(".bastionland-session-end")) expect(body, selector).not.toMatch(/font-style:\s*italic/);
+		}
+		const window = readFileSync(join(root, "templates/apps/session-end.hbs"), "utf8");
+		const opening = window.slice(0, window.indexOf("<section"));
+		expect(opening).toContain('<p class="bastionland-hint">{{localize "bastionland.sessionEnd.hint"}}</p>');
+	});
+
+	/**
+	 * An item's window draws its fieldsets as a dialog does, and its gaps alone part
+	 * its groups: chat.css comes later, so the window's own gap must outweigh the
+	 * dialog's (0,1,1), and Foundry's margin round a hint would come on top of it.
+	 */
+	it("draws an item window's fieldsets as a dialog's, its groups evenly apart", () => {
+		const body = (selector) => rules().find((rule) => rule.selector === selector)?.body;
+		expect(body(":is(.bastionland-dialog, .bastionland-item-window) fieldset")).toMatch(/background:/);
+		expect(body(":is(.bastionland-dialog, .bastionland-item-window) legend")).toMatch(/var\(--bastionland-font-caps\)/);
+		const gap = /(?:^|\s)gap:\s*0\.9rem/;
+		expect(body(".bastionland-page--item")).toMatch(gap);
+		expect(body(".bastionland-page--railed .bastionland-rail-dialog__page")).toMatch(gap);
+		expect(body(".bastionland-page--item fieldset:not(.bastionland-qualities)")).toMatch(gap);
+		expect(body(".bastionland-page--item .hint")).toMatch(/margin:\s*0/);
 	});
 
 	/**

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { declarations } from "../mocks/css.js";
 
 const root = join(import.meta.dirname, "..", "..");
 const css = readFileSync(join(root, "styles", "mythic-bastionland.css"), "utf8");
@@ -24,19 +25,8 @@ const INSIDE = ["bastionland-score__abbr", "bastionland-score__tail", "bastionla
 /** The `display: contents` wrapper standing for a row without taking a cell of its own. */
 const ROW = "bastionland-score";
 
-/**
- * The declarations of one rule, by its exact selector.
- * @param {string} selector
- * @returns {Record<string, string>}
- */
-function rule(selector) {
-	const pattern = new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{\r?\n([\\s\\S]*?)^\\}`, "m");
-	const found = pattern.exec(css);
-	expect(found, `no ${selector} rule in mythic-bastionland.css`).not.toBeNull();
-	return Object.fromEntries(
-		[...found[1].matchAll(/^\t([\w-]+):\s*([^;]+);/gm)].map((match) => [match[1], match[2].trim()])
-	);
-}
+/** What one rule declares, by its exact selector. */
+const rule = (selector) => declarations(css, selector);
 
 /**
  * The tracks of a `grid-template-columns`, keeping each `minmax()` whole.
@@ -79,6 +69,10 @@ function sections() {
 		}
 	}
 	expect(found.length, "scores sections found to check").toBeGreaterThan(0);
+	// The Squire and Steed cards' own, to read only.
+	const card = readFileSync(join(root, "templates", "actor", "parts", "glance-scores.hbs"), "utf8").replace(/\r/g, "");
+	const [, grid] = /<div class="bastionland-scores bastionland-scores--card">([\s\S]*?)\n<\/div>/.exec(card);
+	found.push(["glance-scores.hbs", grid]);
 	return found;
 }
 
@@ -92,6 +86,7 @@ describe("the scores grid on the Knight, Squire, NPC and Structure sheets", () =
 	it("declares exactly as many columns as the cells are pinned to", () => {
 		const columns = tracks(rule(".bastionland-scores")["grid-template-columns"]);
 		expect(columns).toHaveLength(Math.max(...Object.values(CELLS)));
+		expect(tracks(rule(".bastionland-scores--card")["grid-template-columns"])).toHaveLength(columns.length);
 	});
 
 	/*

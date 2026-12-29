@@ -14,6 +14,7 @@ import { DIE_SIZES, dieMaker } from "./attack.js";
  * @property {string} [itemName] That weapon's name, as the dice are listed.
  * @property {string} [against] The actor it counts against, by uuid: it joins only a blow at them (p42).
  * @property {string} [againstName] Their name, as the dice are listed.
+ * @property {boolean} [once] Gone once a blow has had it, as a die for their next Attack only is.
  */
 
 /**
@@ -29,7 +30,8 @@ export function lastingOf(flag) {
 			label: String(die.label ?? ""),
 			...(die.melee ? { melee: true } : {}),
 			...(typeof die.item === "string" && die.item ? { item: die.item, itemName: String(die.itemName ?? "") } : {}),
-			...(typeof die.against === "string" && die.against ? { against: die.against, againstName: String(die.againstName ?? "") } : {})
+			...(typeof die.against === "string" && die.against ? { against: die.against, againstName: String(die.againstName ?? "") } : {}),
+			...(die.once ? { once: true } : {})
 		}));
 }
 
@@ -93,6 +95,21 @@ export function temperedDie(attack, { dealer, die }) {
  * @returns {LastingDie[]}
  */
 export const withLasting = (list, dice) => [...lastingOf(list), ...lastingOf(dice)];
+
+/**
+ * @param {unknown} list The dice kept so far.
+ * @param {LastingDie[]} spent Dice a blow has had, each of which goes once.
+ * @returns {LastingDie[]} The rest: for each one spent, the first kept die just like it is dropped.
+ */
+export function withoutSpent(list, spent) {
+	const kept = lastingOf(list);
+	const same = (a, b) => a.faces === b.faces && a.label === b.label && (a.against ?? "") === (b.against ?? "") && Boolean(a.once) === Boolean(b.once);
+	for (const die of lastingOf(spent)) {
+		const at = kept.findIndex((each) => same(each, die));
+		if (at >= 0) kept.splice(at, 1);
+	}
+	return kept;
+}
 
 /**
  * @param {unknown} list The dice kept so far.

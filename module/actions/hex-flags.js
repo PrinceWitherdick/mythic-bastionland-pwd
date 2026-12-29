@@ -1,7 +1,7 @@
 import { warn } from "../chat/cards.js";
 import { deletionEntry, replacementEntry } from "../compat.js";
 import { changedHexes } from "../rules/journey.js";
-import { serialWrites } from "../rules/queue.js";
+import { keyedSerialWrites } from "../rules/queue.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { expansionUnderWay, isRealmScene } from "./realm.js";
 
@@ -19,35 +19,57 @@ import { expansionUnderWay, isRealmScene } from "./realm.js";
  * @param {number} options.version Written beside the hexes.
  * @param {(scene: Scene) => {hexes: Record<string, object>}} options.read The flag as it stands.
  * @param {(after: object) => object} [options.besides] Other keys of the flag to write, by their own names.
- * @returns {(scene: Scene, edit: (before: object) => object) => Promise<boolean>} Changes the
- *   flag on a Realm Scene by `edit`, which hands back what it was given where nothing changes,
- *   and a new record only for the hexes it changes. Says whether anything was written.
+ * @returns {((scene: Scene, edit: (before: object) => object) => Promise<boolean>) & {change: (edit: (before: object) => object) => HexFlagChange}}
+ *   Changes the flag on a Realm Scene by `edit`, which hands back what it was given where nothing changes,
+ *   and a new record only for the hexes it changes. Says whether anything was written. Its `change` is the
+ *   same edit made up for writeHexFlags, to go in one write with another flag's.
  */
 export function hexFlagEditor({ flag, version, read, besides = () => ({}) }) {
-	const queue = serialWrites();
 	const flagPath = (...parts) => `flags.${SYSTEM_ID}.${flag}.${parts.join(".")}`;
-	return (scene, edit) => {
-		if (!game.user.isGM || !isRealmScene(scene)) return Promise.resolve(false);
-		if (refusedWhileExpanding(scene)) return Promise.resolve(false);
-		return queue(async () => {
-			// An expansion begun while this write waited its turn.
-			if (refusedWhileExpanding(scene)) return false;
-			const before = read(scene);
-			const after = edit(before);
-			const keys = after === before ? [] : changedHexes(before, after);
-			if (!keys.length) return false;
-			const update = { [flagPath("version")]: version };
-			for (const [key, value] of Object.entries(besides(after))) update[flagPath(key)] = value;
-			// A hex forgotten is a key taken out, rather than an empty record left behind.
-			for (const key of keys) {
-				const record = after.hexes[key];
-				const [path, value] = record ? replacementEntry(flagPath("hexes", key), record) : deletionEntry(flagPath("hexes", key));
-				update[path] = value;
-			}
-			await scene.update(update);
-			return true;
-		});
+	const change = (edit) => (scene) => {
+		const before = read(scene);
+		const after = edit(before);
+		const keys = after === before ? [] : changedHexes(before, after);
+		if (!keys.length) return {};
+		const update = { [flagPath("version")]: version };
+		for (const [key, value] of Object.entries(besides(after))) update[flagPath(key)] = value;
+		// A hex forgotten is a key taken out, rather than an empty record left behind.
+		for (const key of keys) {
+			const record = after.hexes[key];
+			const [path, value] = record ? replacementEntry(flagPath("hexes", key), record) : deletionEntry(flagPath("hexes", key));
+			update[path] = value;
+		}
+		return update;
 	};
+	return Object.assign((scene, edit) => writeHexFlags(scene, [change(edit)]), { change });
+}
+
+/** One queue a Scene for every such flag, so a write to several of them waits on each write to that Scene before it. */
+const queues = keyedSerialWrites();
+
+/**
+ * @typedef {(scene: Scene) => object} HexFlagChange Reads one flag as it stands and gives its part of the Scene's
+ *   update, empty where nothing changes.
+ */
+
+/**
+ * Change several of these flags in one write, so everybody is sent the Scene
+ * once, and all of it is written or none is. GMs only.
+ * @param {Scene} scene
+ * @param {HexFlagChange[]} changes Each from a hexFlagEditor's `change`, one for a flag.
+ * @returns {Promise<boolean>} Whether anything was written.
+ */
+export function writeHexFlags(scene, changes) {
+	if (!game.user.isGM || !isRealmScene(scene)) return Promise.resolve(false);
+	if (refusedWhileExpanding(scene)) return Promise.resolve(false);
+	return queues(scene.id)(async () => {
+		// An expansion begun while this write waited its turn.
+		if (refusedWhileExpanding(scene)) return false;
+		const update = Object.assign({}, ...changes.map((change) => change(scene)));
+		if (!Object.keys(update).length) return false;
+		await scene.update(update);
+		return true;
+	});
 }
 
 /**

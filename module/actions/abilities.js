@@ -2,7 +2,7 @@ import { confirmDialog, inputDialog } from "../apps/ui.js";
 import { loadArtIndex } from "../book-art/art-index.js";
 import { knightWithLists } from "../book-art/myth-tables.js";
 import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
-import { BOOK_EFFECT_PAGES, KIT_WEAPON_KEYS, LINKED_KIT_FIELDS, LINKED_KIT_PAGES, POWER_KIT_PAGES, kitCatchUp, kitForPage, kitWeapons } from "../rules/ability-kits.js";
+import { BOOK_EFFECT_PAGES, KIT_WEAPON_KEYS, LATER_KIT_PAGES, LINKED_KIT_FIELDS, LINKED_KIT_PAGES, POWER_KIT_PAGES, kitCatchUp, kitForPage, kitWeapons } from "../rules/ability-kits.js";
 import { canTurnDie } from "../rules/attack.js";
 import { SIGIL_MAX, abilitiesWith, etchUpdate, fadedUpdate, sigilChoices } from "../rules/ability-uses.js";
 import { knightEntryByType } from "../rules/knight-tables.js";
@@ -17,8 +17,7 @@ import { onCalendarWrites } from "./calendar.js";
 import { announceFallenKnight } from "./fallen.js";
 import { causedBy } from "./ledger.js";
 import { rollVirtueLosses } from "./virtue-loss.js";
-import { worldKnights } from "./knights.js";
-import { isKnight } from "../rules/knight-types.js";
+import { worldKnights, writableKnights } from "./knights.js";
 
 /**
  * What some Abilities do outside an Attack, from their row on the sheet: a
@@ -306,8 +305,7 @@ export async function fillAbilityKits({ pages = null, fields = null, weapons: gi
 	const index = await loadArtIndex().catch(() => null);
 	if (!index) return;
 	const names = kitWeaponNames();
-	for (const actor of game.actors) {
-		if (!isKnight(actor) || !actor.canUserModify(game.user, "update")) continue;
+	for (const actor of writableKnights()) {
 		const entry = knightEntryByType(index, actor.system.knightType);
 		if (pages && !pages.includes(entry?.page)) continue;
 		const kit = entry?.ability ? kitForPage(entry.page) : null;
@@ -338,6 +336,12 @@ export const POWER_KITS_STEP = "abilityKitsPowers";
 /** A world setup step: fillAbilityKits for POWER_KIT_PAGES. */
 export const fillPowerKits = () => fillAbilityKits({ pages: POWER_KIT_PAGES });
 
+/** The step doing the same for the Knights the audit of 2026-12-24 gave kits, LATER_KIT_PAGES. */
+export const LATER_KITS_STEP = "abilityKitsLater";
+
+/** A world setup step: fillAbilityKits for LATER_KIT_PAGES. */
+export const fillLaterKits = () => fillAbilityKits({ pages: LATER_KIT_PAGES });
+
 /** The world setup step giving Knights made from an older import the list of choices their Ability ends on. */
 export const ABILITY_LISTS_STEP = "abilityLists";
 
@@ -353,8 +357,7 @@ export async function fillAbilityLists() {
 	const index = await loadArtIndex().catch(() => null);
 	if (!index) return;
 	let waiting = false;
-	for (const actor of game.actors) {
-		if (!isKnight(actor) || !actor.canUserModify(game.user, "update")) continue;
+	for (const actor of writableKnights()) {
 		const stale = knightEntryByType(index, actor.system.knightType);
 		if (!stale || !["ability", "passion"].some((part) => wantsList(stale[part]))) continue;
 		if (!rulebookPath()) {

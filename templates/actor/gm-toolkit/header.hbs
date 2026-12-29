@@ -27,6 +27,10 @@
 			{{/if}}
 		</div>
 	</div>
+	{{!-- Draw Straws: the cup comes up on every screen, and the Company's Knights pull from it. --}}
+	<button type="button" class="bastionland-gm-toolkit__straws" data-action="drawStraws" aria-label="{{localize 'bastionland.straws.openHint'}}" data-tooltip="{{localize 'bastionland.straws.openHint'}}" data-tooltip-direction="DOWN">
+		<i class="fa-solid fa-wheat-awn" inert></i>
+	</button>
 	{{!-- The rulebook, as on Stonetop's toolkit, beside the calendar and centred with it and the portrait. A world
 	      with no copy yet draws it dimmed, and it opens the window that points the world at one. --}}
 	<button type="button" class="bastionland-gm-toolkit__book{{#unless rulebook.have}} is-unset{{/unless}}" data-action="openRulebook" aria-label="{{rulebook.tooltip}}" data-tooltip="{{rulebook.tooltip}}" data-tooltip-direction="DOWN">

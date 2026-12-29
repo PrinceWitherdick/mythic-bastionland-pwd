@@ -3,7 +3,8 @@ import { waitDialog } from "./ui.js";
 import { awardGlory } from "../actions/glory.js";
 import { offCourseNow, rollTravellingBlind } from "../actions/landmarks.js";
 import { clearOffCourse } from "../actions/off-course.js";
-import { eventLabel, markSeasonEvent, seasonEventsNow, stageLabel } from "../actions/season-events.js";
+import { refereeButtons, runRefereeExtra } from "../actions/referee-extras.js";
+import { eventLabel, markSeasonEvent, monthNamesOn, seasonEventsNow, stageLabel } from "../actions/season-events.js";
 import { advancePhase, announcePhase, journeyToDistantRealm, turnAge, turnSeason, weeksPass } from "../actions/time.js";
 import { t } from "../chat/cards.js";
 import { GLORY_BUTTONS } from "../rules/glory.js";
@@ -25,6 +26,7 @@ export const TIME_ACTIONS = Object.freeze({
 	nextPhase: () => advancePhase(),
 	weeksPass: () => weeksPass(),
 	markSeasonEvent: (_event, target) => markSeasonEvent(target.dataset.event),
+	refereeExtra: (_event, target) => runRefereeExtra(target.dataset.extra),
 	travellingBlind: () => rollTravellingBlind(),
 	holdCourse: () => clearOffCourse(),
 	turnSeason: () => turnSeason(),
@@ -61,17 +63,21 @@ export function seasonEventLine(event, season) {
  * lists them: in order, each with the book's words, each saying whether it has
  * come to pass, and a line naming where the Weeks step carries the group.
  * @param {import("../rules/time.js").Calendar} calendar
- * @returns {{byname: string, events: object[], nextLine: string}}
+ * @returns {{byname: string, events: object[], nextLine: string, extras: object[]}}
  */
 function seasonEventsContext(calendar) {
 	const { events, next } = seasonEventsNow(calendar);
 	const season = t(`time.seasons.${calendar.season}`);
+	// With the months named, the month the Season has reached: the one its last event fell in, or its first.
+	const reached = events.filter((event) => event.passed).at(-1)?.stage ?? events[0]?.stage;
 	return {
+		...(monthNamesOn() && reached ? { month: t("time.months.now", { month: t(`time.months.${calendar.season}.${reached}`) }) } : {}),
 		byname: t(`time.seasonBynames.${calendar.season}`),
 		events: events.map((event) => seasonEventLine(event, calendar.season)),
 		nextLine: next
 			? t(next.collection ? "time.events.nextIsEnd" : "time.events.nextIs", { event: eventLabel(next.key) })
-			: t("time.events.nothingLeft", { season })
+			: t("time.events.nothingLeft", { season }),
+		extras: refereeButtons("timePage")
 	};
 }
 
@@ -107,11 +113,14 @@ export async function setCalendarByHand({ season, phase, age }) {
 	if (!game.user.isGM) return undefined;
 	const calendar = getCalendar();
 	const count = (value, fallback) => (Number.isInteger(Number(value)) && Number(value) >= 1 ? Number(value) : fallback);
+	const newAge = age === undefined ? calendar.age : count(age, calendar.age);
 	const changed = {
 		...calendar,
 		season: SEASONS.includes(season) ? season : calendar.season,
 		phase: PHASES.includes(phase) ? phase : calendar.phase,
-		age: age === undefined ? calendar.age : count(age, calendar.age)
+		age: newAge,
+		// Another Age began in another year, which normalizeCalendar works out.
+		...(newAge === calendar.age ? {} : { ageYear: undefined })
 	};
 	const result = await setCalendar(changed);
 	if (changed.phase !== calendar.phase) await announcePhase(changed);

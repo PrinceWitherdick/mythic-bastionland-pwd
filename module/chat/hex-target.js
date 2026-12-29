@@ -17,10 +17,11 @@ const SELECTOR = "[data-hex-target]";
  * What a card's template needs for the chip, through the bastionland.hex-target partial.
  * @param {{col: number, row: number}} hex
  * @param {Scene|null} scene The Realm it's in.
+ * @param {string} [label] The chip's words, where they say more than the hex's own label. Passed in rather than put over
+ *   it after, so the chip is centred for the words it shows.
  * @returns {{key: string, scene: string, label: string, smallCaps: boolean}}
  */
-export function hexTarget(hex, scene) {
-	const label = hexLabel(hex, scene);
+export function hexTarget(hex, scene, label = hexLabel(hex, scene)) {
 	return { key: hexKey(hex), scene: scene?.id ?? "", label, smallCaps: smallCapsLabel(label) };
 }
 

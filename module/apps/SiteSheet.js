@@ -1,6 +1,15 @@
+import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
+import { hexLabel } from "../actions/hex-names.js";
+import { isRealmScene } from "../actions/realm.js";
+import { setSiteHex, siteHex, siteHexFlag, siteHexWords } from "../actions/site-hex.js";
 import { hasSiteJournal, openSiteJournal } from "../actions/site-journals.js";
+import { choosePicture } from "../actions/choose-picture.js";
+import { announceSitePicture, openSitePicture } from "../actions/site-pictures.js";
 import { readSite, siteUpdate } from "../actions/sites.js";
-import { t } from "../chat/cards.js";
+import { travelsRealmChoice, viewAndShowHex } from "../actions/travels.js";
+import { t, warn } from "../chat/cards.js";
+import { hexTarget, ringHexesOnHover } from "../chat/hex-target.js";
+import { picturesContext } from "../rules/pictures.js";
 import { emptyHistory, recordChange, stepHistory } from "../rules/history.js";
 import { serialWrites } from "../rules/queue.js";
 import { createRandom, randomSeed } from "../rules/random.js";
@@ -16,8 +25,10 @@ import {
 	SITE_PRESETS,
 	STEP_CAN_ROLL,
 	STEP_ROLLS,
+	addSitePicture,
 	applySiteForm,
 	clearSite,
+	findSitePicture,
 	isBlankSite,
 	markPoint,
 	markedPoints,
@@ -25,6 +36,7 @@ import {
 	numberedPoints,
 	playerView,
 	pointCounts,
+	removeSitePicture,
 	revealEntrance,
 	revealEverything,
 	revealPoint,
@@ -35,13 +47,19 @@ import {
 	setEntrance,
 	setRoute,
 	setRules,
+	shownSitePictures,
+	showSitePicture,
 	siteEdge,
+	sitePicturesAt,
 	siteSteps
 } from "../rules/sites.js";
-import { escapeHTML } from "../rules/text.js";
+import { HeaderMenuMixin } from "../sheets/header-menu.js";
+import { ViewableMixin } from "../sheets/viewable.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { askForHex } from "./ask-hex.js";
 import { KeepDraftMixin } from "./keep-draft.js";
-import { confirmDialog, undoRedoKey } from "./ui.js";
+import { openHex } from "./TravelsPlaces.js";
+import { confirmDelete, confirmDialog, pictureOf, renderWhenIdle, undoRedoKey } from "./ui.js";
 
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -69,9 +87,12 @@ const STATE_ICONS = Object.freeze({
  * Referees draw the Site, or roll whatever part of it isn't done, and reveal
  * it as it's explored. Players who can see the entry get the map alone,
  * showing only what they've found, and it follows the Referee's changes
- * because Foundry redraws a sheet whenever its document changes.
+ * because Foundry redraws a sheet whenever its document changes. Under it are
+ * the pictures the Referee has shown them, each opening larger: Foundry
+ * disables every control for someone who can't change the Site, so those are
+ * marked `data-viewable`.
  */
-export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {
+export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2)))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "bastionland", "bastionland-site-window"],
 		position: { width: 1040, height: 800 },
@@ -99,7 +120,15 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 			undo: SiteSheet.#onUndo,
 			redo: SiteSheet.#onRedo,
 			showPlayers: SiteSheet.#onShowPlayers,
-			journal: SiteSheet.#onJournal
+			journal: SiteSheet.#onJournal,
+			showHex: SiteSheet.#onShowHex,
+			chooseHex: SiteSheet.#onChooseHex,
+			leaveHex: SiteSheet.#onLeaveHex,
+			addPicture: SiteSheet.#onAddPicture,
+			openPicture: SiteSheet.#onOpenPicture,
+			showPicture: SiteSheet.#onShowPicture,
+			hidePicture: SiteSheet.#onHidePicture,
+			removePicture: SiteSheet.#onRemovePicture
 		}
 	};
 
@@ -130,9 +159,26 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 	/** Each change waits for the one before, so it works from the Site as that one left it. */
 	#writing = serialWrites();
 
+	/** @type {number|null} The hook that follows changes to the Realm the Site is in. */
+	#realmHook = null;
+
 	/** @override */
 	get title() {
 		return this.document.name;
+	}
+
+	/** @returns {{mode: string, selected: SiteSelection|null}|null} What clicking the map does and what's selected on it, kept over a reload. Players have neither. */
+	get keptView() {
+		return this.isEditable ? { mode: this.#mode, selected: this.#selected } : null;
+	}
+
+	/**
+	 * Take up what a reload interrupted, before the first draw, which lets go of a selection no longer there.
+	 * @param {{mode?: string, selected?: SiteSelection|null}} view What `keptView` last gave.
+	 */
+	takeUpView({ mode, selected }) {
+		if (SITE_MODES.includes(mode)) this.#mode = mode;
+		this.#selected = selected ?? null;
 	}
 
 	/** @override */
@@ -233,7 +279,9 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 				active: foundry.utils.objectsEqual(rules, site.rules)
 			})),
 			name: this.document.name,
+			place: this.#place(),
 			notes: site.notes,
+			pictures: this.#pictures(site, null),
 			journal: hasSiteJournal(this.document, site),
 			entrances: ENTRANCE_KINDS.flatMap((kind) => numberedPoints(site)
 				.filter((key) => site.points[key].entrance === kind)
@@ -266,6 +314,8 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 					placeholder: t(`sites.points.${kind}.placeholder`),
 					fieldLabel: t("sites.map.point", { number, kind: label }),
 					found: this.#foundToggle(found),
+					pictures: this.#pictures(site, key),
+					addPicture: t("sitePictures.addToPoint", { number }),
 					routes: routesFrom(site, key).map(({ to, kind: route, text: note }) => ({
 						glyph: kindGlyph("routes", route),
 						label: t(`sites.routes.${route}.to`, { number: to }),
@@ -274,6 +324,27 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 				};
 			})
 		};
+	}
+
+	/**
+	 * @returns {object|null} The hex the Site is in, as a chip; empty while it's in none. Null for anyone but a GM,
+	 *   who alone may say where it is.
+	 */
+	#place() {
+		if (!game.user.isGM) return null;
+		const place = siteHex(this.document);
+		return place ? hexTarget(place.hex, place.scene, siteHexWords(place, canvas?.scene)) : {};
+	}
+
+	/**
+	 * @param {Site} site
+	 * @param {string|null} at A position, or null for the Site as a whole.
+	 * @returns {{list: import("../rules/sites.js").SitePicture[], full: boolean, max: number, maxCaption: number}}
+	 *   The Referee's pictures kept there, and whether there's room for another.
+	 */
+	#pictures(site, at) {
+		const { list, max } = sitePicturesAt(site, at);
+		return picturesContext(list, max);
 	}
 
 	/**
@@ -396,6 +467,7 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 		const legend = (group, kinds) => kinds.map((kind) => ({ glyph: kindGlyph(group, kind), label: t(`sites.${group}.${kind}.label`) }));
 		return {
 			empty: !view.points.length && !view.glimpsed.length && !view.routes.length && !view.entrances.length,
+			pictures: shownSitePictures(site),
 			legend: [...legend("points", POINT_KINDS), ...legend("routes", ROUTE_KINDS), ...legend("entrances", ENTRANCE_KINDS)]
 		};
 	}
@@ -407,6 +479,12 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 		// The bar's number is a choice rather than a button. Having no name, it sends nothing with the form.
 		this.element.addEventListener("change", (event) => {
 			if (event.target.matches?.("[data-change='numberPoint']")) this.#renumber(Number(event.target.value));
+		});
+		if (!game.user.isGM) return;
+		// The Site's hex is ringed on the map while its chip is pointed at, and named anew as the Realm changes.
+		ringHexesOnHover(this.element, "[data-action='showHex']", () => siteHex(this.document) ?? { scene: null, hex: null });
+		this.#realmHook = Hooks.on(TRAVELS_CHANGED_HOOK, (sceneId) => {
+			if (siteHexFlag(this.document)?.scene === sceneId) renderWhenIdle(this, { parts: ["key"] });
 		});
 	}
 
@@ -543,18 +621,23 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 	/** @override */
 	_onClose(options) {
 		super._onClose(options);
-		const entry = this.document;
-		const discard = this.discardIfBlank && game.user.isGM;
+		if (this.#realmHook !== null) Hooks.off(TRAVELS_CHANGED_HOOK, this.#realmHook);
+		this.#realmHook = null;
+		const discard = this.discardIfBlank;
 		this.discardIfBlank = false;
 		this.#selected = null;
 		this.#shownInKey = null;
 		this.#steps = emptyHistory();
-		// A Site made with New Site and closed untouched leaves no empty entry behind.
-		if (discard) {
-			this.#writing.settled().then(() => {
-				if (game.journal.has(entry.id) && isBlankSite(readSite(entry)) && entry.name === t("sites.defaultName")) return entry.delete();
-			}).catch((error) => console.error(`${SYSTEM_ID} | Couldn't discard the empty Site ${entry.name}`, error));
-		}
+		if (discard) this.#discardBlank();
+	}
+
+	/** A Site made with New Site and closed untouched leaves no empty entry behind. */
+	#discardBlank() {
+		if (!game.user.isGM) return;
+		const entry = this.document;
+		this.#writing.settled().then(() => {
+			if (game.journal.has(entry.id) && isBlankSite(readSite(entry)) && entry.name === t("sites.defaultName")) return entry.delete();
+		}).catch((error) => console.error(`${SYSTEM_ID} | Couldn't discard the empty Site ${entry.name}`, error));
 	}
 
 	/* -------------------------------------------- */
@@ -701,7 +784,7 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 		const confirmed = await confirmDialog({
 			title: t("sites.clearTitle", { name: this.document.name }),
 			icon: "fa-solid fa-eraser",
-			message: escapeHTML(t("sites.clearConfirm"))
+			message: t("sites.clearConfirm")
 		});
 		if (!confirmed) return;
 		this.#selected = null;
@@ -749,5 +832,114 @@ export class SiteSheet extends KeepDraftMixin(HandlebarsApplicationMixin(Documen
 	 */
 	static #onJournal() {
 		return openSiteJournal(this.document);
+	}
+
+	/**
+	 * The Site's hex: shown on the map to this GM alone, and opened in Places.
+	 * @this {SiteSheet}
+	 */
+	static async #onShowHex() {
+		const place = siteHex(this.document);
+		if (place && await viewAndShowHex(place.scene, place.hex)) openHex(place);
+	}
+
+	/**
+	 * Say which hex the Site is in: one of the Realm on the map, or else of the
+	 * Realm it's in already, or the one Places would open on.
+	 * @this {SiteSheet}
+	 */
+	static async #onChooseHex() {
+		if (!game.user.isGM) return;
+		const scene = isRealmScene(canvas?.scene) ? canvas.scene : travelsRealmChoice(siteHexFlag(this.document)?.scene).scene;
+		if (!scene) {
+			warn("myths.noRealm");
+			return;
+		}
+		// Folded away while the hex is asked for, the window can be closed, which mustn't delete the Site being placed.
+		const discard = this.discardIfBlank;
+		this.discardIfBlank = false;
+		const hex = await askForHex(this, scene, {
+			pick: t("siteHex.pick"),
+			label: (at) => t("siteHex.pickHere", { hex: hexLabel(at, scene) }),
+			title: t("siteHex.askTitle", { realm: scene.name }),
+			icon: "fa-solid fa-location-dot",
+			ok: t("siteHex.put")
+		});
+		if (hex) {
+			// A Site given a hex by hand is meant to be kept, though nothing is drawn on it yet. It may be deleted by now.
+			if (this.document.collection?.has(this.document.id)) await setSiteHex(this.document, { scene, hex });
+		} else if (discard) {
+			// They gave up, so a blank one goes as it would have: when the window closes, or now if it has.
+			if (this.rendered) this.discardIfBlank = true;
+			else this.#discardBlank();
+		}
+	}
+
+	/**
+	 * The cross beside the hex: the Site is in no hex. Nothing written goes, and it can be put back.
+	 * @this {SiteSheet}
+	 */
+	static #onLeaveHex() {
+		return setSiteHex(this.document, null);
+	}
+
+	/**
+	 * Show the players a picture: it's theirs under their map from then, and
+	 * opens on the screen of everyone signed in. A caption typed just before
+	 * the click is written first, as each change waits for the one before.
+	 * @param {string} id The picture's.
+	 * @returns {Promise<void>}
+	 */
+	async #showPicture(id) {
+		await this.#write((site) => showSitePicture(site, id, true));
+		const picture = findSitePicture(readSite(this.document), id);
+		// A write that didn't land shows nothing: the players couldn't find it again.
+		if (picture?.shown) announceSitePicture(this.document, picture);
+	}
+
+	/**
+	 * Add a Picture, for the Site or for one of its points: choose one, and keep it.
+	 * @this {SiteSheet}
+	 */
+	static #onAddPicture(_event, target) {
+		if (!this.isEditable) return;
+		const at = target.dataset.point || null;
+		return choosePicture({
+			read: () => sitePicturesAt(readSite(this.document), at),
+			full: at ? "sitePictures.fullPoint" : "sitePictures.full",
+			already: "sitePictures.already",
+			keep: (picture) => this.#write((site) => addSitePicture(site, at, picture))
+		});
+	}
+
+	/**
+	 * A picture's tile: open it larger. Players have this too, for what they were shown.
+	 * @this {SiteSheet}
+	 */
+	static #onOpenPicture(_event, target) {
+		const id = pictureOf(target);
+		return openSitePicture(this.document, id, { share: () => this.#showPicture(id) });
+	}
+
+	/** @this {SiteSheet} */
+	static #onShowPicture(_event, target) {
+		return this.#showPicture(pictureOf(target));
+	}
+
+	/** @this {SiteSheet} */
+	static #onHidePicture(_event, target) {
+		const id = pictureOf(target);
+		return this.#write((site) => showSitePicture(site, id, false));
+	}
+
+	/**
+	 * The cross over a picture: take it away from the Site, and from the players. The file stays where it is.
+	 * @this {SiteSheet}
+	 */
+	static async #onRemovePicture(_event, target) {
+		const id = pictureOf(target);
+		const sure = await confirmDelete({ title: t("pictures.removeTitle"), message: t("sitePictures.removeConfirm") });
+		if (!sure) return;
+		return this.#write((site) => removeSitePicture(site, id));
 	}
 }

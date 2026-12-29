@@ -145,6 +145,40 @@ describe("applyTableStats", () => {
 		expect(item.system.damage).toBe("d8");
 	});
 
+	it("keeps a throw that borrows the weapon's dice up with them (p136)", async () => {
+		const odd = { name: "Odd Blade", columns: ["Odd Blade", "Quirk"], rows: [["Curved (d8)", "Can be thrown far"], ["Straight (d10)", "Hums"], ["Plain", "Hums"], ["Plain", "Hums"], ["Plain", "Hums"], ["Plain", "Hums"]], rolls: [1, 1] };
+		const knight = knightWith([{ id: "blade", name: "Odd blade (d6, see below)", type: "weapon", system: { damage: "d6", alternate: { label: "", damage: "" } } }], odd);
+		await applyTableStats(knight, [0, 1]);
+		const blade = knight.items.get("blade");
+		expect(blade.system.alternate).toMatchObject({ label: "thrown", damage: "d8", ranged: true });
+		knight.system.bookTable.rolls = [2, 1];
+		await applyTableStats(knight, [0]);
+		expect(blade.system.damage).toBe("d10");
+		expect(blade.system.alternate.damage).toBe("d10");
+	});
+
+	it("puts a borrowed throw back on the weapon's own dice once the result that gave it others is gone", async () => {
+		const plain = Array.from({ length: 4 }, () => ["Plain", "Hums"]);
+		const odd = { name: "Odd Blade", columns: ["Odd Blade", "Quirk"], rows: [["Straight (d10)", "Can be thrown far"], ["Plain", "Hums"], ...plain], rolls: [1, 1] };
+		for (const cleared of [0, 2]) {
+			const knight = knightWith([{ id: "blade", name: "Odd blade (d6, see below)", type: "weapon", system: { damage: "d6", alternate: { label: "", damage: "" } } }], structuredClone(odd));
+			await applyTableStats(knight, [0, 1]);
+			const blade = knight.items.get("blade");
+			expect(blade.system.alternate.damage).toBe("d10");
+			knight.system.bookTable.rolls = [cleared, 1];
+			await applyTableStats(knight, [0]);
+			expect(blade.system.damage).toBe("d6");
+			expect(blade.system.alternate).toMatchObject({ label: "thrown", damage: "d6" });
+		}
+	});
+
+	it("takes the dice a whole roll settles on, though the throw stands first in the table", async () => {
+		const odd = { name: "Odd Blade", columns: ["Quirk", "Odd Blade"], rows: [["Can be thrown far", "Straight (d10)"], ...Array.from({ length: 5 }, () => ["Hums", "Plain"])], rolls: [1, 1] };
+		const knight = knightWith([{ id: "blade", name: "Odd blade (d6, see below)", type: "weapon", system: { damage: "d6", alternate: { label: "", damage: "" } } }], odd);
+		await applyTableStats(knight, [0, 1]);
+		expect(knight.items.get("blade").system).toMatchObject({ damage: "d10", alternate: { label: "thrown", damage: "d10" } });
+	});
+
 	it("asks which possession when more than one could take it, and applies to none if told", async () => {
 		const knight = knightWith([
 			{ id: "a", name: "Odd crossbow", type: "weapon", system: { damage: "d6" } },

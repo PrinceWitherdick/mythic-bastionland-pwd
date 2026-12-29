@@ -34,6 +34,20 @@
 		</div>
 	</div>
 
+	{{!-- The Referee's pictures of the hex. --}}
+	{{#with pictures}}
+	<h4 class="bastionland-heading bastionland-heading--small">{{localize "bastionland.pictures.heading"}}</h4>
+	<p class="bastionland-hint">{{localize "bastionland.hexPictures.hint"}}</p>
+	{{> "bastionland.picture-tiles" this showHint="bastionland.hexPictures.showHint" removeHint="bastionland.hexPictures.removeHint"}}
+	{{#if full}}
+	<p class="bastionland-hex-lore__hint">{{localize "bastionland.hexPictures.full" max=max}}</p>
+	{{else}}
+	<div class="bastionland-hex-lore__grid">
+		<button type="button" data-action="addPicture" data-tooltip="{{localize "bastionland.hexPictures.addHint"}}"><i class="fa-solid fa-image" inert></i> {{localize "bastionland.pictures.add"}}</button>
+	</div>
+	{{/if}}
+	{{/with}}
+
 	{{#if (or terrain features.length)}}
 	<div class="bastionland-hex-lore__here">
 		{{#if terrain}}<span class="bastionland-hex-lore__terrain bastionland-pill bastionland-pill--small-caps">{{terrain}}</span>{{/if}}
@@ -43,6 +57,20 @@
 	</div>
 	{{/if}}
 	{{#if ruledFrom}}<p class="bastionland-hex-lore__hint">{{ruledFrom}}</p>{{/if}}
+
+	{{!-- The Sites in this hex (actions/site-hex.js), each opening on its map. --}}
+	<div class="bastionland-hex-lore__told">
+		{{#each sites}}
+		<p class="bastionland-hex-lore__told-state">
+			<i class="fa-solid fa-dungeon" inert></i>
+			<span><strong>{{name}}</strong> · {{found}} <button type="button" class="bastionland-hex-lore__told-tell" data-action="openSite" data-uuid="{{uuid}}" aria-label="{{localize "bastionland.siteHex.openNamed" name=name}}">{{localize "bastionland.siteHex.open"}}</button></span>
+		</p>
+		{{/each}}
+		<p class="bastionland-hex-lore__told-state">
+			<i class="fa-solid fa-dungeon" inert></i>
+			<span>{{#unless sites.length}}{{localize "bastionland.siteHex.noneHere"}} {{/unless}}<button type="button" class="bastionland-hex-lore__told-tell{{#if sites.length}} is-leading{{/if}}" data-action="newSiteHere">{{localize "bastionland.siteHex.newHere"}}</button>{{#if anySites}} · <button type="button" class="bastionland-hex-lore__told-tell" data-action="chooseSitesHere" data-tooltip="{{localize "bastionland.siteHex.chooseHint"}}">{{localize "bastionland.siteHex.chooseHere"}}</button>{{/if}}</span>
+		</p>
+	</div>
 
 	{{!-- What the table has left open in this hex: a favour owed here, a contact, an unsettled situation
 	      (actions/threads.js). Each is settled by the word at its line's end, as a note is told. --}}
@@ -55,7 +83,7 @@
 		{{/each}}
 		<p class="bastionland-hex-lore__told-state">
 			<i class="fa-solid fa-link" inert></i>
-			<span>{{#unless threads.length}}{{localize "bastionland.threads.noneHere"}} {{/unless}}<button type="button" class="bastionland-hex-lore__told-tell" data-action="leaveOpenHere">{{localize "bastionland.threads.addHere"}}</button></span>
+			<span>{{#unless threads.length}}{{localize "bastionland.threads.noneHere"}} {{/unless}}<button type="button" class="bastionland-hex-lore__told-tell{{#if threads.length}} is-leading{{/if}}" data-action="leaveOpenHere">{{localize "bastionland.threads.addHere"}}</button></span>
 		</p>
 	</div>
 
@@ -187,7 +215,7 @@
 		<label>{{localize "bastionland.realm.landmarks.pairWith"}}</label>
 		<div class="form-fields">
 			{{#if key}}
-			<button type="button" class="bastionland-pill{{#if smallCaps}} bastionland-pill--small-caps{{/if}} bastionland-hex-target" data-action="showPairedHex" data-pair-hex="{{key}}" data-tooltip="{{localize "bastionland.realm.landmarks.pairHint"}}"><i class="fa-solid fa-crosshairs" inert></i> {{label}}</button>
+			{{> "bastionland.hex-target" this action="showPairedHex" hint="bastionland.realm.landmarks.pairHint"}}
 			{{else}}
 			<span class="bastionland-hex-lore__hint">{{label}}</span>
 			{{/if}}
@@ -230,6 +258,7 @@
 		<button type="button" class="bastionland-icon" data-action="omenStep" data-step="-1" {{disabled none}} aria-label="{{localize "bastionland.realm.panel.omenLess"}}" data-tooltip="{{localize "bastionland.realm.panel.omenLess"}}"><i class="fa-solid fa-minus" inert></i></button>
 		<button type="button" class="bastionland-icon" data-action="omenStep" data-step="1" {{disabled all}} aria-label="{{localize "bastionland.realm.panel.omenMore"}}" data-tooltip="{{localize "bastionland.realm.panel.omenMore"}}"><i class="fa-solid fa-plus" inert></i></button>
 	</div>
+	{{#if omensNote}}<p class="bastionland-hex-lore__hint">{{omensNote}}</p>{{/if}}
 	<ul class="bastionland-hex-lore__omens">
 		{{#each omens}}
 		<li><span class="bastionland-hex-lore__omen-label">{{label}}</span> {{text}}</li>
@@ -273,13 +302,55 @@
 		<div class="form-fields bastionland-hex-lore__rulers">
 			{{#each rulers}}
 			<span class="bastionland-hex-lore__ruler">
-				{{#if knight}}<button type="button" class="bastionland-hex-lore__sheet" data-action="openActor" data-uuid="{{knight.uuid}}">{{knight.name}}</button>{{else if named}}{{named}}{{/if}}
+				{{#if knight}}<button type="button" class="bastionland-hex-lore__sheet" data-action="openActor" data-uuid="{{knight.uuid}}">{{knight.name}}</button>{{else if named}}{{named}}{{else}}<span class="bastionland-hex-lore__hint">{{localize "bastionland.hexGm.ruler.none"}}</span>{{/if}}
 				<button type="button" class="bastionland-hex-lore__sheet is-domain" data-action="openActor" data-uuid="{{domain.uuid}}" data-tooltip="{{localize "bastionland.hexGm.ruler.openDomain"}}">{{domain.name}}</button>
 			</span>
 			{{else}}
 			<span class="bastionland-hex-lore__hint">{{localize "bastionland.hexGm.ruler.none"}}</span>
 			{{/each}}
 		</div>
+	</div>
+	{{/with}}
+	{{!-- How things stood when its Local Mood was last rolled (p18), for a visit picked up again later. --}}
+	{{#with mood}}
+	<div class="form-group bastionland-hex-lore__landmark">
+		<label>{{localize "bastionland.refereeRolls.tables.mood.name"}}</label>
+		<div class="form-fields bastionland-hex-lore__mood">
+			<span>{{text}}</span>
+			{{#if when}}<span class="bastionland-hex-lore__hint">{{when}}</span>{{/if}}
+		</div>
+	</div>
+	{{/with}}
+	{{!-- Its Thread, where Holding Threads are in use (actions/holding-threads.js): laid out as a Myth's Omens are. --}}
+	{{#with thread}}
+	<div class="form-group bastionland-hex-lore__landmark">
+		<label>{{localize "bastionland.holdingThreads.label"}}</label>
+		<div class="form-fields">
+			{{#if written}}<span>{{name}}</span>{{else}}<span class="bastionland-hex-lore__hint">{{localize "bastionland.holdingThreads.none"}}</span>{{/if}}
+		</div>
+	</div>
+	{{#if written}}
+	<div class="bastionland-hex-lore__omen-count">
+		<span>{{seen}}</span>
+		<button type="button" class="bastionland-icon" data-action="threadStep" data-step="-1" {{disabled none}} aria-label="{{localize "bastionland.holdingThreads.omenLess"}}" data-tooltip="{{localize "bastionland.holdingThreads.omenLess"}}"><i class="fa-solid fa-minus" inert></i></button>
+		<button type="button" class="bastionland-icon" data-action="threadStep" data-step="1" {{disabled all}} aria-label="{{localize "bastionland.holdingThreads.omenMore"}}" data-tooltip="{{localize "bastionland.holdingThreads.omenMore"}}"><i class="fa-solid fa-plus" inert></i></button>
+	</div>
+	<ul class="bastionland-hex-lore__omens">
+		{{#each omens}}
+		<li><span class="bastionland-hex-lore__omen-label">{{label}}</span> {{text}}</li>
+		{{else}}
+		<li class="bastionland-hex-lore__hint">{{localize "bastionland.holdingThreads.noOmens"}}</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	<div class="bastionland-hex-lore__grid">
+		<button type="button" data-action="writeThread" data-tooltip="{{localize "bastionland.holdingThreads.write.hint"}}"><i class="fa-solid fa-scroll" inert></i> {{write}}</button>
+		{{#if written}}
+		<button type="button" data-action="threadRoll" data-tooltip="{{localize "bastionland.holdingThreads.roll.hint"}}"><i class="fa-solid fa-dice-d6" inert></i> {{localize "bastionland.holdingThreads.roll.name"}}</button>
+		{{#if progress}}
+		<button type="button" data-action="progressRoll" data-tooltip="{{localize "bastionland.holdingThreads.progress.hint"}}"><i class="fa-solid fa-hourglass-half" inert></i> {{localize "bastionland.holdingThreads.progress.name"}}</button>
+		{{/if}}
+		{{/if}}
 	</div>
 	{{/with}}
 	{{#with holding}}{{> keptRolls empty=(localize "bastionland.hexGm.noHolding")}}{{/with}}
@@ -289,6 +360,7 @@
 		{{/unless}}
 		<button type="button" data-action="mood" data-tooltip="{{localize "bastionland.refereeRolls.tables.mood.hint"}}"><i class="fa-solid fa-masks-theater" inert></i> {{localize "bastionland.refereeRolls.tables.mood.name"}}</button>
 		{{#with ruler}}
+		<button type="button" data-action="openDomain" data-tooltip="{{domain.hint}}"><i class="fa-solid fa-shield-halved" inert></i> {{domain.label}}</button>
 		<button type="button" data-action="grantHolding" data-tooltip="{{localize "bastionland.hexGm.ruler.grantHint"}}"><i class="fa-solid fa-crown" inert></i> {{grant}}</button>
 		{{/with}}
 	</div>

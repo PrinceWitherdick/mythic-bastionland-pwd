@@ -3,15 +3,20 @@
  * an apprentice who isn't a Knight yet and so has no Glory and no Feats.
  * Pure, so the rolls and what they make can be tested without Foundry.
  */
+import { DERIVED_CONDITIONS, MARKED_CONDITIONS } from "../config.js";
 import { SYSTEM_PATH } from "../system-id.js";
 import { knightChoice, portraitUpdate } from "./creation.js";
-import { VIRTUES, clampVirtue } from "./virtues.js";
+import { isNpcKnight } from "./knight-types.js";
+import { SCORES, VIRTUES, clampVirtue, track, virtueTracks } from "./virtues.js";
 
 /** A new Squire's portrait: somebody on one knee, waiting to be made a Knight. */
 export const SQUIRE_IMAGE = `${SYSTEM_PATH}/assets/icons/squire.svg`;
 
 /** The most Knights a Company can have and still keep a Squire for each. */
 const SQUIRE_COMPANY_LIMIT = 2;
+
+/** The flag on an NPC made from a Knight's or Squire's gear, or taken on as their follower: the id of whoever they follow. */
+export const COMPANION_FLAG = "companionOf";
 
 /** Each Virtue is rolled on 2d6, and a Squire has 1GD. */
 export const SQUIRE_VIRTUE_ROLL = "2d6";
@@ -53,12 +58,6 @@ export const SQUIRE_EQUIPMENT = Object.freeze([
  */
 export const squireTabs = (tabs, squirePage) => [squirePage, ...tabs].filter((tab) => tab.squire !== false);
 
-/**
- * @param {number} value
- * @returns {{value: number, max: number}} A score at its maximum.
- */
-const track = (value) => ({ value, max: value });
-
 /** On being Knighted, each Virtue rises by this. */
 export const KNIGHTING_GAIN_ROLL = "1d6";
 
@@ -79,6 +78,15 @@ export const companySize = (knights) => new Set(knights.filter((knight) => !knig
 export const mayTakeSquires = (knights) => knights <= SQUIRE_COMPANY_LIMIT;
 
 /**
+ * Whether the Company's size keeps a Knight from taking a Squire. The Referee's
+ * own Knights aren't of the Company, so its size doesn't hold them.
+ * @param {{type: string}} knight
+ * @param {number} knights Knights in the Company, not counting Squires.
+ * @returns {boolean}
+ */
+export const companyBarsSquire = (knight, knights) => !isNpcKnight(knight) && !mayTakeSquires(knights);
+
+/**
  * Whether somebody a Knight's sheet names as their Squire still is one: not
  * Knighted since, not serving another Knight, and, unless the dead count too,
  * not Slain. A link only one side could write, such as a player Knighting a
@@ -93,6 +101,41 @@ export const mayTakeSquires = (knights) => knights <= SQUIRE_COMPANY_LIMIT;
 export function stillServes(squire, knightUuid, { living = true } = {}) {
 	if (!squire?.isSquire || (living && squire.slain)) return false;
 	return !squire.serves || squire.serves === knightUuid;
+}
+
+/**
+ * Whether a Squire serves a Knight, by either one's sheet, since a player may
+ * have been able to write only their own.
+ * @param {{uuid: string, system: object}} squire
+ * @param {{uuid: string, system: object}} knight
+ * @returns {boolean}
+ */
+export const servesKnight = (squire, knight) => !knight.system.isSquire && stillServes(squire.system, knight.uuid)
+	&& (squire.system.serves === knight.uuid || knight.system.squire === squire.uuid);
+
+/**
+ * @template {{uuid: string, system: object}} T
+ * @param {T} actor
+ * @param {T[]} others
+ * @returns {T|null} The Knight among them this actor serves as Squire.
+ */
+const knightServed = (actor, others) => others.find((knight) => servesKnight(actor, knight)) ?? null;
+
+/**
+ * The order a Gallop or a Morning is told in: each Knight as they came, with
+ * the Squires who serve them beneath. A Squire whose Knight isn't among them
+ * stands alone.
+ * @template {{actor: Actor}} T
+ * @param {T[]} riders
+ * @returns {{rider: T, squires: T[]}[]}
+ */
+export function squiresUnderKnights(riders) {
+	const actors = riders.map(({ actor }) => actor);
+	const served = new Map(actors.map((actor) => [actor, knightServed(actor, actors)]));
+	return riders.filter(({ actor }) => !served.get(actor)).map((rider) => ({
+		rider,
+		squires: riders.filter((other) => served.get(other.actor) === rider.actor)
+	}));
 }
 
 /**
@@ -143,9 +186,61 @@ export function squireSystem(virtues) {
  */
 export function ponySystem() {
 	return {
-		virtues: Object.fromEntries(VIRTUES.map((key) => [key, track(SQUIRE_PONY[key])])),
+		virtues: virtueTracks(SQUIRE_PONY),
 		guard: track(SQUIRE_PONY.guard)
 	};
+}
+
+/**
+ * What a glance at somebody tells, as a Knight's page shows their Squire and
+ * the steed that Squire rides: each score as it stands and its
+ * full; their Armour; and the conditions on them, in the
+ * order their own sheet lists them.
+ * @param {object|null|undefined} system A Knight's, Squire's or NPC's system data.
+ * @returns {{scores: {key: string, value: number, max: number}[], armour: number, conditions: string[]}}
+ */
+export function glance(system) {
+	const scores = SCORES.map((key) => {
+		const { value = 0, max = 0 } = (key === "guard" ? system?.guard : system?.virtues?.[key]) ?? {};
+		return { key, value, max };
+	});
+	return {
+		scores,
+		armour: system?.armour ?? 0,
+		conditions: [...MARKED_CONDITIONS, ...DERIVED_CONDITIONS].filter((key) => system?.conditions?.[key])
+	};
+}
+
+/** Where an actor keeps what a glance shows: the conditions that follow from a Virtue come of the Virtues. */
+const GLANCED = Object.freeze(["virtues", "guard", "armour", "steed", ...MARKED_CONDITIONS]);
+
+/**
+ * @param {object} changes From `updateActor`.
+ * @returns {boolean} Whether it changed what a glance at them shows, or which steed they ride.
+ */
+export const changesGlance = (changes) => GLANCED.some((key) => key in (changes?.system ?? {}));
+
+/**
+ * @param {object} changes From `updateActor`.
+ * @returns {boolean} Whether it changed what's shown wherever somebody is only named: their name, their picture,
+ *   and who may open or change them.
+ */
+export const changesNaming = (changes) => ["name", "img", "ownership"].some((key) => key in changes);
+
+/**
+ * The arms someone's shield shows. Their own, once painted; till then a Squire
+ * shows the arms of the Knight they serve, as a retainer wore their lord's
+ * livery, and follows them as that Knight repaints. A Knighted Squire shows
+ * only their own, so one who never painted any goes blank, as their kneeling
+ * portrait does.
+ * @param {{isSquire?: boolean, heraldry?: string}|null|undefined} system Their system data.
+ * @param {{heraldry?: string}|null|undefined} master The system data of the Knight they serve, if any.
+ * @returns {{src: string, inherited: boolean}} The painting, or "" for none, and whether it's the Knight's.
+ */
+export function armsBorne(system, master) {
+	const own = system?.heraldry || "";
+	if (own || !system?.isSquire || !master?.heraldry) return { src: own, inherited: false };
+	return { src: master.heraldry, inherited: true };
 }
 
 /**
@@ -186,14 +281,64 @@ export const CHOOSING_FLAG = "choosingKnight";
 
 /**
  * @param {string} name
+ * @param {string} template A name with one blank in it, such as "Squire to {knight}".
+ * @param {string} blank    The blank, as the template writes it.
+ * @returns {string|null} What fills the blank in the name, or null where the name isn't the template's. The space
+ *   beside the blank is the template's too: "Squire Tobias" is no "Squire to {knight}".
+ */
+function filledBlank(name, template, blank) {
+	const [before, after = ""] = String(template ?? "").trim().split(blank);
+	const given = String(name ?? "").trim();
+	const plain = given.toLowerCase();
+	if ((!before && !after) || given.length <= before.length + after.length) return null;
+	if (!plain.startsWith(before.toLowerCase()) || !plain.endsWith(after.toLowerCase())) return null;
+	return given.slice(before.length, given.length - after.length).trim() || null;
+}
+
+/**
+ * @param {string} name
  * @param {string} template The name a Squire is given, as "Squire to {knight}".
  * @returns {boolean} Whether the name is still the one they were given as a Squire.
  */
-export function isSquireName(name, template) {
-	const [before, after = ""] = String(template ?? "").toLowerCase().split("{knight}").map((part) => part.trim());
-	const given = String(name ?? "").trim().toLowerCase();
-	if (!before && !after) return false;
-	return given.length > before.length + after.length && given.startsWith(before) && given.endsWith(after);
+export const isSquireName = (name, template) => filledBlank(name, template, "{knight}") !== null;
+
+/**
+ * The Knight a Squire's name says they serve, where that name is still the one
+ * they were given as "Squire to {knight}".
+ * @param {string} name
+ * @param {string} template The name a Squire was given, as "Squire to {knight}".
+ * @returns {string} The Knight's name as the Squire's has it, or "" for a Squire with a name of their own.
+ */
+export const knightInSquireName = (name, template) => filledBlank(name, template, "{knight}") ?? "";
+
+/**
+ * Whether a steed's name says only that it's somebody's pony, whoever that is
+ * and whoever said it.
+ * @param {string} name
+ * @param {string} template The name a pony is given, as "{name}’s Pony".
+ * @returns {boolean}
+ */
+export const isPonyName = (name, template) => filledBlank(name, template, "{name}") !== null;
+
+/** The flag on a Squire's pony that keeps the name the system last gave it, so a name somebody gave it is told apart. */
+export const PONY_NAME_FLAG = "ponyName";
+
+/**
+ * Whether a Squire's pony still goes by a name the system gave it, which says
+ * only whose it is, and whose it was when given: the Squire may have been named
+ * since. A pony somebody called "Old Tom’s Pony" has a name of its own. One
+ * from before the name given was kept is known by its Squire's name now, or by
+ * the "Squire to Eve" every Squire was then made as.
+ * @param {string} name The pony's name.
+ * @param {string|undefined} given The name the system gave it, as its flag keeps it.
+ * @param {string[]} riders What its Squire is called now, by name and as their Knight's Squire.
+ * @param {{pony: string, squire: string}} templates The names given, as "{name}’s Pony" and "Squire to {knight}".
+ * @returns {boolean}
+ */
+export function isPonyUnnamed(name, given, riders, { pony, squire }) {
+	if (given) return name === given;
+	const whose = filledBlank(name, pony, "{name}");
+	return whose !== null && (riders.includes(whose) || isSquireName(whose, squire));
 }
 
 /**

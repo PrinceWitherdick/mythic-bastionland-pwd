@@ -7,6 +7,7 @@ import { kitForPage, kitPageOf, kittedAbility, kitWeapons } from "./ability-kits
 import { usesFrom } from "./ability-uses.js";
 import { RANKS } from "./glory.js";
 import { isOwnRecord, refOf } from "./knight-refs.js";
+import { passionTriggerOf } from "./passions.js";
 import { FRAME_FLAG, sameSrc } from "./portrait-frame.js";
 import { propertyGear } from "./property.js";
 import { isStructureBlock, parseArmour } from "./stat-blocks.js";
@@ -62,7 +63,7 @@ export const knightTypeKey = (type) => knightTypeFromName(type).toLowerCase();
 /**
  * The Knight their sheet's title calls them, as in "Eve the Silk Knight".
  * @param {{isSquire?: boolean, knightType?: string}} knight
- * @returns {string} "Silk", or "" for a Squire or a Knight not yet chosen.
+ * @returns {string} "Silk", or "" for a Squire, or a Knight not yet chosen whom the Referee hasn't said is one either.
  */
 export function titleKnightType({ isSquire = false, knightType = "" } = {}) {
 	return isSquire ? "" : knightTypeFromName(knightType);
@@ -232,6 +233,33 @@ export function takenKnights(knights, entries, exceptId = null) {
 }
 
 /**
+ * The Knight of a name, however it's written. The first of a name has it, so
+ * a book Knight listed before a written one keeps theirs.
+ * @template T
+ * @param {string} name Such as "Lantern" or "The Lantern Knight".
+ * @param {T[]} list
+ * @param {(entry: T) => {name?: string|null}|null|undefined} [knightOf] Where an entry of the list keeps its Knight, if it isn't one itself.
+ * @returns {T|null} Null where the name is blank, or none is called that.
+ */
+export function knightNamed(name, list, knightOf = (entry) => entry) {
+	const key = knightTypeKey(name);
+	if (!key) return null;
+	return list.find((entry) => {
+		const called = knightOf(entry)?.name;
+		return Boolean(called) && knightTypeKey(called) === key;
+	}) ?? null;
+}
+
+/**
+ * The Knight a blank Knight was set to be before anybody rolled them: the
+ * Referee names which, and whoever plays them rolls the rest.
+ * @param {string} knightType As their sheet keeps it, such as "Lantern".
+ * @param {{knight?: {name?: string|null}|null}[]} entries The Knights to choose from, the book's then any written.
+ * @returns {object|null} The entry of that name, or null where none is set or none is called that.
+ */
+export const presetEntry = (knightType, entries) => knightNamed(knightType, entries, (entry) => entry.knight);
+
+/**
  * Who already is the Knight typed in, art index or none.
  * @param {KnightRow[]} knights Knight actors in the world.
  * @param {string} knightType Such as "Lantern" or "The Lantern Knight".
@@ -371,9 +399,16 @@ export function knightItems(knight, kitNames, abilityWeaponNames = {}) {
 	for (const type of ["ability", "passion"]) {
 		const part = knight?.[type];
 		if (!part) continue;
-		// An Ability limited to so many uses, as its words say, starts counted.
-		const system = { description: bookDescription(part), ...(type === "ability" ? usesFrom([part.text, ...(part.list ?? [])].join(" ")) : {}) };
-		items.push({ type, name: part.name, system: type === "ability" ? kittedAbility(system, kit) : system });
+		let system = { description: bookDescription(part) };
+		if (type === "ability") {
+			// An Ability limited to so many uses, as its words say, starts counted.
+			system = kittedAbility({ ...system, ...usesFrom([part.text, ...(part.list ?? [])].join(" ")) }, kit);
+		} else {
+			// What a Passion is offered on is the book Knight's own, never one a written Knight's Ability works like.
+			const trigger = passionTriggerOf(knight.page);
+			if (trigger) system.trigger = trigger;
+		}
+		items.push({ type, name: part.name, system });
 	}
 	items.push(...kitWeapons(kit, (key) => abilityWeaponNames[key] ?? key, SYSTEM_ID));
 	for (const { key, type, system } of STANDARD_KIT) {

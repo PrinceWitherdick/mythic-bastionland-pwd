@@ -9,7 +9,7 @@ This page is the players' side. The Referee's side of the same window is on [Pla
 A hex is one of your places once the Company has:
 
 - been there,
-- been told about it by the Referee,
+- been told about it by the Referee, or shown a picture of it,
 - seen it from afar, from a vantage point,
 - or written a note on it.
 
@@ -68,6 +68,7 @@ The right side shows the hex you chose:
 - How often and when the Company came.
 - A line for anything **seen from afar** there, and for each Barrier that turned one of you back.
 - **What the Referee Told You**: each thing the Referee has told the Company about this hex, with when.
+- **Pictures**: each picture of the hex the Referee has shown you, with its caption. Click one to open it larger. The heading is there only once you've been shown one.
 - **The Company's Note**.
 
 **Ping**, in the window's title bar, shows the hex on the map ringed in green until your next click.
@@ -80,7 +81,7 @@ The note is kept through the Referee's browser, so a Referee has to be signed in
 
 ## The Travels tab
 
-![The Knight sheet's Travels page open on the Chart, the places the Company has been drawn on a small hex map below the filter pills and their counts](images/travels-and-places-travels-tab.webp)
+![The Knight sheet's Travels page open on the Chart, the places the Company has been drawn on a small hex map below the filter pills and their counts, with what each mark means at the foot](images/travels-and-places-travels-tab.webp)
 
 Every Knight's sheet, and every Squire's, has a **Travels** tab with the same three pages for the Realm. Clicking a place there opens Places on that hex. On the sheet the chart is kept to a comfortable size and centred, so widening the sheet doesn't grow it.
 

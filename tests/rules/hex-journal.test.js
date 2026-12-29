@@ -108,6 +108,13 @@ describe("dueHexKeys", () => {
 		expect([...keys].sort()).toEqual(["1,1", "2,2", "4,4", "5,5"]);
 	});
 
+	// An entry shows no pictures, so one made for them alone would be empty.
+	it("leaves out a hex that keeps only pictures", () => {
+		const pictures = [{ id: "p1", src: "worlds/vale/castle.webp" }];
+		const keys = dueHexKeys({ lore: { "1,1": { note: "", sparks: [], pictures }, "2,2": { note: "A well", sparks: [], pictures } } });
+		expect([...keys]).toEqual(["2,2"]);
+	});
+
 	it("leaves out a blank name", () => {
 		expect(dueHexKeys({ names: { "4,4": { name: "  " } } }).size).toBe(0);
 	});

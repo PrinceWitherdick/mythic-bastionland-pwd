@@ -1,5 +1,4 @@
 import { t } from "../chat/cards.js";
-import { placeFrom } from "../rules/exploration.js";
 import { directionNames } from "../rules/realm-geometry.js";
 
 /**
@@ -25,15 +24,6 @@ export function whereItLies(g, { distance, direction, here }) {
 	const where = directionName(g, direction);
 	return t(distance === 1 ? "explore.awayOne" : "explore.away", { distance, direction: where });
 }
-
-/**
- * Where one hex lies from another, as somebody standing in the first would say it.
- * @param {object} g
- * @param {{col: number, row: number}} from
- * @param {{col: number, row: number}} to
- * @returns {string}
- */
-export const toldWhere = (g, from, to) => whereItLies(g, placeFrom(g, from, to));
 
 /**
  * Which way something lies, without how far: the general or rough direction a

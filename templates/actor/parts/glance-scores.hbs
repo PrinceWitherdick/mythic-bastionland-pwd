@@ -1,0 +1,26 @@
+{{!-- Somebody at a glance: their scores down the card as their own sheet's front page has them, each named beside the box of what it stands at and the dotted box of its full, their Armour at the end of the VIG row, and under them the conditions on them. A Knight's page shows their Squire this way, and the steed each of them rides. Their scores are changed on their own sheet, but whoever plays them clicks a Virtue's name to roll its Save, as on the front page. --}}
+<div class="bastionland-scores bastionland-scores--card">
+	{{#each scores}}
+	<div class="bastionland-score">
+		{{#if save}}
+		<button type="button" class="bastionland-score__name" data-action="rollSaveOf" data-uuid="{{../uuid}}" data-virtue="{{key}}" data-tooltip="{{save.hint}}" aria-label="{{save.label}}"><span class="bastionland-score__abbr">{{abbr}}</span><span class="bastionland-score__tail">{{tail}}</span><i class="bastionland-score__die fa-solid fa-dice-d20" inert></i></button>
+		{{else if tail}}
+		<span class="bastionland-score__name"><span class="bastionland-score__abbr">{{abbr}}</span><span class="bastionland-score__tail">{{tail}}</span></span>
+		{{else}}
+		<span class="bastionland-score__name bastionland-score__name--word"><strong>{{localize "bastionland.guard.lead"}}</strong>{{localize "bastionland.guard.middle"}}<strong>{{localize "bastionland.guard.end"}}</strong></span>
+		{{/if}}
+		<span class="bastionland-box">{{value}}</span>
+		<span class="bastionland-box bastionland-box--max">{{max}}</span>
+	</div>
+	{{/each}}
+	{{#if armour}}
+	<span class="bastionland-armour bastionland-armour--score" data-tooltip="{{localize 'bastionland.sheet.armour'}}"><i class="fa-solid fa-shield-halved" inert></i> A{{armour}}</span>
+	{{/if}}
+</div>
+{{#if conditions.length}}
+<ul class="bastionland-conditions">
+	{{#each conditions}}
+	<li><span class="bastionland-condition bastionland-pill is-derived is-active" data-tooltip="{{hint}}">{{label}}</span></li>
+	{{/each}}
+</ul>
+{{/if}}

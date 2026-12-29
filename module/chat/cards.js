@@ -149,7 +149,7 @@ export function onCardClick(element, selector, handler) {
 export function registerCardButtons({ selector, gmOnly = false, fromPlayers = false, handler, once = false, oneChoice = false, mayPress = () => true }) {
 	if (once) {
 		if (!CONFIG.queries[SPEND_QUERY]) registerQuery(SPEND_QUERY, onSpendQuery);
-		onceButtons.set(selector, { gmOnly, mayPress });
+		onceButtons.set(selector, { gmOnly, oneChoice, mayPress });
 	}
 	Hooks.on("renderChatMessageHTML", (message, html) => {
 		if (!html.querySelector(selector)) return;
@@ -273,7 +273,7 @@ const cardWrites = keyedSerialWrites();
  * @param {ChatMessage} message
  * @returns {boolean}
  */
-function writesCard(message) {
+export function writesCard(message) {
 	const gm = game.users?.activeGM;
 	return gm ? Boolean(gm.isSelf) : Boolean(message.isOwner);
 }
@@ -324,7 +324,7 @@ function writeMarks(message, keys, release) {
 /**
  * The selectors, as a key begins, of every once-only button, each with
  * whether it's the Referee's alone and who else may press it.
- * @type {Map<string, {gmOnly: boolean, mayPress: (message: ChatMessage, user: User, button: HTMLElement|null) => boolean}>}
+ * @type {Map<string, {gmOnly: boolean, oneChoice: boolean, mayPress: (message: ChatMessage, user: User, button: HTMLElement|null) => boolean}>}
  */
 const onceButtons = new Map();
 
@@ -338,27 +338,41 @@ const onceButtons = new Map();
 const seesCard = (message, user) => !message.whisper?.length || message.author?.id === user.id || message.whisper.includes(user.id);
 
 /**
- * Whether a user may mark one of a card's once-only buttons, or take the mark
- * back: never one only the Referee has unless they're a GM, nor one on a card
- * they can't see, nor one whose work they couldn't do, nor one the card doesn't hold.
- * @param {ChatMessage} message
- * @param {Document} content Its HTML, parsed.
- * @param {User} user
+ * The once-only button a key names, as the card was posted.
+ * @param {Document} content The card's HTML, parsed.
  * @param {unknown} key
- * @returns {boolean}
+ * @returns {{selector: string, kind: object, button: HTMLElement}|null} Null where the card holds none there.
  */
-function mayAskSpend(message, content, user, key) {
-	if (typeof key !== "string") return false;
+function onceButtonAt(content, key) {
+	if (typeof key !== "string") return null;
 	const at = key.lastIndexOf("#");
 	const selector = key.slice(0, at);
 	const index = key.slice(at + 1);
 	const kind = onceButtons.get(selector);
-	if (at < 0 || !kind || !/^\d{1,3}$/.test(index)) return false;
-	// The button as the card was posted, if it holds one there.
+	if (at < 0 || !kind || !/^\d{1,3}$/.test(index)) return null;
 	const button = content.querySelectorAll(selector)[Number(index)];
-	if (!button || !seesCard(message, user)) return false;
+	return button ? { selector, kind, button } : null;
+}
+
+/**
+ * Whether a user may mark some of a card's once-only buttons, or take the mark
+ * back: never one only the Referee has unless they're a GM, nor one on a card
+ * they can't see, nor one the card doesn't hold, nor one whose work they
+ * couldn't do. The rest of a choice goes with the one of it they may press, as
+ * the loser's own button takes the other Raider's with it.
+ * @param {ChatMessage} message
+ * @param {Document} content Its HTML, parsed.
+ * @param {User} user
+ * @param {unknown[]} keys
+ * @returns {boolean}
+ */
+function mayAskSpend(message, content, user, keys) {
+	const asked = keys.map((key) => onceButtonAt(content, key));
+	if (asked.includes(null) || !seesCard(message, user)) return false;
 	if (user.isGM) return true;
-	return !kind.gmOnly && Boolean(kind.mayPress(message, user, button));
+	const theirs = asked.filter(({ kind, button }) => !kind.gmOnly && Boolean(kind.mayPress(message, user, button)));
+	return asked.every((each) => theirs.some((own) => own === each
+		|| (own.selector === each.selector && choiceOf(own.button, [own.button, each.button], own.kind.oneChoice).includes(each.button))));
 }
 
 /**
@@ -376,7 +390,7 @@ async function onSpendQuery(data = {}, context = {}) {
 	const keys = Array.isArray(data?.keys) ? data.keys : [];
 	if (!message || !keys.length) return false;
 	const content = new DOMParser().parseFromString(String(message.content ?? ""), "text/html");
-	if (!keys.every((key) => mayAskSpend(message, content, user, key))) return false;
+	if (!mayAskSpend(message, content, user, keys)) return false;
 	return writeMarks(message, keys, data.release === true);
 }
 
@@ -403,6 +417,15 @@ export function ownedBy(uuid, user) {
 	const doc = fromUuidSync(uuid);
 	return doc?.testUserPermission?.(user, "OWNER") ? doc : null;
 }
+
+/**
+ * A card button's `mayPress` where it's for whoever plays the actor it names (templates/chat/parts/acts.hbs).
+ * @param {ChatMessage} _message
+ * @param {User} user
+ * @param {HTMLElement} button
+ * @returns {boolean}
+ */
+export const playsActor = (_message, user, button) => Boolean(ownedBy(button?.dataset.actActor, user));
 
 /**
  * A stateful card's `queryable` and the judge its `answer` takes, both read

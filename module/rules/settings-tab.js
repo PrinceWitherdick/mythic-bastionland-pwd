@@ -15,6 +15,9 @@
 /** The page's id, on the rail and in the sheet's tab group. */
 export const SETTINGS_TAB = "settings";
 
+/** The hidden setting that keeps which groups a person has open, in their browser. */
+export const SETTINGS_FOLDS = "settingsFolds";
+
 /**
  * The groups, in the order the page draws them.
  *
@@ -22,25 +25,33 @@ export const SETTINGS_TAB = "settings";
  * anyone else. `picks` gather tick boxes that belong together into one
  * drop-down of tick boxes under the group's rows, so a long run of them
  * doesn't fill the page. `menus` are registered settings windows, offered as
- * buttons under the rest.
+ * buttons under the rest. A `note` is a line under the heading, and
+ * `notesTable` marks one that says the group is for the whole table, so its
+ * rows needn't each say it. A group marked `all` holds tick boxes only, and can
+ * be turned on or off as a whole.
+ *
+ * Each group folds under its heading. One marked `open` is drawn open until
+ * its reader folds it, and the rest shut until opened; see groupOpen.
  */
 export const SETTING_GROUPS = Object.freeze([
 	{
 		id: "reading",
 		title: "bastionland.settingsTab.groups.reading",
 		// Text size first: it's the one most often looked for.
-		keys: ["textSize", "colourScheme", "contrast", "typeface", "noItalics", "reduceMotion", "keywordTips"]
+		keys: ["textSize", "colourScheme", "contrast", "typeface", "noItalics", "reduceMotion", "keywordTips"],
+		// What most come to the page for, and the one group everybody has.
+		open: true
 	},
 	{
 		id: "windows",
 		title: "bastionland.settingsTab.groups.windows",
-		keys: ["artPreviews", "restoreOpenSheets", "phaseBannerShown", "travelRulesShown", "hexReadoutShown", "visitedMarksShown", "combatRing", "showTours"],
+		keys: ["artPreviews", "restoreOpenSheets", "phaseBannerShown", "pauseRules", "travelRulesShown", "hexReadoutShown", "visitedMarksShown", "combatRing", "showTours"],
 		menus: ["visitedMarks"]
 	},
 	{
 		id: "referee",
 		title: "bastionland.settingsTab.groups.referee",
-		keys: ["soloPlay", "duplicateKnights", "blogLandmarks", "hexLorePrompt", "hexLoreFirstArrival", "hexJournals", "siteJournals", "hexCoordinates", "direWeather", "rulebookForPlayers", "attackFx", "showTimeline"],
+		keys: ["soloPlay", "duplicateKnights", "squiresAnyCompany", "hexLorePrompt", "hexLoreFirstArrival", "hexJournals", "siteJournals", "hexCoordinates", "direWeather", "rulebookForPlayers", "attackFx", "showTimeline"],
 		menus: ["wildernessTables", "realmAppearance", "welcome"],
 		gmOnly: true
 	},
@@ -56,8 +67,25 @@ export const SETTING_GROUPS = Object.freeze([
 			keys: ["weatherFxClouds", "weatherFxFog", "weatherFxRain", "weatherFxHail", "weatherFxSnow", "weatherFxSnowstorm", "weatherFxStormTint"]
 		}],
 		gmOnly: true
+	},
+	{
+		// The rules from the author's blog, none of them the book's: every "(Blog)" setting, and no other.
+		// Last on the page, after everything that is the book's or the system's own.
+		id: "blog",
+		title: "bastionland.settingsTab.groups.blog",
+		note: "bastionland.settingsTab.blogNote",
+		notesTable: true,
+		keys: ["oneSessionRealms", "blogLandmarks", "mythicRivers", "holdingThreads", "feastPursuits", "monthNames", "betweenEvents", "howTheyDied", "seerbones", "squireDetails", "strangeKnights", "raiderMode", "sceptres", "knightlyGrind", "rookieKnights", "noGambitStacking", "naturalWeaponsResist", "uncertainInitiative"],
+		all: true,
+		gmOnly: true
 	}
 ]);
+
+/**
+ * The blog's rules a release already has. The rest wait on the hidden setting
+ * in module/blog-setting.js.
+ */
+export const RELEASED_BLOG_RULES = Object.freeze(["blogLandmarks"]);
 
 /**
  * @param {boolean} isGM
@@ -66,10 +94,57 @@ export const SETTING_GROUPS = Object.freeze([
 export const groupsFor = (isGM) => SETTING_GROUPS.filter((group) => isGM || !group.gmOnly);
 
 /**
+ * The groups as the page draws them. While the blog's rules are kept out of
+ * sight they have no group, and those already released are the Referee's, last
+ * among their rows.
+ * @param {boolean} isGM
+ * @param {boolean} blogRules Whether the world has the rules that aren't released yet.
+ * @returns {typeof SETTING_GROUPS[number][]}
+ */
+export const drawnGroups = (isGM, blogRules) => (blogRules ? groupsFor(isGM) : groupsFor(isGM)
+	.filter((group) => group.id !== "blog")
+	.map((group) => (group.id === "referee" ? { ...group, keys: [...group.keys, ...RELEASED_BLOG_RULES] } : group)));
+
+/**
+ * Whether a group is drawn open: as its reader left it, or as the group starts
+ * for one who has never folded or opened it.
+ * @param {{id: string, open?: boolean}} group
+ * @param {Record<string, boolean>|null|undefined} kept What's kept under SETTINGS_FOLDS, by group id.
+ * @returns {boolean}
+ */
+export const groupOpen = (group, kept) => (typeof kept?.[group.id] === "boolean" ? kept[group.id] : Boolean(group.open));
+
+/**
+ * What to keep once a group is folded or opened by hand, or null where that
+ * is how it already stands, or it is no group of the page's.
+ * @param {string} id
+ * @param {boolean} open
+ * @param {Record<string, boolean>|null|undefined} kept
+ * @returns {Record<string, boolean>|null}
+ */
+export function foldsAfter(id, open, kept) {
+	const group = SETTING_GROUPS.find((each) => each.id === id);
+	if (!group || groupOpen(group, kept) === Boolean(open)) return null;
+	// Only the page's own groups are carried on, so one since removed is dropped.
+	const known = Object.fromEntries(SETTING_GROUPS.filter((each) => typeof kept?.[each.id] === "boolean").map((each) => [each.id, kept[each.id]]));
+	return { ...known, [id]: Boolean(open) };
+}
+
+/**
  * @param {typeof SETTING_GROUPS[number]} group
  * @returns {string[]} Every setting the group offers, its rows' and its drop-downs'.
  */
 export const groupKeys = (group) => [...group.keys, ...(group.picks ?? []).flatMap((pick) => pick.keys)];
+
+/**
+ * @param {string} id
+ * @param {boolean} isGM
+ * @returns {string[]} The settings this person may turn on or off together, none for a group that isn't changed as a whole.
+ */
+export const wholeGroupKeys = (id, isGM) => {
+	const group = groupsFor(isGM).find((each) => each.id === id && each.all);
+	return group ? groupKeys(group) : [];
+};
 
 /**
  * @param {string} key

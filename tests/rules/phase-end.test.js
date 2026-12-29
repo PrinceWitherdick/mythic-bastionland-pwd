@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PHASE_END_MODES, likelyPhaseMode, morningHardships, wildernessDue, wildernessTicked } from "../../module/rules/phase-end.js";
-import { HARDSHIPS, hardshipForAnybody } from "../../module/rules/time.js";
+import { HARDSHIPS, NEED_HARDSHIPS, hardshipReaches } from "../../module/rules/time.js";
 
 describe("likelyPhaseMode", () => {
 	it("travels by day, camps through the Night, and stays indoors in a Holding", () => {
@@ -84,11 +84,25 @@ describe("morningHardships", () => {
 		expect(morningHardships({ mode: "indoors", winter: true }, companion)).toEqual([]);
 	});
 
+	it("costs somebody who needs no food, warmth or sleep only the Night's travel and Winter's VIG (p122, p18)", () => {
+		expect(morningHardships({ mode: "travel", winter: true, dire: true }, { noSleep: true, deprived: true, spared: NEED_HARDSHIPS })).toEqual(["night", "winter"]);
+		expect(morningHardships({ mode: "camp", winter: true }, { deprived: true, spared: NEED_HARDSHIPS })).toEqual(["winter"]);
+		expect(morningHardships({ mode: "camp", dire: true }, { deprived: true, spared: NEED_HARDSHIPS })).toEqual([]);
+		// A Squire hardened to one hardship still loses to the rest.
+		expect(morningHardships({ mode: "travel", winter: true }, { spared: ["winter"] })).toEqual(["night", "sleep"]);
+		expect(morningHardships({ mode: "travel", winter: true }, { spared: ["night"] })).toEqual(["winter", "sleep"]);
+	});
+
 	it("marks Winter and lost sleep as the hardships anybody suffers", () => {
 		expect(HARDSHIPS.filter(({ anybody }) => anybody).map(({ key }) => key).sort()).toEqual(["sleep", "winter"]);
-		expect(hardshipForAnybody("winter")).toBe(true);
-		expect(hardshipForAnybody("night")).toBe(false);
-		expect(hardshipForAnybody("nonsense")).toBe(false);
+		expect(hardshipReaches("winter", { companion: true })).toBe(true);
+		expect(hardshipReaches("night", { companion: true })).toBe(false);
+		expect(hardshipReaches("night")).toBe(true);
+		expect(hardshipReaches("nonsense")).toBe(false);
+	});
+
+	it("spares somebody who needs nothing the want of sleep and supplies alone (p122)", () => {
+		expect(HARDSHIPS.map(({ key }) => key).filter((key) => !hardshipReaches(key, { spared: NEED_HARDSHIPS })).sort()).toEqual(["sleep", "supplies"]);
 	});
 
 	it("names only the book's hardships", () => {

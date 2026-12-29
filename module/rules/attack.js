@@ -82,6 +82,12 @@ export function parseDice(notation) {
 }
 
 /**
+ * @param {{damage?: string, alternate?: {damage?: string}}} system A weapon's, shield's or other item's system data.
+ * @returns {boolean} Whether it has Attack dice, fought either way.
+ */
+export const hasAttackDice = ({ damage, alternate }) => Boolean(parseDice(damage).length || parseDice(alternate?.damage).length);
+
+/**
  * The terms of typed dice that parseDice skips, such as "8", "+2" or "barrel".
  * @param {string} notation e.g. "d8", "d6, d12", "d8+2"
  * @returns {string[]} Each term no die is read from, in the order typed.
@@ -521,6 +527,22 @@ export function defaultWielded(items, { mounted = false, hands = false, trapped 
 }
 
 /**
+ * Which of the items offered to tick when an Attack was asked for with one
+ * weapon by name: that weapon, and a shield where the hands allow one beside
+ * it. Any other weapon stays unticked, since this was the one asked for.
+ * @param {WieldedItem[]} items
+ * @param {number} asked Index of the weapon asked for.
+ * @param {object} [situation] As defaultWielded takes it.
+ * @returns {number[]} Indexes into `items`, in the order they were offered.
+ */
+export function wieldedAsAsked(items, asked, { mounted = false, hands = false, trapped = false } = {}) {
+	const shield = trapped ? -1 : items.findIndex((item, index) => index !== asked && item.shield);
+	if (shield < 0) return [asked];
+	const both = [asked, shield].sort((a, b) => a - b);
+	return checkWielding(both.map((index) => items[index]), { mounted, hands }).refusal ? [asked] : both;
+}
+
+/**
  * @typedef {object} AttackDie
  * @property {number} faces
  * @property {number} result
@@ -570,6 +592,7 @@ export function defaultWielded(items, { mounted = false, hands = false, trapped 
  * @property {boolean} smiteMark Whether they Smote for a lasting mark.
  * @property {boolean} [twoHanded] Their share was made with a Long weapon, so they hold no shield (p12).
  * @property {import("./lasting-dice.js").Temper|null} [tempers] What a Wound from their share gives its weapon (p98).
+ * @property {string[]} [snares] Ids of the weapons in their share that snare whoever they Wound (p102).
  * @property {{name: string, reason: string}[]} setAside
  * @property {{uuid: string, name: string}|null} [leader] Whoever leads a joining Warband from the front.
  *
@@ -593,6 +616,7 @@ export function defaultWielded(items, { mounted = false, hands = false, trapped 
  * @property {boolean} melee
  * @property {boolean} [twoHanded] Made with a Long weapon, which takes both hands, so the attacker holds no shield (p12).
  * @property {import("./lasting-dice.js").Temper|null} [tempers] What a Wound from the attacker's share gives its weapon (p98).
+ * @property {string[]} [snares] Ids of the attacker's weapons that snare whoever they Wound (p102).
  * @property {boolean} impaired
  * @property {string} attacker Actor UUID of whoever rolled it.
  * @property {{uuid: string, name: string}[]} targets The Tokens it was rolled against.
@@ -609,7 +633,7 @@ export function defaultWielded(items, { mounted = false, hands = false, trapped 
  * @property {string[]} [onWound] What a Wound from it does besides, from ON_WOUND (p166).
  */
 
-/** What a Wound can do besides its Damage, said on the card and once it lands: normal sleep, or a memory shown (p166). */
+/** What a Wound can do besides its Damage, said on the card and once it lands: normal sleep or a memory shown (p166). */
 export const ON_WOUND = Object.freeze(["sleep", "memory"]);
 
 /**
@@ -726,8 +750,44 @@ export function canFundStrongGambit(attack, index) {
 	if (!canFundGambit(attack, index)) return false;
 	// In a joint Attack each die is melee or not as its own attacker's was. An Ability may make
 	// every Gambit from its maker's dice Strong, whatever they show.
-	const share = shareOf(attack, attack.dice[index]);
-	return share.strongGambits || (share.melee && attack.dice[index].result >= STRONG_GAMBIT_MINIMUM);
+	return strongByDie(attack, index) || exertOpen(attack, dieMaker(attack, attack.dice[index]));
+}
+
+/**
+ * Whether a die buys a Strong Gambit by what it shows, an 8 or more in melee
+ * (p10), rather than by an Ability or by Exerting.
+ * @param {AttackState} attack
+ * @param {number} index
+ * @returns {boolean}
+ */
+export const showsStrongGambit = (attack, index) => canFundGambit(attack, index) && meleeEight(attack, index);
+
+/** Whether a die came up 8 or more in a melee blow. */
+const meleeEight = (attack, index) => shareOf(attack, attack.dice[index]).melee && attack.dice[index].result >= STRONG_GAMBIT_MINIMUM;
+
+/**
+ * Whether a die buys a Strong Gambit of itself: an 8 or more in melee (p10), or
+ * any die of somebody whose Ability makes all their Gambits Strong.
+ * @param {AttackState} attack
+ * @param {number} index
+ * @returns {boolean}
+ */
+function strongByDie(attack, index) {
+	return shareOf(attack, attack.dice[index]).strongGambits || meleeEight(attack, index);
+}
+
+/**
+ * Whether somebody who paid to Exert still has their one Gambit that counts as
+ * Strong whatever paid for it (the blog's Knightly Grind). One taken back leaves it to be had again.
+ * A Blast rolls a card for each target, and theirs is one Gambit among them all.
+ * @param {AttackState} attack
+ * @param {string|null|undefined} actor Their actor UUID.
+ * @returns {boolean}
+ */
+export function exertOpen(attack, actor) {
+	if (!attack.dice.some((die) => dieMaker(attack, die) === actor && shareOf(attack, die).exerted)) return false;
+	if (attack.exertHad && actor === attack.attacker) return false;
+	return !attack.gambits.some((gambit) => gambit.exerted === actor);
 }
 
 /**
@@ -738,6 +798,15 @@ export function canFundStrongGambit(attack, index) {
  * @returns {boolean}
  */
 export function focusCanBeStrong(attack, actor) {
+	return focusStrong(attack, actor) || exertOpen(attack, actor);
+}
+
+/**
+ * @param {AttackState} attack
+ * @param {string} actor
+ * @returns {boolean} Whether an Ability declared for their share makes every Gambit of theirs Strong.
+ */
+function focusStrong(attack, actor) {
 	return attack.dice.some((die) => dieMaker(attack, die) === actor && shareOf(attack, die).strongGambits);
 }
 
@@ -780,7 +849,7 @@ export function attackDamage(attack, counts = null) {
  * ignoresImmunity: nothing keeps its target from harm, as a patient strike gets past (p54);
  * backlash and rally: what its maker risks or rouses as it lands (p54, p74), which a joiner brings too.
  */
-const SHARE_TRAITS = Object.freeze(["melee", "ignoresArmour", "nonLethal", "strongGambits", "blast", "largeScale", "drain", "spirit", "ignoresImmunity", "backlash", "rally"]);
+const SHARE_TRAITS = Object.freeze(["melee", "ignoresArmour", "nonLethal", "strongGambits", "exerted", "blast", "largeScale", "drain", "spirit", "ignoresImmunity", "backlash", "rally"]);
 
 /**
  * What a die's share of the Attack was made with: the joiner's own, once
@@ -887,6 +956,33 @@ export function damageAgainst(given, { warband = false, structure = false, stone
 		dealer: (counted.die !== null && attack.dice[counted.die].actor) || attack.attacker
 	};
 }
+
+/**
+ * Whether a Wound from this blow snares its target (p102): the weapon whose
+ * die counted must be one that does. Where a bonus die such as Smite's
+ * counted, it's whichever of the dealer's weapons rolled highest, and where
+ * no die is a weapon's own, as an Impaired Attack's d4 isn't, any of theirs.
+ * @param {AttackState} attack
+ * @param {{dealer: string, die: number|null}} blow As damageAgainst weighs it.
+ * @returns {boolean}
+ */
+export function snaredBy(attack, { dealer, die }) {
+	const snares = (dealer === attack.attacker ? attack : attack.joined?.find((entry) => entry.actor === dealer))?.snares ?? [];
+	// A Dismount's d6 counted, so the fall did the harm.
+	const counted = die === null || die === undefined ? null : attack.dice[die];
+	if (!snares.length || !counted) return false;
+	if (counted.item) return snares.includes(counted.item);
+	const [highest] = attack.dice.filter((each) => each.item && dieMaker(attack, each) === dealer).sort((a, b) => (b.result ?? 0) - (a.result ?? 0));
+	return !highest || snares.includes(highest.item);
+}
+
+/**
+ * What a Wound from this blow does besides its harm: what was declared for it (p166), and a snare (p102).
+ * @param {AttackState} attack
+ * @param {{dealer: string, die: number|null}} blow As damageAgainst weighs it.
+ * @returns {string[]} Keys of ON_WOUND, and `snared`.
+ */
+export const woundEffects = (attack, blow) => [...(attack.onWound ?? []), ...(snaredBy(attack, blow) ? ["snared"] : [])];
 
 /**
  * An Attack weighed as though its Dismounts added no d6, for somebody who
@@ -1115,6 +1211,8 @@ export function poolShare(attack, change) {
 			twoHanded: Boolean(change.twoHanded),
 			// A Wound from their share tempers the weapon it was dealt with (p98).
 			tempers: temperEntry(change.tempers),
+			// Only a Wound from one of these weapons of theirs snares (p102).
+			snares: (Array.isArray(change.snares) ? change.snares : []).filter((id) => typeof id === "string" && id),
 			setAside,
 			// Whoever leads a joining Warband from the front (p11).
 			leader: typeof change.leader?.uuid === "string" && typeof change.leader.name === "string" ? { uuid: change.leader.uuid, name: change.leader.name } : null
@@ -1232,13 +1330,19 @@ export function changeAttack(attack, change) {
 	// The first Damage settles the card; the targets still waiting take theirs after.
 	if (change?.type === "applied") return applyDamage(attack, change);
 	if (isSettled(attack)) return null;
+	// The one Strong Gambit its attacker Exerted for was had on another of a Blast's cards, or taken back there.
+	if (change?.type === "exertHad") {
+		return Boolean(attack.exertHad) === Boolean(change.had) ? null : { ...attack, exertHad: Boolean(change.had) };
+	}
 
 	switch (change?.type) {
 		case "gambit": {
 			if (!GAMBITS.includes(change.key) || !canFundGambit(attack, change.die)) return null;
 			const strong = STRONG_GAMBITS.includes(change.strong) && gambitCanBeStrong(change.key) && canFundStrongGambit(attack, change.die) ? change.strong : null;
+			// Strong by nothing but having Exerted, it's the one that was paid for.
+			const exerted = strong && !strongByDie(attack, change.die) ? { exerted: dieMaker(attack, attack.dice[change.die]) } : {};
 			// Declaring one closes the roll to anybody else joining (p8), even if it's taken back.
-			return { ...attack, declared: true, gambits: [...attack.gambits, { key: change.key, die: change.die, strong, bonus: dismountBonus(change), save: null, dismissed: false, ...saveInOf(change), ...impairedWeaponOf(change) }] };
+			return { ...attack, declared: true, gambits: [...attack.gambits, { key: change.key, die: change.die, strong, bonus: dismountBonus(change), save: null, dismissed: false, ...exerted, ...saveInOf(change), ...impairedWeaponOf(change) }] };
 		}
 		case "withdraw": {
 			const index = attack.gambits.findIndex((gambit) => gambit.die !== null && gambit.die === change.die);
@@ -1247,13 +1351,17 @@ export function changeAttack(attack, change) {
 			return { ...attack, gambits: attack.gambits.toSpliced(index, 1) };
 		}
 		case "focus": {
+			// One Focus buys one Gambit, but for a weapon that has it buy a second (rules/sceptres.js): `again`, once.
+			const focused = attack.feats.filter((feat) => feat.key === "focus" && feat.actor === change.actor).length;
 			// Impaired Attacks can't benefit from Feats (p8), so in a joint Attack it's the one Focusing whose share counts.
-			if (attackerImpaired(attack, change.actor) || !GAMBITS.includes(change.key) || hasUsedFeat(attack, "focus", change.actor)) return null;
+			if (attackerImpaired(attack, change.actor) || !GAMBITS.includes(change.key) || focused > (change.again === true ? 1 : 0)) return null;
+			const strong = STRONG_GAMBITS.includes(change.strong) && gambitCanBeStrong(change.key) && (focusCanBeStrong(attack, change.actor) || change.strongFocus === true) ? change.strong : null;
+			const exerted = strong && change.strongFocus !== true && !focusStrong(attack, change.actor) ? { exerted: change.actor } : {};
 			return {
 				...attack,
 				declared: true,
 				// `payer` is whoever Focused, whose mark it is (p10).
-				gambits: [...attack.gambits, { key: change.key, die: null, strong: STRONG_GAMBITS.includes(change.strong) && gambitCanBeStrong(change.key) && focusCanBeStrong(attack, change.actor) ? change.strong : null, bonus: dismountBonus(change), save: null, dismissed: false, focus: focusSave(change.save), payer: change.actor ?? null, ...saveInOf(change), ...impairedWeaponOf(change) }],
+				gambits: [...attack.gambits, { key: change.key, die: null, strong, bonus: dismountBonus(change), save: null, dismissed: false, ...exerted, focus: focusSave(change.save), payer: change.actor ?? null, ...saveInOf(change), ...impairedWeaponOf(change) }],
 				feats: [...attack.feats, { key: "focus", actor: change.actor }]
 			};
 		}

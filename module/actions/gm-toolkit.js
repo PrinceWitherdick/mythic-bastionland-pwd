@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
 import { mythRollTaken } from "../rules/gm-toolkit.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
@@ -65,7 +66,7 @@ function makeGmToolkit() {
  * @returns {Promise<Actor|null>}
  */
 export async function ensureGmToolkit() {
-	if (!game.user.isGM || !game.users?.activeGM?.isSelf) return null;
+	if (!game.user.isGM || !isActiveGM()) return null;
 	const toolkit = theGmToolkit();
 	if (toolkit || !knowsTheType()) return toolkit;
 	try {
@@ -79,9 +80,11 @@ export async function ensureGmToolkit() {
 /**
  * Open the toolkit at a page, making it first if the world has none. GMs only.
  * @param {string} [tab] One of TOOLKIT_TABS.
+ * @param {object} [options]
+ * @param {Scene|null} [options.scene] The Realm to turn its pages to, whichever was chosen in it.
  * @returns {Promise<foundry.applications.api.ApplicationV2|null>} Its sheet.
  */
-export async function openGmToolkit(tab) {
+export async function openGmToolkit(tab, { scene = null } = {}) {
 	if (!game.user.isGM) return null;
 	let toolkit = theGmToolkit();
 	if (!toolkit) {
@@ -92,6 +95,7 @@ export async function openGmToolkit(tab) {
 		toolkit = await makeGmToolkit();
 	}
 	if (!toolkit) return null;
+	if (scene) toolkit.sheet.turnToRealm(scene);
 	await toolkit.sheet.render({ force: true, ...(tab ? { tab } : {}) });
 	return toolkit.sheet;
 }

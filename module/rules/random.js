@@ -23,6 +23,21 @@ function hashSeed(seed) {
 }
 
 /**
+ * @template T
+ * @param {readonly T[]} list
+ * @param {() => number} random Numbers in [0, 1).
+ * @returns {T[]} A shuffled copy.
+ */
+export function shuffled(list, random) {
+	const copy = [...list];
+	for (let index = copy.length - 1; index > 0; index--) {
+		const swap = Math.floor(random() * (index + 1));
+		[copy[index], copy[swap]] = [copy[swap], copy[index]];
+	}
+	return copy;
+}
+
+/**
  * @param {string|number} seed
  * @returns {Readonly<{
  *   float: () => number,
@@ -49,14 +64,7 @@ export function createRandom(seed) {
 		float,
 		die: (faces) => below(faces) + 1,
 		pick: (list) => (list.length ? list[below(list.length)] : undefined),
-		shuffle(list) {
-			const copy = [...list];
-			for (let index = copy.length - 1; index > 0; index--) {
-				const swap = below(index + 1);
-				[copy[index], copy[swap]] = [copy[swap], copy[index]];
-			}
-			return copy;
-		},
+		shuffle: (list) => shuffled(list, float),
 		weighted(list, weightOf) {
 			const weights = list.map((item) => Math.max(0, Number(weightOf(item)) || 0));
 			const total = weights.reduce((sum, weight) => sum + weight, 0);

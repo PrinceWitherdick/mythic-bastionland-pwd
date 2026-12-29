@@ -5,8 +5,19 @@
 	<p class="bastionland-hint">{{localize "bastionland.settingsTab.intro"}}</p>
 
 	{{#each settingGroups}}
-	<section class="bastionland-settings__group" data-settings-group="{{id}}">
-		<h2 class="bastionland-heading">{{localize title}}</h2>
+	{{!-- Each group folds under its heading: Reading starts open and the rest shut, and each is then kept as its reader leaves it. --}}
+	<details class="bastionland-settings__group" data-settings-group="{{id}}" {{#if open}}open{{/if}}>
+		<summary class="bastionland-settings__head"><h2 class="bastionland-heading">{{localize title}}<i class="fa-solid fa-chevron-down" inert></i></h2></summary>
+		<div class="bastionland-settings__body">
+		{{#if note}}<p class="bastionland-hint">{{localize note}}</p>{{/if}}
+		{{!-- Every box in the group ticked or cleared at once, with how many are ticked now. --}}
+		{{#if all}}
+		<div class="bastionland-settings__all">
+			<button type="button" class="bastionland-button" data-action="settingsGroupAll" data-group="{{id}}" data-on="true"><i class="fa-solid fa-check-double" inert></i> {{localize "bastionland.settingsTab.all.on"}}</button>
+			<button type="button" class="bastionland-button" data-action="settingsGroupAll" data-group="{{id}}" data-on="false"><i class="fa-solid fa-xmark" inert></i> {{localize "bastionland.settingsTab.all.off"}}</button>
+			<span data-group-summary>{{all.summary}}</span>
+		</div>
+		{{/if}}
 
 		{{#each rows}}
 		<div class="bastionland-settings__row{{#if isCheck}} bastionland-settings__row--check{{/if}}">
@@ -34,6 +45,10 @@
 			{{/if}}
 			{{#if hint}}
 			<p class="bastionland-hint">{{#if forTable}}<strong class="bastionland-settings__table">{{localize "bastionland.settingsTab.forTable"}}</strong> {{/if}}{{localize hint}}</p>
+			{{/if}}
+			{{!-- The author's posts that a rule from his blog follows. --}}
+			{{#if posts}}
+			<p class="bastionland-settings__posts">{{localize "bastionland.settingsTab.blogPosts"}} {{#each posts}}<a href="{{url}}" target="_blank" rel="noopener">{{title}}</a>{{#unless @last}}, {{/unless}}{{/each}}</p>
 			{{/if}}
 		</div>
 		{{/each}}
@@ -74,7 +89,8 @@
 			{{#if hint}}<p class="bastionland-hint">{{localize hint}}</p>{{/if}}
 		</div>
 		{{/each}}
-	</section>
+		</div>
+	</details>
 	{{/each}}
 
 	{{!-- Everything else, the world's options and whatever modules add, is in Foundry's own window. --}}

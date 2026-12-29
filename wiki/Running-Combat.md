@@ -2,9 +2,33 @@
 
 This page is the Referee's side of a fight: setting up the turn order and Surprise, attacking with NPCs, answering the players' Gambits and Denies, applying Damage, Morale, Warbands, afflictions and the effects drawn on the map. The Attack dialog and the Attack card work the same for everyone, and are explained on [Combat for Players](Combat-for-Players). How to build an NPC's stat block is on [NPCs, Structures and Compendiums](NPCs-Structures-and-Compendiums).
 
+## A Battlefield
+
+A fight here needs no map. **New Battlefield**, beside **Create Combat** at the top of the Combat Tracker, makes a **Battlefield**: a page of parchment with no grid, as if the fight were stepping out of a manuscript. Once the Scene you're looking at has a fight, Create Combat is a plus and New Battlefield the scroll beside it.
+
+A window asks first, the Company on its left and their foes on its right, as the page has them:
+
+![The New Battlefield window, with its name at the top, the Company ticked and How It Begins on the left, and on the right the Foes under folded Myths, The Snail open with two Helix Beasts and one Snail ticked](images/running-combat-new-battlefield.webp)
+
+- **Name:** what the page is called. It names the Scene and is written at the page's head.
+- **The Company:** everyone who rides with it, all ticked, each Squire under their Knight. Untick whoever isn't in this fight. Whoever follows one of them, as a hound does, is under them unticked: tick them to stand them with the Company.
+- **Foes:** under **Myths**, each Myth's Cast is folded under its Myth, whether or not you've made them yet. The Myths of the Realm on show come first, then any other with somebody already in the world, and the rest of the book's are under **Other Myths**. Under **Everyone else** is anybody who is no Myth's, by the folder they're filed in: your own NPCs, and the Beasts, Hirelings and Seers of the compendiums once the rulebook is imported. Every fold is shut: open one, or search by name, by Myth or by folder, which opens whatever it finds. A heading says how many under it are ticked. Tick who is fought, and set **How many** beside each: three of one wolf come as three Tokens, numbered. One ticked who isn't in the world yet is brought in as the page is made, and joins its Myth's Cast.
+- **The Company is caught unready:** as the first fight there begins, the Surprise window opens with the Company ticked.
+- **Foes hidden to start:** their Tokens and their rows in the tracker start hidden from the players.
+- **Steeds beside their riders:** each steed stands behind its rider, out of the turn order. With no Company yet, neither this nor being caught unready is asked.
+- **Take everyone there now:** untick it to set a fight out ahead of time. The Battlefield then waits in the Scenes list, in a **Battlefields** folder, until you activate it.
+
+The Company stands down the left of the page and their foes down the right, and the tracker holds all of them with the Company first. Press **Begin Combat** when you're ready.
+
+![A Battlefield called The Snail on the Road: a parchment page between two leafy borders, the Company and their steeds down the left, their foes down the right, and all of them but the steeds in the combat tracker](images/running-combat-battlefield.webp)
+
+Ending the encounter asks whether to put the Battlefield away. Yes takes everyone back to the Scene they came from and deletes the page, with the Tokens on it. No keeps it for another fight. Whoever was brought into the world to fight stays in the Actors list.
+
+Each Myth's Cast in the [Referee Toolkit](The-Referee-Toolkit) has a **New Battlefield** button at its foot, which opens the same window with that Myth first and open, whoever of its Cast the world has already ticked, and the page named for the Myth.
+
 ## Turn order and Surprise
 
-Nobody rolls initiative. As a character joins a Combat, the system places it: everyone a player owns goes ahead of everybody else, and the players sort out their own order among themselves. **Roll Initiative** in the Combat Tracker, for one combatant or for all, only puts them back in their side's place. In [Solo Play](Solo-Play) every Knight is on the players' side, whoever owns it.
+Nobody rolls initiative. As a character joins a Combat, the system places it: everyone a player owns goes ahead of everybody else, with whoever follows a living Knight or Squire of the Company, such as a hound, and the players sort out their own order among themselves. **Roll Initiative** in the Combat Tracker, for one combatant or for all, only puts them back in their side's place. In [Solo Play](Solo-Play) every Knight is on the players' side, whoever owns it.
 
 To roll **Surprise**:
 
@@ -20,7 +44,7 @@ Each ticked character makes a CLA Save, and one **Surprise** card in chat shows 
 
 What differs for you:
 
-- **You own every card.** Any die of 4 or more on an NPC's card can be clicked to spend it on a Gambit, and **Focus** works for the NPC as it does for a Knight.
+- **You own every card.** Any die of 4 or more on an NPC's card can be clicked to spend it on a Gambit, and **Focus** works for the NPC as it does for a Knight, where the NPC has the Feat.
 - **Taking a Gambit back late.** Once a Gambit has been Saved against or its Greater effect carried out, or for any Dismount, only you can take it back, on any card. You're asked first, since whatever was rolled for it is lost and anything done to a sheet stays done. A Deny made after the Gambits lets the attacker take theirs back too.
 - **Out of the fight.** A fled or surrendered NPC, a fled, surrendered or wiped-out Warband, and a destroyed structure make no Attack; the dialog says why. A Broken Warband still attacks, but follows no orders.
 - **Feats for the Cast.** An NPC can only Smite, Focus or Deny if the Feat is marked under **Feats** on its sheet.
@@ -28,7 +52,7 @@ What differs for you:
 - **Gathering cards.** You can **Roll** or **Call Off** anybody's **An Attack Gathers** card. When a player rolls one that holds another player's dice, your client spends what those dice use up, so a Referee must be logged in.
 - **Who sees the card.** The card follows the chat's roll mode. Posted privately, the players can't see it, and so can't Deny on it, and the blows on the map are shown only to Referees.
 
-![The same Attack card as the Referee sees it, with the Deny, Focus, Join this Attack and Apply Damage buttons](images/running-combat-gambit-save.webp)
+![The same Attack card as the Referee sees it, with the Damage in a red band above the Deny, Focus, Join this Attack and Apply Damage buttons](images/running-combat-gambit-save.webp)
 
 ## Answering the players' Attacks
 

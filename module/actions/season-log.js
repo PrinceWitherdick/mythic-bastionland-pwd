@@ -1,4 +1,4 @@
-import { normalizeSeasonRecord, seasonTurn, withCompletedMyth, withoutCompletedMyth } from "../rules/season-log.js";
+import { normalizeSeasonRecord, seasonTurn, withCompletedMyth, withMythIdsSwapped, withoutCompletedMyth } from "../rules/season-log.js";
 import { parseSeasonKey, seasonKey } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar } from "./calendar.js";
@@ -70,17 +70,35 @@ export function recordMythCompleted(myth) {
 }
 
 /**
+ * Change the Myths resolved in every Season at once. GMs only.
+ * @param {(myths: import("../rules/season-log.js").CompletedMyth[]) => import("../rules/season-log.js").CompletedMyth[]} change
+ *   Gives back the same list where a Season's don't change, so only those that do are written.
+ * @returns {Promise<Actor|null>}
+ */
+async function rewriteSeasonMyths(change) {
+	const toolkit = theGmToolkit();
+	const changes = {};
+	for (const key of Object.keys(toolkit?.system.seasons ?? {})) {
+		const { myths } = seasonRecord(key);
+		const changed = change(myths);
+		if (changed !== myths) changes[`system.seasons.${key}.myths`] = changed;
+	}
+	if (!game.user.isGM || !Object.keys(changes).length) return null;
+	return toolkit.update(changes);
+}
+
+/**
  * A Myth marked unresolved again comes out of whichever Season it was resolved in.
  * @param {string} id As rules/season-log.js's completedMythId gives it.
  * @returns {Promise<Actor|null>}
  */
-export async function forgetMythCompleted(id) {
-	const seasons = theGmToolkit()?.system.seasons ?? {};
-	const changes = {};
-	for (const key of Object.keys(seasons)) {
-		const { myths } = seasonRecord(key);
-		if (myths.some((myth) => myth.id === id)) changes[`system.seasons.${key}.myths`] = withoutCompletedMyth(myths, id);
-	}
-	if (!game.user.isGM || !Object.keys(changes).length) return null;
-	return theGmToolkit().update(changes);
-}
+export const forgetMythCompleted = (id) => rewriteSeasonMyths((myths) => withoutCompletedMyth(myths, id));
+
+/**
+ * The Myths resolved in every Season, kept by the ids they had, once two Myths
+ * of a Realm trade numbers (rules/season-log.js mythIdSwap), so each is still
+ * found when it's unresolved. GMs only.
+ * @param {(id: string) => string} swap
+ * @returns {Promise<Actor|null>}
+ */
+export const swapMythIdsInLog = (swap) => rewriteSeasonMyths((myths) => withMythIdsSwapped(myths, swap));

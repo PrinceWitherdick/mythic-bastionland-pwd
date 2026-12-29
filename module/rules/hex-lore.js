@@ -5,7 +5,10 @@
  * roll is kept where it was made, beside whatever the GM wrote down about the
  * place. Pure, so it can be tested without Foundry.
  */
+import { forgetFields, keptRecord, withKeyedRecord, withPicturesChanged } from "./hex-records.js";
+import { MAX_HEX_PICTURES, normalisePicture, normalisePictures, picturesCaptioned, picturesWith, picturesWithout } from "./pictures.js";
 import { hexKey, hexRecords } from "./realm-geometry.js";
+import { REFEREE_TABLES } from "./referee-rolls.js";
 import { SPARK_PAGES, SPARK_TABLES_PER_PAGE, sparkPrompt } from "./spark-tables.js";
 import { compareCalendars } from "./time.js";
 import { trimmedText } from "./text.js";
@@ -67,6 +70,15 @@ export const cleanSparkName = (name) => trimmedText(name).slice(0, MAX_SPARK_NAM
  * @property {string} note      What's in the hex, in the GM's own words: what Tell the players sends.
  * @property {string} [secret]  What the GM keeps to themselves about it, which is never told. Only a hex with some has it.
  * @property {HexSpark[]} sparks Oldest first.
+ * @property {HexMood} [mood]   A Holding's Local Mood as last rolled (p18). Only a hex it was rolled for has it.
+ * @property {import("./pictures.js").Picture[]} [pictures] The Referee's pictures of it, oldest first, shown to the players or not. Only a hex with some has it.
+ */
+
+/**
+ * @typedef {object} HexMood
+ * @property {string} result One of the Local Mood table's results.
+ * @property {number} d6
+ * @property {HexSpark["when"]} when The world's calendar when it was rolled.
  */
 
 /**
@@ -131,7 +143,25 @@ function normaliseSpark(raw, index) {
 export function normaliseRecord(raw) {
 	if (!raw || typeof raw !== "object") return null;
 	const sparks = (Array.isArray(raw.sparks) ? raw.sparks : []).map(normaliseSpark).filter(Boolean);
-	return worthKeeping(withSecret({ note: trimmedText(raw.note), sparks }, trimmedText(raw.secret)));
+	return worthKeeping({
+		note: trimmedText(raw.note),
+		secret: trimmedText(raw.secret),
+		sparks,
+		mood: normaliseMood(raw.mood),
+		pictures: normalisePictures(raw.pictures)
+	});
+}
+
+/** What the Local Mood table can give. */
+const MOODS = REFEREE_TABLES.find(({ key }) => key === "mood").results;
+
+/**
+ * @param {unknown} raw
+ * @returns {HexMood|null} Null for anything the Local Mood table doesn't give.
+ */
+function normaliseMood(raw) {
+	if (!raw || typeof raw !== "object" || !MOODS.includes(raw.result)) return null;
+	return { result: raw.result, d6: Number.isInteger(raw.d6) ? raw.d6 : 0, when: normaliseWhen(raw.when) };
 }
 
 /**
@@ -152,15 +182,20 @@ export function loreAt(lore, hex) {
 	return lore?.hexes?.[hexKey(hex)] ?? null;
 }
 
-/**
- * @param {HexRecord} record
- * @param {string} secret Already trimmed.
- * @returns {HexRecord} With that secret, or with none where it's "": only a hex with one keeps the field.
- */
-const withSecret = ({ secret: _was, ...record }, secret) => (secret ? { ...record, secret } : record);
+/** @returns {HexRecord} What a hex with nothing written or rolled reads as, with the fields every record has. */
+const blankRecord = () => ({ note: "", sparks: [] });
 
-/** @returns {HexRecord|null} A record worth keeping, or null once it says nothing. */
-const worthKeeping = (record) => (record.note || record.secret || record.sparks.length ? record : null);
+/** @returns {HexRecord} What's kept for a hex, or a blank record to start one from. */
+const recordAt = (lore, hex) => loreAt(lore, hex) ?? blankRecord();
+
+/** @returns {HexRecord|null} A record as it's kept, or null once it says nothing. */
+const worthKeeping = (record) => keptRecord(record, blankRecord());
+
+/**
+ * @param {Partial<HexRecord>} record
+ * @returns {boolean} Whether anything is written or rolled for the hex, which a journal of it could tell. Pictures alone aren't.
+ */
+export const hasWords = (record) => Boolean(record?.note || record?.secret || record?.sparks?.length || record?.mood);
 
 /**
  * @param {HexLore} lore
@@ -169,11 +204,7 @@ const worthKeeping = (record) => (record.note || record.secret || record.sparks.
  * @returns {HexLore}
  */
 function withRecord(lore, hex, record) {
-	const key = hexKey(hex);
-	const hexes = { ...lore.hexes };
-	if (record) hexes[key] = record;
-	else delete hexes[key];
-	return { version: HEX_LORE_VERSION, hexes };
+	return { version: HEX_LORE_VERSION, hexes: withKeyedRecord(lore.hexes, hexKey(hex), record) };
 }
 
 /**
@@ -184,7 +215,7 @@ function withRecord(lore, hex, record) {
  * @returns {HexLore} Unchanged when the roll says nothing.
  */
 export function recordSpark(lore, hex, spark) {
-	const here = loreAt(lore, hex) ?? { note: "", sparks: [] };
+	const here = recordAt(lore, hex);
 	const added = normaliseSpark(spark, here.sparks.length);
 	if (!added) return lore;
 	return withRecord(lore, hex, { ...here, sparks: [...here.sparks, added].slice(-MAX_HEX_SPARKS) });
@@ -230,6 +261,13 @@ export function sparkFromRoll({ page, table, results, id, when = null }) {
 		when
 	};
 }
+
+/**
+ * What a table gave, as a chat card's line reads it: a sentence, with only its first letter a capital.
+ * @param {string} prompt
+ * @returns {string}
+ */
+export const promptAsSentence = (prompt) => prompt.charAt(0) + prompt.slice(1).toLocaleLowerCase();
 
 /**
  * The hex a roll on the Spark Tables window is kept in: the one the Lay of the
@@ -327,16 +365,67 @@ export function changeSpark(lore, hex, id, change) {
  * Forget what's written and rolled for a hex: all of it, or the parts named.
  * @param {HexLore} lore
  * @param {{col: number, row: number}} hex
- * @param {{note?: boolean, secret?: boolean, sparks?: boolean}} [parts] Which go; all of them when not given.
+ * @param {{note?: boolean, secret?: boolean, sparks?: boolean, mood?: boolean, pictures?: boolean}} [parts] Which go: each does unless it's false here.
  * @returns {HexLore} Unchanged when nothing was.
  */
-export function forgetRecord(lore, hex, { note = true, secret = true, sparks = true } = {}) {
-	const here = loreAt(lore, hex);
-	if (!here || !((note && here.note) || (secret && here.secret) || (sparks && here.sparks.length))) return lore;
-	return withRecord(lore, hex, worthKeeping(withSecret(
-		{ ...here, note: note ? "" : here.note, sparks: sparks ? [] : here.sparks },
-		secret ? "" : here.secret
-	)));
+export function forgetRecord(lore, hex, parts) {
+	const here = recordAt(lore, hex);
+	const left = forgetFields(here, blankRecord(), parts);
+	return left === here ? lore : withRecord(lore, hex, left);
+}
+
+/**
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {(pictures: object[]) => object[]} change Gives back the list it was handed where nothing changes.
+ * @returns {HexLore} Unchanged where the hex's pictures are.
+ */
+function changePictures(lore, hex, change) {
+	const here = recordAt(lore, hex);
+	const next = withPicturesChanged(here, blankRecord(), change);
+	return next === here ? lore : withRecord(lore, hex, next);
+}
+
+/**
+ * Keep a picture with a hex, after those already kept there.
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {Partial<import("./pictures.js").Picture>} picture
+ * @returns {HexLore} Unchanged for no picture, one the hex keeps already, or a hex that keeps all it can.
+ */
+export const addPicture = (lore, hex, picture) => changePictures(lore, hex, (kept) => picturesWith(kept, normalisePicture(picture, kept.length), MAX_HEX_PICTURES));
+
+/**
+ * Take a picture away from a hex.
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {string} id The picture's.
+ * @returns {HexLore} Unchanged when the hex keeps no such picture.
+ */
+export const removePicture = (lore, hex, id) => changePictures(lore, hex, (kept) => picturesWithout(kept, id));
+
+/**
+ * Write the line under one of a hex's pictures. Rubbing it out takes it away.
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {string} id The picture's.
+ * @param {string} caption
+ * @returns {HexLore} Unchanged when the hex keeps no such picture, or it reads so already.
+ */
+export const captionPicture = (lore, hex, id, caption) => changePictures(lore, hex, (kept) => picturesCaptioned(kept, id, caption));
+
+/**
+ * Keep how things stand at a Holding, as its Local Mood was just rolled (p18),
+ * in place of the last.
+ * @param {HexLore} lore
+ * @param {{col: number, row: number}} hex
+ * @param {HexMood} mood
+ * @returns {HexLore} Unchanged for a mood the table doesn't give.
+ */
+export function setMood(lore, hex, mood) {
+	const read = normaliseMood(mood);
+	if (!read) return lore;
+	return withRecord(lore, hex, { ...recordAt(lore, hex), mood: read });
 }
 
 /**
@@ -348,8 +437,7 @@ export function forgetRecord(lore, hex, { note = true, secret = true, sparks = t
  * @returns {HexLore}
  */
 export function setNote(lore, hex, note) {
-	const here = loreAt(lore, hex) ?? { note: "", sparks: [] };
-	return withRecord(lore, hex, worthKeeping({ ...here, note: trimmedText(note) }));
+	return withRecord(lore, hex, worthKeeping({ ...recordAt(lore, hex), note: trimmedText(note) }));
 }
 
 /**
@@ -361,8 +449,7 @@ export function setNote(lore, hex, note) {
  * @returns {HexLore}
  */
 export function setSecret(lore, hex, secret) {
-	const here = loreAt(lore, hex) ?? { note: "", sparks: [] };
-	return withRecord(lore, hex, worthKeeping(withSecret(here, trimmedText(secret))));
+	return withRecord(lore, hex, worthKeeping({ ...recordAt(lore, hex), secret: trimmedText(secret) }));
 }
 
 /**

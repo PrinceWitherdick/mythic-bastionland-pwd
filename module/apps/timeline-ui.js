@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { CALENDAR_HOOK, ordinalWord, seasonLabel } from "../actions/calendar.js";
 import { timelineNow } from "../actions/timeline-record.js";
 import { createCustomTag, worldCustomTags } from "../actions/timeline-tags.js";
@@ -16,7 +17,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { reopeningWindows } from "../sheets/restore-open-sheets.js";
 import { allSeasons, allTracks, findTimelineJournal, findTrackPage, isTimelinePage, mutateTrack, pageTrackId, readOncePerWrite, trackDisplayName, trackFor } from "../actions/timeline-store.js";
 import { hostState, timelineIn, wireTimeline } from "./timeline-scroll.js";
-import { HANDLING, confirmDialog, inputDialog, renderWhenIdle } from "./ui.js";
+import { HANDLING, confirmDelete, inputDialog, renderWhenIdle } from "./ui.js";
 
 /**
  * What the Timeline window, a sheet's Timeline tab, the Referee Toolkit's
@@ -120,7 +121,7 @@ export const timelineOnSheets = () => timelineReach() === "all";
  * The active Referee's alone, as it writes a world setting.
  */
 export async function migrateTimelineReach() {
-	if (!game.user?.isGM || !game.users?.activeGM?.isSelf) return;
+	if (!game.user?.isGM || !isActiveGM()) return;
 	const stored = storedWorldSetting(`${SYSTEM_ID}.${SHOW_SETTING}`);
 	if (!stored || TIMELINE_REACH.includes(stored.value)) return;
 	await game.settings.set(SYSTEM_ID, SHOW_SETTING, timelineReachOf(stored.value));
@@ -735,9 +736,8 @@ export async function onTimelineAction(event, target) {
 		return edited ? write(track, { edits: [{ op: "patch", id, changes: edited }] }) : null;
 	}
 	if (what === "remove") {
-		const sure = await confirmDialog({
+		const sure = await confirmDelete({
 			title: t("timeline.removeEntry.title"),
-			icon: "fa-solid fa-trash",
 			message: escapeHTML(t("timeline.removeEntry.body", { title: entry.title || t("timeline.removeEntry.untitled"), thread: track.name }))
 		});
 		return sure ? write(track, { edits: [{ op: "remove", id }] }) : null;

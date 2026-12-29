@@ -1,5 +1,5 @@
-{{!-- One roll kept in a hex, as sparkView (module/actions/hex-lore.js) reads it. A person is their name over a row
-      for each trait; anything else is its table's name over what it gave. Given renameable, a GM clicks the name to change it (hex-rename.js).
+{{!-- One roll kept in a hex, as sparkView (module/actions/hex-lore.js) reads it. A person is their name over
+      their traits (person-traits.hbs); anything else is its table's name over what it gave. Given renameable, a GM clicks the name to change it (hex-rename.js).
       When it was rolled sits at the far right of the name or table, and drops under it when the row is narrow. --}}
 <div class="bastionland-hex-lore__prompt">
 	<div class="bastionland-hex-lore__title">
@@ -17,13 +17,7 @@
 		{{#if when}}<span class="bastionland-hex-lore__when">{{when}}</span>{{/if}}
 	</div>
 	{{#if person}}
-	<dl class="bastionland-person__traits">
-		{{#each person.traits}}
-		<dt>{{label}}</dt>
-		<dd>{{text}}</dd>
-		{{/each}}
-	</dl>
-	{{#if person.heard}}<p class="bastionland-person__heard">{{person.heard}}</p>{{/if}}
+	{{> "bastionland.person-traits" person}}
 	{{else}}
 	<span class="bastionland-hex-lore__source">{{prompt}}</span>
 	{{/if}}

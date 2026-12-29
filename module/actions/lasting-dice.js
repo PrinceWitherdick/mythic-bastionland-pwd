@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
 import { postCard, t } from "../chat/cards.js";
@@ -5,7 +6,7 @@ import { spendUse } from "./abilities.js";
 import { isUsedUp } from "../rules/restock.js";
 import { serialWrites } from "../rules/queue.js";
 import { parseDice } from "../rules/attack.js";
-import { lastingOf, withLasting, withoutLasting } from "../rules/lasting-dice.js";
+import { lastingOf, withLasting, withoutLasting, withoutSpent } from "../rules/lasting-dice.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerQuery } from "../queries.js";
 
@@ -80,6 +81,17 @@ export async function dropLastingDie(actor, index) {
 	const combatant = combatantOf(actor);
 	if (!combatant) return;
 	await combatant.setFlag(SYSTEM_ID, LASTING_FLAG, withoutLasting(combatant.getFlag(SYSTEM_ID, LASTING_FLAG), index));
+}
+
+/**
+ * Drop the dice a blow has had that were theirs for one blow only.
+ * @param {Actor} actor
+ * @param {import("../rules/lasting-dice.js").LastingDie[]} dice
+ */
+export async function dropSpentDice(actor, dice) {
+	const combatant = combatantOf(actor);
+	if (!combatant || !dice.length) return;
+	await combatant.setFlag(SYSTEM_ID, LASTING_FLAG, withoutSpent(combatant.getFlag(SYSTEM_ID, LASTING_FLAG), dice));
 }
 
 /**
@@ -166,7 +178,7 @@ function woundedIn(victim, dealer, combat) {
 export async function temperWeapon(dealer, itemId, victim) {
 	const die = temperFor(dealer, itemId);
 	if (!die || !combatantOf(dealer)) return false;
-	const kept = game.users.activeGM?.isSelf ? await keepTemper(dealer, itemId, victim) : await askTemper(dealer, itemId, victim);
+	const kept = isActiveGM() ? await keepTemper(dealer, itemId, victim) : await askTemper(dealer, itemId, victim);
 	if (!kept) return false;
 	await postCard(dealer, "note", { icon: "fa-solid fa-hammer", text: t("ability.tempered", { name: dealer.name, ability: die.label, weapon: die.itemName, faces: die.faces }) });
 	return true;

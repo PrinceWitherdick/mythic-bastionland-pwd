@@ -6,7 +6,7 @@
  * so they can be tested without Foundry.
  */
 import { PROPERTY_TYPES } from "../config.js";
-import { knightTypeKey } from "./creation.js";
+import { knightNamed } from "./creation.js";
 import { WHOLE_ASIDE, pointsBelow } from "./property.js";
 import { parentheticals } from "./text.js";
 import { cadencesTurned, isCalendar } from "./time.js";
@@ -72,11 +72,7 @@ export function knightTableItemId(actor) {
  * @param {string} knightType Such as "True", for "Known as the True Knight".
  * @returns {object|null}
  */
-export function knightEntryByType(index, knightType) {
-	const type = knightTypeKey(knightType);
-	if (!type) return null;
-	return (index?.knights ?? []).find((entry) => entry.name && knightTypeKey(entry.name) === type) ?? null;
-}
+export const knightEntryByType = (index, knightType) => knightNamed(knightType, index?.knights ?? []);
 
 /**
  * @typedef {object} StoredTable What a Knight keeps of their table: all of it, so it reads without the book.
@@ -172,6 +168,31 @@ export function tableResults(stored) {
 }
 
 /**
+ * What rolling on some columns, or taking a row in one, would write over: the
+ * results a Knight got when they were made. None on a table that comes round
+ * again, since rolling that one anew is how it's meant to go.
+ * @param {StoredTable|null|undefined} stored
+ * @param {number[]} columns By index.
+ * @param {Renewal|null} [renewal] When the table comes round again, from knightRenewal.
+ * @returns {{index: number, column: string, roll: number, entry: string}[]}
+ */
+export function resultsReplaced(stored, columns, renewal = null) {
+	return renewal ? [] : tableResults(stored).filter((result) => columns.includes(result.index));
+}
+
+/**
+ * The columns of a Knight's table still to be rolled, or taken by hand: all of
+ * them on a Knight just made, since the chooser leaves the table to its Knight.
+ * @param {StoredTable|null|undefined} stored
+ * @returns {string[]} Their headings, in the table's order.
+ */
+export function tableUnrolled(stored) {
+	if (!hasTable(stored)) return [];
+	const rolled = new Set(tableResults(stored).map((result) => result.index));
+	return stored.columns.filter((_, index) => !rolled.has(index));
+}
+
+/**
  * When a few Knights roll on their table again, by what their possession says:
  * "restock each new Season", "rolling each night", "one dose each day". The
  * earliest named wins, should one aside name two.
@@ -181,9 +202,6 @@ const RENEWALS = Object.freeze([
 	["night", /\beach night\b/i],
 	["day", /\beach day\b/i]
 ]);
-
-/** How often a table can come round again. */
-export const RENEWAL_CADENCES = Object.freeze(RENEWALS.map(([cadence]) => cadence));
 
 /** "(see below)" and nothing else, left when the rest of the aside was read into tags and notes. */
 const ONLY_POINTER = /^\s*(?:see|as) below\s*$/i;
@@ -221,7 +239,7 @@ function renewalClause(text, { index, end }) {
 
 /**
  * @typedef {object} Renewal When a Knight rolls on their table again.
- * @property {string} cadence   One of RENEWAL_CADENCES.
+ * @property {string} cadence   One of those RENEWALS names.
  * @property {string} clause    The book's words for it, such as "restock each new Season".
  * @property {"name"|"description"} source Where the possession says it.
  * @property {string} [paragraph] The note that says it, as stored, when the source is the description.
@@ -290,7 +308,7 @@ export function splitAtRenewal(gloss, renewal) {
  * (see cadencesTurned).
  * A table with no record of when it was rolled isn't counted due, since
  * there's no knowing.
- * @param {string} cadence One of RENEWAL_CADENCES.
+ * @param {string} cadence One of those RENEWALS names.
  * @param {object|null|undefined} rolledAt The calendar when it was last rolled.
  * @param {object} now
  * @returns {boolean}

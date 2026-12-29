@@ -10,6 +10,7 @@ vi.mock("../../module/actions/solo.js", () => ({ keptFromMe: () => false }));
 vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: async () => null, mythLookup: () => ({ name: "The Wyvern", page: 33, entry: null }), pageNote: () => null }));
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => {}), registerCardButtons: vi.fn(), t: (key) => key, warn: vi.fn() }));
 vi.mock("../../module/actions/hex-names.js", () => ({ hexLabel: () => "0304" }));
+vi.mock("../../module/chat/hex-target.js", () => ({ hexTarget: () => ({ label: "0304" }) }));
 
 const { awardMythGlory, registerReplaceMyth, resolveMyth, unresolveMyth } = await import("../../module/actions/myth-resolve.js");
 const { editMythNote, getMythNotes } = await import("../../module/actions/myth-notes.js");
@@ -18,7 +19,7 @@ const { timelineMythCompleted, timelineMythUndone } = await import("../../module
 const { takeBackGlory } = await import("../../module/actions/glory.js");
 const { rollFreeMyth } = await import("../../module/actions/gm-toolkit.js");
 const { editRealm, getRealm } = await import("../../module/actions/realm.js");
-const { registerCardButtons, warn } = await import("../../module/chat/cards.js");
+const { postCard, registerCardButtons, warn } = await import("../../module/chat/cards.js");
 const { emptyMythNotes, withMythNote } = await import("../../module/rules/myth-notes.js");
 const { emptyRealm } = await import("../../module/rules/realm.js");
 const { realmGeometry } = await import("../../module/rules/realm-geometry.js");
@@ -181,6 +182,27 @@ describe("the Season card's Replace button", () => {
 		expect(await handler()(button)).toBe(true);
 		const after = placed.mock.calls[0][0];
 		expect(after.myths).toEqual([expect.objectContaining({ number: 3, d6: 5, d12: 9, omen: 0, hex: myth.hex })]);
+		expect(vi.mocked(postCard).mock.calls.at(-1)[2]).toMatchObject({ title: "gmToolkit.myths.newMythTitle", target: { label: "0304" }, tagline: "3. The Wyvern" });
+	});
+
+	it("finds the Myth by its Tile, whatever its number is now, and never one that has taken its number", async () => {
+		const moved = { ...myth, id: "t3", number: 5 };
+		const other = { ...myth, id: "t5", number: 3, d6: 6, d12: 1, hex: { col: 9, row: 9 } };
+		const named = { dataset: { ...button.dataset, replaceMythId: "t3" } };
+		vi.mocked(getRealm).mockReturnValue({ realm: { myths: [moved, other] } });
+		// Both are resolved, so the number alone would replace the other.
+		vi.mocked(getMythNotes).mockReturnValue(withMythNote(withMythNote(emptyMythNotes(), moved, { resolved: true }), other, { resolved: true }));
+		vi.mocked(rollFreeMyth).mockResolvedValue({ d6: 5, d12: 9, rolls: [] });
+		const placed = vi.fn();
+		vi.mocked(editRealm).mockImplementation(async (_scene, edit) => {
+			const g = realmGeometry({ cols: 12, rows: 12 });
+			placed(edit({ ...emptyRealm(g), myths: [moved, other] }, g));
+			return true;
+		});
+		expect(await handler()(named)).toBe(true);
+		const after = placed.mock.calls[0][0].myths;
+		expect(after.find((candidate) => candidate.number === 5)).toMatchObject({ d6: 5, d12: 9, hex: myth.hex });
+		expect(after.find((candidate) => candidate.number === 3)).toMatchObject({ d6: 6, d12: 1 });
 	});
 
 	it("rolls nothing for a Myth no longer resolved, or already replaced", async () => {

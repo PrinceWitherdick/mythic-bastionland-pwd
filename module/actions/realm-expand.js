@@ -1,7 +1,7 @@
 /**
  * What a Realm's growth moves outside its own Scene: the hexes' Journal
- * entries, the GM Toolkit's threads, the Timeline's rows and the Omen waiting
- * to be told. Each is worked out first as plain data, with every value as it
+ * entries, the Sites in them, the GM Toolkit's threads, the Timeline's rows and
+ * the Omen waiting to be told. Each is worked out first as plain data, with every value as it
  * will be written, so the same plan can be written again should the first
  * writing be cut short. The Scene's own writes are in expandRealm (realm.js).
  * Here too is Expand the map, the Realm tool that opens the window, keeps a
@@ -11,7 +11,7 @@ import { askToExpandRealm, backupWords, realmBackup } from "../apps/realm-expand
 import { confirmDialog } from "../apps/ui.js";
 import { ensureDirectories, uploadFile } from "../book-art/files.js";
 import { t, warn } from "../chat/cards.js";
-import { deletionEntry } from "../compat.js";
+import { deletionUpdate } from "../compat.js";
 import { HEX_JOURNAL_FLAG } from "../rules/hex-journal.js";
 import { randomSeed } from "../rules/random.js";
 import { rollNewLand } from "../rules/realm-generator.js";
@@ -21,13 +21,16 @@ import { learntWallNow } from "../server-now.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { theGmToolkit } from "./gm-toolkit.js";
 import { hexJournalFlag } from "./hex-journals.js";
-import { expandRealm, expansionRefused, getRealm, putRealmBack, sceneGeometry } from "./realm.js";
+import { expandRealm, getRealm, mayExpand, putRealmBack, sceneGeometry } from "./realm.js";
+import { siteHexFlag } from "./site-hex.js";
+import { SITE_HEX_FLAG } from "./sites.js";
 import { findTimelineJournal, timelinePages } from "./timeline-store.js";
 import { OMEN_ENTERED_SETTING } from "./phase-roll.js";
 
 /**
  * @typedef {object} OutsideShifts
  * @property {{_id: string, flag: object|null, sort?: number}[]} journal Each hex entry moved, or loosed from a hex that's gone.
+ * @property {{_id: string, flag: object|null}[]} [sites] Each Site moved with its hex, or left in none where its hex is gone. A plan begun before Sites had hexes has none.
  * @property {{actor: string, threads: Record<string, string>}|null} threads The Toolkit's threads moved, by id.
  * @property {{journal: string, page: string, keys: Record<string, string>}[]} timeline Each Timeline page's row keys moved, by row id.
  * @property {{from: object, value: object|null}|null} omen The waiting Omen as it was and as moved, or null where it isn't this Realm's.
@@ -41,9 +44,12 @@ import { OMEN_ENTERED_SETTING } from "./phase-roll.js";
  */
 export function outsideShifts(sceneId, offset, g = null) {
 	const journal = [];
+	const sites = [];
 	for (const entry of game.journal ?? []) {
 		const moved = shiftJournalFlag(hexJournalFlag(entry), sceneId, offset, g);
 		if (moved) journal.push({ _id: entry.id, ...moved });
+		const site = shiftJournalFlag(siteHexFlag(entry), sceneId, offset, g);
+		if (site) sites.push({ _id: entry.id, flag: site.flag });
 	}
 
 	const toolkit = theGmToolkit();
@@ -63,7 +69,7 @@ export function outsideShifts(sceneId, offset, g = null) {
 
 	const said = game.settings.get(SYSTEM_ID, OMEN_ENTERED_SETTING);
 	const value = shiftOmenEntered(said, sceneId, offset, g);
-	return { journal, threads, timeline, omen: value === undefined ? null : { from: said, value } };
+	return { journal, sites, threads, timeline, omen: value === undefined ? null : { from: said, value } };
 }
 
 /**
@@ -75,16 +81,19 @@ export function outsideShifts(sceneId, offset, g = null) {
  */
 export async function writeOutsideShifts(shifts) {
 	const writes = [];
-	if (shifts.journal.length) {
-		const path = `flags.${SYSTEM_ID}.${HEX_JOURNAL_FLAG}`;
-		const updates = shifts.journal
-			.filter(({ _id }) => game.journal.get(_id))
-			.map(({ _id, flag, sort }) => (flag
-				? { _id, sort, [`${path}.hex`]: flag.hex }
-				// Loosed from its hex, an entry is kept as the Referee's own rather than taken for another hex's.
-				: { _id, ...Object.fromEntries([deletionEntry(path)]) }));
-		if (updates.length) writes.push(CONFIG.JournalEntry.documentClass.updateDocuments(updates));
-	}
+	const path = `flags.${SYSTEM_ID}.${HEX_JOURNAL_FLAG}`;
+	const sitePath = `flags.${SYSTEM_ID}.${SITE_HEX_FLAG}`;
+	const updates = shifts.journal
+		.filter(({ _id }) => game.journal.get(_id))
+		.map(({ _id, flag, sort }) => (flag
+			? { _id, sort, [`${path}.hex`]: flag.hex }
+			// Loosed from its hex, an entry is kept as the Referee's own rather than taken for another hex's.
+			: { _id, ...deletionUpdate(path) }));
+	// The Site itself is kept: only which hex it's in goes.
+	updates.push(...(shifts.sites ?? [])
+		.filter(({ _id }) => game.journal.get(_id))
+		.map(({ _id, flag }) => ({ _id, ...(flag ? { [`${sitePath}.hex`]: flag.hex } : deletionUpdate(sitePath)) })));
+	if (updates.length) writes.push(CONFIG.JournalEntry.documentClass.updateDocuments(updates));
 	// Only those still kept: a plan written again later mustn't bring back, as a stub, one settled or deleted since.
 	if (shifts.threads) {
 		const actor = game.actors.get(shifts.threads.actor);
@@ -186,6 +195,8 @@ async function offerPutBack(scene) {
 		warn("realm.expand.restore.unreadable");
 		return false;
 	}
+	// The window may have waited while something else began on this Realm.
+	if (!(await mayExpand(scene))) return false;
 	const done = await putRealmBack(scene, backup);
 	if (done) ui.notifications.info(words.done);
 	return done;
@@ -198,11 +209,7 @@ async function offerPutBack(scene) {
  * @returns {Promise<boolean>} Whether the Realm changed.
  */
 export async function openExpandRealm(scene) {
-	const refused = await expansionRefused(scene);
-	if (refused) {
-		warn(`realm.expand.refused.${refused}`);
-		return false;
-	}
+	if (!(await mayExpand(scene))) return false;
 	const { realm } = getRealm(scene);
 	const choice = await askToExpandRealm(scene, realm, sceneGeometry(scene));
 	if (!choice) return false;

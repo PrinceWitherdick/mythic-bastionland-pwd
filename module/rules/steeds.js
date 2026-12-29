@@ -34,21 +34,23 @@ export function steedStatLine(system, items = [], labels) {
 }
 
 /**
- * @typedef {object} GallopRider
- * @property {string} name
- * @property {{name: string, vig: number, slain?: boolean}|null} steed What they ride, with its VIG now.
+ * Somebody galloping, and what they ride. A Raider who Gallops as a steed does
+ * is their own steed (rules/raiders.js).
+ * @typedef {{actor: Actor, steed: Actor|null}} GallopRider
  */
 
 /**
  * Who can't Gallop: every rider needs a living steed that isn't Exhausted (VIG 0, p9).
- * @param {GallopRider[]} riders
- * @returns {{name: string, reason: "noSteed"|"slain"|"exhausted", steed?: string}[]}
+ * @template {GallopRider} T
+ * @param {T[]} riders
+ * @returns {{rider: T, reason: "noSteed"|"slain"|"exhausted"}[]}
  */
 export function gallopBlocked(riders) {
-	return riders.flatMap(({ name, steed }) => {
-		if (!steed) return [{ name, reason: "noSteed" }];
-		if (steed.slain) return [{ name, reason: "slain", steed: steed.name }];
-		if (steed.vig <= 0) return [{ name, reason: "exhausted", steed: steed.name }];
+	return riders.flatMap((rider) => {
+		const steed = rider.steed?.system;
+		if (!steed) return [{ rider, reason: "noSteed" }];
+		if (steed.slain) return [{ rider, reason: "slain" }];
+		if (steed.virtues.vig.value <= 0) return [{ rider, reason: "exhausted" }];
 		return [];
 	});
 }

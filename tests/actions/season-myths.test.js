@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SYSTEM_ID } from "../../module/system-id.js";
 
 /** The new Season's card names each resolved Myth owed a replacement (p27): played alone, never one not yet met. */
 
@@ -28,7 +29,9 @@ vi.mock("../../module/actions/solo.js", async () => {
 const { announceSeason } = await import("../../module/actions/time.js");
 const { postCard } = await import("../../module/chat/cards.js");
 
-const scene = { id: "realm", realm: true };
+const { practiceFlags } = await import("../../module/rules/tutorial.js");
+
+const scene = { id: "realm", realm: true, flags: { [SYSTEM_ID]: { realm: {} } } };
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -51,6 +54,14 @@ describe("the new Season's resolved Myths", () => {
 	it("names every resolved Myth with others at the table", async () => {
 		const card = await seasonCard();
 		expect(card.replaceMyths.map(({ number, name }) => [number, name])).toEqual([[2, "The Myth of 2"], [5, "The Myth of 5"]]);
+		// Each button keeps its Myth's Tile, as its number may change before it's pressed.
+		expect(card.replaceMyths.map(({ id }) => id)).toEqual(["m2", "m5"]);
+	});
+
+	it("names none of the Tutorial's practice Realm", async () => {
+		game.scenes = [{ id: "practice", realm: true, flags: { [SYSTEM_ID]: { realm: {}, ...practiceFlags("realm")[SYSTEM_ID] } } }, scene];
+		const card = await seasonCard();
+		expect(card.replaceMyths.map((myth) => myth.scene)).toEqual(["realm", "realm"]);
 	});
 
 	it("names no Myth the Company never met, played alone, though it was resolved", async () => {

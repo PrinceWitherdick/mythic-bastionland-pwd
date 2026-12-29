@@ -73,7 +73,7 @@ The successor matters in two places: when the Knight falls (the **Take up ... Th
 - Growing older opens **Growing Older**: **Roll Virtues** rolls each Virtue again on d12+d6, keeping the higher on turning Mature and the lower on turning Old, and posts the rolls to chat; **Just change Age** changes the Age and leaves the Virtues alone.
 - Going younger (to correct a mistake) just changes the Age.
 
-When the Referee begins a new Age, everyone given an Age who grows a stage older can be ticked to roll the same way.
+When the Referee begins a new Age, everyone given an Age who can grow a stage older is ticked to roll the same way, and the Referee unticks any who don't.
 
 ## See also
 - [The Knight Sheet](The-Knight-Sheet)

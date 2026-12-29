@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { contrast, mix } from "../../module/rules/colour.js";
 import { chargeNotice, recolourCharge } from "../../module/rules/heraldry-charges.js";
 import { HOLDING_STYLES, LANDMARK_TYPES, MYTH_COUNT, RIVER_SHAPES, TERRAIN } from "../../module/rules/realm.js";
-import { PICTURE_NAME, realmPalette, skinPictures, terrainExtraPictures } from "../../module/rules/realm-skins.js";
+import { PICTURE_NAME, realmPalette, skinFill, skinPictures, terrainExtraPictures } from "../../module/rules/realm-skins.js";
 import { SHORE_SHAPES } from "../../module/rules/realm-rivers.js";
 import { escapeHTML } from "../../module/rules/text.js";
 import { curvePath, drawInk, inkNumeral, inkRing } from "./realm-ink.js";
@@ -692,18 +692,39 @@ const ARMORIAL = Object.freeze({
 const crown = (p, size) => heraldicArt(ARMORIAL.seat, { x: 150, y: 150, width: size, height: size, fill: CROWN_GOLD, line: goldRim(p) });
 
 /**
+ * The Armorial terrains drawn as a few plain outlines, which are lost on their hex at the weight an engraving's
+ * many lines are drawn in: how many times heavier each one's lines are.
+ */
+const ARMORIAL_WEIGHT = Object.freeze({ peaks: 3, hills: 3, lake: 3 });
+
+/**
  * @param {string} key One of ARMORIAL_ART's drawings.
- * @param {{x: number, y: number, width: number, height: number, fill: string, line: string}} place The middle of
- *   the box it fits in, the box's size, and the colours it's drawn in where the heraldry painter would tint it and for its lines.
+ * @param {{x: number, y: number, width: number, height: number, fill: string, line: string, weight?: number}} place
+ *   The middle of the box it fits in, the box's size, the colours it's drawn in where the heraldry painter would tint
+ *   it and for its lines, and how many times heavier than drawn its lines are.
  * @returns {string} The drawing, credited.
  */
-function heraldicArt(key, { x, y, width, height, fill, line }) {
+function heraldicArt(key, { x, y, width, height, fill, line, weight = 1 }) {
 	const art = ARMORIAL_ART[key];
 	const root = /^<svg\b[^>]*>/.exec(art.svg)[0];
-	const viewBox = /\sviewBox="([^"]+)"/.exec(root)[1];
-	const body = recolourCharge(art.svg.slice(root.length, -"</svg>".length), fill, line);
+	let box = /\sviewBox="([^"]+)"/.exec(root)[1].trim().split(/[\s,]+/).map(Number);
+	let body = recolourCharge(art.svg.slice(root.length, -"</svg>".length), fill, line);
+	if (weight !== 1) {
+		// A heavier line spreads past the drawing's own box, which it is clipped to: the box grows by as much on every
+		// side, and so does the room it's given, so the drawing itself stays the size it was.
+		const widest = Math.max(...[...body.matchAll(/\sstroke-width="([\d.]+)"/g)].map(([, drawn]) => Number(drawn)));
+		const spread = (widest * (weight - 1)) / 2;
+		const [left, top, across, down] = box;
+		box = [left - spread, top - spread, across + spread * 2, down + spread * 2];
+		width *= box[2] / across;
+		height *= box[3] / down;
+		body = body
+			.replace(/<defs><clipPath id="a">.*?<\/clipPath><\/defs>/, "")
+			.replace(' clip-path="url(#a)"', "")
+			.replace(/\sstroke-width="([\d.]+)"/g, (_, drawn) => ` stroke-width="${f(Number(drawn) * weight)}"`);
+	}
 	return `<desc>${escapeHTML(chargeNotice(art))}</desc>`
-		+ `<svg x="${f(x - width / 2)}" y="${f(y - height / 2)}" width="${f(width)}" height="${f(height)}" viewBox="${viewBox}" fill="${line}">${body}</svg>`;
+		+ `<svg x="${f(x - width / 2)}" y="${f(y - height / 2)}" width="${f(width)}" height="${f(height)}" viewBox="${box.map(f).join(" ")}" fill="${line}">${body}</svg>`;
 }
 
 /* -------------------------------------------- */
@@ -790,7 +811,7 @@ const SKINS = {
 	/** A surveyor's map: faint washes, fine marks, silhouettes and drawn signs. */
 	atlas: {
 		terrain: (key, index, p) => {
-			const fill = mix(p.paper, p.terrain[index], 0.9);
+			const fill = skinFill("atlas", p, index);
 			return svg(HEX_W, HEX_H, `<polygon points="${hexPoints()}" fill="${fill}"/>`
 				+ terrainMark(key, mix(p.ink, p.paper, 0.12), 3, fill, 0.54));
 		},
@@ -808,7 +829,7 @@ const SKINS = {
 	/** Strong colour and wax seals: solid hexes, marks in whichever of paper or ink shows best. */
 	seal: {
 		terrain: (key, index, p) => {
-			const fill = p.solid[index];
+			const fill = skinFill("seal", p, index);
 			const on = onColour(fill, p);
 			return svg(HEX_W, HEX_H,
 				`<polygon points="${hexPoints()}" fill="${fill}" stroke="${p.rule}" stroke-width="${2 * SCALE}"/>`
@@ -836,7 +857,7 @@ const SKINS = {
 			const art = ARMORIAL.terrain[key];
 			return svg(HEX_W, HEX_H, `<polygon points="${hexPoints()}" fill="${fill}" stroke="${p.rule}" stroke-width="${2 * SCALE}"/>`
 				+ (art
-					? heraldicArt(art, { x: HEX_W / 2, y: HEX_H / 2, width: HEX_H * 0.6, height: HEX_H * 0.58, fill, line: p.ink })
+					? heraldicArt(art, { x: HEX_W / 2, y: HEX_H / 2, width: HEX_H * 0.6, height: HEX_H * 0.58, fill, line: p.ink, weight: ARMORIAL_WEIGHT[key] })
 					// Drawn about as fine as the heraldry drawings' lines, so it doesn't stand out among them.
 					: terrainMark(key, p.ink, 1.6, fill)));
 		},

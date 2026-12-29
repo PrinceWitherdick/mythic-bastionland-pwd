@@ -1,0 +1,20 @@
+<div class="bastionland-dialog__body bastionland-holding-thread">
+	{{!-- A Holding's Thread (actions/holding-threads.js): its name and up to six Omens, each kept as written and read
+	      again in the Holding's Lay of the Land and on the cards of its rolls. --}}
+	<p>{{localize "bastionland.holdingThreads.write.intro"}}</p>
+	<div class="form-group">
+		<label for="bastionland-holding-thread-name">{{localize "bastionland.holdingThreads.write.name"}}</label>
+		<div class="form-fields">
+			<input id="bastionland-holding-thread-name" type="text" name="name" value="{{name}}" maxlength="{{nameMax}}" placeholder="{{localize 'bastionland.holdingThreads.write.namePlaceholder'}}" autocomplete="off" autofocus>
+		</div>
+	</div>
+	{{#each omens}}
+	<div class="form-group">
+		<label for="bastionland-holding-thread-omen-{{number}}">{{localize "bastionland.holdingThreads.write.omen" number=number}}</label>
+		<div class="form-fields">
+			<textarea id="bastionland-holding-thread-omen-{{number}}" name="omen-{{number}}" rows="2" maxlength="{{../omenMax}}">{{text}}</textarea>
+		</div>
+	</div>
+	{{/each}}
+	<p class="hint">{{localize "bastionland.holdingThreads.write.fewer"}}</p>
+</div>

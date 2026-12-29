@@ -7,6 +7,7 @@
  * without Foundry.
  */
 import { namedSpark, sparkSetAt } from "./hex-lore.js";
+import { GUARD_TYPE } from "./person-arms.js";
 import { SPARK_PAGES, sparkPrompt } from "./spark-tables.js";
 import { trimmedText } from "./text.js";
 
@@ -188,6 +189,128 @@ export function personView(spark) {
 	if (!isPerson(spark)) return null;
 	const { traits, others } = splitEntries(spark.entries ?? [], spark.traitCount);
 	return { name: spark.name ?? "", traits: traits.map(({ label, text }) => ({ label, text })), heard: others.join(" ") || null };
+}
+
+/**
+ * What each People table tells of somebody, the most use at the table first:
+ * how they look and sound lead, and where they come from and what they bear
+ * come last of their kind. Each is known by its table's name as the Referee's own book gives
+ * it, and stands under a mark in place of that name.
+ *
+ * A table marked `phrase` has columns that read on as one thing whichever
+ * entries are rolled, one describing the other or one done to the other, so
+ * its words stay together. The words of the others say two things, and read as
+ * one they'd say a third the table never did, so those are told apart.
+ */
+const TRAIT_KINDS = Object.freeze([
+	Object.freeze({ key: "appearance", icon: "fa-solid fa-eye" }),
+	Object.freeze({ key: "voice", icon: "fa-solid fa-comment" }),
+	Object.freeze({ key: "personality", icon: "fa-solid fa-masks-theater" }),
+	Object.freeze({ key: "relationship", icon: "fa-solid fa-user-group", phrase: true }),
+	Object.freeze({ key: "desire", icon: "fa-solid fa-heart" }),
+	Object.freeze({ key: "task", icon: "fa-solid fa-list-check", phrase: true }),
+	Object.freeze({ key: "ailment", icon: "fa-solid fa-kit-medical", phrase: true }),
+	Object.freeze({ key: "background", icon: "fa-solid fa-scroll", minor: true }),
+	Object.freeze({ key: "heraldry", icon: "fa-solid fa-shield-halved", minor: true, phrase: true })
+]);
+
+/** What parts the figures and arms of a person's one line of them: its dot holds to what it follows, so no line starts with one. */
+const STAT_SEPARATOR = "\u00a0· ";
+
+/**
+ * @typedef {object} TraitPart
+ * @property {string} key  The column's heading, as the Referee's own book gives it.
+ * @property {string} text What that column gave.
+ */
+
+/**
+ * @typedef {object} PersonTrait
+ * @property {string} label The table's name, or what the Referee's book calls it.
+ * @property {string} text  What it gave, every column's words together.
+ * @property {TraitPart[]|null} parts Those words apart, each under its column's heading, since two words read
+ *   as one say something the table never did; null for a table whose words read on as one, and where they can't
+ *   be told apart, such as words the Referee wrote.
+ * @property {string|null} icon The mark that stands for the table; null for a table not known, which keeps its name.
+ * @property {boolean} minor Whether it's one of the last looked for.
+ */
+
+/** Kept, since a person's traits are looked for among every entry of the tables, and one made for each would be slow. */
+const WORDS = new Intl.Collator(undefined, { sensitivity: "accent" });
+
+/** @returns {boolean} Whether two entries are the same word, however each is cased. */
+const sameWords = (a, b) => WORDS.compare(a, b) === 0;
+
+/**
+ * A trait's words told apart by the table they came from: each column's entry
+ * under that column's heading, in the table's order. A person keeps only the
+ * words run together, so they're found again among the table's entries; a
+ * column nothing was taken from is passed over.
+ * @param {{columns: string[], rows: string[][]}|null|undefined} table
+ * @param {string} text Such as two entries with a space between.
+ * @param {number} [from] The first column to look in.
+ * @returns {TraitPart[]|null} Null unless every word is accounted for.
+ */
+export function traitParts(table, text, from = 0) {
+	const words = trimmedText(text);
+	if (!words) return null;
+	for (let column = from; column < (table?.columns?.length ?? 0); column++) {
+		const entries = [...new Set((table.rows ?? []).map((row) => trimmedText(row?.[column])).filter(Boolean))];
+		for (const entry of entries) {
+			const head = words.slice(0, entry.length);
+			if (!sameWords(head, entry)) continue;
+			if (words.length === entry.length) return [{ key: table.columns[column], text: head }];
+			if (!/\s/.test(words[entry.length])) continue;
+			const rest = traitParts(table, words.slice(entry.length), column + 1);
+			if (rest) return [{ key: table.columns[column], text: head }, ...rest];
+		}
+	}
+	return null;
+}
+
+/**
+ * A person's traits laid out for reading at the table rather than in the
+ * book's order, in two lots so that what stands after a heading is never
+ * beside what stands without one. First the tables whose words are told
+ * apart, each word after its column's heading: how they look and sound, then
+ * the rest by how much use they are, a table not known after those that are
+ * and before the last. Then the tables whose words read on as one, in the
+ * same order of use. What they were rolled with, Virtues, Guard and arms,
+ * comes out of the traits into one line of its own; only the Guard, a bare
+ * number, keeps its name.
+ * @param {{label: string, text: string, parts?: TraitPart[]|null}[]} traits In any order. One that comes with its
+ *   words already apart, as a roll just made does, keeps them so.
+ * @param {Record<string, string>} [arms] What each of WITH_TYPES is kept under, as armsLabels gives it.
+ * @param {{name: string, columns: string[], rows: string[][]}[]} [tables] The People page's tables, to tell apart
+ *   the words of a trait that comes with them run together.
+ * @returns {{keyed: PersonTrait[], phrases: PersonTrait[], stats: string|null}}
+ */
+export function personLayout(traits, arms = {}, tables = []) {
+	const kinds = new Map(TRAIT_KINDS.map((kind, order) => [kind.key, { ...kind, order }]));
+	const types = new Map(Object.entries(arms).map(([type, label], order) => [label, { type, order }]));
+	const named = (label) => (Array.isArray(tables) ? tables : []).find((table) => sameWords(trimmedText(table?.name), label.trim()));
+	const stats = [];
+	const known = [];
+	const unknown = [];
+	for (const { label, text, parts: given } of traits) {
+		const stat = types.get(label);
+		if (stat) {
+			stats.push({ ...stat, text: stat.type === GUARD_TYPE ? `${label} ${text}` : text });
+			continue;
+		}
+		const kind = kinds.get(label.trim().toLowerCase());
+		const apart = () => (given?.length ? given : traitParts(named(label), text));
+		const parts = kind?.phrase ? null : apart();
+		if (kind) known.push({ label, text, parts, phrase: kind.phrase === true, icon: kind.icon, minor: kind.minor === true, order: kind.order });
+		else unknown.push({ label, text, parts, icon: null, minor: false });
+	}
+	known.sort((a, b) => a.order - b.order);
+	const shown = ({ label, text, parts, icon, minor }) => ({ label, text, parts, icon, minor });
+	const apart = known.filter(({ phrase }) => !phrase);
+	return {
+		keyed: [...apart.filter(({ minor }) => !minor), ...unknown, ...apart.filter(({ minor }) => minor)].map(shown),
+		phrases: known.filter(({ phrase }) => phrase).map(shown),
+		stats: stats.sort((a, b) => a.order - b.order).map(({ text }) => text).join(STAT_SEPARATOR) || null
+	};
 }
 
 /**

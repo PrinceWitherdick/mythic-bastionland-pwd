@@ -128,6 +128,13 @@ export async function confirmDialog({ title, icon, message, yes, no, closeBy }) 
 }
 
 /**
+ * Ask before something kept is deleted: confirmDialog, wearing the bin that says so.
+ * @param {object} question As confirmDialog takes it, without its icon.
+ * @returns {Promise<boolean|null>}
+ */
+export const confirmDelete = (question) => confirmDialog({ ...question, icon: "fa-solid fa-trash" });
+
+/**
  * DialogV2.wait in the system's parchment, at the width its dialogs share:
  * without one, wait() sizes the window to its longest line unwrapped. Like
  * every dialog here, it can be resized from its corner.
@@ -410,25 +417,43 @@ function drawWhenIdle(app) {
 }
 
 /**
+ * Hold a fold open while its list is searched, then put it back as it was.
+ * @param {HTMLDetailsElement} fold
+ * @param {boolean} searching
+ */
+function holdOpen(fold, searching) {
+	if (searching) {
+		fold.dataset.was ??= fold.open ? "open" : "shut";
+		fold.open = true;
+	} else if (fold.dataset.was) {
+		fold.open = fold.dataset.was === "open";
+		delete fold.dataset.was;
+	}
+}
+
+/**
  * Show only the rows a search finds, and only the sections that still hold
  * one. Each row carries its words, already made searchable, in `data-search`;
  * each section that should go when empty is marked `data-search-section`.
- * With no search, everything is shown.
+ * A section that folds (a `<details>`) stands open while there is a search, and
+ * goes back to how it stood after. With no search, everything is shown.
  * @param {HTMLElement|null|undefined} page
  * @param {string} term As typed.
  * @param {string} [noMatch] The selector of a line saying nothing was found, shown only then.
+ * @param {(row: HTMLElement) => boolean} [keep] Which rows are shown whatever the search, such as those already ticked.
  * @returns {number} How many rows are shown.
  */
-export function filterBySearch(page, term, noMatch = null) {
+export function filterBySearch(page, term, noMatch = null, keep = () => false) {
 	if (!page) return 0;
 	const words = searchable(String(term ?? "").trim());
 	let found = 0;
 	for (const row of page.querySelectorAll("[data-search]")) {
-		row.hidden = Boolean(words) && !row.dataset.search.includes(words);
+		row.hidden = Boolean(words) && !row.dataset.search.includes(words) && !keep(row);
 		if (!row.hidden) found++;
 	}
 	for (const section of page.querySelectorAll("[data-search-section]")) {
 		section.hidden = Boolean(words) && !section.querySelector("[data-search]:not([hidden])");
+		if (section.tagName === "DETAILS") holdOpen(section, Boolean(words));
 	}
 	const none = noMatch ? page.querySelector(noMatch) : null;
 	if (none) none.hidden = !words || found > 0;
@@ -441,10 +466,11 @@ export function filterBySearch(page, term, noMatch = null) {
  * @param {HTMLInputElement|null|undefined} box
  * @param {HTMLElement|null|undefined} list What filterBySearch looks through.
  * @param {string} [noMatch] The selector of the line saying nothing was found.
+ * @param {(row: HTMLElement) => boolean} [keep] As filterBySearch takes it.
  */
-export function wireSearchBox(box, list, noMatch = null) {
+export function wireSearchBox(box, list, noMatch = null, keep = undefined) {
 	if (!box || !list) return;
-	box.addEventListener("input", () => filterBySearch(list, box.value, noMatch));
+	box.addEventListener("input", () => filterBySearch(list, box.value, noMatch, keep));
 	box.addEventListener("keydown", (event) => {
 		if (event.key === "Enter") event.preventDefault();
 	});
@@ -456,9 +482,8 @@ export function wireSearchBox(box, list, noMatch = null) {
  * data-action is the window's to handle.
  * @param {HTMLElement|null|undefined} element The window.
  * @param {string} className Marks these buttons apart from Foundry's and other hangers'.
- * @param {{action: string, icon: string, label: string, tooltip?: string, muted?: boolean, disabled?: boolean}[]} buttons None takes them all down.
- *   A muted one is greyed, for what's offered but not yet to hand. A disabled one is greyed and says it's barred, but
- *   still takes a click, so its window can say why.
+ * @param {{action: string, icon: string, label: string, tooltip?: string, muted?: boolean}[]} buttons None takes them all down.
+ *   A muted one is greyed, for what's offered but not yet to hand.
  */
 export function hangHeaderButtons(element, className, buttons) {
 	const header = element?.querySelector(".window-header");
@@ -466,12 +491,11 @@ export function hangHeaderButtons(element, className, buttons) {
 	header.querySelectorAll(`.${className}`).forEach((button) => button.remove());
 	const doc = header.ownerDocument;
 	const controls = header.querySelector("[data-action=toggleControls], [data-action=close]");
-	for (const { action, icon, label, tooltip, muted, disabled } of buttons) {
+	for (const { action, icon, label, tooltip, muted } of buttons) {
 		const button = doc.createElement("button");
 		button.type = "button";
 		button.classList.add("header-control", "bastionland-header-button", className);
-		button.classList.toggle("bastionland-header-button--muted", Boolean(muted || disabled));
-		if (disabled) button.setAttribute("aria-disabled", "true");
+		button.classList.toggle("bastionland-header-button--muted", Boolean(muted));
 		button.dataset.action = action;
 		if (tooltip) button.dataset.tooltip = tooltip;
 		const glyph = doc.createElement("i");
@@ -483,4 +507,32 @@ export function hangHeaderButtons(element, className, buttons) {
 		if (controls) controls.before(button);
 		else header.append(button);
 	}
+}
+
+/**
+ * @param {HTMLElement} target Something on a picture's tile, such as the button that shows it.
+ * @returns {string} The id of the picture the tile is of, or "" off any.
+ */
+export const pictureOf = (target) => target.closest("[data-picture]")?.dataset.picture ?? "";
+
+/**
+ * One of the buttons that float over a Realm's map.
+ * @param {object} options
+ * @param {string} options.id
+ * @param {string} options.className Its own class, beside the one they all share.
+ * @param {() => void} options.onClick
+ * @param {string} [options.icon] Such as "fa-dice". Left out with the label for one that words itself.
+ * @param {string} [options.label]
+ * @param {string} [options.hint] Its tooltip.
+ * @returns {HTMLButtonElement}
+ */
+export function mapButton({ id, className, onClick, icon, label, hint }) {
+	const button = document.createElement("button");
+	button.type = "button";
+	button.id = id;
+	button.className = `bastionland bastionland-map-button ${className}`;
+	if (label) button.innerHTML = `<i class="fa-solid ${icon}" inert></i> ${foundry.utils.escapeHTML(label)}`;
+	if (hint) button.dataset.tooltip = hint;
+	button.addEventListener("click", onClick);
+	return button;
 }

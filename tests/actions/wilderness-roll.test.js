@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyRealm } from "../../module/rules/realm.js";
 import { hexCentre, hexKey, realmGeometry } from "../../module/rules/realm-geometry.js";
 import { placeFeature } from "../../module/rules/realm-edits.js";
+import { practiceFlags } from "../../module/rules/tutorial.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 const g = realmGeometry();
@@ -244,6 +245,45 @@ describe("two Omens of the City on one roll of the Referee's own table", () => {
 		expect(wholeCard()[2].results.map(({ cityQuest }) => cityQuest)).toEqual(["cityQuest.wildernessHint", null]);
 		expect(postCityOmen).toHaveBeenCalledTimes(1);
 		expect(postCityOmen).toHaveBeenCalledWith(last);
+	});
+});
+
+describe("a Wilderness Roll on the practice Realm", () => {
+	/** The practice Realm, keeping its flags as a Scene does. */
+	const practiceRealm = () => {
+		const flags = practiceFlags("realm")[SYSTEM_ID];
+		return {
+			id: "practice",
+			isRealm: true,
+			flags: { [SYSTEM_ID]: flags },
+			tokens: [],
+			getFlag: (_scope, key) => flags[key],
+			setFlag: vi.fn(async (_scope, key, value) => (flags[key] = value)),
+			updateEmbeddedDocuments: vi.fn(async () => [])
+		};
+	};
+
+	it("is kept as the Phase's on that Scene, leaving the campaign's own roll as it was", async () => {
+		await markOmenOnEntering(scene, wildHex, { omen: true });
+		const campaign = settings.get("omenEntered");
+		const practice = practiceRealm();
+		await wildernessRoll({ scene: practice, hex: wildHex, mode: "travel", stay: true });
+		expect(settings.get("omenEntered")).toBe(campaign);
+		expect(phaseRollAt(practice, wildHex)).toMatchObject({ ended: true, mode: "travel" });
+		expect(phaseRollAt(scene, wildHex)).toMatchObject({ omen: true, ended: false });
+	});
+
+	it("spends no Omen of the City, and its Curse throws nobody off course", async () => {
+		globalThis.canvas = { scene: null };
+		worthiness = "worthy";
+		d6 = 1;
+		await wildernessRoll({ scene: practiceRealm(), hex: wildHex, mode: "travel" });
+		expect(drawCityOmen).not.toHaveBeenCalled();
+		d6 = 4;
+		realm = placeFeature(realm, g, wildHex, { kind: "landmark", type: "curse", revealed: true });
+		companyAt = wildHex;
+		expect((await wildernessRoll({ scene: practiceRealm(), hex: wildHex, mode: "travel" })).result).toBe("landmark");
+		expect(strikeOffCourse).not.toHaveBeenCalled();
 	});
 });
 

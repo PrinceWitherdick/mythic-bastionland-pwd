@@ -115,6 +115,8 @@ describe("takeBackGlory", () => {
 		expect(lost.update).toHaveBeenCalledWith({ "system.glory": 4 }, {});
 		expect(kept.update).not.toHaveBeenCalled();
 		expect(postCard).toHaveBeenCalledTimes(1);
+		// The card says what was done, not the question that was asked.
+		expect(vi.mocked(postCard).mock.calls[0][2].title).toBe("glory.takeBack.card");
 	});
 
 	it("takes nothing back when the question is closed", async () => {

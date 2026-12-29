@@ -5,7 +5,8 @@
  * elsewhere paying for it (p128), a day spent mending (p156), and a return
  * from death (p158). Pure, so it can be tested without Foundry.
  */
-import { isWorn } from "./restock.js";
+import { hasAttackDice } from "./attack.js";
+import { countAfter, isAtHand, isWorn } from "./restock.js";
 
 /** The Feats a seal lets somebody who isn't a Knight perform, once (p70). */
 export const SEALED_FEATS = Object.freeze(["smite", "deny"]);
@@ -40,6 +41,25 @@ export const featBySeal = (system, items, key) => SEALED_FEATS.includes(key) && 
 export const sealable = (items) => [...(items ?? [])]
 	.filter((item) => ["weapon", "armour"].includes(item.type) && !item.system?.sealed && !item.system?.trample)
 	.map(({ id, name }) => ({ id, name }));
+
+/**
+ * The weapons that can be shattered against a chain or lock (p146): metal ones
+ * still whole. Not a bite or a trample, which is nobody's weapon to break.
+ * @param {Iterable<{id: string, type: string, name: string, system?: object}>} items
+ * @returns {{id: string, name: string}[]}
+ */
+export const shatterable = (items) => [...(items ?? [])]
+	.filter(({ type, system }) => type === "weapon" && system && isAtHand(system) && hasAttackDice(system) && !system.wooden && !system.noHand && !system.trample && !system.usedUp)
+	.map(({ id, name }) => ({ id, name }));
+
+/**
+ * The update shattering a weapon: one of several is gone, and the last or only one is broken.
+ * @param {{quantity?: {value: number|null}}} system
+ * @returns {object}
+ */
+export const shatteredUpdate = (system) => (system?.quantity?.value > 1
+	? { "system.quantity.value": countAfter(system.quantity, -1) }
+	: { "system.broken": true });
 
 /**
  * What a full day in a cocoon mends (p156): VIG back to its most, no Mortal

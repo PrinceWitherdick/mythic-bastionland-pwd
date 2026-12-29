@@ -3,6 +3,9 @@ import { bookSteeds, gallopBlocked, looksLikeSteed, steedBreedShown, steedStatLi
 
 const track = (value) => ({ value, max: value });
 
+/** Somebody on a steed with this much VIG left. */
+const riding = (vig, system = {}) => ({ steed: { system: { virtues: { vig: track(vig) }, ...system } } });
+
 describe("bookSteeds", () => {
 	it("keeps the beasts a Knight could ride, in the book's order", () => {
 		const beasts = ["Hound", "Pony", "Mule", "Ox", "Hawk", "Riding Steed", "Heavy Steed", "Charger"].map((name) => ({ name }));
@@ -24,15 +27,12 @@ describe("steedStatLine", () => {
 
 describe("gallopBlocked", () => {
 	it("stops riders without a steed, or on an Exhausted one", () => {
-		expect(gallopBlocked([
-			{ name: "Ser A", steed: { name: "Charger", vig: 4 } },
-			{ name: "Ser B", steed: null },
-			{ name: "Ser C", steed: { name: "Pony", vig: 0 } }
-		])).toEqual([{ name: "Ser B", reason: "noSteed" }, { name: "Ser C", reason: "exhausted", steed: "Pony" }]);
+		const [a, b, c] = [riding(4), { steed: null }, riding(0)];
+		expect(gallopBlocked([a, b, c])).toEqual([{ rider: b, reason: "noSteed" }, { rider: c, reason: "exhausted" }]);
 	});
 
 	it("lets a Company of fresh steeds go", () => {
-		expect(gallopBlocked([{ name: "Ser A", steed: { name: "Charger", vig: 1 } }])).toEqual([]);
+		expect(gallopBlocked([riding(1)])).toEqual([]);
 	});
 });
 
@@ -56,8 +56,8 @@ describe("steedBreedShown", () => {
 
 describe("gallopBlocked, with a dead steed", () => {
 	it("stops a rider whose steed is Slain, whatever its VIG says", () => {
-		expect(gallopBlocked([{ name: "Ser A", steed: { name: "Charger", vig: 6, slain: true } }]))
-			.toEqual([{ name: "Ser A", reason: "slain", steed: "Charger" }]);
+		const rider = riding(6, { slain: true });
+		expect(gallopBlocked([rider])).toEqual([{ rider, reason: "slain" }]);
 	});
 });
 

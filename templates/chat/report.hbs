@@ -1,23 +1,34 @@
 {{!-- A `tone` (a Phase or a Season) paints the card in its colours. A card
 with a `d6` reads as the Luck Roll's does: what the roll is under its name,
-then the die and what it gave under the rule. --}}
+then the die and what it gave under the rule. One with a `result` was posted
+to say what became of one of the table: their name stands large in a band. --}}
 <section class="bastionland-card bastionland-card--report{{#if tone}} bastionland-card--painted bastionland-card--{{tone}}{{/if}}">
 	<header class="bastionland-card__header">
 		<h3 class="bastionland-card__title">{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{title}}</h3>
 		{{#if description}}<p class="bastionland-card__hint">{{description}}</p>{{/if}}
-		{{#unless d6}}<p class="bastionland-card__tagline">{{tagline}}</p>{{/unless}}
+		{{#unless d6}}{{#if tagline}}<p class="bastionland-card__tagline">{{tagline}}</p>{{/if}}{{/unless}}
 	</header>
+	{{#if result}}
+	<p class="bastionland-card__result">
+		<strong class="bastionland-card__result-who">{{result.who}}</strong>
+		<span class="bastionland-card__result-what">{{result.what}}</span>
+	</p>
+	{{/if}}
 	{{#if d6}}
 	<p class="bastionland-card__outcome"><span class="bastionland-card__roll">{{d6}}</span> {{tagline}}</p>
 	{{/if}}
 	{{#*inline "entries"}}
-	<ul class="bastionland-card__entries">
+	<ul class="bastionland-card__entries{{#if nested}} bastionland-card__entries--under{{/if}}">
 		{{#each entries}}
 		<li>
 			<strong>{{name}}</strong>{{#if pursuit}} · {{pursuit}}{{/if}}
 			{{#each lines}}
 			<p class="bastionland-card__text">{{this}}</p>
 			{{/each}}
+			{{!-- What this one, or the Referee, still has to do of it, as what befell a Knight between the Seasons (actions/between-events.js). --}}
+			{{> "bastionland.card-acts" acts=acts}}
+			{{!-- Whoever follows this one, such as a Squire's steed under their Knight's, set in beneath. --}}
+			{{#if under.length}}{{> entries entries=under nested=true}}{{/if}}
 		</li>
 		{{/each}}
 	</ul>
@@ -43,17 +54,25 @@ then the die and what it gave under the rule. --}}
 	{{#if replaceMyths.length}}
 	<div class="bastionland-card__actions">
 		{{#each replaceMyths}}
-		<button type="button" data-replace-myth="{{number}}" data-replace-myth-scene="{{scene}}"><i class="fa-solid fa-dice" inert></i> {{label}}</button>
+		<button type="button" data-replace-myth="{{number}}"{{#if id}} data-replace-myth-id="{{id}}"{{/if}} data-replace-myth-scene="{{scene}}"><i class="fa-solid fa-dice" inert></i> {{label}}</button>
 		{{/each}}
 	</div>
 	{{/if}}
-	{{!-- A time advance's card takes it back for the Referee, until a later advance or its falling off the list. --}}
-	{{#if undo}}
+	{{!-- What an optional rule adds for the Referee to roll from this card (actions/referee-extras.js). --}}
+	{{#if refereeActions.length}}
 	<div class="bastionland-card__actions">
-		<button type="button" data-undo-time data-tooltip="{{localize 'bastionland.timeUndo.buttonHint'}}"><i class="fa-solid fa-clock-rotate-left" inert></i> {{localize "bastionland.timeUndo.button"}}</button>
+		{{#each refereeActions}}
+		<button type="button" data-referee-action="{{key}}" data-tooltip="{{hint}}"><i class="{{icon}}" inert></i> {{label}}</button>
+		{{/each}}
 	</div>
 	{{/if}}
 	{{#if hint}}
 	<p class="bastionland-card__hint{{#if hintAside}} bastionland-card__hint--aside{{/if}}">{{hint}}</p>
+	{{/if}}
+	{{!-- A time advance's card takes it back for the Referee, until a later advance or its falling off the list. Always the last thing on the card. --}}
+	{{#if undo}}
+	<div class="bastionland-card__actions">
+		<button type="button" data-undo-time data-tooltip="{{localize 'bastionland.timeUndo.buttonHint'}}"><i class="fa-solid fa-clock-rotate-left" inert></i> {{localize "bastionland.timeUndo.button"}}</button>
+	</div>
 	{{/if}}
 </section>

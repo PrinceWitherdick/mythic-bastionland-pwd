@@ -35,11 +35,14 @@ describe("a Realm rolled again in play", () => {
 	it("warns first of Domains whose Holdings it replaces, and of what stays", () => {
 		expect(reroll).toContain('parseHoldingRef(actor.system?.holding)?.sceneId === scene.id');
 		expect(reroll).toContain('t("realm.reroll.kept")');
+		// The Company's move with the Seat of Power is said only where it can happen.
+		expect(reroll).toContain('realmStartOf(scene) === "courtier" && !kept.includes("holdings") ? [t("realm.reroll.courtiers")] : []');
+		expect(lang.realm.reroll.courtiers).toEqual(expect.any(String));
 		expect(lang.realm.reroll).toMatchObject({ domains: expect.stringContaining("{count}"), domainsOne: expect.any(String), kept: expect.any(String) });
 	});
 
 	it("tidies what no longer fits, then pictures the new Realm and whispers its key", () => {
-		const order = ["await rollRealmAgain(scene);", "await tidyAfterReroll(scene, before);", "await refreshThumbnail(scene);", "await postRealmKey(scene);"];
+		const order = ["await rollRealmAgain(scene);", "await finishReroll(scene, seat);", "await moveWithSeat(scene, seat);", "await refreshThumbnail(scene);", "await postRealmKey(scene);"];
 		const at = order.map((line) => reroll.indexOf(line));
 		expect(at.every((index) => index > -1)).toBe(true);
 		expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -47,9 +50,8 @@ describe("a Realm rolled again in play", () => {
 		expect(reroll).toContain("writeSightings(scene, { drop: Object.keys(getSighted(scene)) })");
 		expect(reroll).toContain("barrierEdges(realm, { revealed: true })");
 		expect(reroll).toContain("keepHexBarriersMet(scene, standing)");
-		expect(reroll).toContain('realmStartOf(scene) === "courtier"');
-		expect(reroll).toContain("tidying.push(restandCompany(scene, newSeat.hex));");
-		// All three are done before the new Realm is pictured.
+		expect(reroll).toContain('realmStartOf(scene) !== "courtier"');
+		expect(reroll).toContain("await restandCompany(scene, newSeat.hex);");
 		expect(reroll).toContain("await Promise.all(tidying);");
 	});
 });

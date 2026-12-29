@@ -238,7 +238,7 @@ describe("what a Pack spends, and when", () => {
 		});
 		await card.click("roll");
 		expect(spendAttack).toHaveBeenCalledTimes(1);
-		expect(spendAttack).toHaveBeenCalledWith(tokens["Actor.horde"], { items: ["spear"], shatters: false, abilities: ["pack"], keep: [] });
+		expect(spendAttack).toHaveBeenCalledWith(tokens["Actor.horde"], { items: ["spear"], shatters: false, abilities: ["pack"], keep: [], once: [], exert: false });
 		expect(askActiveGM).toHaveBeenCalledWith(`${SYSTEM_ID}.spendPack`, { messageId: "message-1", share: 1 }, expect.any(String));
 		expect(card.state().spent).toEqual([0]);
 		expect(packRolled).toHaveBeenCalled();
@@ -281,7 +281,7 @@ describe("what a Pack spends, and when", () => {
 		card.message.flags[SYSTEM_ID].pack = changePack(changePack(card.state(), { type: "roll", shares: 2 }), { type: "posted", message: "m" });
 		expect(await spend(1, [])).toBe(false);
 		expect(await spend(1, ["Actor.horde"])).toBe(true);
-		expect(spendAttack).toHaveBeenCalledWith(tokens["Actor.anne"], { items: ["javelin"], shatters: false, abilities: [], keep: [] });
+		expect(spendAttack).toHaveBeenCalledWith(tokens["Actor.anne"], { items: ["javelin"], shatters: false, abilities: [], keep: [], once: [], exert: false });
 		expect(await spend(1, ["Actor.horde"])).toBe(false);
 		expect(spendAttack).toHaveBeenCalledTimes(1);
 	});

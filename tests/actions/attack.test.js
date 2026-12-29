@@ -17,7 +17,7 @@ vi.mock("../../module/actions/attack-memory.js", async (importOriginal) => ({
 	rememberAttack: vi.fn(async () => {})
 }));
 vi.mock("../../module/actions/duel.js", () => ({ knockedDownIn: vi.fn(() => null), openDuelFor: vi.fn(() => null), saveDuelChange: vi.fn() }));
-vi.mock("../../module/actions/feats.js", () => ({ canDenyAttack: () => false, featContext: vi.fn(), payFeat: vi.fn(async () => {}), rollFeat: vi.fn(async () => null) }));
+vi.mock("../../module/actions/feats.js", () => ({ canDenyAttack: () => false, featContext: vi.fn(), payFeat: vi.fn(async () => {}), postFeat: vi.fn(async () => {}), rollFeat: vi.fn(async () => null) }));
 vi.mock("../../module/actions/leading.js", () => ({ leaderCandidates: vi.fn(() => []) }));
 
 const { inputDialog } = await import("../../module/apps/ui.js");
@@ -112,6 +112,53 @@ afterEach(() => {
 /** @returns {object} What the Attack dialog opened on. */
 const opened = () => inputDialog.mock.calls[0][0].context;
 
+describe("what the Attack dialog leaves out until it's wanted", () => {
+	it("asks whether the turn began engaged only where a purely ranged weapon is offered", async () => {
+		await attack(combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] }));
+		expect(opened().ranged).toBe(false);
+		inputDialog.mockClear();
+		await attack(combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8"), weapon("bow", "Bow", "d6", { ranged: true })] }));
+		expect(opened().ranged).toBe(true);
+	});
+
+	it("offers to keep the bonus dice only while some are typed", async () => {
+		const bonus = { value: "", addEventListener: (_event, listener) => (bonus.typed = listener) };
+		const keep = { hidden: true };
+		const form = { querySelector: (selector) => ({ "input[name='bonus']": bonus, "[data-keep-bonus]": keep })[selector] ?? null, addEventListener() {} };
+		inputDialog.mockImplementationOnce(async (options) => {
+			options.render(null, { element: { querySelector: (selector) => (selector === "form" ? form : null) } });
+			return null;
+		});
+		await attack(combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] }));
+		expect(keep.hidden).toBe(true);
+		bonus.value = "d8";
+		bonus.typed();
+		expect(keep.hidden).toBe(false);
+		bonus.value = "  ";
+		bonus.typed();
+		expect(keep.hidden).toBe(true);
+	});
+
+	it("heads the Abilities' box with the Knight they are, and plainly for anybody else", async () => {
+		const tal = combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] });
+		tal.system.knightType = "The True Knight";
+		await attack(tal);
+		expect(opened().abilityLegend).toBe("bastionland.attack.abilityOf");
+		inputDialog.mockClear();
+		tal.system.isSquire = true;
+		await attack(tal);
+		expect(opened().abilityLegend).toBe("bastionland.attack.ability");
+		inputDialog.mockClear();
+		await attack(combatant({ uuid: "Actor.brute", name: "Brute", items: [weapon("club", "Club", "d6")] }));
+		expect(opened().abilityLegend).toBe("bastionland.attack.ability");
+	});
+
+	it("opens wide enough for its two columns", async () => {
+		await attack(combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] }));
+		expect(inputDialog.mock.calls[0][0].position.width).toBeGreaterThanOrEqual(600);
+	});
+});
+
 describe("who the Attack dialog says the blow is at", () => {
 	const tal = () => combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] });
 
@@ -193,6 +240,22 @@ describe("who the Attack dialog says the blow is at", () => {
 		await attack(tal());
 		expect(form.dispatchEvent).toHaveBeenCalledOnce();
 		expect(form.dispatchEvent.mock.calls[0][0].type).toBe("change");
+		delete globalThis.Hooks;
+	});
+
+	it("lets a target change just as the dialog closes, with no element left to check", async () => {
+		const hooks = new Map();
+		globalThis.Hooks = { on: vi.fn((name, fn) => { hooks.set(name, fn); return 7; }), off: vi.fn() };
+		const line = { textContent: "" };
+		inputDialog.mockImplementationOnce(async ({ render }) => {
+			const open = { element: { querySelector: (selector) => (selector === "[data-attack-aim]" ? line : null), querySelectorAll: () => [], addEventListener: () => {} } };
+			render(null, open);
+			open.element = null;
+			expect(() => hooks.get("targetToken")(game.user)).not.toThrow();
+			return null;
+		});
+		await attack(tal());
+		expect(inputDialog).toHaveBeenCalledOnce();
 		delete globalThis.Hooks;
 	});
 
@@ -988,6 +1051,29 @@ describe("what the Knight pages' Abilities lend a blow", () => {
 		expect(state()).toMatchObject({ spirit: true, drain: true, lingers: [{ name: "Flask", damage: "d8", when: "round", ignoresArmour: true }] });
 	});
 
+	it("says what a Cast's weapon does besides its dice, and takes fire in its note for fire (p11)", async () => {
+		const brand = weapon("brand", "Brand", "d8", { description: "<p>Sets the area alight</p>" });
+		inputDialog.mockResolvedValue({ "source.brand": true });
+		const actor = knight([brand]);
+		actor.type = "npc";
+		await attack(actor);
+		expect(state()).toMatchObject({ notes: [{ name: "Brand", note: "Sets the area alight" }], structureHarm: { fire: true, siege: false } });
+		// A Knight's own weapons are described on their sheet, so the card doesn't say it again.
+		await attack(knight([brand]));
+		expect(postCard.mock.calls.at(-1)[3].flags[SYSTEM_ID].attack).toMatchObject({ notes: [], structureHarm: { fire: true } });
+	});
+
+	it("marks the card non-lethal only when every weapon it was made with is (p173)", async () => {
+		const pole = weapon("pole", "Catchpole", "d8", { nonLethal: true });
+		const sword = weapon("sword", "Sword", "d8");
+		inputDialog.mockResolvedValue({ "source.pole": true });
+		await attack(knight([pole, sword]));
+		expect(state()).toMatchObject({ nonLethal: true });
+		inputDialog.mockResolvedValue({ "source.pole": true, "source.sword": true });
+		await attack(knight([pole, sword]));
+		expect(postCard.mock.calls.at(-1)[3].flags[SYSTEM_ID].attack).toMatchObject({ nonLethal: false });
+	});
+
 	/** Somebody whose Ability joins dice, with a mace and a knife. */
 	function horde() {
 		const actor = knight([weapon("mace", "Mace", "d8"), weapon("knife", "Knife", "d4"), weapon("club", "Club", "d6")]);
@@ -1211,7 +1297,7 @@ describe("what the Knight pages' Abilities lend a blow", () => {
 		await attack(actor);
 		expect(actor.updateEmbeddedDocuments).not.toHaveBeenCalled();
 		const { spend } = pack().shares[0];
-		expect(spend).toEqual({ items: ["mace"], shatters: false, abilities: ["pack"], keep: [] });
+		expect(spend).toEqual({ items: ["mace"], shatters: false, abilities: ["pack"], keep: [], once: [], exert: false });
 		await spendAttack(actor, spend);
 		expect(actor.updateEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ _id: "pack", "system.quantity.value": 1 }], expect.anything());
 	});
@@ -1372,6 +1458,15 @@ describe("dice kept for the rest of the fight", () => {
 		inputDialog.mockResolvedValue({ "source.bow": true });
 		await attack(bow);
 		expect(postCard.mock.calls[0][3].flags[SYSTEM_ID].attack.tempers).toBeNull();
+	});
+});
+
+describe("a weapon that snares whoever it Wounds (p102)", () => {
+	it("is kept on the card by its id, and no other weapon is", async () => {
+		const actor = combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("noose", "Noose pole", "d8", { effect: "snaresWounded" }), weapon("knife", "Knife", "d4")] });
+		inputDialog.mockResolvedValue({ "source.noose": true, "source.knife": true });
+		await attack(actor);
+		expect(postCard.mock.calls[0][3].flags[SYSTEM_ID].attack).toMatchObject({ snares: ["noose"], onWound: [] });
 	});
 });
 
@@ -1591,6 +1686,163 @@ describe("moved this turn, on any Scene (combat audit of 2026-10-29)", () => {
 			game.combats = collection(combats);
 			await attack(rider);
 			expect(opened().moved).toBe(false);
+		}
+	});
+});
+
+describe("an NPC's own trample (p10, p11)", () => {
+	const riders = (extra = []) => combatant({ uuid: "Actor.knights", name: "Knights", scale: "warband", items: [weapon("mace", "Mace", "d8"), weapon("charger", "Charger", "d8", { trample: true }), ...extra] });
+	const faces = () => postCard.mock.calls[0][3].flags[SYSTEM_ID].attack.dice.map((die) => die.faces);
+	const militia = () => combatant({ uuid: "Actor.militia", name: "Militia", scale: "warband" });
+
+	it("is offered as a charge rather than among the weapons", async () => {
+		target(militia());
+		await attack(riders());
+		expect(opened().sources.map(({ name }) => name)).toEqual(["Mace"]);
+		expect(opened().charge).toBe("bastionland.attack.chargeOwn");
+		expect(opened().chargeChecked).toBe(false);
+	});
+
+	it("joins only a charge, and only at enemies on foot", async () => {
+		target(militia());
+		inputDialog.mockResolvedValue({ "source.mace": true });
+		await attack(riders());
+		expect(faces()).toEqual([8]);
+		postCard.mockClear();
+		inputDialog.mockResolvedValue({ "source.mace": true, charge: true });
+		await attack(riders());
+		expect(faces()).toEqual([8, 8]);
+		expect(postCard.mock.calls[0][3].flags[SYSTEM_ID].attack.dice.map((die) => die.item).sort()).toEqual(["charger", "mace"]);
+		postCard.mockClear();
+		const foe = combatant({ uuid: "Actor.kay", name: "Ser Kay" });
+		foe.system.conditions.mounted = true;
+		target(foe);
+		await attack(riders());
+		expect(faces()).toEqual([8]);
+	});
+
+	it("opens on the charge where it was asked for with the steed itself", async () => {
+		target(militia());
+		await attack(riders(), { weapon: "charger" });
+		expect(opened().chargeChecked).toBe(true);
+	});
+
+	it("is Impaired by a foe's Impair on the steed only as it charges", async () => {
+		target(militia());
+		marksOn.mockReturnValue([{ key: "impair", weapon: { id: "charger", name: "Charger" }, hint: "Charger Impaired" }]);
+		inputDialog.mockResolvedValue({ "source.mace": true });
+		await attack(riders());
+		expect(faces()).toEqual([8]);
+		postCard.mockClear();
+		inputDialog.mockResolvedValue({ "source.mace": true, charge: true });
+		await attack(riders());
+		expect(faces()).toEqual([4]);
+	});
+
+	it("leaves a beast's own trample among its Attacks", async () => {
+		await attack(combatant({ uuid: "Actor.bull", name: "Bull", items: [weapon("trample", "Trample", "d10", { trample: true })] }));
+		expect(opened().sources.map(({ name }) => name)).toEqual(["Trample"]);
+		expect(opened().charge).toBeNull();
+	});
+});
+
+describe("a spearwall on the map (p10)", () => {
+	const stand = (actor, col, hidden = false) => ({ actor, w: 100, h: 100, document: { uuid: `Scene.s.Token.${actor.name}`, name: actor.name, x: col * 100, y: 0, disposition: -1, hidden, actorId: null } });
+	const spearman = (name, held = "Spear") => {
+		const each = combatant({ uuid: `Actor.${name}`, name, items: [weapon("w", held, "d8")] });
+		each.system.virtues = { vig: { value: 10 } };
+		return each;
+	};
+	const tal = () => {
+		tokens["Actor.bayard"] = { documentName: "Actor", name: "Bayard", system: { virtues: { vig: { value: 10 } } }, items: [weapon("hooves", "Hooves", "d6", { trample: true })] };
+		const knight = combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("mace", "Mace", "d8")] });
+		knight.system.steed = "Actor.bayard";
+		return knight;
+	};
+
+	beforeEach(() => {
+		globalThis.CONST = { TOKEN_DISPOSITIONS: { SECRET: -2 } };
+		game.actors = [];
+		recallAttack.mockReturnValue({ source: {}, charge: true });
+	});
+
+	afterEach(() => {
+		delete globalThis.canvas;
+		delete globalThis.CONST;
+		recallAttack.mockReturnValue(null);
+	});
+
+	const place = (...each) => {
+		globalThis.canvas = { ready: true, grid: { size: 100 }, tokens: { placeables: each } };
+	};
+
+	it("is said, and a charge remembered from the last blow opens unticked at it", async () => {
+		const [ada, bryn, cal] = ["Ada", "Bryn", "Cal"].map((name) => spearman(name));
+		place(stand(ada, 0), stand(bryn, 1), stand(cal, 2));
+		target(ada);
+		await attack(tal());
+		expect(opened()).toMatchObject({ spearwallFound: true, moreOpen: true, chargeChecked: false });
+		expect(opened().marks).toContain("bastionland.attack.spearwallFound");
+	});
+
+	it("ticks and unticks its box as the targets change under an open window, but never one ticked by hand", async () => {
+		const [ada, bryn, cal] = ["Ada", "Bryn", "Cal"].map((name) => spearman(name));
+		const lone = spearman("Dag", "Mace");
+		place(stand(ada, 0), stand(bryn, 1), stand(cal, 2), stand(lone, 8));
+		const box = (name, dataset = {}) => ({ name, checked: false, dataset });
+		const wall = box("spearwall", { found: "" });
+		const charge = box("charge");
+		const roll = { disabled: false };
+		const more = { open: false };
+		const list = { hidden: true, childElementCount: 0, replaceChildren() {} };
+		const listeners = [];
+		const form = {
+			querySelector: (selector) => ({ "[data-wielding-problems]": list, "input[name='spearwall']": wall, "input[name='charge']": charge, ".bastionland-attack__more": more })[selector] ?? null,
+			addEventListener: (event, listener) => event === "change" && listeners.push(listener)
+		};
+		const change = (on) => listeners.forEach((listener) => listener({ target: on }));
+		foundry.applications = { ux: { FormDataExtended: class { constructor() { this.object = { "source.mace": true, charge: charge.checked, spearwall: wall.checked }; } } } };
+		globalThis.document = { createElement: () => ({}) };
+		inputDialog.mockImplementationOnce(async (options) => {
+			options.render(null, { element: { querySelector: (selector) => ({ form, "[data-action='ok']": roll })[selector] ?? null } });
+			return null;
+		});
+		try {
+			target(ada);
+			await attack(tal());
+			charge.checked = true;
+			change(charge);
+			expect([wall.checked, roll.disabled]).toEqual([true, true]);
+			// A lone foe instead: the charge stands, and it's no spearwall.
+			target(lone);
+			change(form);
+			expect([wall.checked, roll.disabled]).toEqual([false, false]);
+			target(bryn);
+			change(form);
+			expect([wall.checked, roll.disabled, more.open]).toEqual([true, true, true]);
+			// Said by hand of somebody the map shows no wall around, it stays said.
+			target(lone);
+			change(form);
+			wall.checked = true;
+			change(wall);
+			target(ada);
+			change(form);
+			target(lone);
+			change(form);
+			expect(wall.checked).toBe(true);
+		} finally {
+			delete globalThis.document;
+		}
+	});
+
+	it("isn't found with too few spears, or where one of three is hidden from view", async () => {
+		const [ada, bryn] = ["Ada", "Bryn"].map((name) => spearman(name));
+		target(ada);
+		for (const third of [stand(spearman("Cal", "Mace"), 2), stand(spearman("Cal"), 2, true), stand(spearman("Cal"), 6)]) {
+			inputDialog.mockClear();
+			place(stand(ada, 0), stand(bryn, 1), third);
+			await attack(tal());
+			expect(opened()).toMatchObject({ spearwallFound: false, chargeChecked: true });
 		}
 	});
 });

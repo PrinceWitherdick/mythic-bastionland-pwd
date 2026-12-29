@@ -224,6 +224,13 @@ describe("tasksBySeat", () => {
 		expect(waiting.gloss).toContain(lookup("bastionland.time.seasons.harvest"));
 	});
 
+	it("says a Season's task set in Winter is due next Spring, not the Spring gone by", () => {
+		const winter = { ...calendar, season: "winter" };
+		const domain = fakeDomain({ tasks: { one: task("steward", { scope: "season", started: winter }) } });
+		expect(tasksBySeat(domain, winter).steward[0].gloss)
+			.toContain(format("bastionland.domain.tasks.dueNextSeason", { season: lookup("bastionland.time.seasons.spring") }));
+	});
+
 	it("tells a task due within the Season by its Phase, since the book never numbers the Days", () => {
 		const domain = fakeDomain({
 			tasks: {

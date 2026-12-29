@@ -6,7 +6,7 @@ A new NPC or Structure made from the Actors sidebar opens blank. Fill it in your
 
 ## The NPC sheet
 
-![An NPC sheet on its Stat Block page, with the picture, name and epithet at the top, the Individual, Swarm and Warband pills on the right of the header, the row of buttons below, Virtues with the A badge beside VIG, Age and Wields pills, Con](images/npcs-structures-and-compendiums-npc-sheet.webp)
+![An NPC sheet on its Stat Block page, with the picture, name and epithet at the top, the Individual, Swarm and Warband pills on the right of the header, the row of buttons below, Virtues with the A badge across from VIG, Age and Wields pills, Conditions, Feats, Weakness, and Attacks & Gear](images/npcs-structures-and-compendiums-npc-sheet.webp)
 
 The sheet has two pages, picked from the icon rail hanging off the window's right edge (it moves to the left edge when the window is too close to the right of your screen). Hover an icon to see its name.
 
@@ -79,12 +79,12 @@ The same condition pills as a Knight's sheet: click the ones you mark by hand, w
 
 ### Feats and Weakness
 
-- **Feats**: Smite, Focus and Deny, as pills. Feats are for Knights, but some of the Cast can perform one: **click a pill** to mark what this NPC can do. Each marked Feat is then listed below the pills; click it to show it to the table. Its Save is made where the Feat is used, in an Attack.
+- **Feats**: Smite, Focus and Deny, as pills. Feats are for Knights, but some of the Cast can perform one: **click a pill** to mark what this NPC can do. Each marked Feat is then listed below the pills. Its Save is made where the Feat is used, in an Attack.
 - **Weakness**: write what can be turned against them, and pick the die it is worth from the box under it (hover the box for a guide). Tick **The Knights know of it** once they have learned it: from then on the Attack window offers that die to anyone attacking them. Until then, attackers are not told.
 
 ### Attacks & Gear
 
-Everything they carry, listed the way a Knight's Property is. Drag an item onto the list, or use the **+ Weapon**, **+ Armour** and **+ Gear** buttons under it. The rows work as they do on a Knight; see [Property, Steeds and Squires](Property-Steeds-and-Squires).
+Everything they carry, listed the way a Knight's Property is. Drag an item onto the list, or use the **+ Weapon**, **+ Armour** and **+ Gear** buttons under it to pick from the book's or make your own. The rows work as they do on a Knight; see [Property, Steeds and Squires](Property-Steeds-and-Squires).
 
 ### Warbands
 
@@ -102,12 +102,14 @@ Warbands take no Scars. Warbands raised by a Domain are covered in [Domains and 
 
 An **NPC Knight** is a Knight the Referee plays: a Holding's ruler, a rival to duel, a Knight met on the road. It has the whole Knight sheet, with its Property, Ability, Passion and Seer, but it is never one of the Company.
 
-- **Making one.** Create an actor of the type **Knight** from the Actors sidebar and pick **The Referee** under *Who plays this Knight?*, or tick **NPC Knight** in the title bar of a Knight's sheet. Untick it to make them a Knight of the Company again. Only a Referee sees the tick, and a Knight a player holds can't be made one.
+- **Making one.** Create an actor of the type **Knight** from the Actors sidebar and pick **The Referee** under *Who plays this Knight?*, or tick **NPC** in the title bar of a Knight's sheet. Untick it to make them a Knight of the Company again. Only a Referee sees the tick, and a Knight a player holds can't be made one.
 - **Left out of the Company.** Mornings, the Season's pursuits, the end of a Phase, Search, and the Company's size leave NPC Knights out, even when their Tokens are selected. In a fight they make Morale Saves as NPCs do.
-- **No Squire, no Travels.** An NPC Knight takes no Squire, and a Knight a Squire serves can't be made one until the Squire is unlinked or Knighted. The sheet has no Travels page.
-- **Where they're kept.** NPC Knights are filed in the Actors sidebar's NPCs folder, and their Tokens keep Foundry's usual name display.
-- **Made for you.** **Grant to a Knight** on a Holding, picking a Knight not yet in the world, makes them as an NPC Knight rolled as a Ruler. Its list has a **Homebrew Knights** group for the Knights the Referee wrote; one picked there is made the same way. See [Domains and Courts](Domains-and-Courts).
+- **Squires, but no Travels.** An NPC Knight can take a Squire, and a Knight a Squire serves can be made one. The Company's size doesn't limit their Squires. Their Squire is yours to play too: kept out of the Company's rolls, filed with them, and wavering as NPCs do. A Squire a player owns stays one of the Company whoever they serve. The sheet has no Travels page.
+- **Kept from the players.** Every player can read the sheet of a Knight of the Company; an NPC Knight's, with their steed's, Squire's and followers', their Domain's and its Warbands', opens for the Referee alone. Ticking or unticking **NPC** on a sheet moves all of them across.
+- **Where they're kept.** Each NPC Knight gets a folder named after them inside the Actors sidebar's **NPCs** folder. It holds them, their steed and their Squire. The Domain they rule is in the **Domains** folder. One you make in another folder stays there. Their Tokens keep Foundry's usual name display.
+- **Made for you.** **Grant to a Knight** on a Holding, picking a Knight not yet in the world, makes them as an NPC Knight rolled as a Ruler. The Knights the Referee wrote come after the book's under **All Knights**, marked Homebrew; one picked there is made the same way. See [Domains and Courts](Domains-and-Courts).
 - **Homebrew.** An NPC Knight can be any of the Referee's [homebrew Knights](Choosing-a-Knight#homebrew-knights): open **Choose a Knight** on their sheet and pick them on the **Homebrew** page.
+- **Added to the Company.** Drag an NPC Knight onto the Referee Toolkit's [Company page](The-Referee-Toolkit#the-company) and they become a Knight of the Company, with no player needed.
 - **Given to a player.** An NPC Knight becomes a Knight of the Company as soon as a player owns them, and the Referee is told. That covers setting a player to Owner in the Actor's ownership, setting the default to Owner, and a player taking them up as a successor. See [Scars, Death and Successors](Scars-Death-and-Successors). To make them an NPC Knight again, take the ownership back first.
 
 In a world made before NPC Knights, the Knights in the NPCs folder that no player held became NPC Knights, as did any a solo Referee had marked as not riding with the Company. So does a Knight brought in from an older compendium.
@@ -166,7 +168,7 @@ The Domain sheet's **Muster a Warband** and a Knight's **Take a Steed** both dra
 
 ### NPCs
 
-![The NPCs compendium window with its three top folders, Seers, Myths and The City Quest, the Myths folder open to its One to Six folders, and one of those open to the Myths inside it with their Cast listed](images/npcs-structures-and-compendiums-npcs-pack.webp)
+![The NPCs compendium window, its Myths folder open to the folder for the Myths rolled on a One, and that open to its Myths, the first showing its Cast](images/npcs-structures-and-compendiums-npcs-pack.webp)
 
 The book's NPCs, sorted the way the book rolls for them:
 
@@ -176,7 +178,7 @@ The book's NPCs, sorted the way the book rolls for them:
 
 A few Seers and Cast members that are things rather than people come in as Structures.
 
-The stat blocks are read as the book means them. Bows and slings are ranged weapons, and a die in a Seer's description isn't taken for a weapon. A line under a group about its leader (a leader who carries a longbow, say) is a note for the leader, not a weapon the whole Warband wields: the book gives such leaders no stat block, so make one yourself if they fight on their own. Cast already in a world is mended to match when it loads.
+The stat blocks are read as the book means them. Bows and slings are ranged weapons, and a die in a Seer's description isn't taken for a weapon. A line under a group about its leader (a leader who carries a longbow, say) is a note for the leader, not a weapon the whole Warband wields: the book gives such leaders no stat block, so make one yourself if they fight on their own. The Hound in Flesh is printed with no attack, which the book's author has since called a mistake: it gets the same attack as the Hounds before it, with a note saying so. The Clockwork Champion, printed as the Clockwork Knight with a few differences, has that Knight's scores, Armour and shield. Cast already in a world is mended to match when it loads.
 
 This compendium is the Referee's: players can't open it, and nothing copies it into the world. **Drag in whoever the Company meets.** One of a Myth's Cast dragged into the world joins that Myth's Cast on the Referee Toolkit's Myths page. See [Myths and Omens](Myths-and-Omens).
 

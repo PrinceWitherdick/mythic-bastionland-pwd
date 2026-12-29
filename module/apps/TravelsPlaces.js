@@ -1,9 +1,13 @@
 import { renameHex } from "../actions/hex-names.js";
+import { rulerChangeShows } from "../actions/holding-ruler.js";
 import { keepClearOfCompany } from "./clear-of-company.js";
 import { TRAVELS_CHANGED_HOOK, forgetHexBarrierMet, forgetHexPartyNote, forgetHexTold, writePartyNote } from "../actions/hex-shared.js";
+import { openHexPicture } from "../actions/hex-pictures.js";
 import { forgetHexVisit } from "../actions/journey.js";
+import { siteChangeShows } from "../actions/site-hex.js";
+import { isSiteEntry } from "../actions/sites.js";
 import { THREADS_CHANGED_HOOK } from "../actions/threads.js";
-import { showHexOnMap, travelsHexDetail, travelsListContext } from "../actions/travels.js";
+import { PEOPLE_FILTER, showHexOnMap, travelsHexDetail, travelsListContext } from "../actions/travels.js";
 import { ART_INDEX_HOOK, loadArtIndex } from "../book-art/art-index.js";
 import { t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
@@ -11,17 +15,18 @@ import { ringHoveredHex } from "../canvas/shown-hex.js";
 import { hexKey, parseHexKey } from "../rules/realm-geometry.js";
 import { shiftHexKey } from "../rules/realm-growth.js";
 import { realmFlag } from "../rules/realm-documents.js";
-import { TRAVELS_GROUPS, TRAVELS_SORTS, TRAVELS_VIEWS } from "../rules/travels.js";
+import { JOURNEY_KINDS, TRAVELS_FILTERS, TRAVELS_GROUPS, TRAVELS_SORTS, TRAVELS_VIEWS } from "../rules/travels.js";
 import { chartScrollBy, haloPoints } from "../rules/travels-chart.js";
 import { searchable } from "../rules/text.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { PLACES_ID } from "../window-ids.js";
 import { holdChartPlace, wireChartZoom } from "./chart-zoom.js";
-import { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, wireHexGmPart } from "./hex-gm-part.js";
+import { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, restoreHexGmTab, wireHexGmPart } from "./hex-gm-part.js";
 import { wireHexRename } from "./hex-rename.js";
+import { keepWindowSize, keptWindowSize, savePlacesSizes, shiftBoxes, stretchBoxes, watchBoxes } from "./places-sizes.js";
 import { refreshBookFlip } from "./BookFlip.js";
-import { PLACES_ID } from "./places-hex.js";
 import { refreshSparkKeep } from "./SparkTables.js";
-import { hangHeaderButtons, renderWhenIdle } from "./ui.js";
+import { confirmDelete, hangHeaderButtons, pictureOf, renderWhenIdle } from "./ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -75,6 +80,45 @@ function storedView() {
 /** @returns {TravelsListState} A list's state as it first opens. */
 export const travelsState = () => ({ realm: null, search: "", view: storedView(), filter: "", sort: TRAVELS_SORTS[0], group: TRAVELS_GROUPS[0], kind: "", folds: {}, more: new Set(), selected: null, route: false, charted: false, zoom: null });
 
+/** How much of what was typed in the search is kept over a reload. */
+const MAX_KEPT_SEARCH = 200;
+
+/**
+ * What was typed, picked and folded in a list, kept over a reload beside its
+ * Realm and hex: plain values, as a setting holds them. The page shown is kept
+ * already, by TRAVELS_VIEW_SETTING.
+ * @param {TravelsListState} state
+ * @returns {object}
+ */
+export function keptListChoices({ search, filter, sort, group, kind, folds, more, route, zoom }) {
+	return { search, filter, sort, group, kind, folds: { ...folds }, more: [...more], route, zoom: zoom?.box ? { realm: zoom.realm, box: { ...zoom.box } } : null };
+}
+
+/**
+ * Put a list back as it was left when the page unloaded. Whatever doesn't read
+ * as one of the list's own choices, as a filter it no longer has, is left as
+ * the list opens.
+ * @param {TravelsListState} state Its Realm already set.
+ * @param {unknown} kept What keptListChoices gave.
+ */
+export function restoreListChoices(state, kept) {
+	if (!kept || typeof kept !== "object") return;
+	if (typeof kept.search === "string") state.search = kept.search.slice(0, MAX_KEPT_SEARCH);
+	if (kept.filter === "" || [...TRAVELS_FILTERS, PEOPLE_FILTER].includes(kept.filter)) state.filter = kept.filter;
+	if (TRAVELS_SORTS.includes(kept.sort)) state.sort = kept.sort;
+	if (TRAVELS_GROUPS.includes(kept.group)) state.group = kept.group;
+	if (kept.kind === "" || JOURNEY_KINDS.includes(kept.kind)) state.kind = kept.kind;
+	if (kept.folds && typeof kept.folds === "object") state.folds = Object.fromEntries(Object.entries(kept.folds).filter(([, folded]) => typeof folded === "boolean"));
+	if (Array.isArray(kept.more)) state.more = new Set(kept.more.filter((key) => typeof key === "string"));
+	if (typeof kept.route === "boolean") state.route = kept.route;
+	const box = kept.zoom?.box;
+	if (state.realm && kept.zoom?.realm === state.realm && box && [box.x, box.y, box.width, box.height].every(Number.isFinite) && box.width > 0 && box.height > 0) {
+		state.zoom = { realm: state.realm, box: { x: box.x, y: box.y, width: box.width, height: box.height } };
+		// Left where it was brought to, not moved to where the Company stands, as a chart first shown is.
+		state.charted = true;
+	}
+}
+
 /**
  * @param {HTMLElement|SVGElement} target Anything standing for a hex.
  * @returns {{scene: Scene, hex: {col: number, row: number}}|null}
@@ -127,11 +171,15 @@ const FORGET_JOURNEY = Object.freeze({
  * @param {Event} _event
  * @param {HTMLElement} target
  */
-function forgetJourneyLine(_event, target) {
+async function forgetJourneyLine(_event, target) {
 	if (!game.user.isGM) return;
 	const row = rowOf(target);
 	const forget = FORGET_JOURNEY[target.dataset.kind];
-	if (row && forget) return forget(row.scene, row.hex, target.dataset.ref ?? "");
+	if (!row || !forget) return;
+	// Read before asking: the list may be drawn again meanwhile.
+	const { kind, ref = "" } = target.dataset;
+	const sure = await confirmDelete({ title: t("travels.journey.forgetTitle"), message: t(`travels.journey.forgetConfirm.${kind}`) });
+	if (sure) return forget(row.scene, row.hex, ref);
 }
 
 /**
@@ -223,6 +271,15 @@ function scrollerOf(element) {
 }
 
 /**
+ * @param {HTMLElement} list
+ * @param {string|null} key
+ * @returns {SVGPolygonElement|null} The outline of a hex on the chart: one the players know, or one ruled faintly.
+ */
+const chartOutline = (list, key) => (key
+	? list.querySelector(`.bastionland-travels-chart__place[data-hex="${key}"] .bastionland-travels-chart__hex, .bastionland-travels-chart__grid [data-outline="${key}"]`)
+	: null);
+
+/**
  * Bring a hex of the chart into view once it's laid out, a zoomed chart
  * moving to it and the page scrolling to it: the one asked for, else where
  * the Company stands, else the hex chosen.
@@ -231,7 +288,7 @@ function scrollerOf(element) {
  */
 export function showChartPlace(list, key = null) {
 	const places = ".bastionland-travels-chart__place";
-	const place = (key && list.querySelector(`${places}[data-hex="${key}"]`))
+	const place = chartOutline(list, key)
 		?? list.querySelector(`${places}.is-here`) ?? list.querySelector(`${places}.is-selected`);
 	if (!place) return;
 	requestAnimationFrame(() => {
@@ -250,13 +307,14 @@ export function showChartPlace(list, key = null) {
  * @returns {boolean} False where there was no ring to move, and the page must be drawn again.
  */
 function markChosen(list, key) {
-	const place = list.querySelector(`.bastionland-travels-chart__place[data-hex="${key}"]`);
+	const outline = chartOutline(list, key);
 	const halo = list.querySelector(".bastionland-travels-chart__halo");
-	const outline = place?.querySelector(".bastionland-travels-chart__hex")?.getAttribute("points");
-	if (place && (!halo || !outline)) return false;
-	if (place) {
-		halo.setAttribute("points", haloPoints(outline));
-		place.append(halo);
+	if (outline && !halo) return false;
+	if (outline) {
+		const ring = haloPoints(outline.getAttribute("points"));
+		for (const line of halo.children) line.setAttribute("points", ring);
+		// On the hex's ground, under its marks, as the chart draws it.
+		outline.after(halo);
 	}
 	for (const each of list.querySelectorAll(".bastionland-travels__row, .bastionland-travels-chart__place")) {
 		const button = each.matches("[data-hex]") ? each : each.querySelector("[data-hex]");
@@ -398,6 +456,8 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 			showTravelsHex: showTravelsRow,
 			forgetJourney: forgetJourneyLine,
 			pingHex: TravelsPlaces.#onPing,
+			openPicture: TravelsPlaces.#onOpenPicture,
+			openSite: TravelsPlaces.#onOpenSite,
 			// The GM's part of the chosen hex: each takes the hex shown.
 			...Object.fromEntries(Object.entries(HEX_GM_ACTIONS).map(([action, act]) => [action, function (_event, target) {
 				const at = game.user.isGM ? this.gmAt() : null;
@@ -422,6 +482,9 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @type {import("./hex-gm-part.js").HexGmState} How the GM left the Lay of the Land, kept from hex to hex. */
 	hexGm = hexGmState();
 
+	/** Stops watching the hex's note boxes for being dragged taller. */
+	#unwatchBoxes = () => {};
+
 	/** @type {object|null|undefined} The art index, read once for a GM: it names the Myths and Seers in the GM's part of the chosen hex. */
 	#index;
 
@@ -441,12 +504,47 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (at) return showHexOnMap(at.scene, at.hex);
 	}
 
+	/**
+	 * Open one of the chosen hex's pictures larger: a Referee's own, or one a player was shown.
+	 * @this {TravelsPlaces}
+	 */
+	static #onOpenPicture(_event, target) {
+		const at = this.chosen();
+		if (at) return openHexPicture(at.scene, at.hex, pictureOf(target));
+	}
+
+	/**
+	 * Open a Site in the chosen hex: for a player, their map of one the Referee has shared.
+	 * @this {TravelsPlaces}
+	 */
+	static #onOpenSite(_event, target) {
+		const entry = fromUuidSync(target.dataset.uuid ?? "");
+		if (isSiteEntry(entry)) return entry.sheet.render({ force: true });
+	}
+
 	/** @override */
 	_initializeApplicationOptions(options) {
 		const initial = super._initializeApplicationOptions(options);
 		// A GM's hex holds the Lay of the Land as well, so the window opens wider for them.
 		if (game.user?.isGM) initial.position.width = Math.max(initial.position.width ?? 0, 960);
+		// However it was last left, over either.
+		Object.assign(initial.position, keptWindowSize());
 		return initial;
+	}
+
+	/**
+	 * Keep the size the window is dragged to, for the next time it opens. Only
+	 * the end of a drag on its corner counts, which is all the corner captures
+	 * the pointer for: Foundry also shrinks a window to fit a smaller browser,
+	 * and minimizes it, and the size stays kept through both.
+	 * @override
+	 */
+	_attachFrameListeners() {
+		super._attachFrameListeners();
+		this.window.resize?.addEventListener("lostpointercapture", () => {
+			const { width, height } = this.position;
+			keepWindowSize({ width: Math.round(width), height: Math.round(height) });
+		});
 	}
 
 	/** @override */
@@ -459,6 +557,34 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		const scene = game.scenes.get(this.state.realm);
 		const hex = parseHexKey(this.state.selected ?? "");
 		return scene && hex ? { scene, hex } : null;
+	}
+
+	/**
+	 * @returns {{realm: string, selected: string|null, list: object, gm: {tab: string, showing: string|null}}|null}
+	 *   What's kept over a reload: the Realm and hex shown, what was typed, picked and folded in the list, and
+	 *   the tab the Lay of the Land was left on.
+	 */
+	get keptView() {
+		const { realm, selected } = this.state;
+		if (!realm) return null;
+		const { tab, drawn, showing } = this.hexGm;
+		return { realm, selected, list: keptListChoices(this.state), gm: { tab, showing: selected && drawn === selected ? showing : null } };
+	}
+
+	/**
+	 * Before its first draw, go back to what `keptView` gave as the page last
+	 * unloaded: the hex it was showing, and as it was left inside, the list's
+	 * search, filter, order and folds, and the Lay of the Land on the tab it
+	 * showed. With its Realm gone since, it opens on the Realm it shows first.
+	 * @param {{realm: string, selected: string|null, list?: object, gm?: object}} view
+	 */
+	takeUpView({ realm, selected, list, gm }) {
+		if (!game.scenes.has(realm)) return;
+		this.state.realm = realm;
+		this.state.selected = selected;
+		this.reveal = Boolean(selected);
+		restoreListChoices(this.state, list);
+		restoreHexGmTab(this.hexGm, gm, selected);
 	}
 
 	/**
@@ -486,6 +612,22 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (list.sceneId) this.state.realm = list.sceneId;
 		if (list.selected !== undefined) this.state.selected = list.selected;
 		return Object.assign(context, list);
+	}
+
+	/**
+	 * Stretch the note boxes before the page is scrolled back to where it was,
+	 * or a page still short of its height would stop above it.
+	 * @override
+	 */
+	_syncPartState(partId, newElement, priorElement, state) {
+		this.#stretchBoxes(newElement);
+		super._syncPartState(partId, newElement, priorElement, state);
+	}
+
+	/** @param {HTMLElement} root What the chosen hex is drawn in. */
+	#stretchBoxes(root) {
+		const at = this.chosen();
+		if (at) stretchBoxes(root.querySelector(".bastionland-travels-detail"), at.scene.id, hexKey(at.hex));
 	}
 
 	/** @override */
@@ -526,6 +668,8 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** Write the Company's note when its box is left, not at every key. */
 	#wireDetail() {
+		this.#unwatchBoxes();
+		this.#unwatchBoxes = () => {};
 		this.element.querySelector(".bastionland-travels-detail textarea[name='party']")?.addEventListener("change", (event) => {
 			const scene = game.scenes.get(this.state.realm);
 			const hex = parseHexKey(event.target.dataset.hex ?? "");
@@ -544,6 +688,9 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		const { scene, hex } = at;
 		const detail = this.element.querySelector(".bastionland-travels-detail");
 		wireHexRename(detail, (name) => renameHex(scene, hex, name));
+		// Each note box opens as tall as it was last dragged on this hex.
+		this.#stretchBoxes(this.element);
+		this.#unwatchBoxes = watchBoxes(detail, scene.id, hexKey(hex));
 		if (game.user.isGM) wireHexGmPart(detail, { scene, hex, state: this.hexGm });
 	}
 
@@ -577,22 +724,38 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		const redraw = (sceneId) => {
 			if (!sceneId || sceneId === this.state.realm) renderWhenIdle(this);
 		};
-		this.#hooks = [
-			["userConnected", Hooks.on("userConnected", () => redraw(null))],
-			[TRAVELS_CHANGED_HOOK, Hooks.on(TRAVELS_CHANGED_HOOK, redraw)],
-			// An Import PDF run while it's open names the hex's Myths and Seers from the new index.
-			[ART_INDEX_HOOK, Hooks.on(ART_INDEX_HOOK, () => {
-				this.#index = undefined;
-				renderWhenIdle(this);
-			})]
-		];
+		const listen = (name, act) => this.#hooks.push([name, Hooks.on(name, act)]);
+		listen("userConnected", () => redraw(null));
+		listen(TRAVELS_CHANGED_HOOK, redraw);
+		// An Import PDF run while it's open names the hex's Myths and Seers from the new index.
+		listen(ART_INDEX_HOOK, () => {
+			this.#index = undefined;
+			renderWhenIdle(this);
+		});
+		// The Sites of the hex chosen, and whether there's any to put in one: made, deleted, moved, renamed, shared or explored.
+		const siteChanged = (entry, changes) => {
+			if (isSiteEntry(entry) && siteChangeShows(entry, changes, this.state.realm, this.state.selected)) redraw(null);
+		};
+		const siteMade = (entry) => isSiteEntry(entry) && redraw(null);
+		listen("createJournalEntry", siteMade);
+		listen("updateJournalEntry", siteChanged);
+		listen("deleteJournalEntry", siteMade);
 		// What's left open in the hex shown, changed here, in the Toolkit or by another Referee: the GM's alone to see.
-		if (game.user?.isGM) this.#hooks.push([THREADS_CHANGED_HOOK, Hooks.on(THREADS_CHANGED_HOOK, () => redraw(null))]);
+		if (game.user?.isGM) {
+			listen(THREADS_CHANGED_HOOK, () => redraw(null));
+			// The Domain ruling the Holding shown: made, deleted, renamed, or given another Holding or ruler.
+			const domainMade = (actor) => rulerChangeShows(actor) && redraw(null);
+			listen("createActor", domainMade);
+			listen("updateActor", (actor, changes) => rulerChangeShows(actor, changes) && redraw(null));
+			listen("deleteActor", domainMade);
+		}
 	}
 
 	/** @override */
 	_onClose(options) {
 		super._onClose(options);
+		this.#unwatchBoxes();
+		savePlacesSizes();
 		for (const [name, id] of this.#hooks) Hooks.off(name, id);
 		this.#hooks = [];
 		// Rolls on the Spark Tables go back to the Company's hex, and Flip the Book to a hex clicked on the map.
@@ -659,8 +822,8 @@ function showPlaces({ sceneId, hex } = {}) {
 export const openHex = ({ scene, hex }) => showPlaces({ sceneId: scene.id, hex }).drawn;
 
 /**
- * The window to render when it was open as the page last unloaded. It opens
- * on the Realm it shows first, on the page this browser last chose.
+ * The window to render when it was open as the page last unloaded: the one open
+ * already, as on a hex just arrived in, or else a new one.
  * @returns {TravelsPlaces}
  */
 export function reopenablePlaces() {
@@ -685,10 +848,12 @@ export function refreshPlaces(sceneId) {
  * @param {{cols: number, rows: number}} offset
  */
 export function followMovedPlaces(sceneId, offset) {
+	const realm = realmFlag(game.scenes?.get(sceneId));
+	// The note boxes' heights go with their hexes, whether or not the window is open.
+	shiftBoxes(sceneId, offset, realm);
 	const app = foundry.applications.instances.get(TravelsPlaces.DEFAULT_OPTIONS.id);
 	if (!app || app.state.realm !== sceneId) return;
 	// A hex of land taken away again, as a Realm put back from its backup takes it, is chosen no longer.
-	const realm = realmFlag(game.scenes?.get(sceneId));
 	app.state.selected = realm ? shiftHexKey(app.state.selected ?? "", offset, realm) : null;
 	if (app.rendered) renderWhenIdle(app);
 }

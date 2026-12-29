@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SYSTEM_ID } from "../../module/system-id.js";
 import { PURSUIT_MAKINGS, pursuitMakings } from "../../module/rules/time.js";
 
 /** What each question answers in turn, what was asked, the world's Domains, and the notices shown. */
@@ -49,7 +50,7 @@ beforeEach(() => {
 	useTool = vi.fn();
 	realm = null;
 	companyScene = null;
-	globalThis.canvas = { realm: { useTool }, scene: {} };
+	globalThis.canvas = { realm: { useTool }, scene: { flags: { [SYSTEM_ID]: { realm: {} } } } };
 	globalThis.ui = { notifications: { info: (text) => notices.push(text) } };
 	globalThis.foundry = { utils: { randomID: () => "newId" } };
 	globalThis.game = { actors: [] };

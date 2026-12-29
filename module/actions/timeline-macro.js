@@ -19,7 +19,6 @@ const { seed: seedTimelineMacro, ensure: ensureTimelineHotbar } = hotbarMacro({
 	nameKey: "timeline.macro.name",
 	img: macroIconPath("timeline"),
 	command: "game.system.api.openTimeline();",
-	ownership: () => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }),
 	everyone: true,
 	forGM: () => isSolo(),
 	wanted: () => timelineShown()

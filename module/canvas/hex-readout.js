@@ -141,10 +141,11 @@ export const foggedSummary = (summary, holdingsShow) => ({ hex: summary.hex, hol
  * @param {{note: string}|null} [options.sighted] Something seen standing there from afar and not yet reached (p197).
  * @param {boolean} [options.visited] The Company has been there.
  * @param {boolean} [options.unexplored] The Fog of War hides it.
- * @returns {string} e.g. "(5, 7) Forest · Castle, Seat of Power · visited", or "The Weeping Fen (5, 7) · Bog"
- *   for a hex with a name. Empty where the hex holds nothing worth naming.
+ * @returns {[string, string]} The readout's line, parted where the ring of what was seen from afar stands: what comes
+ *   before it, and from its words on. The second is empty where nothing was seen. Joined, such as
+ *   "(5, 7) Forest · Castle, Seat of Power · visited", or "The Weeping Fen (5, 7) · Bog" for a hex with a name.
  */
-export function describeHex(summary, { coordinates = false, name = "", sighted = null, visited = false, unexplored = false, numbering = null } = {}) {
+export function readoutLine(summary, { coordinates = false, name = "", sighted = null, visited = false, unexplored = false, numbering = null } = {}) {
 	const parts = [];
 	if (unexplored) parts.push(t("realmFog.readout.unexplored"));
 	// Only a GM is told of what's hidden, so only a GM sees it marked.
@@ -160,14 +161,27 @@ export function describeHex(summary, { coordinates = false, name = "", sighted =
 		const named = summary.landmark.name ? `${type}: ${summary.landmark.name}` : type;
 		parts.push(summary.landmark.revealed ? named : t("realm.readout.hidden", { name: named }));
 	}
+	const seen = [];
 	// Everybody sees that something stands there, in the Referee's words, but not what it is.
-	if (sighted) parts.push(sighted.note ? t("seenFromAfar.readoutNote", { note: sighted.note }) : t("seenFromAfar.readout"));
-	if (visited) parts.push(t("realm.readout.visited"));
-	const text = parts.join(" · ");
+	if (sighted) seen.push(sighted.note ? t("seenFromAfar.readoutNote", { note: sighted.note }) : t("seenFromAfar.readout"));
+	if (visited) (sighted ? seen : parts).push(t("realm.readout.visited"));
 	const where = coordinates ? hexPointWords(summary.hex, numbering, t) : "";
-	if (name) return [where ? `${name} ${where}` : name, text].filter(Boolean).join(" · ");
-	if (!where) return text;
-	return text ? `${where} ${text}` : where;
+	const lead = [name, where].filter(Boolean).join(" ");
+	const [text, after] = [parts.join(" · "), seen.join(" · ")];
+	// A name is set off from what's there; a column and row alone lead straight into it.
+	const gap = name ? " · " : " ";
+	const before = [lead, text].filter(Boolean).join(gap);
+	if (!before || !after) return [before, after];
+	return [before + (text ? " · " : gap), after];
+}
+
+/** @returns {HTMLElement} The ring with a question in it that marks the hex on the map (sighted-marks.js), for the words that say what it is. */
+function sightedRing() {
+	const ring = document.createElement("span");
+	ring.className = "bastionland-hex-readout__ring";
+	ring.setAttribute("aria-hidden", "true");
+	ring.textContent = "?";
+	return ring;
 }
 
 /**
@@ -246,15 +260,17 @@ export function updateHexReadout({ force = false } = {}) {
 	// The players see a hex's name once it's one of their places, so naming a hex ahead of them gives nothing away.
 	const named = hexName(scene, hex);
 	const name = named && (game.user.isGM || knownToPlayers({ visits: visited, record, mark: sighted })) ? named : "";
-	const text = describeHex(summary, { coordinates: showsCoordinates(), name, sighted, visited, unexplored, numbering: hexNumbering(scene) });
+	const [before, seen] = readoutLine(summary, { coordinates: showsCoordinates(), name, sighted, visited, unexplored, numbering: hexNumbering(scene) });
 	const notes = describeHexNotes({ told: record?.told?.at(-1)?.note, party: record?.party?.text });
-	chip.replaceChildren(...[text, notes].filter(Boolean).map((line, index) => {
+	const line = seen ? [before, sightedRing(), seen] : [before];
+	const rows = [line, [notes]].filter((row) => row.some(Boolean));
+	chip.replaceChildren(...rows.map((row, index) => {
 		const span = document.createElement("span");
 		span.className = index ? "bastionland-hex-readout__notes" : "bastionland-hex-readout__line";
-		span.textContent = line;
+		span.append(...row);
 		return span;
 	}));
-	chip.hidden = !text && !notes;
+	chip.hidden = !rows.length;
 	size = null;
 	placeChip();
 }

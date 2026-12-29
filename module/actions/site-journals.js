@@ -1,7 +1,8 @@
+import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
 import { journalPlan } from "../rules/hex-journal.js";
 import { SITE_JOURNALS_FOLDER_FLAG, SITE_JOURNAL_FLAG, SITE_LAYOUT, foundMarkdown, siteMarkdown } from "../rules/site-journal.js";
-import { isBlankSite } from "../rules/sites.js";
+import { isUnwrittenSite } from "../rules/sites.js";
 import { serialWrites } from "../rules/queue.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { read } from "../client-settings.js";
@@ -25,7 +26,7 @@ export const SITE_JOURNALS_SETTING = "siteJournals";
 export const siteJournalsOn = () => read(SITE_JOURNALS_SETTING, false) !== false;
 
 /** @returns {boolean} Whether this browser is the one that writes them, the setting aside. */
-const writesJournals = () => Boolean(game.user?.isGM && game.users?.activeGM?.isSelf);
+const writesJournals = () => Boolean(game.user?.isGM && isActiveGM());
 
 /** @returns {boolean} Whether this browser is the one that writes them. */
 const keepsJournals = () => writesJournals() && siteJournalsOn();
@@ -51,7 +52,7 @@ export function siteJournalEntry(site) {
  * @param {object} [site] The Site, when it's already read.
  * @returns {boolean} Whether the Site has, or is due, a journal: something is drawn or written on it.
  */
-export const hasSiteJournal = (entry, site = readSite(entry)) => siteJournalsOn() && (!isBlankSite(site) || Boolean(siteJournalEntry(entry)));
+export const hasSiteJournal = (entry, site = readSite(entry)) => siteJournalsOn() && (!isUnwrittenSite(site) || Boolean(siteJournalEntry(entry)));
 
 /**
  * The Journal folder Site journals are filed in, made the first time it's wanted.
@@ -100,7 +101,7 @@ export async function syncSiteJournal(siteEntry) {
 	if (!keepsJournals() || !isSiteEntry(siteEntry) || !game.journal?.has(siteEntry.id)) return;
 	const site = readSite(siteEntry);
 	const document = siteJournalEntry(siteEntry);
-	if (!document && isBlankSite(site)) return;
+	if (!document && isUnwrittenSite(site)) return;
 
 	const words = journalWords();
 	const wanted = {

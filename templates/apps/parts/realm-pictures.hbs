@@ -1,0 +1,14 @@
+{{!-- Every picture a Realm look draws, on its paper: Realm Appearance's preview, and a skin of the Referee's own as it's made. --}}
+<div class="bastionland-realm-appearance__preview" style="background: {{paper}}">
+	{{#each groups}}
+	<div class="bastionland-realm-appearance__group {{#if hexes}}is-hexes{{/if}}">
+		{{#each pictures}}
+		{{!-- A terrain's hex is shown through its tint, as its Tile is on the map. --}}
+		<figure {{#if tint}}class="is-tinted" data-terrain="{{terrain}}" style="--bastionland-hex-tint: {{tint}}"{{/if}}>
+			<img src="{{src}}" alt="{{label}}" data-name="{{label}}">
+			{{#if own}}<figcaption class="is-own">{{localize "bastionland.realm.look.tags.own"}}</figcaption>{{/if}}
+		</figure>
+		{{/each}}
+	</div>
+	{{/each}}
+</div>

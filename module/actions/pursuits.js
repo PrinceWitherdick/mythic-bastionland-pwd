@@ -9,6 +9,7 @@ import { knightDomain, worldDomains } from "./dominion.js";
 import { getRealm, isRealmScene } from "./realm.js";
 import { companyRealm } from "./wilderness.js";
 import { THREAD_KINDS } from "../rules/threads.js";
+import { isCampaignRealm } from "../rules/realm-documents.js";
 import { addThreads } from "./threads.js";
 import { beginDesign } from "./grand-designs.js";
 import { hexLabel } from "./hex-names.js";
@@ -98,7 +99,7 @@ async function markWithBrush(brush) {
  * @returns {Scene|null} The Realm the Company is in, whichever the Referee is looking at; where no Realm
  *   shows where it is, the Realm in view, or else the one the players are on.
  */
-const realmScene = () => companyRealm() ?? [globalThis.canvas?.scene, game.scenes?.active].find((scene) => isRealmScene(scene)) ?? null;
+const realmScene = () => companyRealm() ?? [globalThis.canvas?.scene, game.scenes?.active].find(isCampaignRealm) ?? null;
 
 /**
  * What a Pilgrimage learnt of the Realm that nobody knew (p17): where a Myth

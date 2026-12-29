@@ -1,0 +1,37 @@
+{{!-- What's told of a person, as personLayout (module/rules/people.js) lays it out, in a hex's list and on a chat card alike:
+      each table behind a mark in place of its name, which it still says aloud and shows when pointed at; one from a table not
+      known keeps the name. First, a row each, the tables whose words say two things, each word under the heading of the column
+      it came from, since the two read as one say something the table never did: how they look and sound, then the rest by how
+      much use it is. Then, two to a row, the tables whose words read on as one, kept apart from those so that nobody takes a
+      word for a heading. Words that can't be told apart, such as the Referee's own, stand as they are. What they were rolled
+      with is one line under those, and what they've heard closes it. --}}
+{{#*inline "personMark"}}{{#if icon}}<i class="{{icon}}" inert></i>{{else}}<span class="bastionland-person__key">{{label}}</span>{{/if}}{{/inline}}
+{{#*inline "personTrait"}}
+<li class="bastionland-person__trait{{#if minor}} is-minor{{/if}}"{{#if icon}} data-tooltip="{{label}}" aria-label="{{label}}: {{#if parts}}{{#each parts}}{{key}} {{text}}{{#unless @last}}, {{/unless}}{{/each}}{{else}}{{text}}{{/if}}"{{/if}}>
+	{{#if parts}}
+	{{#each parts}}
+	<span class="bastionland-person__part">{{#if @first}}{{> personMark ..}}{{/if}}<span class="bastionland-person__words"><span class="bastionland-person__key">{{key}}</span> {{text}}</span></span>
+	{{/each}}
+	{{else}}
+	<span class="bastionland-person__part">{{> personMark}}<span class="bastionland-person__words">{{text}}</span></span>
+	{{/if}}
+</li>
+{{/inline}}
+<div class="bastionland-person__told">
+	{{#if keyed.length}}
+	<ul class="bastionland-person__traits bastionland-person__traits--keyed">
+		{{#each keyed}}
+		{{> personTrait}}
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{#if phrases.length}}
+	<ul class="bastionland-person__traits">
+		{{#each phrases}}
+		{{> personTrait}}
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{#if stats}}<p class="bastionland-person__stats">{{stats}}</p>{{/if}}
+	{{#if heard}}<p class="bastionland-person__heard">{{heard}}</p>{{/if}}
+</div>

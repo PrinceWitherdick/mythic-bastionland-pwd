@@ -25,7 +25,7 @@ vi.mock("../../module/actions/calendar.js", () => ({
 	setTurningScope: vi.fn()
 }));
 
-const { answeringWrite, captureAdvance, currentAdvanceId, advanceRecords, registerTimeCapture, watchWrites } = await import("../../module/actions/time-capture.js");
+const { advanceOver, answeringWrite, captureAdvance, ownAdvanceId, currentAdvanceId, advanceRecords, registerTimeCapture, watchWrites } = await import("../../module/actions/time-capture.js");
 
 const { momentLabel, setTurningScope } = await import("../../module/actions/calendar.js");
 const { registerTimeUndo, undoAdvance, undoOffer, undoMessage } = await import("../../module/actions/time-undo.js");
@@ -251,6 +251,26 @@ describe("noting a time advance", () => {
 		expect(record.settings.map(({ key }) => key.split(".").at(-1)).sort()).toEqual(["calendar", "deprived", "weather"]);
 	});
 
+	it("says which advance is this client's as it runs, and when it is over with its record written", async () => {
+		await aWorld();
+		expect(ownAdvanceId()).toBeNull();
+		let id;
+		let kept;
+		const running = captureAdvance("phase", async () => {
+			await game.settings.set(SYS, "calendar", { phase: "night", day: 3 });
+			id = ownAdvanceId();
+			advanceOver().then(() => (kept = advanceRecords().at(-1)?.id));
+			expect(advanceRecords()).toEqual([]);
+		});
+		await running;
+		await advanceOver();
+		expect(id).toEqual(expect.any(String));
+		expect(kept).toBe(id);
+		expect(ownAdvanceId()).toBeNull();
+		await expect(captureAdvance("phase", async () => { throw new Error("stopped"); })).rejects.toThrow("stopped");
+		await advanceOver();
+	});
+
 	it("keeps nothing when time never moved", async () => {
 		const { ash } = await aWorld();
 		await captureAdvance("phase", () => ash.update({ "system.virtues.vig.value": 4 }));
@@ -467,6 +487,8 @@ describe("another Referee's advance, noted by the active GM", () => {
 	it("isn't joined by the active GM's own advance, which waits its turn", async () => {
 		await aWorld();
 		await CONFIG.queries[CAPTURE]({ step: "start", id: "far" }, from("other"));
+		// Theirs, not this client's own.
+		expect([currentAdvanceId(), ownAdvanceId()]).toEqual(["far", null]);
 		const run = vi.fn(async () => "night");
 		expect(await captureAdvance("phase", run)).toBeNull();
 		expect(run).not.toHaveBeenCalled();

@@ -1,0 +1,15 @@
+<div class="bastionland-dialog__body">
+	{{!-- The Sites already made, those in this hex ticked (chooseSitesHere in module/actions/site-hex.js). --}}
+	<fieldset class="bastionland-choice-list">
+		<legend>{{localize "bastionland.siteHex.choose.legend"}}</legend>
+		{{#each sites}}
+		<label class="bastionland-check">
+			<input type="checkbox" name="site-{{id}}" {{checked checked}}>
+			<span class="bastionland-check__label">
+				<strong>{{name}}</strong>
+				{{#if detail}}<span class="bastionland-check__detail">{{detail}}</span>{{/if}}
+			</span>
+		</label>
+		{{/each}}
+	</fieldset>
+</div>

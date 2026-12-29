@@ -79,8 +79,21 @@ describe("travelsChart", () => {
 
 	it("rings the hex chosen", () => {
 		const svg = chart({ selected: hexKey(wild) });
-		expect(count(svg, "bastionland-travels-chart__halo")).toBe(1);
+		expect(count(svg, "class=\"bastionland-travels-chart__halo\"")).toBe(1);
 		expect(svg).toContain(`data-hex="${hexKey(wild)}" data-action="pickTravelsHex" role="button" tabindex="0" aria-label="5,5" aria-current="true"`);
+	});
+
+	it("rings a hex chosen that the players don't know, on the faint grid", () => {
+		const unknown = hex(10, 10);
+		const svg = chart({ selected: hexKey(unknown) });
+		expect(svg).toMatch(new RegExp(`data-outline="${hexKey(unknown)}"/><g class="bastionland-travels-chart__halo"`));
+		expect(count(svg, "class=\"bastionland-travels-chart__halo\"")).toBe(1);
+		expect(chart()).not.toContain("bastionland-travels-chart__halo");
+	});
+
+	it("draws the ring under the marks of the hex chosen", () => {
+		const svg = chart({ selected: hexKey(town) });
+		expect(svg.indexOf("bastionland-travels-chart__halo")).toBeLessThan(svg.indexOf("glyph--holding"));
 	});
 
 	it("escapes the words it's given", () => {
@@ -180,7 +193,7 @@ describe("haloPoints", () => {
 	it("draws the ring round another hex just as the chart draws it round the one chosen", () => {
 		const svg = chart({ selected: hexKey(wild) });
 		const outline = /data-hex="5,5"[^>]*><title>[^<]*<\/title><polygon class="bastionland-travels-chart__hex" points="([^"]+)"/.exec(svg)[1];
-		const ring = /class="bastionland-travels-chart__halo" points="([^"]+)"/.exec(svg)[1];
+		const ring = /class="bastionland-travels-chart__halo-line" points="([^"]+)"/.exec(svg)[1];
 		const pairs = (text) => text.split(" ").map((pair) => pair.split(",").map(Number));
 		pairs(haloPoints(outline)).forEach(([x, y], index) => {
 			expect(x).toBeCloseTo(pairs(ring)[index][0], 0);

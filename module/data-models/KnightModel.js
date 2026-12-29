@@ -2,6 +2,12 @@ import { AGES } from "../config.js";
 import { armourTotal } from "../rules/armour.js";
 import { stanceOf } from "../rules/stances.js";
 import { nextRank, rankForGlory } from "../rules/glory.js";
+import { blogRuleOn, ruleFlag } from "../blog-setting.js";
+import { SQUIRE_FEAT_FLAG } from "../rules/blog-tables.js";
+import { RAIDER_FLAG, RAIDER_MODE_SETTING, raiderKnowsFeat } from "../rules/raiders.js";
+import { SCEPTRES_SETTING, sceptreBars, sceptresWielded } from "../rules/sceptres.js";
+import { STRANGE_KNIGHTS_SETTING, strangeOrderIn } from "../rules/strange-knights.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { SCORES, clearOutgrownMarks, conditionsFor } from "../rules/virtues.js";
 import { booleanField, characterFields, moraleBrokenField, countField, htmlField, textField } from "./fields.js";
 
@@ -95,10 +101,22 @@ export class KnightModel extends foundry.abstract.TypeDataModel {
 
 	/**
 	 * All three Feats are known to every Knight (p7). A Squire isn't a Knight yet.
+	 * A Raider, made with Raider Mode (actions/raiders.js), is no Knight either,
+	 * and knows only the Feats their choices gave. A Strange Knight
+	 * (actions/strange-knights.js) has their realm's three in place of the
+	 * book's. Each holds only while the world has that rule in use.
+	 * @param {string} [key] One of FEATS' keys.
 	 * @returns {boolean}
 	 */
-	knowsFeat() {
-		return !this.isSquire;
+	knowsFeat(key) {
+		const flags = this.parent?.flags?.[SYSTEM_ID];
+		// But for the one Feat a Squire's own telling gave them, where the world rolls such things (rules/blog-tables.js).
+		if (this.isSquire) return Boolean(key) && flags?.[SQUIRE_FEAT_FLAG] === key;
+		// A Sceptre bars one Feat to whoever wields it (rules/sceptres.js).
+		if (key && blogRuleOn(SCEPTRES_SETTING) && sceptreBars(sceptresWielded(this.parent?.items), key)) return false;
+		const raider = ruleFlag(RAIDER_MODE_SETTING, this.parent, RAIDER_FLAG);
+		if (raider) return raiderKnowsFeat(raider, key);
+		return !(strangeOrderIn(flags) && blogRuleOn(STRANGE_KNIGHTS_SETTING));
 	}
 
 	/**

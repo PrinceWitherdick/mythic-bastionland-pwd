@@ -105,12 +105,12 @@ export function lingeringAffliction({ name, system }) {
 	return { name, loss: counted(dice), virtue: VIRTUES[0], when: system.lingers, damage: true, ignoresArmour: Boolean(system.ignoresArmour) };
 }
 
-/** Immunities as a Cast member's line puts them: nothing can harm it, it can only be harmed by one thing, or it ignores all Damage. */
-const IMMUNITY = /[^.]*\b(?:cannot|can't|can not|can only)\s+be\s+(?:harmed|hurt|damaged|wounded)\b[^.]*\.?|[^.]*\bignores all damage\b[^.]*\.?/i;
+/** Immunities as a Cast member's line puts them: nothing can harm it, it can only be harmed by one thing, or it ignores all Damage or physical harm. */
+const IMMUNITY = /[^.]*\b(?:cannot|can't|can not|can only)\s+be\s+(?:harmed|hurt|damaged|wounded)\b[^.]*\.?|[^.]*\bignores (?:all damage|physical harm)\b[^.]*\.?/i;
 
 /**
  * What a stat block says keeps its bearer from harm, as one sentence.
- * @param {string} text Its notes, as plain text.
+ * @param {string} text One of its notes, as plain text. Each is read alone, since a note needn't end with a full stop.
  * @returns {string} Blank where it says nothing of the kind.
  */
 export function immunityFromText(text) {

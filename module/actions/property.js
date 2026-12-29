@@ -5,9 +5,9 @@ import { knightEntryByType } from "../rules/knight-tables.js";
 import { companionActorData, knightCompanions, nameWithoutOwner, ownerOf, possessionDetails, pointsBelow, retypedProperty, splitMergedGear } from "../rules/property.js";
 import { BREED_FLAG, steedBreedShown } from "../rules/steeds.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { worldKnights } from "./knights.js";
+import { worldKnights, writableKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
-import { COMPANION_FLAG, shareMade } from "./belonging.js";
+import { COMPANION_FLAG, followersOf, handedOn, madeLinked, shareMade } from "./belonging.js";
 
 /**
  * The world setup step that reads older Knights' Property into weapons and
@@ -51,7 +51,7 @@ export const POSSESSION_EFFECTS_STEP = "possessionEffects";
  */
 export const COMPANION_LINES_STEP = "companionLines";
 
-/** The flag on an NPC made from a Knight's gear, or taken on as their follower: kept in belonging.js, beside who may see it. */
+/** The flag on an NPC made from a Knight's gear, or taken on as their follower: kept in rules/squires.js. */
 export { COMPANION_FLAG };
 
 /**
@@ -81,7 +81,7 @@ export const FOLLOWER_FLAG = "follower";
  * @param {{type: string, name: string, system?: object}[]} items The Knight's items, saved or still item data.
  * @param {object} knight Where the NPCs belong; nothing when the Knight isn't made yet.
  * @param {string|null} [knight.folder] The id of the Knight's folder.
- * @param {object} [knight.ownership] The Knight's ownership, which a GM hands on.
+ * @param {object} [knight.ownership] The Knight's ownership, handed on as far as whoever makes them may (handedOn).
  * @param {string} [knight.id] The Knight's id, when already made. Otherwise mark the NPCs with `markCompanions`.
  * @param {object} [options]
  * @param {boolean} [options.steedOnly] Only the steed.
@@ -97,13 +97,14 @@ export async function makeCompanions(items, { folder = null, ownership, id } = {
 		return none;
 	}
 
-	// A player who makes an actor owns it already; only a GM hands it on.
-	const handed = game.user.isGM && ownership ? foundry.utils.deepClone(ownership) : undefined;
+	// A player who makes an actor owns it already; only a GM hands it on to the Knight's other players.
+	const handed = handedOn(ownership);
 	const made = await Actor.implementation.create(carried.map(({ companion, steed }) => ({
 		...companionActorData(companion, { trampleName: t("steed.trample") }),
 		// Its own name only: whose companion it is, its sheet says.
 		name: companion.name,
 		folder,
+		...madeLinked(),
 		...(handed ? { ownership: handed } : {}),
 		flags: {
 			[SYSTEM_ID]: {
@@ -146,15 +147,11 @@ export function markCompanions(made, knight) {
  * @returns {Promise<string[]>} The uuids of those deleted.
  */
 export async function clearCompanions(knight) {
-	const made = game.actors.filter((npc) => npc.getFlag(SYSTEM_ID, COMPANION_FLAG) === knight.id && !npc.getFlag(SYSTEM_ID, FOLLOWER_FLAG)
-		&& npc.canUserModify(game.user, "delete"));
+	const made = followersOf(knight).filter((npc) => !npc.getFlag(SYSTEM_ID, FOLLOWER_FLAG) && npc.canUserModify(game.user, "delete"));
 	if (!made.length) return [];
 	await Actor.implementation.deleteDocuments(made.map((npc) => npc.id));
 	return made.map((npc) => npc.uuid);
 }
-
-/** @returns {Actor[]} The world's Knights this user can write, which a world setup step changes. */
-const writableKnights = () => worldKnights((knight) => knight.canUserModify(game.user, "update"));
 
 /**
  * @param {Actor} actor
@@ -245,15 +242,18 @@ export async function dropOwnerFromCompanionNames() {
  * book has no lines to read, and its Knights were written by hand.
  * @param {object} [options]
  * @param {string[]} [options.only] Only these details, as a step for one read since fills in.
+ * @param {string[]} [options.types] Only possessions of these types, where the detail was read on the others before,
+ *   so one a Referee cleared there isn't put back.
  * @returns {Promise<void>}
  */
-export async function fillPossessionDetails({ only = null } = {}) {
+export async function fillPossessionDetails({ only = null, types = null } = {}) {
 	const index = await loadArtIndex().catch(() => null);
 	if (!index) return;
 	for (const actor of writableKnights()) {
 		const entry = knightEntryByType(index, actor.system.knightType);
 		if (!entry?.property?.length) continue;
-		const updates = possessionDetails(actor.items.contents, entry.property, { only });
+		const items = actor.items.contents.filter((item) => !types || types.includes(item.type));
+		const updates = possessionDetails(items, entry.property, { only });
 		if (updates.length) await actor.updateEmbeddedDocuments("Item", updates).catch((error) => {
 			console.error(`${SYSTEM_ID} | Couldn't fill in ${actor.uuid}'s possessions`, error);
 		});
@@ -316,9 +316,7 @@ export const fillPossessionEffects = () => fillPossessionDetails({ only: ["effec
  */
 export async function dropCompanionLines() {
 	for (const actor of writableKnights()) {
-		const made = new Set(game.actors
-			.filter((npc) => npc.getFlag(SYSTEM_ID, COMPANION_FLAG) === actor.id)
-			.map((npc) => nameWithoutOwner(npc.name, actor.name).toLowerCase()));
+		const made = new Set(followersOf(actor).map((npc) => nameWithoutOwner(npc.name, actor.name).toLowerCase()));
 		if (!made.size) continue;
 		const items = plainItems(actor);
 		const gone = knightCompanions(items)

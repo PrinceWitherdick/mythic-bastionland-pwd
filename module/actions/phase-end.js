@@ -1,8 +1,12 @@
 import { hexLabel } from "./hex-names.js";
 import { inputDialog } from "../apps/ui.js";
 import { keyChoices, postCard, t } from "../chat/cards.js";
+import { sparedBySquire } from "./blog-tables.js";
+import { isNeedless } from "../rules/ability-uses.js";
 import { likelyPhaseMode, morningHardships, PHASE_END_MODES, wildernessDue, wildernessTicked } from "../rules/phase-end.js";
-import { HARDSHIPS, nextPhase, sameDay } from "../rules/time.js";
+import { servesKnight, squiresUnderKnights } from "../rules/squires.js";
+import { HARDSHIPS, NEED_HARDSHIPS, nextPhase, sameDay } from "../rules/time.js";
+import { isPractice, practiceOf } from "../rules/tutorial.js";
 import { isDying, slainUpdate } from "../rules/virtues.js";
 import { phaseEndCalls } from "../rules/wilderness.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -13,11 +17,12 @@ import { companyMovedThisNight } from "./night-travel.js";
 import { wildernessByTheBook } from "./wilderness-table.js";
 import { weatherIn } from "./referee-rolls.js";
 import { daySkyTables } from "./sky-weather.js";
-import { rollVirtueLosses } from "./virtue-loss.js";
+import { lostLine, rollVirtueLosses } from "./virtue-loss.js";
 import { phaseRollAt } from "./phase-roll.js";
 import { companySituation } from "./wilderness.js";
 import { keptFromMe } from "./solo.js";
 import { companyKnights, inCompany } from "./knights.js";
+import { threadRollOffer } from "./holding-threads.js";
 
 /**
  * The end of a Phase of the day (Travel, p18), asked in one window: how the
@@ -73,10 +78,13 @@ export function registerPhaseEndSettings() {
  * @property {boolean} wilderness Whether the Wilderness Roll follows.
  * @property {boolean} [rollFirst] Make the Wilderness Roll now and leave the Phase standing, for what it brings to be
  *   played out before the calendar moves.
+ * @property {{col: number, row: number}|null} [thread] The Holding's hex where its Thread Roll follows, as a
+ *   Morning ends there (actions/holding-threads.js).
  * @property {boolean} dire Whether the Night's weather was dire.
  * @property {{sky: object, weather: object, page: object}|null} sky The tables the new day's Sky and Weather are rolled on, as the Night ends, or null when they aren't.
- * @property {{actor: Actor, noSleep: boolean, deprived: boolean, companion: boolean}[]} members Those Morning comes to,
- *   as the Night ends: the Company's Knights, and each one's steed and followers as `companion`.
+ * @property {{actor: Actor, noSleep: boolean, deprived: boolean, companion: boolean, needless: boolean}[]} members Those Morning
+ *   comes to, as the Night ends: the Company's Knights, and each one's steed and followers as `companion`. `needless` marks
+ *   somebody who needs no food, warmth or sleep (p122).
  * @property {Actor[]} dying Those left Mortally Wounded and untended, who die of it.
  */
 
@@ -99,13 +107,14 @@ function mayBeDying(token) {
  * Phase is longer than that. The world's own, and anybody placed on any Scene,
  * in view or not, without an actor of their own. A Warband's Mortal Wound
  * routs it from the battle rather than leaving it dying (p11), so none is listed.
+ * Nor is anybody of the practice ground's, whom no Phase of the campaign's kills.
  * @returns {Actor[]}
  */
 function mortallyWounded() {
-	const scenes = new Set([...(game.scenes ?? []), canvas?.scene].filter(Boolean));
+	const scenes = new Set([...(game.scenes ?? []), canvas?.scene].filter((scene) => scene && !isPractice(scene)));
 	const loose = [...scenes].flatMap((scene) => [...(scene.tokens ?? [])]).filter((token) => !token.actorLink && mayBeDying(token)).map((token) => token.actor);
 	// Exhausted at VIG 0 by Virtue Loss, somebody dying is still alive to die of it.
-	return [...game.actors, ...loose].filter((actor) => actor?.system?.virtues && isDying(actor.system));
+	return [...game.actors, ...loose].filter((actor) => actor?.system?.virtues && !isPractice(actor) && isDying(actor.system));
 }
 
 /**
@@ -117,20 +126,45 @@ function mortallyWounded() {
 const wildernessLine = (calls, atBarrier) => t(`phaseEnd.wilderness.${atBarrier ? "barrier" : calls}`);
 
 /**
+ * @param {Actor} actor
+ * @returns {string[]} The HARDSHIPS that never touch them: those of want, for somebody who needs no food, warmth or
+ *   sleep (p122), and the one a Squire's home hardened them to, where the world has such Squires (actions/blog-tables.js).
+ */
+export const hardshipsSpared = (actor) => [...(isNeedless(actor) ? NEED_HARDSHIPS : []), ...[sparedBySquire(actor)].filter(Boolean)];
+
+/**
+ * @param {Actor[]} actors
+ * @param {string[]} [keys] The hardships a Squire's sparing is told for: all of them, by default.
+ * @returns {string[]} The lines naming those of them a hardship never touches: who needs nothing, then the Squires spared each.
+ */
+export function sparedLines(actors, keys = HARDSHIPS.map(({ key }) => key)) {
+	const namesOf = (test) => actors.filter(test).map(({ name }) => name).join(", ");
+	const needless = namesOf(isNeedless);
+	return [
+		...(needless ? [t("phaseEnd.morning.rules.needless", { names: needless })] : []),
+		...keys.flatMap((key) => {
+			const names = namesOf((actor) => sparedBySquire(actor) === key);
+			return names ? [t(`blogTables.squire.spared.${key}`, { names })] : [];
+		})
+	];
+}
+
+/**
  * The rules the Night's end follows, as the window lists them.
  * @param {object} options
  * @param {boolean} options.winter
  * @param {boolean} options.dire
  * @param {boolean} [options.companions] Whether steeds or followers are listed.
+ * @param {Actor[]} [options.actors] Everybody listed.
  * @returns {string[]}
  */
-function morningRules({ winter, dire, companions = false }) {
+function morningRules({ winter, dire, companions = false, actors = [] }) {
 	return [
-		t("phaseEnd.morning.rules.travel"),
 		...(winter ? [t("phaseEnd.morning.rules.winter")] : []),
 		...(dire ? [t("phaseEnd.morning.rules.dire")] : []),
 		...(companions ? [t("phaseEnd.morning.rules.companions")] : []),
-		t("phaseEnd.morning.rules.each")
+		t("phaseEnd.morning.rules.each"),
+		...sparedLines(actors)
 	];
 }
 
@@ -178,6 +212,56 @@ function wireRollFirst(_event, dialog) {
 }
 
 /**
+ * The living Knights and Squires a Night is asked about: those who ride with
+ * the Company, and a Squire or Knight riding with one of them. Where no Knight
+ * has a player yet, it's all of them, rather than nobody.
+ * @returns {Actor[]}
+ */
+function nightCompany() {
+	const living = companyKnights().filter((actor) => !actor.system.slain);
+	const riding = living.filter(inCompany);
+	if (!riding.length) return living;
+	return living.filter((actor) => riding.includes(actor) || riding.some((other) => servesKnight(actor, other) || servesKnight(other, actor)));
+}
+
+/**
+ * Everybody Morning comes to, in the order the window lists them: each Knight,
+ * then set in a step under them their steed, their Squire with the Squire's own
+ * steed a step further in, and their followers. A Squire whose Knight isn't
+ * among these has a row at the edge, as a Knight does.
+ * @param {Actor[]} knights From nightCompany.
+ * @returns {{actor: Actor, companion: boolean, step: number}[]} `companion` marks a steed or follower, never a
+ *   Squire, who suffers all a Knight does.
+ */
+function morningRows(knights) {
+	const world = worldCompanions({ players: false });
+	const asked = new Set(knights);
+	const rowsOf = (actor, step, squires = []) => {
+		// A second Squire of theirs counts among their followers, but has a Squire's row all the same.
+		const companions = companionsOf(actor, { companions: world }).filter((companion) => !asked.has(companion))
+			.map((companion) => ({ actor: companion, companion: true, step: step + 1 }));
+		const isSteed = (row) => row.actor.uuid === actor.system.steed;
+		return [
+			{ actor, companion: false, step },
+			...companions.filter(isSteed),
+			...squires.flatMap((squire) => rowsOf(squire.actor, step + 1)),
+			...companions.filter((row) => !isSteed(row))
+		];
+	};
+	return squiresUnderKnights(knights.map((actor) => ({ actor }))).flatMap(({ rider, squires }) => rowsOf(rider.actor, 0, squires))
+		.filter(({ actor }, index, all) => all.findIndex((row) => row.actor === actor) === index);
+}
+
+/**
+ * @returns {Scene|null} The Tutorial's practice Realm while it's the one on the canvas, so a Phase ended there is
+ *   its Company's, whose lessons play it. From anywhere else it's the campaign's (companyRealm).
+ */
+function practiceRealmShown() {
+	const scene = globalThis.canvas?.scene;
+	return practiceOf(scene)?.role === "realm" ? scene : null;
+}
+
+/**
  * Ask how the Phase ended. Nothing is asked where no Realm shows the Company
  * and no Night is ending, since there is nothing to say.
  * @param {import("../rules/time.js").Calendar} ending The Phase ending.
@@ -189,10 +273,10 @@ function wireRollFirst(_event, dialog) {
  * @returns {Promise<PhaseEnd|null>} Null when the window was closed.
  */
 export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier = false, note = null } = {}) {
-	const standing = companySituation(scene);
+	const standing = companySituation(scene ?? practiceRealmShown());
 	const nightEnds = ending.phase === "night";
 	const wounded = mortallyWounded();
-	if (!standing && !nightEnds && !note && !wounded.length) return { mode: null, scene: null, wilderness: false, dire: false, sky: null, members: [], dying: [] };
+	if (!standing && !nightEnds && !note && !wounded.length) return { mode: null, scene: null, wilderness: false, thread: null, dire: false, sky: null, members: [], dying: [] };
 
 	// A Phase wasted at a Barrier was spent out at it, even setting out from a Holding (p18).
 	const holding = Boolean(standing?.situation.holding) && !atBarrier;
@@ -204,13 +288,9 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 	const likely = [mode, rolled?.mode].find((known) => PHASE_END_MODES.includes(known)) ?? likelyPhaseMode({ phase: ending.phase, holding, atBarrier, movedTonight });
 	const dire = nightEnds && weatherIn(ending) === "dire";
 	const winter = ending.season === "winter";
-	// Each Knight on a row, their steed and followers under them: Winter and lost sleep reach them too (p18).
-	const world = nightEnds ? worldCompanions({ players: false }) : [];
-	const rows = (nightEnds ? companyKnights() : []).flatMap((actor) => {
-		const included = inCompany(actor);
-		return [{ actor, included, companion: false }, ...companionsOf(actor, { companions: world }).map((companion) => ({ actor: companion, included, companion: true }))];
-	}).filter(({ actor }, index, all) => all.findIndex((row) => row.actor === actor) === index);
 	const deprived = new Set(game.settings.get(SYSTEM_ID, DEPRIVED_SETTING) ?? []);
+	// Steeds and followers are listed too: Winter and lost sleep reach them as well (p18).
+	const rows = (nightEnds ? morningRows(nightCompany()) : []).map((row) => ({ ...row, spared: hardshipsSpared(row.actor) }));
 	const phase = t(`time.phases.${ending.phase}`);
 	const next = t(`time.phases.${nextPhase(ending).phase}`);
 	const shownCalls = calls ? soloCalls(calls, standing.situation) : null;
@@ -221,6 +301,8 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 	// As the Company breaks camp, the Referee rolls the day's Sky and Weather (p197), where Import PDF has read them.
 	const sky = nightEnds ? await daySkyTables() : null;
 
+	// In a Holding there's no Wilderness Roll: as a Morning ends there, its Thread may move on, where Threads are in use.
+	const thread = holding ? threadRollOffer(standing.scene, standing.situation.hex, ending) : null;
 	// Whether camping finds a Landmark is the Referee's own table's to say, where they have one.
 	const ownTable = !wildernessByTheBook();
 	const data = await inputDialog({
@@ -244,10 +326,11 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 				: null,
 			morning: nightEnds
 				? {
-					rules: morningRules({ winter, dire, companions: rows.some(({ companion }) => companion) }),
-					members: rows.map(({ actor, included, companion }, index) => ({ index, name: actor.name, included, companion, deprived: !companion && deprived.has(actor.id) }))
+					rules: morningRules({ winter, dire, companions: rows.some(({ companion }) => companion), actors: rows.map(({ actor }) => actor) }),
+					members: rows.map(({ actor, companion, step }, index) => ({ index, name: actor.name, companion, step, needless: isNeedless(actor), deprived: !companion && deprived.has(actor.id) }))
 				}
 				: null,
+			thread: Boolean(thread),
 			sky: Boolean(sky),
 			// Ticked, since the Phase outlasts the hour; unticked for anybody tended that the sheet doesn't show.
 			dying: wounded.map((actor, index) => ({ index, name: actor.name }))
@@ -269,11 +352,12 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 		scene: standing?.scene ?? null,
 		wilderness: Boolean(data.wilderness) && wildernessDue({ calls, mode: chosen, atBarrier }),
 		rollFirst: Boolean(first && data.rollFirst) && wildernessDue({ calls, mode: chosen }),
+		thread: data.thread ? thread : null,
 		dire,
 		sky: data.sky ? sky : null,
-		members: rows.flatMap(({ actor, companion }, index) =>
-			data[`include-${index}`] ? [{ actor, companion, noSleep: Boolean(data[`nosleep-${index}`]), deprived: !companion && Boolean(data[`deprived-${index}`]) }] : []
-		),
+		members: rows.map(({ actor, companion, spared }, index) => ({
+			actor, companion, spared, noSleep: Boolean(data[`nosleep-${index}`]), deprived: !companion && Boolean(data[`deprived-${index}`])
+		})),
 		dying: wounded.filter((_actor, index) => data[`dying-${index}`])
 	};
 }
@@ -319,17 +403,14 @@ export async function takeMorningLosses({ mode, dire, members }, ending) {
 	const rolls = [];
 	const entries = [];
 	const updates = [];
-	for (const { actor, noSleep, deprived, companion = false } of members) {
+	for (const { actor, noSleep, deprived, companion = false, spared = [] } of members) {
 		// Who died untended through the Night isn't there by Morning to lose more.
 		if (actor.system.slain) continue;
-		const kinds = morningHardships({ mode, winter, dire }, { noSleep, deprived, companion });
+		const kinds = morningHardships({ mode, winter, dire }, { noSleep, deprived, companion, spared });
 		if (!kinds.length) continue;
 		const { update, taken } = await rollVirtueLosses(actor, kinds.map((kind) => ({ kind, virtue: HARDSHIPS.find(({ key }) => key === kind).virtue })));
 		rolls.push(...taken.map(({ roll }) => roll));
-		const lines = taken.map(({ kind, virtue, roll, from, to }) => {
-			const lost = t("time.hardship.lost", { amount: roll.total, virtue: t(`virtues.${virtue}.abbr`), from, to });
-			return t("phaseEnd.morning.line", { kind: t(`time.hardship.kinds.${kind}.label`), lost });
-		});
+		const lines = taken.map((loss) => t("phaseEnd.morning.line", { kind: t(`time.hardship.kinds.${loss.kind}.label`), lost: lostLine(loss) }));
 		updates.push(actor.update(update, causedBy("hardship")));
 		entries.push({ name: actor.name, lines });
 	}

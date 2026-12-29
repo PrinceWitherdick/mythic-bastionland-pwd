@@ -1,47 +1,62 @@
+import { attack } from "../actions/attack.js";
 import { CALENDAR_HOOK, getCalendar } from "../actions/calendar.js";
 import { leaveCouncilSeat, postHint, postsOfKnight, removeCourtMember, seatDomains, seatLabel, takeCouncilSeat } from "../actions/court.js";
 import { knightDomain, linkKnightDomain, openKnightDomain, worldDomains } from "../actions/dominion.js";
 import { allowsDuplicateKnights, knightRows, worldKnights } from "../actions/knights.js";
 import { knightPosts, postsByStanding } from "../rules/court.js";
+import { takeDamage } from "../actions/damage.js";
 import { fillKnightFromBook, knightTableRenewal, withTableSentences } from "../actions/knight-tables.js";
-import { postGambit } from "../actions/gambits.js";
 import { openKnighthood } from "../actions/knighthood.js";
-import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer } from "../actions/new-knight.js";
+import { knightEntries, takenEntries } from "../actions/knight-index.js";
+import { setTheirKnight } from "../actions/knight-gear.js";
+import { fillKnightByHand, giveKnightTo, isUnchosen, knightPlayer, presetTypeOf } from "../actions/new-knight.js";
+import { isRaider, raiderStanding } from "../actions/raiders.js";
 import { canPatchUp, patchUp, resolveScar, rollScar } from "../actions/scars.js";
-import { changesKind, servedBySquire, setKnightKind } from "../actions/npc-knights.js";
+import { changesKind, setKnightKind } from "../actions/npc-knights.js";
+import { canHandOver, isOwnKnightEntry } from "../actions/own-knights.js";
 import { makeSeer } from "../actions/seers.js";
-import { claimSquire, companySizeNow, isChoosingKnight, knightSquire, releaseSquire, takeSquire } from "../actions/squires.js";
-import { COMPANION_FLAG, linkedActor, servingSquire } from "../actions/belonging.js";
+import { keptFromMe } from "../actions/solo.js";
+import { claimSquire, companySizeNow, dismissSquire, isChoosingKnight, knightSquire, squireBarred, steedNameShown, takeSquire } from "../actions/squires.js";
+import { COMPANION_FLAG, armsOf, linkedActor, servingSquire } from "../actions/belonging.js";
 import { companionsOf } from "../actions/fallen.js";
-import { dropCompanion, renameSteed, takeSteed } from "../actions/steeds.js";
+import { dismissSteed, dropCompanion, renameSteed, takeSteed } from "../actions/steeds.js";
 import { chooseSuccessor, heirOf, nameSuccessor } from "../actions/succession.js";
 import { rollLuck } from "../actions/referee-rolls.js";
+import { rollSave } from "../actions/saves.js";
 import { changeAge } from "../actions/time.js";
 import { openPortrait } from "../apps/ArtPopout.js";
 import { openKnightChooser } from "../apps/KnightChooser.js";
+import { knightPageOf, openKnightPage } from "../apps/KnightPage.js";
 import { openKnightTable } from "../apps/KnightTable.js";
 import { actorFrame } from "../apps/PortraitFrame.js";
 import { openLedger } from "../apps/LedgerWindow.js";
+import { ART_INDEX_HOOK, loadArtIndex } from "../book-art/art-index.js";
 import { pickImageInto } from "../book-art/files.js";
 import { t } from "../chat/cards.js";
+import { changesFlag } from "../compat.js";
 import { AGES, GAMBITS, LINKED_ACTORS, PROPERTY_TYPES } from "../config.js";
 import { knightTypeFromName, knightTypeKey, knightTypeTakenBy, titleKnightType } from "../rules/creation.js";
 import { canHoldPost } from "../rules/dominion.js";
 import { RANKS } from "../rules/glory.js";
-import { hasTable, knightRenewal, knightTableItemId, knightVerse, namePartsWithoutSeeBelow, clauseMidSentence, splitAtRenewal, tableResults } from "../rules/knight-tables.js";
+import { hasTable, knightRenewal, knightTableItemId, knightVerse, namePartsWithoutSeeBelow, clauseMidSentence, splitAtRenewal, tableResults, tableUnrolled } from "../rules/knight-tables.js";
+import { knightToDo } from "../rules/knight-todo.js";
 import { CARRIER_ICONS, propertyTabIcon } from "../rules/property-tab.js";
 import { portraitStyle } from "../rules/portrait-frame.js";
 import { isDoomed, isScarPending, scarForRoll } from "../rules/scars.js";
-import { mayTakeSquires, squireTabs } from "../rules/squires.js";
+import { changesGlance, changesNaming, squireTabs } from "../rules/squires.js";
 import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
 import { travelsListContext } from "../actions/travels.js";
-import { openTravelsRow, showTravelsRow, travelsState, wireTravelsList } from "../apps/TravelsPlaces.js";
+import { keptListChoices, openTravelsRow, restoreListChoices, showTravelsRow, travelsState, wireTravelsList } from "../apps/TravelsPlaces.js";
 import { renderWhenIdle } from "../apps/ui.js";
-import { BREED_FLAG, steedBreedShown } from "../rules/steeds.js";
+import { BREED_FLAG } from "../rules/steeds.js";
+import { listed } from "../rules/text.js";
+import { presetOptions } from "../rules/unchosen-knight.js";
+import { asNamed } from "../rulebook/keyword-tips.js";
 import { compareCalendars } from "../rules/time.js";
 import { SCORES } from "../rules/virtues.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { BastionlandActorSheet } from "./BastionlandActorSheet.js";
+import { armsHeld, glanceView, ponyKind, steedBreed, styledKnightName, trampleOf } from "./glance.js";
 import { SETTINGS_TAB_ENTRY, SettingsTabMixin, isOwnCharacter } from "./settings-tab.js";
 import { TabRailMixin } from "./tab-rail.js";
 import { TimelineTabMixin } from "./timeline-tab.js";
@@ -53,8 +68,7 @@ import { isKnight, isNpcKnight } from "../rules/knight-types.js";
  *   picture, a steed's breed, and whether this user may rename it.
  */
 function shownOfLinked(changes) {
-	if (["name", "img", "ownership"].some((key) => key in changes)) return true;
-	return Object.keys(changes.flags?.[SYSTEM_ID] ?? {}).some((key) => key.replace(/^-=/, "") === BREED_FLAG);
+	return changesNaming(changes) || changesFlag(changes, BREED_FLAG);
 }
 
 /**
@@ -72,7 +86,6 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	static DEFAULT_OPTIONS = {
 		position: { width: 860, height: 920 },
 		actions: {
-			postGambit: KnightSheet.#onPostGambit,
 			rollScar: KnightSheet.#onRollScar,
 			settleScar: KnightSheet.#onSettleScar,
 			patchUp: KnightSheet.#onPatchUp,
@@ -90,6 +103,9 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			fillByHand: KnightSheet.#onFillByHand,
 			knightSquire: KnightSheet.#onKnightSquire,
 			openSquire: KnightSheet.#onOpenSquire,
+			rollSaveOf: KnightSheet.#onRollSaveOf,
+			takeDamageOf: KnightSheet.#onTakeDamageOf,
+			attackWith: KnightSheet.#onAttackWith,
 			clearSquire: KnightSheet.#onClearSquire,
 			nameSuccessor: KnightSheet.#onNameSuccessor,
 			openSuccessor: KnightSheet.#onOpenSuccessor,
@@ -98,7 +114,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			pickSeerImage: KnightSheet.#onPickSeerImage,
 			makeSeer: KnightSheet.#onMakeSeer,
 			openPortrait: KnightSheet.#onOpenPortrait,
-			openDomain: KnightSheet.#onOpenDomain,
+			foundDomain: KnightSheet.#onFoundDomain,
 			openPostDomain: KnightSheet.#onOpenPostDomain,
 			takeSeat: KnightSheet.#onTakeSeat,
 			leaveSeat: KnightSheet.#onLeaveSeat,
@@ -106,6 +122,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			rollLuck: KnightSheet.#onRollLuck,
 			showKnighthood: KnightSheet.#onShowKnighthood,
 			openKnightTable: KnightSheet.#onOpenKnightTable,
+			openBookPage: KnightSheet.#onOpenBookPage,
 			openLedger: KnightSheet.#onOpenLedger,
 			toggleNpcKnight: KnightSheet.#onToggleNpcKnight,
 			pickTravelsHex: openTravelsRow,
@@ -155,12 +172,12 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 
 	/**
 	 * A chosen Knight is titled as the book styles them, "Eve the Silk Knight",
-	 * in place of "Knight: Eve"; a Squire and an unchosen Knight keep the plain title.
+	 * in place of "Knight: Eve"; a Squire is "Squire: Tam", and an unchosen Knight keeps the plain title.
 	 * @override
 	 */
 	get title() {
-		const type = titleKnightType(this.actor.system);
-		return type ? t("sheet.knightTitle", { name: this.actor.name, type }) : super.title;
+		if (this.actor.system.isSquire) return t("sheet.squireTitle", { name: this.actor.name });
+		return styledKnightName(this.actor) || super.title;
 	}
 
 	/**
@@ -190,13 +207,14 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		const calendar = getCalendar();
 		const steed = this.#steed();
 		const squire = this.#squire();
+		const raider = raiderStanding(this.actor);
 		const successor = heirOf(this.actor);
 		// Only small Companies may take Squires (p7): say so before anyone asks, and leave the Referee a way round it.
 		const companyCount = companySizeNow();
 		// The Seer's scores as the book gives them, drawn apart from the text. Their harm is their own NPC's.
 		const seer = system.seerBook;
 		const [enrichedSeerInfo, enrichedSeerNotes] = await Promise.all([this._enrich(system.seerInfo), this._enrich(system.seerNotes)]);
-		const tooLargeForSquires = !system.isSquire && !squire && !mayTakeSquires(companyCount);
+		const tooLargeForSquires = !system.isSquire && !squire && squireBarred(this.actor, companyCount);
 		// The table on their page opens from the possession that says "see below", and
 		// what it gave shows right under it, so the name needn't say "see below" too.
 		const bookTable = this.#bookTableContext();
@@ -214,33 +232,37 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			// A Knight has one Ability and one Passion; a Squire has neither until Knighted (p7).
 			canAddAbility: !system.isSquire && !abilities.length,
 			canAddPassion: !system.isSquire && !passions.length,
-			// A Knight's Squire, or, on a Squire's own page, the Knight they serve.
-			squire: squire && { name: squire.name, img: squire.img },
+			// A Knight's Squire, as a card of what they can do, or, on a Squire's own page, the Knight they serve.
+			squire: squire && (system.isSquire ? { name: squire.name, img: squire.img } : this.#squireCard(squire)),
 			squireEmpty: system.isSquire ? t("squire.servesNobody")
 				: tooLargeForSquires ? t(game.user.isGM ? "squire.largeCompanyHintGM" : "squire.largeCompanyHint", { count: companyCount })
 					: t("squire.empty"),
 			squireBarred: tooLargeForSquires && !game.user.isGM,
-			// A Squire is one of the Company (p7), so an NPC Knight takes none.
-			takesSquire: !isNpcKnight(this.actor),
+			// A Squire's shield shows their Knight's arms till they paint their own.
+			arms: this.#arms(),
 			successor: successor && { name: successor.name, img: successor.img },
 			ages: AGES.map((key) => ({ key, label: t(`age.${key}`), active: system.age === key })),
-			ranks: RANKS.map((rank) => ({
+			// A Raider counts Gold where a Knight counts Glory, and stands among Raiders by it (actions/raiders.js).
+			raider,
+			ranks: raider?.ranks ?? RANKS.map((rank) => ({
 				key: rank.key,
 				glory: rank.glory,
 				label: t(`rank.${rank.key}`),
 				worthy: t(`rank.worthy.${rank.key}`),
 				active: system.rank === rank.key
 			})),
-			worthyOf: system.rank ? t(`rank.worthy.${system.rank}`) : "",
-			nextRank: system.nextRank
+			worthyOf: !raider && system.rank ? t(`rank.worthy.${system.rank}`) : "",
+			nextRank: raider?.next ?? (system.nextRank
 				? t("sheet.toNextRank", { needed: system.nextRank.needed, rank: t(`rank.${system.nextRank.key}`) })
-				: t("sheet.worthiest"),
+				: t("sheet.worthiest")),
 			propertyTypes: PROPERTY_TYPES.map((type) => ({ type, label: game.i18n.localize(`TYPES.Item.${type}`) })),
 			property: propertyRows,
 			// A table about the Knight themself, which no possession points to, gets a row of its own.
 			bookTableRow: tableItem ? null : bookTable,
 			// The verse under their name in the book, while they're still known as that Knight.
 			verse: knightVerse(system),
+			// What's left of making them, such as the roll on their page's table, for whoever can do it.
+			todo: this.isEditable ? this.#todoContext(abilities.length, passions.length) : [],
 			abilities,
 			passions,
 			// A Scar still waiting on its GD increase can be settled, Doom is marked while it
@@ -258,27 +280,59 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			// A few moments' care patches them up (p8), which settles a Gouge or Tear too (p9).
 			canPatchUp: canPatchUp(this.actor),
 			steed: steed && {
-				name: steed.name,
+				// A Squire's pony still under the name it was made with is told by the name its rider has now.
+				name: steedNameShown(this.actor, steed),
 				img: steed.img,
-				breed: steedBreedShown(steed.name, steed.getFlag(SYSTEM_ID, BREED_FLAG)),
+				breed: steedBreed(steed),
 				renamable: steed.isOwner,
-				trample: steed.items
-					.filter((item) => item.type === "weapon" && item.system.trample)
-					.map((item) => `${item.name} ${item.system.damage}`)
-					.join(", ")
+				trample: trampleOf(steed),
+				// Its scores, and what's on it, under its row.
+				...this.#glance(steed)
 			},
 			// Who follows them besides their steed and Squire, as a hawk made from their Property.
 			companions: this.#companionsContext(),
-			gambits: GAMBITS.map((key) => ({ key, label: t(`gambits.${key}`) })),
+			gambits: GAMBITS.map((key) => ({ label: t(`gambits.${key}`) })),
 			seerStats: seer && this.#seerScores(seer),
 			// The Referee may bring the Seer into the world as an NPC of their own, whose harm is theirs.
 			canMakeSeer: game.user.isGM && Boolean(seer && system.seer),
 			enrichedSeerInfo,
 			enrichedSeerNotes,
-			unchosen: isUnchosen(this.actor) && this.#unchosenContext(),
+			unchosen: isUnchosen(this.actor) && await this.#unchosenContext(),
 			// What they hold in any Domain: its rule, a Council seat, or a place in its Court (p20).
 			posts: system.isSquire ? null : this.#postsContext(),
 			travels: this.#travelsContext(context.tabs)
+		});
+	}
+
+	/** The mark each thing still to do wears on the sheet. */
+	static #TODO_ICONS = Object.freeze({
+		knight: "fa-chess-knight",
+		knighted: "fa-chess-knight",
+		ability: "fa-feather-pointed",
+		passion: "fa-feather-pointed",
+		table: "fa-dice-d6"
+	});
+
+	/**
+	 * The Still to do line under the header: what's left of making this Knight,
+	 * each a button for the window that does it.
+	 * @param {number} abilities How many Abilities they hold.
+	 * @param {number} passions  How many Passions.
+	 * @returns {{key: string, action: string, type: string, icon: string, label: string, hint: string}[]}
+	 */
+	#todoContext(abilities, passions) {
+		const steps = knightToDo(this.actor.system, { abilities, passions, knighting: isChoosingKnight(this.actor), raider: isRaider(this.actor) });
+		return steps.map(({ key, action, type = "", name, columns }) => {
+			// A table half rolled says which of its columns are left.
+			const whole = key !== "table" || columns.length === this.actor.system.bookTable.columns.length;
+			return {
+				key,
+				action,
+				type,
+				icon: KnightSheet.#TODO_ICONS[key],
+				label: t(`todo.${key}.label`, { name }),
+				hint: whole ? t(`todo.${key}.hint`) : t("todo.table.hintSome", { columns: listed(columns, game.i18n.lang) })
+			};
 		});
 	}
 
@@ -289,7 +343,9 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	 * The Posts block: a row for each post the Knight holds, naming the Domain,
 	 * the post, and whether their Rank is worthy of it yet (p6), with a way to
 	 * give up a seat or a place in the Court for whoever holds that Domain.
-	 * @returns {{rows: object[], canTake: boolean}}
+	 * A Knight linked to no Domain may found one from here, or take up one that
+	 * names them its ruler already; the Domain they rule is its Ruler row.
+	 * @returns {{rows: object[], canTake: boolean, canFound: boolean}}
 	 */
 	#postsContext() {
 		// The world read once, for both the posts held and the Domains with a seat to take.
@@ -315,7 +371,11 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 				: post.post === "court" ? { action: "leaveCourt", label: t("posts.leaveCourt") }
 					: { action: "leaveSeat", label: t("posts.leave") }
 		}));
-		return { rows, canTake: this.isEditable && canHoldPost(this.actor) && seatDomains(this.actor, domains, knights).length > 0 };
+		return {
+			rows,
+			canTake: this.isEditable && canHoldPost(this.actor) && seatDomains(this.actor, domains, knights).length > 0,
+			canFound: this.isEditable && !knightDomain(this.actor)
+		};
 	}
 
 	/**
@@ -345,6 +405,22 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	/** @type {import("../apps/TravelsPlaces.js").TravelsListState} The Travels page's Realm, search, page and order, kept between draws. */
 	#travels = travelsState();
 
+	/** @returns {{realm: string, list: object}|null} The Travels page's Realm, and what was typed, picked and folded there, kept over a reload as Places keeps its own; none until it's been drawn. */
+	get keptView() {
+		const { realm } = this.#travels;
+		return realm ? { realm, list: keptListChoices(this.#travels) } : null;
+	}
+
+	/**
+	 * Take up the Travels page a reload interrupted, before the first draw. With its Realm gone since, it opens as new.
+	 * @param {{realm?: string, list?: object}} view What `keptView` last gave.
+	 */
+	takeUpView({ realm, list }) {
+		if (!game.scenes.has(realm)) return;
+		this.#travels.realm = realm;
+		restoreListChoices(this.#travels, list);
+	}
+
 	/** Whether the Travels page missed a change while another page was open. */
 	#travelsStale = false;
 
@@ -365,18 +441,57 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 
 	/**
 	 * What the empty page of a Knight made blank says, and, for a GM, the
-	 * players they can give the Knight to for choosing (p6).
-	 * @returns {{hint: string, players: {id: string, name: string, selected: boolean}[]}}
+	 * players they can give the Knight to for choosing (p6) and the Knights they
+	 * can say this one is. Once the GM has said which, the page says so, and its
+	 * button is for rolling the rest. That's the player's to do, so the GM's own
+	 * page then hands the Knight over: it says who they're ready for, and rolling
+	 * them there is a lesser link. With nobody to hand them to, as in a game
+	 * played alone, the Referee rolls them there.
+	 * @returns {Promise<{hint: string, choose: string, handing: boolean, ready: string, players: {id: string, name: string, selected: boolean}[], knights: object|null}>}
+	 *   `hint` is HTML: the Knight's name in it is marked as a name, so its words get no rule popup.
 	 */
-	#unchosenContext() {
+	async #unchosenContext() {
 		const npc = isNpcKnight(this.actor);
-		const hint = !this.isEditable ? "unchosen.hintViewer" : npc ? "unchosen.hintNpc" : game.user.isGM ? "unchosen.hintGM" : "unchosen.hint";
-		const holder = knightPlayer(this.actor);
+		const gm = game.user.isGM;
+		// The Knight the Referee set them to be, if any: "Silk".
+		const set = presetTypeOf(this.actor);
+		const holder = gm && !npc ? knightPlayer(this.actor) : "";
+		const players = gm && !npc ? game.users.filter((user) => !user.isGM).map((user) => ({ id: user.id, name: user.name, selected: user.id === holder })) : [];
+		// Set by the Referee, they're a player's to roll: the Referee's page hands them over, where there's a player to have them.
+		const handing = Boolean(set) && players.length > 0 && !keptFromMe();
+		const player = handing ? game.users.get(holder) ?? null : null;
+		const reader = !this.isEditable ? "Viewer" : player ? "Given" : gm ? (set && !handing ? "Alone" : "GM") : "";
+		const key = npc && this.isEditable ? "hintNpc" : `hint${set ? "Preset" : ""}${reader}`;
+		const hint = t(`unchosen.${key}`, { knight: asNamed(set), player: foundry.utils.escapeHTML(player?.name ?? "") });
+		const choose = handing ? t("unchosen.rollYourself") : set && !npc ? t("unchosen.become", { knight: set }) : t("chooser.title");
 		// An NPC Knight is the Referee's to play, never given to a player to choose.
-		const players = game.user.isGM && !npc
-			? game.users.filter((user) => !user.isGM).map((user) => ({ id: user.id, name: user.name, selected: user.id === holder }))
-			: [];
-		return { hint: t(hint), players };
+		if (!gm || npc) return { hint, choose, handing, ready: "", players: [], knights: null };
+		const ready = player ? t("unchosen.ready", { player: player.name }) : "";
+		return { hint, choose, handing, ready, players, knights: await this.#presetContext() };
+	}
+
+	/** @type {object|null|undefined} The art index the Knights to set are listed from: not read yet while undefined. */
+	#artIndex;
+
+	/**
+	 * The Knights a GM can say a blank Knight is, where the players rolled theirs
+	 * at the table: the book's by their roll, then the written ones. A Knight
+	 * another character is can't be set, nor a written one whoever plays them
+	 * couldn't be shown.
+	 * @returns {Promise<{book: object[], own: object[], other: {value: string, label: string}|null}|null>} Null where
+	 *   no Knight has a name to list, as before the rulebook is imported.
+	 */
+	async #presetContext() {
+		if (this.#artIndex === undefined) this.#artIndex = await loadArtIndex();
+		const entries = knightEntries(this.#artIndex);
+		const player = game.users.get(knightPlayer(this.actor)) ?? null;
+		const { book, own, other } = presetOptions(
+			{ ...entries, taken: takenEntries(entries, this.actor.id), ready: (knight) => canHandOver(knight.own, player), current: this.actor.system.knightType },
+			(name) => t("chooser.takenBy", { name }),
+			t("unchosen.notReady")
+		);
+		if (!book.length && !own.length && !other) return null;
+		return { book, own, other: other ? { value: other, label: t("ownKnight.fullName", { type: other }) } : null };
 	}
 
 	/**
@@ -438,11 +553,19 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	async _onRender(context, options) {
 		await super._onRender(context, options);
 		this.#fillFromBook();
+		this.#findBookPage();
 		if (this._drawsTimelineOnly(options)) return;
 		// Picking a player on a Knight's empty page gives them the Knight; it isn't a field of the Actor's.
 		this.element.querySelector(".bastionland-unchosen__player select")?.addEventListener("change", (event) => {
 			event.stopPropagation();
 			giveKnightTo(this.actor, event.currentTarget.value);
+		});
+		// Nor is the Knight the Referee says they are: the page stays empty until their Virtues are rolled,
+		// though their Property and steed are made there and then.
+		this.element.querySelector(".bastionland-unchosen__knight select")?.addEventListener("change", async (event) => {
+			event.stopPropagation();
+			// Refused, as where another character became that Knight meanwhile, the list goes back to who they are.
+			if (!(await setTheirKnight(this.actor, event.currentTarget.value))) this.render();
 		});
 		if (context.travels?.sceneId) this.#travels.realm = context.travels.sceneId;
 		wireTravelsList(this.element.querySelector('.tab[data-tab="travels"]'), this.#travels, () => this.render());
@@ -481,10 +604,13 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		if (!renewal) return shown;
 		// With the die gone up into the aside, the line under keeps only what the table gave, if anything.
 		const table = { ...bookTable, inlineDie: true, dieless: !bookTable.results.length };
-		const die = {
-			due: renewal.due,
-			tooltip: renewal.due ? t("knightTable.renewal.due", { name: bookTable.name, when: renewal.clause }) : bookTable.tooltip
-		};
+		// Never rolled, it's marked as still to roll, which comes before its time coming round again.
+		const die = bookTable.unrolled
+			? { due: true, unrolled: true, tooltip: bookTable.tooltip }
+			: {
+				due: renewal.due,
+				tooltip: renewal.due ? t("knightTable.renewal.due", { name: bookTable.name, when: renewal.clause }) : bookTable.tooltip
+			};
 		if (renewal.source === "name") {
 			const split = splitAtRenewal(shown.nameRest, renewal);
 			if (!split) return shown;
@@ -498,7 +624,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	/**
 	 * The table on the Knight's page, as their Property shows it: a die that
 	 * opens the table in its own window, and what it gave.
-	 * @returns {{name: string, tooltip: string, results: {column: string, entry: string}[]}|null}
+	 * @returns {{name: string, tooltip: string, unrolled: boolean, results: {column: string, entry: string}[]}|null}
 	 */
 	#bookTableContext() {
 		const stored = this.actor.system.bookTable;
@@ -506,6 +632,8 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		return {
 			name: stored.name,
 			tooltip: t(this.isEditable ? "knightTable.open" : "knightTable.view", { name: stored.name }),
+			// Its die says so while any column waits on whoever can roll it.
+			unrolled: this.isEditable && tableUnrolled(stored).length > 0,
 			results: withTableSentences(stored, tableResults(stored))
 		};
 	}
@@ -545,11 +673,12 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	/**
 	 * Fill in the Seer's picture and what the book says whenever they're missing
 	 * or the Seer changes, and take the table and the verse on the Knight's page
-	 * whenever they hold none, or another Knight's.
+	 * whenever they hold none, or another Knight's. Not before they're chosen.
 	 */
 	#fillFromBook() {
 		const { isSquire, knightType, bookTable, bookVerse, seer, seerImg, seerInfo } = this.actor.system;
-		if (!this.isEditable || isSquire) return;
+		// A blank Knight the Referee said is one Knight may yet be said to be another, whose Seer theirs would keep out.
+		if (!this.isEditable || isSquire || isUnchosen(this.actor)) return;
 		const tableKey = JSON.stringify([knightType, bookTable.knight, bookTable.name]);
 		const verseKey = JSON.stringify([knightType, bookVerse.knight]);
 		const seerKey = JSON.stringify([seer, knightType, seerImg, seerInfo]);
@@ -560,11 +689,35 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		fillKnightFromBook(this.actor, parts);
 	}
 
+	/** @type {{src: string, title: string}|null} The picture of the Knight's page in the book, where Import PDF saved one. */
+	#bookPage = null;
+
+	/** Who the Knight was when their page was last looked for, so the index isn't fetched on every render. */
+	#bookPageOf = null;
+
 	/**
-	 * New Knight fills the sheet in from the book, or for a Squire, Knight
-	 * Squire raises them. The Domain button opens the Domain this Knight rules,
-	 * the way the Stonetop character sheet opens the steading, and reads its
-	 * name, or just "Domain" while there isn't one. The Ledger button opens every
+	 * Look for the picture of the Knight's page once they're drawn, whenever who
+	 * they are changes, and hang or take down its button once it's known.
+	 */
+	async #findBookPage() {
+		const key = titleKnightType(this.actor.system);
+		if (key === this.#bookPageOf) return;
+		this.#bookPageOf = key;
+		const page = await knightPageOf(this.actor.system);
+		// They became another Knight while this one was looked for, which has its own look.
+		if (key !== this.#bookPageOf) return;
+		const changed = page?.src !== this.#bookPage?.src;
+		this.#bookPage = page;
+		if (changed) this.refreshHeaderButtons();
+	}
+
+	/**
+	 * Knight Squire raises a Squire, and Choose Their Knight finishes one just
+	 * Knighted. New Knight is in the menu, see _getHeaderControls. NPC, which
+	 * makes them an NPC Knight, is the Referee's alone. The Domain a Knight
+	 * rules is opened, or founded, from the page's Domain Posts instead.
+	 * Page opens the Knight's page
+	 * of the rulebook, for anyone who sees the sheet. The Ledger button opens every
 	 * change made to them. A Knight still to be chosen has only the Ledger.
 	 * @override
 	 */
@@ -572,40 +725,51 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		const { isSquire } = this.actor.system;
 		// Every change made to the Knight, as the Stonetop character sheet keeps one.
 		const ledger = { action: "openLedger", icon: "fa-solid fa-scroll", label: t("ledger.button"), tooltip: t("ledger.buttonHint") };
-		// A Knight still to be chosen has the chooser on their page, and no Domain yet.
+		// A Knight still to be chosen has the chooser on their page.
 		if (isUnchosen(this.actor)) return [ledger];
 		const buttons = [];
-		if (this.isEditable) buttons.push(isSquire
-			? { action: "knightSquire", icon: "fa-solid fa-khanda", label: t("squire.knight") }
-			// A Squire just Knighted adds the Knight they became rather than being made over.
-			: isChoosingKnight(this.actor)
-				? { action: "chooseKnighted", icon: "fa-solid fa-chess-knight", label: t("sheet.chooseKnighted"), tooltip: t("sheet.chooseKnightedHint") }
-				: { action: "chooseKnight", icon: "fa-solid fa-chess-knight", label: t("sheet.newKnight"), tooltip: t("sheet.newKnightHint") });
-		const domain = knightDomain(this.actor);
-		// A Squire rules nothing, and a player who can't found one has nothing to ask for.
-		if (!isSquire && (domain || this.actor.isOwner)) buttons.push({
-			action: "openDomain",
-			icon: "fa-solid fa-chess-rook",
-			label: domain?.name ?? t("domain.button"),
-			tooltip: t(domain ? "domain.openHint" : "domain.foundHint"),
-			muted: !domain
+		if (this.isEditable && isSquire) buttons.push({ action: "knightSquire", icon: "fa-solid fa-khanda", label: t("squire.knight") });
+		// A Squire just Knighted adds the Knight they became rather than being made over.
+		else if (this.isEditable && isChoosingKnight(this.actor)) buttons.push({
+			action: "chooseKnighted",
+			icon: "fa-solid fa-chess-knight",
+			label: t("sheet.chooseKnighted"),
+			tooltip: t("sheet.chooseKnightedHint")
 		});
 		// The Referee says which of the Knights no player holds are their own to play.
 		if (this.isEditable && changesKind(this.actor) && !isUnchosen(this.actor)) {
 			const npc = isNpcKnight(this.actor);
-			// A Squire serves only a small Company's Knights (p7), so one serving this Knight keeps them of the Company.
-			const barred = !npc && servedBySquire(this.actor);
 			buttons.push({
 				action: "toggleNpcKnight",
 				icon: npc ? "fa-solid fa-square-check" : "fa-regular fa-square",
 				label: t("npcKnight.toggle.label"),
-				tooltip: t(npc ? "npcKnight.toggle.isNpc" : barred ? "npcKnight.toggle.hasSquire" : "npcKnight.toggle.isCompany", { name: this.#squire()?.name ?? "" }),
-				muted: !npc,
-				disabled: barred
+				tooltip: t(npc ? "npcKnight.toggle.isNpc" : "npcKnight.toggle.isCompany"),
+				muted: !npc
 			});
 		}
+		if (this.#bookPage) buttons.push({
+			action: "openBookPage",
+			icon: "fa-solid fa-book-open",
+			label: t("sheet.bookPage"),
+			tooltip: t("sheet.bookPageHint")
+		});
 		buttons.push(ledger);
 		return buttons;
+	}
+
+	/**
+	 * New Knight, which makes the sheet over from the book, is first in the menu
+	 * under Toggle Controls. A Squire is Knighted instead, and a Knight still to
+	 * be chosen has the chooser on their page or in the title bar.
+	 * @override
+	 */
+	_getHeaderControls() {
+		const controls = super._getHeaderControls();
+		const { actor } = this;
+		if (this.isEditable && !actor.system.isSquire && !isUnchosen(actor) && !isChoosingKnight(actor)) {
+			controls.unshift({ action: "chooseKnight", icon: "fa-solid fa-chess-knight", label: "bastionland.sheet.newKnight" });
+		}
+		return controls;
 	}
 
 	/**
@@ -617,18 +781,30 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	async _onFirstRender(context, options) {
 		await super._onFirstRender(context, options);
 		const linked = (actor) => LINKED_ACTORS.some(({ key }) => this.actor.system[key] === actor.uuid);
-		// Only what the page shows of them: a steed's GD falling in a fight, or a Squire's Ledger written, changes nothing here.
+		// Only what the page shows of them: a Squire's Ledger written, or a successor's GD falling in a fight, changes nothing here.
 		// A follower made theirs, let go, renamed, Slain or gone shows here too.
 		const follows = (actor) => actor.getFlag?.(SYSTEM_ID, COMPANION_FLAG) === this.actor.id;
-		// A follower made theirs now carries the flag; one let go no longer does, but was shown here.
-		const followFlagChanged = (changes) => Object.keys(changes.flags?.[SYSTEM_ID] ?? {}).some((key) => key.replace(/^-=/, "") === COMPANION_FLAG);
+		// Whoever the page shows the scores of: the steed they ride, and on a Knight's page their Squire, shown
+		// as a card, and the steed that Squire rides.
+		const glanced = (actor) => {
+			const { steed, squire, isSquire } = this.actor.system;
+			return Boolean(actor?.uuid) && [steed, ...(isSquire ? [] : [squire, this.#squire()?.system.steed])].includes(actor.uuid);
+		};
 		this._watchHooks(["updateActor"], (actor, changes) => {
-			const shown = shownOfLinked(changes) || "slain" in (changes.system ?? {});
-			const followChanged = followFlagChanged(changes) && (follows(actor) || this.#shownCompanions.has(actor.uuid));
-			if ((shown && (linked(actor) || follows(actor))) || followChanged) renderWhenIdle(this);
+			// A Squire's shield shows their Knight's arms till they paint their own, so it follows the Knight's painting too.
+			const shown = shownOfLinked(changes) || ["slain", "heraldry"].some((key) => key in (changes.system ?? {}));
+			// A follower made theirs now carries the flag; one let go no longer does, but was shown here.
+			const followChanged = changesFlag(changes, COMPANION_FLAG) && (follows(actor) || this.#shownCompanions.has(actor.uuid));
+			// A card shows more of whoever it's of: the scores, the Armour and what's on them.
+			const onCard = (shown || changesGlance(changes)) && glanced(actor);
+			if (followChanged || onCard || (shown && (linked(actor) || follows(actor)))) renderWhenIdle(this);
+		});
+		// What the Squire holds, the Armour they wear and what a steed tramples with are all things they carry.
+		this._watchHooks(["createItem", "updateItem", "deleteItem"], (item) => {
+			if (glanced(item.parent)) renderWhenIdle(this);
 		});
 		this._watchHooks(["deleteActor"], (actor) => {
-			if (linked(actor) || follows(actor) || this.#postDomains.has(actor.id)) renderWhenIdle(this);
+			if (linked(actor) || follows(actor) || glanced(actor) || this.#postDomains.has(actor.id)) renderWhenIdle(this);
 		});
 		// A Domain's Council, Court or ruler changed: the Posts block follows, where it showed that Domain or now would.
 		const postsChanged = (changes) => ["name", "ownership"].some((key) => key in changes)
@@ -645,6 +821,18 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			const renewal = knightRenewal(this.actor);
 			if (renewal && (turned.includes(renewal.cadence) || compareCalendars(after, before) < 0)) this.render();
 		});
+		// The book was imported while the sheet was open, so the Knight's page may be there to see now.
+		this._watchHooks([ART_INDEX_HOOK], () => {
+			this.#bookPageOf = null;
+			this.#findBookPage();
+			// So are the Knights a blank Knight can be set to be.
+			this.#artIndex = undefined;
+			if (isUnchosen(this.actor)) renderWhenIdle(this);
+		});
+		// So is a Knight the Referee writes, renames, makes ready for players or takes back.
+		this._watchHooks(["createJournalEntry", "updateJournalEntry", "deleteJournalEntry"], (entry) => {
+			if (game.user.isGM && isOwnKnightEntry(entry) && isUnchosen(this.actor)) renderWhenIdle(this);
+		});
 		// The Company moved, or was told something: the Travels page follows, but only while it's the page open.
 		this._watchHooks([TRAVELS_CHANGED_HOOK], (sceneId) => {
 			if (sceneId !== this.#travels.realm) return;
@@ -658,6 +846,58 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		const companions = this.actor.system.isSquire ? [] : companionsOf(this.actor).filter((companion) => companion.uuid !== this.actor.system.steed);
 		this.#shownCompanions = new Set(companions.map((companion) => companion.uuid));
 		return companions.map((companion) => ({ uuid: companion.uuid, name: companion.name, img: companion.img, releasable: companion.isOwner }));
+	}
+
+	/**
+	 * The shield in the header: the painting, and what its tooltip says. A
+	 * Squire who has painted none shows the arms of the Knight they serve.
+	 * @returns {{src: string, tooltip: string}}
+	 */
+	#arms() {
+		const { src, master } = armsOf(this.actor);
+		const own = t(this.isEditable ? "heraldry.paint" : "sheet.heraldry");
+		if (!master) return { src, tooltip: own };
+		return { src, tooltip: t(this.isEditable ? "squire.mastersArmsPaint" : "squire.mastersArms", { knight: master.name }) };
+	}
+
+	/**
+	 * A Knight's Squire as their page shows them: a card of what they can do
+	 * and what's on them, with the steed they ride under it, to read only.
+	 * Their own sheets change it.
+	 * @param {Actor} squire
+	 * @returns {object}
+	 */
+	#squireCard(squire) {
+		const steed = linkedActor(squire.system.steed);
+		const shown = this.#glance(squire);
+		return {
+			name: squire.name,
+			img: squire.img,
+			slain: squire.system.slain,
+			...shown,
+			// What they hold, biggest die first, as their own Property lists it: clicked to attack with it, by whoever plays them.
+			arms: armsHeld(squire, shown),
+			steed: steed && {
+				// Its own name once it has one; till then whose pony it is: the Squire's by the name they have now, or their Knight's Squire's.
+				name: steedNameShown(squire, steed),
+				img: steed.img,
+				// The book steed it was, where its name doesn't say.
+				kind: ponyKind(steed),
+				trample: trampleOf(steed),
+				...this.#glance(steed)
+			}
+		};
+	}
+
+	/**
+	 * @param {Actor} actor A Squire, or the steed they ride.
+	 * @returns {{uuid: string, acts: boolean, harmLabel: string, scores: object[], armour: number, conditions: object[]}} Their
+	 *   scores and the conditions on them, worded, and their Armour; and whether this user plays them, so may roll
+	 *   their Saves and take their Damage from here.
+	 */
+	#glance(actor) {
+		const acts = this.isEditable && actor.isOwner && !actor.system.slain;
+		return glanceView(actor, { acts });
 	}
 
 	/** @returns {Actor|null} The steed this Knight rides, if it still exists. */
@@ -715,7 +955,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 
 	/** @this {KnightSheet} */
 	static #onClearSteed() {
-		return this.actor.update({ "system.steed": "" });
+		return dismissSteed(this.actor);
 	}
 
 	/** @this {KnightSheet} */
@@ -743,11 +983,6 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		await companion.unsetFlag(SYSTEM_ID, COMPANION_FLAG);
 		ui.notifications.info(t("companions.released", { name: companion.name, knight: this.actor.name }));
 		return companion;
-	}
-
-	/** @this {KnightSheet} */
-	static #onPostGambit(_event, target) {
-		return postGambit(this.actor, target.dataset.gambit);
 	}
 
 	/** @this {KnightSheet} */
@@ -806,6 +1041,33 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		return this.#squire()?.sheet.render({ force: true });
 	}
 
+	/**
+	 * @param {HTMLElement} target A control on the Squire's card or a steed's row.
+	 * @returns {Actor|null} Whose it is, while they still exist and this user plays them.
+	 */
+	static #shownActor(target) {
+		const actor = linkedActor(target.dataset.uuid);
+		return actor?.isOwner ? actor : null;
+	}
+
+	/** @this {KnightSheet} */
+	static #onRollSaveOf(_event, target) {
+		const actor = KnightSheet.#shownActor(target);
+		return actor && rollSave(actor, target.dataset.virtue);
+	}
+
+	/** @this {KnightSheet} */
+	static #onTakeDamageOf(_event, target) {
+		const actor = KnightSheet.#shownActor(target);
+		return actor && takeDamage(actor);
+	}
+
+	/** @this {KnightSheet} */
+	static #onAttackWith(_event, target) {
+		const actor = KnightSheet.#shownActor(target);
+		return actor && attack(actor, { weapon: target.dataset.itemId });
+	}
+
 	/** @this {KnightSheet} */
 	static async #onPaintHeraldry() {
 		// Loaded on first use: the painter and its gallery of charges are large, and most sessions never open them.
@@ -839,8 +1101,11 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		return pickImageInto(this.actor);
 	}
 
-	/** @this {KnightSheet} */
-	static #onOpenDomain() {
+	/**
+	 * Found a Domain for a Knight who rules none, or take up one naming them its ruler.
+	 * @this {KnightSheet}
+	 */
+	static #onFoundDomain() {
 		return openKnightDomain(this.actor);
 	}
 
@@ -882,6 +1147,11 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	}
 
 	/** @this {KnightSheet} */
+	static #onOpenBookPage() {
+		return this.#bookPage && openKnightPage(this.#bookPage);
+	}
+
+	/** @this {KnightSheet} */
 	static #onOpenLedger() {
 		return openLedger(this.actor);
 	}
@@ -892,12 +1162,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	 * @this {KnightSheet}
 	 */
 	static #onToggleNpcKnight() {
-		const npc = !isNpcKnight(this.actor);
-		if (npc && servedBySquire(this.actor)) {
-			ui.notifications.warn(t("npcKnight.toggle.hasSquire", { name: this.#squire()?.name ?? "" }));
-			return null;
-		}
-		return setKnightKind(this.actor, npc);
+		return setKnightKind(this.actor, !isNpcKnight(this.actor));
 	}
 
 	/** @this {KnightSheet} */
@@ -922,24 +1187,6 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 
 	/** @this {KnightSheet} */
 	static #onClearSquire() {
-		return releaseSquire(this.actor);
+		return dismissSquire(this.actor);
 	}
-}
-
-/**
- * The Domain button on a Knight's sheet reads that Domain's name, so it
- * follows the Domain being renamed or deleted.
- * @param {Actor} actor
- */
-const refreshDomainButtons = (actor) => {
-	if (actor.type !== "domain") return;
-	for (const app of foundry.applications.instances.values()) {
-		if (app instanceof KnightSheet && app.actor.system.domain === actor.uuid) app.refreshHeaderButtons();
-	}
-};
-
-/** Redraw the Domain button on each open Knight sheet when its Domain is renamed or deleted. */
-export function registerDomainButtonHooks() {
-	Hooks.on("updateActor", (actor, changes) => "name" in changes && refreshDomainButtons(actor));
-	Hooks.on("deleteActor", refreshDomainButtons);
 }

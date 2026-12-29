@@ -12,6 +12,9 @@
 			<span class="bastionland-check__label">{{label}}</span>
 		</label>
 		{{/each}}
+		{{#if morning}}
+		<p class="hint">{{localize "bastionland.phaseEnd.spentNight"}}</p>
+		{{/if}}
 	</fieldset>
 
 	{{#if wilderness}}
@@ -29,6 +32,17 @@
 	</fieldset>
 	{{/if}}
 
+	{{#if thread}}
+	<fieldset>
+		<legend>{{localize "bastionland.holdingThreads.phaseEnd.legend"}}</legend>
+		<label class="bastionland-check">
+			<input type="checkbox" name="thread" checked>
+			<span class="bastionland-check__label">{{localize "bastionland.holdingThreads.phaseEnd.tick"}}</span>
+		</label>
+		<p class="hint">{{localize "bastionland.holdingThreads.phaseEnd.hint"}}</p>
+	</fieldset>
+	{{/if}}
+
 	{{#if morning}}
 	<fieldset>
 		<legend>{{localize "bastionland.phaseEnd.morning.legend"}}</legend>
@@ -37,20 +51,26 @@
 		{{/each}}
 		{{#if morning.members.length}}
 		<div class="bastionland-phase-end__members">
-			<span></span>
-			<span class="bastionland-phase-end__head">{{localize "bastionland.phaseEnd.morning.noSleep"}}</span>
-			<span class="bastionland-phase-end__head">{{localize "bastionland.phaseEnd.morning.deprived"}}</span>
+			<div class="bastionland-phase-end__row">
+				<span class="bastionland-phase-end__head">{{localize "bastionland.phaseEnd.morning.company"}}</span>
+				<span class="bastionland-phase-end__head" data-tooltip="{{localize 'bastionland.phaseEnd.morning.noSleepHint'}}">{{localize "bastionland.phaseEnd.morning.noSleep"}}</span>
+				<span class="bastionland-phase-end__head" data-tooltip="{{localize 'bastionland.phaseEnd.morning.deprivedHint'}}">{{localize "bastionland.phaseEnd.morning.deprived"}}</span>
+			</div>
 			{{#each morning.members}}
-			<label class="bastionland-check{{#if companion}} bastionland-phase-end__companion{{/if}}">
-				<input type="checkbox" name="include-{{index}}" {{checked included}}>
-				<span class="bastionland-check__label">{{name}}</span>
-			</label>
-			<input type="checkbox" name="nosleep-{{index}}" aria-label="{{localize 'bastionland.phaseEnd.morning.noSleep'}}: {{name}}">
-			{{#if companion}}
-			<span></span>
-			{{else}}
-			<input type="checkbox" name="deprived-{{index}}" aria-label="{{localize 'bastionland.phaseEnd.morning.deprived'}}: {{name}}" {{checked deprived}}>
-			{{/if}}
+			<div class="bastionland-phase-end__row">
+				<span{{#if step}} class="bastionland-phase-end__step-{{step}}"{{/if}}>{{name}}</span>
+				{{#if needless}}
+				<span></span>
+				<span></span>
+				{{else}}
+				<input type="checkbox" name="nosleep-{{index}}" aria-label="{{localize 'bastionland.phaseEnd.morning.noSleep'}}: {{name}}">
+				{{#if companion}}
+				<span></span>
+				{{else}}
+				<input type="checkbox" name="deprived-{{index}}" aria-label="{{localize 'bastionland.phaseEnd.morning.deprived'}}: {{name}}" {{checked deprived}}>
+				{{/if}}
+				{{/if}}
+			</div>
 			{{/each}}
 		</div>
 		{{else}}

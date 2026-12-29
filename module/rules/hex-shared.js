@@ -6,6 +6,8 @@
  * tested without Foundry.
  */
 import { normaliseWhen } from "./hex-lore.js";
+import { forgetFields, keptRecord, withKeyedRecord, withPicturesChanged } from "./hex-records.js";
+import { normalisePicture, normalisePictures, picturesCaptioned, picturesWithout } from "./pictures.js";
 import { hexKey, hexRecords } from "./realm-geometry.js";
 import { trimmedText } from "./text.js";
 
@@ -58,6 +60,8 @@ export const MAX_PARTY_NOTE = 2000;
  * @property {Told[]} told    Oldest first.
  * @property {PartyNote} [party]
  * @property {BarrierMet[]} [met] Oldest first, one for each edge.
+ * @property {import("./pictures.js").Picture[]} [pictures] Copies of those the Referee showed the players, each under
+ *   the id the Referee's own has, so it can be taken back. Oldest shown first. Only a hex with some has it.
  */
 
 /**
@@ -117,18 +121,20 @@ function normaliseMet(raw) {
 
 /**
  * @param {unknown} raw
- * @returns {SharedRecord|null} Null for a hex with nothing told, no note and no Barrier met.
+ * @returns {SharedRecord|null} Null for a hex with nothing told, no note, no Barrier met and no picture shown.
  */
 export function normaliseSharedRecord(raw) {
 	if (!raw || typeof raw !== "object") return null;
 	const told = (Array.isArray(raw.told) ? raw.told : []).map(normaliseTold).filter(Boolean).slice(-MAX_TOLD);
-	const party = normalisePartyNote(raw.party);
 	const met = (Array.isArray(raw.met) ? raw.met : []).map(normaliseMet).filter(Boolean).slice(-MAX_MET);
-	return worthKeeping({ told, ...(party ? { party } : {}), ...(met.length ? { met } : {}) });
+	return worthKeeping({ told, party: normalisePartyNote(raw.party), met, pictures: normalisePictures(raw.pictures) });
 }
 
-/** @returns {SharedRecord|null} A record worth keeping, or null once it holds nothing. */
-const worthKeeping = (record) => (record.told.length || record.party || record.met?.length ? record : null);
+/** @returns {SharedRecord} What a hex the players hold nothing of reads as, with the field every record has. */
+const blankRecord = () => ({ told: [] });
+
+/** @returns {SharedRecord|null} A record as it's kept, or null once it holds nothing. */
+const worthKeeping = (record) => keptRecord(record, blankRecord());
 
 /**
  * A store from whatever the Scene flag holds, however old or bad.
@@ -163,14 +169,11 @@ function withRecord(shared, hex, record) {
  * @returns {HexShared}
  */
 function withKeyed(shared, key, record) {
-	const hexes = { ...shared.hexes };
-	if (record) hexes[key] = record;
-	else delete hexes[key];
-	return { version: HEX_SHARED_VERSION, hexes };
+	return { version: HEX_SHARED_VERSION, hexes: withKeyedRecord(shared.hexes, key, record) };
 }
 
 /** @returns {SharedRecord} */
-const recordAt = (shared, hex) => sharedAt(shared, hex) ?? { told: [] };
+const recordAt = (shared, hex) => sharedAt(shared, hex) ?? blankRecord();
 
 /**
  * Keep what the Referee told the players of a hex. Telling the same words
@@ -234,8 +237,7 @@ export function setPartyNote(shared, hex, note) {
 	const here = recordAt(shared, hex);
 	const party = normalisePartyNote(note);
 	if ((party?.text ?? "") === (here.party?.text ?? "")) return shared;
-	const { party: _old, ...rest } = here;
-	return withRecord(shared, hex, worthKeeping(party ? { ...rest, party } : rest));
+	return withRecord(shared, hex, worthKeeping({ ...here, party }));
 }
 
 /**
@@ -276,11 +278,7 @@ export function forgetBarrierMet(shared, hex, edge) {
  * @param {(met: BarrierMet) => boolean} keep
  * @returns {SharedRecord|null} The record with only the Barriers met that keep passes.
  */
-function keepingMet(record, keep) {
-	const { met, ...rest } = record;
-	const kept = met.filter(keep);
-	return worthKeeping(kept.length ? { ...rest, met: kept } : rest);
-}
+const keepingMet = (record, keep) => worthKeeping({ ...record, met: record.met.filter(keep) });
 
 /**
  * Keep only the Barriers met that still stand, found, on the map: those the
@@ -299,21 +297,79 @@ export function keepBarriersMet(shared, standing) {
 }
 
 /**
- * Forget what the players hold of a hex: what was told of it, the Barriers met
- * from it and the Company's note on it. All of it, or the parts named.
+ * Put back the Barriers met as an earlier store held them, leaving whatever
+ * else each hex holds as it is now.
+ * @param {HexShared} shared
+ * @param {HexShared} was
+ * @returns {HexShared} Unchanged where the Barriers met are.
+ */
+export function restoreBarriersMet(shared, was) {
+	let next = shared;
+	for (const key of new Set([...Object.keys(shared?.hexes ?? {}), ...Object.keys(was?.hexes ?? {})])) {
+		const here = shared?.hexes?.[key] ?? blankRecord();
+		const met = was?.hexes?.[key]?.met ?? [];
+		if (JSON.stringify(here.met ?? []) !== JSON.stringify(met)) next = withKeyed(next, key, worthKeeping({ ...here, met }));
+	}
+	return next;
+}
+
+/**
  * @param {HexShared} shared
  * @param {{col: number, row: number}} hex
- * @param {{told?: boolean, met?: boolean, party?: boolean}} [parts] Which go; all three when not given.
+ * @param {(pictures: object[]) => object[]} change Gives back the list it was handed where nothing changes.
+ * @returns {HexShared} Unchanged where the pictures the players hold are.
+ */
+function changePictures(shared, hex, change) {
+	const here = recordAt(shared, hex);
+	const next = withPicturesChanged(here, blankRecord(), change);
+	return next === here ? shared : withRecord(shared, hex, next);
+}
+
+/**
+ * Keep a picture of a hex the Referee showed the players. One they hold
+ * already takes on the path and caption it has now, and keeps its place.
+ * @param {HexShared} shared
+ * @param {{col: number, row: number}} hex
+ * @param {Partial<import("./pictures.js").Picture>} picture
+ * @returns {HexShared} Unchanged for no picture, or one they hold just so.
+ */
+export const showPicture = (shared, hex, picture) => changePictures(shared, hex, (kept) => {
+	const shown = normalisePicture(picture, kept.length);
+	const held = shown && kept.find(({ id }) => id === shown.id);
+	if (!shown || (held && held.src === shown.src && (held.caption ?? "") === (shown.caption ?? ""))) return kept;
+	return held ? kept.map((each) => (each === held ? shown : each)) : normalisePictures([...kept, shown]);
+});
+
+/**
+ * Write the line under a picture of a hex the players hold, as it now reads under the Referee's own.
+ * @param {HexShared} shared
+ * @param {{col: number, row: number}} hex
+ * @param {string} id The picture's.
+ * @param {string} caption
+ * @returns {HexShared} Unchanged when the players hold no such picture, or it reads so already.
+ */
+export const captionShownPicture = (shared, hex, id, caption) => changePictures(shared, hex, (kept) => picturesCaptioned(kept, id, caption));
+
+/**
+ * Take back a picture of a hex, as though it was never shown.
+ * @param {HexShared} shared
+ * @param {{col: number, row: number}} hex
+ * @param {string} id The picture's.
+ * @returns {HexShared} Unchanged when the players hold no such picture.
+ */
+export const hidePicture = (shared, hex, id) => changePictures(shared, hex, (kept) => picturesWithout(kept, id));
+
+/**
+ * Forget what the players hold of a hex: what was told of it, the Barriers met
+ * from it, the Company's note on it and the pictures shown of it. All of it, or
+ * the parts named.
+ * @param {HexShared} shared
+ * @param {{col: number, row: number}} hex
+ * @param {{told?: boolean, met?: boolean, party?: boolean, pictures?: boolean}} [parts] Which go: each does unless it's false here.
  * @returns {HexShared} Unchanged when there was nothing.
  */
-export function forgetShared(shared, hex, { told = true, met = true, party = true } = {}) {
-	const here = sharedAt(shared, hex);
-	if (!here || !((told && here.told.length) || (met && here.met?.length) || (party && here.party))) return shared;
-	const { met: wasMet, party: wasParty, ...rest } = here;
-	return withRecord(shared, hex, worthKeeping({
-		...rest,
-		told: told ? [] : here.told,
-		...(!met && wasMet ? { met: wasMet } : {}),
-		...(!party && wasParty ? { party: wasParty } : {})
-	}));
+export function forgetShared(shared, hex, parts) {
+	const here = recordAt(shared, hex);
+	const left = forgetFields(here, blankRecord(), parts);
+	return left === here ? shared : withRecord(shared, hex, left);
 }

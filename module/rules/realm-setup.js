@@ -207,3 +207,49 @@ export function isBookSetup(setup) {
 		value.landmarks.min, value.landmarks.max, JSON.stringify(value.landmarks.types ?? {}), setupBarriers(value)].join();
 	return SETUP_PARTS.every((part) => own.roll[part]) && numbers(own) === numbers(BOOK_SETUP);
 }
+
+/**
+ * Realms for a single session, after "Mythic One-Shots", a post on the blog
+ * of the game's author (bastionland.com, 2025). None is in the book, so each
+ * is a setup with the rules ignored. With one Myth, every Omen met is that
+ * Myth's, so its last comes within a session; with two placed far apart, one
+ * of them most likely runs its course while the other is glimpsed.
+ *
+ *   speedSmall  6 by 6, one Holding, one of each Landmark, one Myth
+ *   speedLarge  9 by 9 with two Holdings, for a little more room
+ *   smart       a typical Realm that holds two Myths
+ *
+ * The lakes are the book's few, as many for each hex as its map has.
+ */
+export const ONE_SHOT_SETUPS = Object.freeze({
+	speedSmall: Object.freeze({ cols: 6, rows: 6, lakes: 1, holdings: 1, myths: 1, landmarks: Object.freeze({ min: 1, max: 1 }) }),
+	speedLarge: Object.freeze({ cols: 9, rows: 9, lakes: 2, holdings: 2, myths: 1, landmarks: Object.freeze({ min: 1, max: 1 }) }),
+	smart: Object.freeze({ myths: 2 })
+});
+
+/**
+ * @param {string} key One of ONE_SHOT_SETUPS' keys.
+ * @returns {RealmSetup|null} That Realm's whole setup, every part rolled, or null for any other key.
+ */
+export function oneShotSetup(key) {
+	const own = Object.hasOwn(ONE_SHOT_SETUPS, key) ? ONE_SHOT_SETUPS[key] : null;
+	if (!own) return null;
+	return normaliseRealmSetup({ ...BOOK_SETUP, ...own, landmarks: { ...BOOK_SETUP.landmarks, ...own.landmarks, types: {} }, ignoreRules: true });
+}
+
+/**
+ * A setup's numbers as the Custom Realm page's fields hold them, by field name.
+ * @param {RealmSetup} setup
+ * @returns {Record<string, number>}
+ */
+export const setupFieldValues = (setup) => ({
+	"setup.cols": setup.cols,
+	"setup.rows": setup.rows,
+	"setup.cluster": setup.cluster,
+	"setup.lakes": setup.lakes,
+	"setup.holdings": setup.holdings,
+	"setup.myths": setup.myths,
+	"setup.landmarks.min": setup.landmarks.min,
+	"setup.landmarks.max": setup.landmarks.max,
+	"setup.barriers": setupBarriers(setup)
+});

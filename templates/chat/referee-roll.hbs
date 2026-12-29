@@ -2,7 +2,9 @@
 	<header class="bastionland-card__header">
 		<h3 class="bastionland-card__title">{{name}}</h3>
 		{{#if page}}<p class="bastionland-card__tagline">{{page}}</p>{{/if}}
+		{{#if target}}<p class="bastionland-card__tagline">{{> "bastionland.hex-target" target}}</p>{{/if}}
 		<p class="bastionland-card__hint">{{#if lead}}<strong>{{lead}}:</strong> {{/if}}{{hint}}</p>
 	</header>
 	<p class="bastionland-card__outcome"><span class="bastionland-card__roll">{{d6}}</span> {{result}}</p>
+	{{> "bastionland.card-acts" acts=acts}}
 </section>

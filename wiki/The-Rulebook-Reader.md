@@ -54,6 +54,16 @@ Rule words such as **Exposed**, **Hefty**, **Gambit**, **VIG**, **Glory** and **
 - Words in headings, on most buttons and in anything with its own tooltip are left alone. An item's description in brackets, such as "(d8 hefty)", is still marked.
 - Turn the popups off for yourself with **Rule Word Popups** on the **Settings** tab of your Knight or the Toolkit. The words then read as plain text, without the bold. See [Your Settings and Accessibility](Your-Settings-and-Accessibility).
 
+## Rules while paused
+
+While the game is paused, the book's Basic Rules come up in the Game Paused banner, under its words and in place of its turning clock, one at a time, in a shuffled order: Saves, Virtues, Turns, Surprise, Reaction, Exposed, Feats, Death, Impaired, Blast, and Damage in five short pieces. Each stays for half a minute, and every one is shown before any comes round again. Everyone at the table sees the same rule at the same time.
+
+- The words are read from your PDF, so nothing shows until the book is brought in. A world whose book was read by an older version of the system reads it again by itself.
+- The steps of an Attack are left out, since they only make sense read together.
+- **Click the rule**, or tap it, for another rule. Only your own screen moves on, and the table catches up with you.
+- **Keep the pointer on the rule** and it stays up for as long as you like, on your own screen.
+- Turn it off for yourself with **Basic Rules while Paused** on the **Settings** tab of your Knight or the Toolkit. Under **Reduce Motion** the rules change without fading.
+
 ## After a reload
 
 With **Reopen Sheets on Reload** on (the default), a reader you had open when you reloaded Foundry opens again, where it was on your screen. The setting is your own, on the **Settings** tab.

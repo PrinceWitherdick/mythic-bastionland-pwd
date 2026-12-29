@@ -24,7 +24,7 @@ import { wheelNotches } from "./timeline-scroll.js";
  * @property {ChartPalette} palette
  * @property {string} title                       What the chart is, for screen readers.
  * @property {(view: import("./travels.js").PlayerHexView) => string} label What a hex is, for its button and tooltip.
- * @property {string|null} [selected]             The key of the hex chosen.
+ * @property {string|null} [selected]             The key of the hex chosen, ringed even where the players don't know it, as a GM may choose.
  * @property {{col: number, row: number}[]|null} [route] The hexes come into, in the order they were, to draw the way between.
  * @property {import("./travels.js").PlayerHexView[]} [holdings] Holdings known but not otherwise on the chart, drawn on the faint grid.
  * @property {Set<string>|null} [fogged] The hexes the Fog of War hides, where it's on: a hex not reached but
@@ -61,6 +61,21 @@ export function haloPoints(outline) {
 	});
 	const centre = { x: corners.reduce((sum, { x }) => sum + x, 0) / corners.length, y: corners.reduce((sum, { y }) => sum + y, 0) / corners.length };
 	return points(shrunk(centre, corners, HALO_SCALE));
+}
+
+/**
+ * The ring round the chosen hex: a solid line in the accent on a band of the
+ * paper, so it stands out on any terrain. It lies on the hex's ground, under
+ * its marks and inside the Barriers along its edges.
+ * @param {string} outline The hex polygon's points, as the chart writes them.
+ * @param {number} r The hex's radius.
+ * @param {ChartPalette} palette
+ * @returns {string}
+ */
+function halo(outline, r, palette) {
+	const ring = haloPoints(outline);
+	const line = (stroke, width) => `<polygon class="bastionland-travels-chart__halo-line" points="${ring}" stroke="${stroke}" stroke-width="${round(r * width)}"/>`;
+	return `<g class="bastionland-travels-chart__halo" fill="none" stroke-opacity="1" stroke-linejoin="round" pointer-events="none" aria-hidden="true">${line(palette.paper, 0.26)}${line(palette.accent, 0.15)}</g>`;
 }
 
 /**
@@ -134,7 +149,10 @@ export function travelsChart(views, g, { palette, title, label, selected = null,
 	const pen = round(r * 0.06);
 
 	// Every hex ruled faintly, so the known ones are seen where they lie.
-	const grid = allHexes(g).filter((hex) => !known.has(hexKey(hex))).map((hex) => `<polygon points="${points(hexVertices(g, hex))}"/>`);
+	const grid = allHexes(g).filter((hex) => !known.has(hexKey(hex))).map((hex) => {
+		const [key, outline] = [hexKey(hex), points(hexVertices(g, hex))];
+		return `<polygon points="${outline}" data-outline="${key}"/>${key === selected ? halo(outline, r, palette) : ""}`;
+	});
 
 	const hexes = views.map((view) => {
 		const centre = hexCentre(g, view.hex);
@@ -150,6 +168,7 @@ export function travelsChart(views, g, { palette, title, label, selected = null,
 			`<title>${escapeHTML(name)}</title>`,
 			`<polygon class="bastionland-travels-chart__hex" points="${points(corners)}" fill="${fill}" stroke="${palette.ink}" stroke-width="${pen}" stroke-opacity="${visited ? 0.55 : 0.75}"${visited ? "" : ` stroke-dasharray="${round(r * 0.18)} ${round(r * 0.12)}"`}/>`
 		];
+		if (view.key === selected) parts.push(halo(points(corners), r, palette));
 		// The Barriers it's known to have, along the edges they close.
 		const closed = new Set([...view.barriers, ...view.met.map((met) => met.direction)]);
 		for (const side of closed) {
@@ -176,7 +195,6 @@ export function travelsChart(views, g, { palette, title, label, selected = null,
 			const size = r * (marks.length ? 0.36 : 0.5);
 			parts.push(glyph("company", at, size, palette.accent, palette.ink));
 		}
-		if (view.key === selected) parts.push(`<polygon class="bastionland-travels-chart__halo" points="${points(shrunk(centre, corners, HALO_SCALE))}" fill="none" stroke="${palette.accent}" stroke-width="${round(r * 0.1)}" stroke-dasharray="${round(r * 0.22)} ${round(r * 0.14)}"/>`);
 		const classes = ["bastionland-travels-chart__place", visited ? "is-visited" : "is-heard", view.here && "is-here", view.key === selected && "is-selected"].filter(Boolean).join(" ");
 		return `<g class="${classes}" data-hex="${view.key}" data-action="pickTravelsHex" role="button" tabindex="0" aria-label="${escapeHTML(name)}"${view.key === selected ? " aria-current=\"true\"" : ""}>${parts.join("")}</g>`;
 	});

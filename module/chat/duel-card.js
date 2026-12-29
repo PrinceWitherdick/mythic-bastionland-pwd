@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { landMirrors, takeAttack } from "../actions/damage.js";
 import { DUEL_QUERY, STAKE_QUERY, duelistScores, duelOf, onDuelQuery, onStakeQuery, saveDuelChange, writtenDuelOf } from "../actions/duel.js";
 import { onCalendarWrites } from "../actions/calendar.js";
@@ -184,7 +185,7 @@ const closing = oncePerKey();
  * @returns {Promise<ChatMessage[]>} The duel cards closed.
  */
 export async function shakeOffOpenSparring(among, reason) {
-	if (!game.users.activeGM?.isSelf) return [];
+	if (!isActiveGM()) return [];
 	const closed = [];
 	for (const message of game.messages ?? []) {
 		const duel = duelOf(message);
@@ -216,7 +217,7 @@ function onCombatGone(combat) {
  * @returns {Promise<ChatMessage[]>} The duel cards closed.
  */
 export async function closeFallenDuels() {
-	if (!game.users.activeGM?.isSelf) return [];
+	if (!isActiveGM()) return [];
 	const closed = [];
 	for (const message of game.messages ?? []) {
 		const duel = duelOf(message);
@@ -289,7 +290,7 @@ const forgetAttacksSoon = oncePerBatch(forgetAttacks);
  * @returns {Promise<unknown>|undefined}
  */
 function forgetDeletedAttack(deleted) {
-	if (!game.users.activeGM?.isSelf || !deleted?.id) return;
+	if (!isActiveGM() || !deleted?.id) return;
 	return forgetAttacksSoon(deleted.id);
 }
 

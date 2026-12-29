@@ -3,6 +3,8 @@ import { GAMBITS } from "../config.js";
 import {
 	canFundGambit,
 	canFundStrongGambit,
+	dieMaker,
+	exertOpen,
 	canJoin,
 	canReroll,
 	damageAgainst,
@@ -15,6 +17,8 @@ import {
 	isSettled,
 	jointHarmTarget,
 	shareOf,
+	showsStrongGambit,
+	woundEffects,
 	unappliedTargets,
 	withdrawLocked
 } from "../rules/attack.js";
@@ -268,9 +272,10 @@ export function attackCardContext(attack) {
 	const funds = attack.dice.map((_die, index) => canFundGambit(attack, index));
 	const fundsStrong = attack.dice.map((_die, index) => canFundStrongGambit(attack, index));
 	const gambitDice = funds.filter(Boolean).length;
-	const strongDice = fundsStrong.filter(Boolean).length;
+	// Only the dice that show it. A Strong Gambit had by an Ability or by Exerting is told in a line of its own (grantHints).
+	const strongDice = attack.dice.filter((_die, index) => showsStrongGambit(attack, index)).length;
 	const joined = attack.joined ?? [];
-	// Focus is had by any attacker whose share wasn't Impaired (p8).
+	// Focus is had by any attacker whose share wasn't Impaired (p8). Whether they know it is weighed as the card is shown (attack-card.js).
 	const focusable = !attack.impaired || joined.some((entry) => !entry.impaired);
 	const gambitName = (key) => t(`gambits.names.${key}`);
 
@@ -348,6 +353,8 @@ export function attackCardContext(attack) {
 		grantHints: grantHints({
 			// Somebody's dice buy Strong Gambits without an 8+, as an Ability declared for them says.
 			strongGambits: attack.dice.some((die) => shareOf(attack, die).strongGambits),
+			// One Gambit counts as Strong for whoever Exerted, until it's had.
+			exerted: !settled && attack.dice.some((die) => exertOpen(attack, dieMaker(attack, die))),
 			// What Abilities declared for the blow do as it lands: Damage to SPI (p68), VIG taken back (p166).
 			spirit: blow.spirit && !unharmed,
 			drain: blow.drain && !unharmed,
@@ -356,7 +363,7 @@ export function attackCardContext(attack) {
 		shattered: attack.shattered?.length ? t("attack.shattered", { names: attack.shattered.join(", ") }) : null,
 		notes: [
 			...(attack.lingers ?? []).map(({ name, when }) => t("attack.lingers", { name, when: t(`afflictions.when.${when}`) })),
-			...(unharmed ? [] : (attack.onWound ?? []).map((key) => t(`attack.onWound.${key}`))),
+			...(unharmed ? [] : woundEffects(attack, blow).map((key) => t(`attack.onWound.${key}`))),
 			// Cards rolled before weapon notes were kept have none.
 			...(attack.notes ?? []).map(({ name, note }) => `${name}: ${note}`)
 		],

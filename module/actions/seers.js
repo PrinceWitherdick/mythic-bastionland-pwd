@@ -6,6 +6,10 @@ import { SEER_FLAG, seerActor } from "../rules/seer-npcs.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { knightIndex } from "./knight-index.js";
 import { npcFolder } from "./npc-knights.js";
+import { seerEntry } from "../book-art/art-index.js";
+import { seersSanctums } from "../rules/realm.js";
+import { getRealm } from "./realm.js";
+import { companyRealm } from "./wilderness.js";
 
 /**
  * A Seer brought into the world as an NPC of their own, from the stat block
@@ -24,6 +28,20 @@ import { npcFolder } from "./npc-knights.js";
  */
 export function seerFor(index, { roll = null, knight = null } = {}) {
 	return (roll && findByRef(index?.seers, roll)) || (knight && seerForKnight(index, knight)) || null;
+}
+
+/**
+ * The Seers a Knight knows by name: whoever knighted them, and those whose
+ * Sanctums the Company has found in the Realm it rides.
+ * @param {Actor} knight
+ * @returns {Promise<string[]>}
+ */
+export async function knownSeers(knight) {
+	const own = String(knight.system.seer ?? "").trim();
+	const scene = companyRealm();
+	const found = seersSanctums(scene ? getRealm(scene).realm : null).filter(({ revealed }) => revealed);
+	const index = found.length ? await knightIndex() : null;
+	return [...new Set([own, ...found.map(({ seer }) => seerEntry(index, seer).name)].filter(Boolean))];
 }
 
 /**

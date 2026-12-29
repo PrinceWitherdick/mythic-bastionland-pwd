@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armourCounts, armourTotal, armourWorn, armourUnshielded, displacedArmour, greaterEffectUpdate, greaterEffects, looksWooden, noteBearing, noteNamesShield, noteWithout, npcArmourUnshielded, shieldwallAround, shieldwallBearing, standTogether, withinArmsReach } from "../../module/rules/armour.js";
+import { armourCounts, armourTotal, armourWorn, armourUnshielded, bearsSpear, displacedArmour, greaterEffectUpdate, greaterEffects, looksWooden, noteBearing, noteNamesShield, noteWithout, npcArmourUnshielded, shieldwallAround, shieldwallBearing, spearwallAround, standTogether, withinArmsReach } from "../../module/rules/armour.js";
 
 const piece = (kind, armour = 1, more = {}) => ({ kind, armour, equipped: true, ...more });
 
@@ -242,5 +242,25 @@ describe("greaterEffectUpdate", () => {
 		expect(greaterEffectUpdate("head", { guard: null })).toEqual({ slay: true });
 		expect(greaterEffectUpdate("head", { guard: 2 })).toEqual({ slay: false });
 		expect(greaterEffectUpdate("limb", { guard: 0 })).toBeNull();
+	});
+});
+
+describe("a spearwall (p10)", () => {
+	const SIZE = 100;
+	const at = (name, col, row, spear = true) => ({ name, spear, box: { x: col * SIZE, y: row * SIZE, w: SIZE, h: SIZE } });
+
+	it("is 3 or more side by side who all bear spears", () => {
+		expect(spearwallAround(at("Ada", 0, 0), [at("Bryn", 1, 0), at("Cal", 2, 0)], SIZE)).toEqual({ count: 3, formed: true });
+		expect(spearwallAround(at("Ada", 0, 0), [at("Bryn", 1, 0), at("Cal", 5, 0)], SIZE)).toEqual({ count: 2, formed: false });
+	});
+
+	it("leaves out an archer beside it, and whoever has no spear of their own", () => {
+		expect(spearwallAround(at("Ada", 0, 0), [at("Bryn", 1, 0), at("Archer", 0, 1, false), at("Cal", 2, 0)], SIZE).count).toBe(3);
+		expect(spearwallAround(at("Archer", 0, 1, false), [at("Ada", 0, 0), at("Bryn", 1, 0), at("Cal", 2, 0)], SIZE)).toEqual({ count: 0, formed: false });
+	});
+
+	it("takes the book's pole weapons for spears or similar, and nothing thrown, hafted or merely spiked", () => {
+		for (const name of ["Spear", "Greatspear", "Jagged spear", "Banner-pike", "Crude polearm", "Polearms", "Billhook", "Stout halberd", "Bitterglaive", "Lance", "Elaborate trident", "Bolt-guisarme"]) expect(bearsSpear([{ name }]), name).toBe(true);
+		for (const name of ["Javelin", "Spikehammer", "Spiked mace", "Longaxe", "Staff", "Mace", "Freelancer's knife", ""]) expect(bearsSpear([{ name }]), name).toBe(false);
 	});
 });

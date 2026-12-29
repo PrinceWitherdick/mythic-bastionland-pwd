@@ -6,13 +6,17 @@
  * nor taking Damage drags the whole chooser in behind it.
  */
 
+import { knightTypeFromName, knightTypeKey } from "../rules/creation.js";
 import { OFFERED_FLAG, UNCHOSEN_FLAG, isBlankKnightData, ownershipGivenTo, playerHolding } from "../rules/unchosen-knight.js";
 import { SCORES, clampVirtue } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { inCompany, worldKnights } from "./knights.js";
+import { rookieStart } from "./big-companies.js";
+import { COMPANY_KNIGHT_FLAG, inCompany, worldKnights } from "./knights.js";
+import { followersOf } from "./belonging.js";
 import { makeCompanions, markCompanions } from "./property.js";
 import { timelineJoined } from "./timeline-events.js";
 import { KNIGHT_TYPE, isKnight } from "../rules/knight-types.js";
+import { seenByTable, showJoined } from "./knights-seen.js";
 
 /**
  * Roll each Virtue in order, then GD, with a Start's dice.
@@ -22,8 +26,10 @@ import { KNIGHT_TYPE, isKnight } from "../rules/knight-types.js";
 export async function rollStartScores(start) {
 	const scores = {};
 	const rolls = [];
+	// A Rookie Knight's Virtues come on smaller dice, where the world has them (actions/big-companies.js).
+	const dice = rookieStart(start);
 	for (const key of SCORES) {
-		const roll = await new Roll(key === "guard" ? start.guard : start.virtues).evaluate();
+		const roll = await new Roll(key === "guard" ? dice.guard : dice.virtues).evaluate();
 		rolls.push(roll);
 		scores[key] = key === "guard" ? roll.total : clampVirtue(roll.total);
 	}
@@ -42,7 +48,8 @@ export async function rollStartScores(start) {
  * @returns {Promise<Actor|null>}
  */
 export async function createKnightWithCompanions({ name, update, items, folder = null, type = KNIGHT_TYPE }) {
-	const { made, steed, gone } = await makeCompanions(items, { folder });
+	// A Knight of the Company's is made for the whole table to look at (knights-seen.js), and so is who rides with them.
+	const { made, steed, gone } = await makeCompanions(items, { folder, ...(type === KNIGHT_TYPE ? { ownership: seenByTable() } : {}) });
 	if (steed) update["system.steed"] = steed;
 	const created = await Actor.implementation.create({ name, type, folder, ...foundry.utils.expandObject(update), items: items.filter((item) => !gone.has(item)) });
 	if (created) await markCompanions(made, created);
@@ -57,15 +64,17 @@ export async function createKnightWithCompanions({ name, update, items, folder =
  *   they may start with some (p195).
  * @param {boolean} [details.replacement] They're made in place of a Knight who fell, so start as a
  *   Young Knight-Errant whatever the Company's Start (p195).
+ * @param {boolean} [details.added] They ride with the Company whoever owns them, as a Knight the Referee added does.
  * @returns {Promise<Actor|null>} Null where the actor couldn't be made.
  */
-export async function makeFreshKnight({ name, ownership = null, companyGlory = null, replacement = false }) {
+export async function makeFreshKnight({ name, ownership = null, companyGlory = null, replacement = false, added = false }) {
 	// The folder is left to the Knight-filing hooks, which give every Knight one
 	// of their own inside the Company.
 	const created = await Actor.implementation.create({
 		name,
 		type: "knight",
-		...(ownership ? { ownership } : {})
+		...(ownership ? { ownership } : {}),
+		...(added ? { flags: { [SYSTEM_ID]: { [COMPANY_KNIGHT_FLAG]: true } } } : {})
 	});
 	if (!created) return null;
 	const { openKnightChooser } = await import("../apps/KnightChooser.js");
@@ -83,6 +92,12 @@ export function isUnchosen(actor) {
 }
 
 /**
+ * @param {Actor} actor
+ * @returns {string} Which Knight the Referee said a blank Knight is, such as "Silk": "" where they said none, or for one already chosen.
+ */
+export const presetTypeOf = (actor) => (isUnchosen(actor) ? knightTypeFromName(actor.system.knightType) : "");
+
+/**
  * Show the whole sheet of a Knight made blank, to be filled in by hand. Chosen
  * now, a Knight already given to a player joins the Company.
  * @param {Actor} actor
@@ -92,6 +107,26 @@ export async function fillKnightByHand(actor) {
 	await actor.setFlag(SYSTEM_ID, UNCHOSEN_FLAG, false);
 	await knightJoined(actor);
 	return actor;
+}
+
+/**
+ * Say which Knight a blank Knight is, before anybody rolls them, as where the
+ * players rolled theirs at the table. Kept where a chosen Knight's is, so no
+ * other character can become that Knight meanwhile, and one another character
+ * already is gets refused as it is anywhere (registerDuplicateKnightGuard).
+ * The page stays empty: whoever plays them still rolls their Virtues in the
+ * chooser, which then offers no other Knight. The sheet calls this through
+ * setTheirKnight (knight-gear.js), which gives them that Knight's Property too.
+ * @param {Actor} actor A Knight still to be chosen.
+ * @param {string} knightType Such as "Lantern" or "The Lantern Knight", or "" to leave the choice to the player.
+ * @returns {Promise<boolean>} Whether they're now set as asked.
+ */
+export async function presetKnight(actor, knightType) {
+	if (!game.user.isGM || !isUnchosen(actor)) return false;
+	const type = knightTypeFromName(knightType);
+	const key = knightTypeKey(type);
+	if (key !== knightTypeKey(actor.system.knightType)) await actor.update({ "system.knightType": type });
+	return knightTypeKey(actor.system.knightType) === key;
 }
 
 /**
@@ -106,7 +141,9 @@ export function knightPlayer(actor) {
 /**
  * Give a Knight to one player, in place of whoever held them, for them to
  * choose. They're made that player's character unless the player already has
- * one, and their sheet opens for them, now or when they next join.
+ * one, and their sheet opens for them, now or when they next join. The steed
+ * and the like already made for them (knight-gear.js) go to the same player.
+ * One who joins the Company by it is shown to the rest of the table.
  * @param {Actor} actor
  * @param {string} userId The player, or "" to take the Knight back.
  * @returns {Promise<void>}
@@ -116,9 +153,12 @@ export async function giveKnightTo(actor, userId) {
 	const users = game.users.contents;
 	const previous = knightPlayer(actor);
 	if (previous === userId) return;
+	const rode = inCompany(actor);
 	const ownership = ownershipGivenTo(actor.ownership, userId, users, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
+	const theirs = followersOf(actor);
 	// Replaced whole, so the players who held them lose it rather than keep it by the merge.
-	await actor.update({ ownership }, { diff: false, recursive: false });
+	await Actor.implementation.updateDocuments([actor, ...theirs].map(({ id }) => ({ _id: id, ownership })), { diff: false, recursive: false });
+	if (!rode && inCompany(actor)) await showJoined(actor);
 	await actor.update({ [`flags.${SYSTEM_ID}.${OFFERED_FLAG}`]: userId });
 	const was = game.users.get(previous);
 	if (was?.character?.id === actor.id) await was.update({ character: null });
@@ -128,8 +168,8 @@ export async function giveKnightTo(actor, userId) {
 }
 
 /**
- * A Knight joins the Company, once both chosen and given to a player: on
- * their Timeline thread and the Company's. NPC Knights and Squires never join
+ * A Knight joins the Company, once both chosen and given to a player or added
+ * by the Referee: on their Timeline thread and the Company's. NPC Knights and Squires never join
  * this way, and a Knight still to be chosen joins once they are.
  * @param {Actor|null} actor
  */

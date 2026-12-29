@@ -6,13 +6,15 @@ vi.mock("../../module/actions/attack.js", () => ({
 	joinAttack: vi.fn(async () => null),
 	showRolls: vi.fn()
 }));
-vi.mock("../../module/actions/attack-holders.js", async () => {
+vi.mock("../../module/actions/attack-holders.js", async (importOriginal) => {
+	const { offersFocus } = await importOriginal();
 	const { attackersOf } = await import("../../module/rules/attack.js");
 	const poolRerollers = vi.fn(() => []);
 	const sigilHolders = vi.fn(() => []);
 	// As the real ones find them: among those this user owns, where asked.
 	const found = (list, options) => list.some(({ actor }) => !options?.owned || actor.isOwner);
 	return {
+		offersFocus,
 		attackingActors: (attack, options) => attackersOf(attack).map((uuid) => fromUuidSync(uuid)).filter(Boolean).filter((actor) => !options?.owned || actor.isOwner),
 		poolRerollers,
 		sigilHolders,
@@ -39,13 +41,16 @@ vi.mock("../../module/actions/feats.js", async (importOriginal) => ({
 	postFeat: vi.fn(async () => {})
 }));
 
+vi.mock("../../module/actions/sceptres.js", async (importOriginal) => ({ ...(await importOriginal()), sceptreFeat: vi.fn(() => []), tellSceptreDeny: vi.fn(async () => []) }));
+
 const { confirmDialog, inputDialog } = await import("../../module/apps/ui.js");
 const { payFeat, postFeat, rollFeat } = await import("../../module/actions/feats.js");
 const { joinAttack, showRolls } = await import("../../module/actions/attack.js");
 const { hasSigilHolder, poolRerollers, sigilHolders } = await import("../../module/actions/attack-holders.js");
 const { rollSave } = await import("../../module/actions/saves.js");
 const { takeAttack } = await import("../../module/actions/damage.js");
-const { registerAttackCards } = await import("../../module/chat/attack-card.js");
+const { tellSceptreDeny } = await import("../../module/actions/sceptres.js");
+const { registerAttackCards, saveChange } = await import("../../module/chat/attack-card.js");
 
 /** A Knight or a foe, owned by this user unless said otherwise. */
 const actor = ({ uuid, name, fatigued = false, isOwner = true, knows = true }) => ({
@@ -132,6 +137,7 @@ function renderCard(state, dataset = {}) {
 	return {
 		message,
 		deny: find("deny"),
+		focus: find("focus"),
 		gambit: find("gambit"),
 		join: find("join"),
 		reroll: find("reroll"),
@@ -142,6 +148,57 @@ function renderCard(state, dataset = {}) {
 		click: (action) => listeners.click?.({ target: find(action), preventDefault() {} })
 	};
 }
+
+describe("a Blast's cards, where its attacker Exerted", () => {
+	it("let one Strong Gambit be had among them all, and again once it's taken back", async () => {
+		const make = (id, attackId = "blast-1") => {
+			const message = { id, isOwner: true, flags: { [SYSTEM_ID]: { attack: attackState({ attackId, exerted: true, melee: false }) } } };
+			message.update = vi.fn(async (changes) => {
+				message.flags[SYSTEM_ID].attack = changes[`flags.${SYSTEM_ID}.attack`];
+				await hooks.updateChatMessage(message, { flags: { [SYSTEM_ID]: { attack: {} } } });
+			});
+			return message;
+		};
+		const [one, two, other] = [make("m1"), make("m2"), make("m3", "another")];
+		const stateOf = (message) => message.flags[SYSTEM_ID].attack;
+		game.messages = Object.assign([one, two, other], { get: (id) => [one, two, other].find((message) => message.id === id) });
+		registerAttackCards();
+		expect(await saveChange(one, { type: "gambit", die: 0, key: "repel", strong: "noSave" })).toBe(true);
+		expect(stateOf(one).gambits[0]).toMatchObject({ strong: "noSave", exerted: "Actor.foe" });
+		expect([one, two, other].map((message) => Boolean(stateOf(message).exertHad))).toEqual([false, true, false]);
+		await saveChange(two, { type: "gambit", die: 0, key: "repel", strong: "noSave" });
+		expect(stateOf(two).gambits[0].strong).toBeNull();
+		await saveChange(one, { type: "withdraw", die: 0 });
+		expect(stateOf(two).exertHad).toBe(false);
+		expect(warnings).toEqual([]);
+	});
+});
+
+describe("a Sceptre's Deny", () => {
+	it("weighs the blow of whoever rolled the die, not whoever opened the Attack or shares its ids", async () => {
+		tokens["Scene.s.Token.k"] = { actor: actor({ uuid: "Actor.k", name: "Ser Kay" }) };
+		// Two Tokens of one Actor, each with a sword of the same id.
+		const bandit = (uuid, name) => ({ ...actor({ uuid, name, isOwner: false }), items: new Map([["sword", { type: "weapon", id: "sword", uuid: `${uuid}.sword` }]]) });
+		tokens["Actor.foe"] = bandit("Actor.foe", "Bandit");
+		tokens["Actor.foe2"] = bandit("Actor.foe2", "Bandit 2");
+		const joint = (melee) => attackState({
+			attackerName: "Bandit",
+			melee: !melee,
+			dice: [
+				{ faces: 8, result: 6, label: "d8", item: "sword", deniedBy: null },
+				{ faces: 6, result: 3, label: "d6", item: "sword", actor: "Actor.foe2", melee, deniedBy: null }
+			],
+			joined: [{ actor: "Actor.foe2", name: "Bandit 2" }]
+		});
+		for (const melee of [true, false]) {
+			inputDialog.mockResolvedValueOnce({ denier: "Actor.k", die: "1" });
+			await renderCard(joint(melee)).click("deny");
+			await vi.waitFor(() => expect(tellSceptreDeny).toHaveBeenCalled());
+			expect(tellSceptreDeny).toHaveBeenCalledWith(expect.objectContaining({ uuid: "Actor.k" }), { melee, attackerName: "Bandit 2", weapon: expect.objectContaining({ uuid: "Actor.foe2.sword" }) });
+			tellSceptreDeny.mockClear();
+		}
+	});
+});
 
 describe("the Deny button", () => {
 	it("is live for a target this user owns, and says nothing about it", () => {
@@ -195,6 +252,49 @@ describe("the Deny button", () => {
 		card.hover();
 		expect(card.deny.hidden).toBe(false);
 		expect(card.deny.disabled).toBe(false);
+	});
+});
+
+describe("the Focus button", () => {
+	/** Somebody making the Attack, who knows Focus or doesn't. */
+	const attacker = (uuid, knows, isOwner = true) => (tokens[uuid] = actor({ uuid, name: uuid, knows, isOwner }));
+	const joint = (extra = {}) => attackState({ joined: [{ actor: "Actor.ally", name: "Ally" }], ...extra });
+
+	it("shows for an attacker who knows Focus, Fatigued or not", () => {
+		attacker("Actor.foe", true).system.fatigued = true;
+		expect(renderCard(attackState()).focus.hidden).toBe(false);
+	});
+
+	it("is left out where the attacker doesn't know it, as with a Sceptre that bars it or a Strange Knight", () => {
+		attacker("Actor.foe", false);
+		expect(renderCard(attackState()).focus.hidden).toBe(true);
+		// Nor has a structure's Attack any Feats.
+		tokens["Actor.foe"] = { uuid: "Actor.foe", isOwner: true, system: {} };
+		expect(renderCard(attackState()).focus.hidden).toBe(true);
+	});
+
+	it("weighs itself again as the pointer arrives, since what they wield changes after the card is drawn", () => {
+		let barred = true;
+		attacker("Actor.foe", true).system.knowsFeat = () => !barred;
+		const card = renderCard(attackState());
+		expect(card.focus.hidden).toBe(true);
+		barred = false;
+		card.hover();
+		expect(card.focus.hidden).toBe(false);
+	});
+
+	it("goes by whoever is this user's own in a joint Attack, less anybody Impaired", () => {
+		attacker("Actor.foe", false);
+		attacker("Actor.ally", true);
+		expect(renderCard(joint()).focus.hidden).toBe(false);
+		expect(renderCard(joint({ joined: [{ actor: "Actor.ally", name: "Ally", impaired: true }] })).focus.hidden).toBe(true);
+		attacker("Actor.ally", true, false);
+		expect(renderCard(joint()).focus.hidden).toBe(true);
+	});
+
+	it("goes by anybody making it for somebody who only watches", () => {
+		attacker("Actor.foe", true, false);
+		expect(renderCard(attackState()).focus.hidden).toBe(false);
 	});
 });
 
@@ -555,6 +655,15 @@ describe("an Impair naming a weapon", () => {
 		expect(savedState(card.message).gambits[0].weapon).toEqual({ id: "jaw", name: "Jaws", actor: "Actor.croc" });
 	});
 
+	it("keeps the one named where Focus pays for the Gambit in place of a die (p10)", async () => {
+		game.user.isGM = true;
+		tokens["Actor.foe"] = actor({ uuid: "Actor.foe", name: "Foe" });
+		inputDialog.mockResolvedValue({ gambit: "impair", saveIn: "vig", weapon: "0" });
+		const card = renderCard(attackState());
+		await card.click("focus");
+		expect(savedState(card.message).gambits[0]).toMatchObject({ key: "impair", die: null, weapon: { id: "jaw", name: "Jaws", actor: "Actor.croc" } });
+	});
+
 	it("offers a player only what the foe has been seen attacking with", async () => {
 		inputDialog.mockResolvedValue({ gambit: "impair", saveIn: "vig", weapon: "0" });
 		const card = renderCard(attackState());
@@ -704,7 +813,7 @@ describe("rolling the pool again (p62)", () => {
 		expect(state.dice.map((die) => die.result)).toEqual([5, 2]);
 		expect(state.rerolled).toEqual({ by: "Tal" });
 		expect(card.message.update.mock.calls.at(-1)[0].rolls).toHaveLength(1);
-		expect(showRolls).toHaveBeenCalledOnce();
+		expect(showRolls).toHaveBeenCalledExactlyOnceWith([expect.anything()], card.message);
 		expect(item.update).toHaveBeenCalledWith({ "system.quantity.value": 0 }, expect.anything());
 	});
 

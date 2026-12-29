@@ -1,5 +1,5 @@
 import { WILDERNESS_TABLES_HOOK, getWildernessTables, setWildernessTables, wildernessTableHeadings } from "../actions/wilderness-table.js";
-import { t } from "../chat/cards.js";
+import { t, warn } from "../chat/cards.js";
 import { TERRAIN } from "../rules/realm.js";
 import { SEASONS } from "../rules/time.js";
 import {
@@ -15,10 +15,11 @@ import {
 	isBookTables,
 	nextWildernessRow,
 	normaliseWildernessTables,
+	wildernessBand,
 	wildernessTableNotes
 } from "../rules/wilderness-table.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { confirmDialog, renderWhenIdle, singletonOpener } from "./ui.js";
+import { confirmDelete, confirmDialog, renderWhenIdle, singletonOpener } from "./ui.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -149,6 +150,34 @@ export function readWildernessTables(page) {
 		};
 	});
 	return normaliseWildernessTables({ main, others });
+}
+
+/**
+ * Where a table, or a result of one, is now, where the tables may have changed
+ * while the Referee was asked whether to remove it. It's known by what it says:
+ * where it stood if that still says the same, or else wherever does. The main
+ * table is always the first, and never taken for one of the others.
+ * @typedef {import("../rules/wilderness-table.js").WildernessTable} WildernessTable
+ * @param {WildernessTable[]} was The main table, then the others, as they stood when asked.
+ * @param {WildernessTable[]} now As they stand once answered.
+ * @param {{index: number, at?: number}} place Which table, and which of its results where it's one of those.
+ * @returns {{index: number, at?: number}|null} Null where it's gone, or says something else now.
+ */
+export function foundAgain(was, now, { index, at }) {
+	const find = (before, after, where, first = 0) => {
+		const asked = JSON.stringify(before[where]);
+		if (JSON.stringify(after[where]) === asked) return where;
+		return after.findIndex((each, position) => position >= first && JSON.stringify(each) === asked);
+	};
+	if (at === undefined) {
+		const table = find(was, now, index, 1);
+		return table < 0 ? null : { index: table };
+	}
+	// A result's table is known by when it's rolled, as its other results may have changed.
+	const headings = (tables) => tables.map(({ die, rolls, terrain, seasons }) => ({ die, rolls, terrain, seasons }));
+	const table = index === 0 ? 0 : find(headings(was), headings(now), index, 1);
+	const row = table < 0 ? -1 : find(was[index].rows, now[table].rows, at);
+	return row < 0 ? null : { index: table, at: row };
 }
 
 /**
@@ -289,11 +318,35 @@ export class WildernessTables extends HandlebarsApplicationMixin(ApplicationV2) 
 	 * @param {(all: import("../rules/wilderness-table.js").WildernessTable[]) => void} change Given the main table, then the others.
 	 */
 	async #change(change) {
-		const { main, others } = readWildernessTables(this.#page);
-		const all = [main, ...others];
+		const all = this.#all();
 		change(all);
 		await this.#keep(normaliseWildernessTables({ main: all[0], others: all.slice(1) }));
 		return this.render();
+	}
+
+	/** @returns {WildernessTable[]} The main table, then the others, as they stand in the window. */
+	#all() {
+		const { main, others } = readWildernessTables(this.#page);
+		return [main, ...others];
+	}
+
+	/**
+	 * Ask, then take a table or a result away. The window can be used, drawn
+	 * again or closed while the question is open, so what's removed is what was
+	 * asked about, wherever it is by then, or nothing.
+	 * @param {HTMLElement} target The button pressed.
+	 * @param {{index: number, at?: number}} place Where it stands now, as foundAgain takes it.
+	 * @param {{title: string, message: string}} question
+	 * @param {(all: WildernessTable[], place: {index: number, at?: number}) => void} remove
+	 */
+	async #removeAsked(target, place, question, remove) {
+		const was = this.#all();
+		const confirmed = await confirmDelete(question);
+		if (!confirmed) return;
+		// Still the same button, so the tables haven't been drawn again and it's where it was, whatever has been typed.
+		const found = !this.#page ? null : this.#page.contains(target) ? place : foundAgain(was, this.#all(), place);
+		if (!found) return warn("realm.wilderness.table.changedMeanwhile");
+		return this.#change((all) => remove(all, found));
 	}
 
 	/* -------------------------------------------- */
@@ -307,10 +360,14 @@ export class WildernessTables extends HandlebarsApplicationMixin(ApplicationV2) 
 	}
 
 	/** @this {WildernessTables} */
-	static #onRemoveRow(_event, target) {
+	static async #onRemoveRow(_event, target) {
 		const index = Number(tableOf(target).dataset.table);
 		const at = Number(target.closest("[data-row]").dataset.row);
-		return this.#change((all) => all[index].rows.splice(at, 1));
+		const { from, to } = this.#all()[index].rows[at];
+		await this.#removeAsked(target, { index, at }, {
+			title: t("realm.wilderness.table.removeRowTitle"),
+			message: t("realm.wilderness.table.removeRowConfirm", { numbers: wildernessBand(from, to) })
+		}, (all, place) => all[place.index].rows.splice(place.at, 1));
 	}
 
 	/**
@@ -326,12 +383,10 @@ export class WildernessTables extends HandlebarsApplicationMixin(ApplicationV2) 
 	static async #onRemoveTable(_event, target) {
 		const index = Number(tableOf(target).dataset.table);
 		const name = tableOf(target).querySelector("[data-table-name]").textContent;
-		const confirmed = await confirmDialog({
+		await this.#removeAsked(target, { index }, {
 			title: t("realm.wilderness.table.remove.title"),
-			icon: "fa-solid fa-trash",
 			message: t("realm.wilderness.table.remove.confirm", { name: foundry.utils.escapeHTML(name) })
-		});
-		if (confirmed) await this.#change((all) => all.splice(index, 1));
+		}, (all, place) => all.splice(place.index, 1));
 	}
 
 	/** @this {WildernessTables} */
@@ -341,7 +396,9 @@ export class WildernessTables extends HandlebarsApplicationMixin(ApplicationV2) 
 			icon: "fa-solid fa-book",
 			message: t("realm.wilderness.table.book.confirm")
 		});
-		if (confirmed) await this.#change((all) => all.splice(0, all.length, BOOK_TABLE));
+		if (!confirmed) return;
+		if (!this.#page) return warn("realm.wilderness.table.changedMeanwhile");
+		await this.#change((all) => all.splice(0, all.length, BOOK_TABLE));
 	}
 }
 

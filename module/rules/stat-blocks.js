@@ -13,7 +13,7 @@
 import { FEATS, NPC_SCALES } from "../config.js";
 import { structureKind } from "./structures.js";
 import { capitalise, paragraphs, parentheticals, splitOutside } from "./text.js";
-import { VIRTUES, clampVirtue } from "./virtues.js";
+import { VIRTUES, clampVirtue, track } from "./virtues.js";
 import { afflictionsFromText, immunityFromText, keepsOnFrom } from "./afflictions.js";
 
 const STAT_LINE = /VIG\s*(\d+)\s*,\s*CLA\s*(\d+)\s*,\s*SPI\s*(\d+)\s*,\s*(\d+)\s*GD\b[\s,.;]*/i;
@@ -93,11 +93,12 @@ export function splitCastName(full) {
  */
 const splitTopLevel = (text) => splitOutside(text, /^,/);
 
-const ARMOUR = /^(?:or\s+)?A(\d+)\b\s*(.*)$/i;
+/** "A3", or the word in full with the most it can be, as "Armour 2-4". */
+const ARMOUR = /^(?:or\s+)?A(?:rmour\s+)?(\d+)(\s*[-–]\s*\d+)?\b\s*(.*)$/i;
 
 /**
  * Armour at the start of a line: "A3 (what it is)", or more than one value,
- * such as "A1 in water, A3 on land (why)".
+ * such as "A1 in water, A3 on land (why)" or "Armour 1-3 (why)".
  * @param {string} line
  * @returns {{armour: number, note: string, printed: string, rest: string}|null}
  *   The first value counts. `printed` is the Armour as the book sets it, such
@@ -105,7 +106,7 @@ const ARMOUR = /^(?:or\s+)?A(\d+)\b\s*(.*)$/i;
  */
 export function parseArmour(line) {
 	const parts = splitTopLevel(String(line ?? ""));
-	if (!/^A\d/.test(parts[0] ?? "")) return null;
+	if (!/^A(?:rmour\s+)?\d/.test(parts[0] ?? "")) return null;
 	const end = parts.findIndex((part) => !ARMOUR.test(part));
 	const armourParts = end < 0 ? parts : parts.slice(0, end);
 	const rest = end < 0 ? [] : parts.slice(end);
@@ -121,8 +122,9 @@ export function parseArmour(line) {
 		armourParts[armourParts.length - 1] = last.slice(0, endsAt).trim();
 	}
 
-	const [, value, described] = ARMOUR.exec(armourParts[0]);
-	const note = armourParts.length === 1 ? (/^\((.*)\)$/.exec(described)?.[1] ?? described) : armourParts.join(", ");
+	const [, value, range, described] = ARMOUR.exec(armourParts[0]);
+	// Armour that varies says how in its note, as more than one value does.
+	const note = armourParts.length === 1 && !range ? (/^\((.*)\)$/.exec(described)?.[1] ?? described) : armourParts.join(", ");
 	return { armour: Number(value), note: note.trim(), printed: armourParts.join(", "), rest: rest.join(", ") };
 }
 
@@ -207,6 +209,8 @@ function nameStartIn(before) {
  * @property {string} damage e.g. "2d10".
  * @property {string[]} qualities Keys of QUALITIES.
  * @property {string} note   Anything else in the parenthesis.
+ * @property {string} printed The whole of it as printed, such as "Tail (d8 long)".
+ * @property {true} [bare]  Dice a line starts with, with no parenthesis, as "2d10 trample".
  * @property {true} [or]     Printed after "or", so it's used instead of the attack before it, as the sweep in
  *                           "Stamp (2d10) or swipe (d10 blast)".
  */
@@ -221,33 +225,74 @@ const OR_BETWEEN = /^[\s,;]*or\s*$/i;
 const SAID_OF = /\bnumber\s+of\s+\p{L}+$/iu;
 
 /**
+ * An attack a line starts with that is dice and what they do, with no name
+ * nor parenthesis, as "2d10 trample, never tires".
+ */
+const BARE_ATTACK = /^\s*(\d*d\d+)((?:\s+(?:hefty|long|slow|ranged|blast|trample))+)\s*(?=[,.;]|$)/i;
+
+/** What a sentence says one of a group has or fights with, after their name. */
+const HAS = "(?:has|wields)";
+
+/**
+ * What a sentence says before it comes to the weapon, which is no part of the
+ * weapon's name: when it's used and the scores had then, as "At dusk: VIG 17
+ * and longspear"; what else can be done, as "can lift anything, including her
+ * mallet"; and who has it, as "Brina has a lute".
+ */
+const SENTENCE_LEADS = Object.freeze([
+	/^[^:]*:\s*(?:(?:VIG|CLA|SPI)\s+\d+\s*(?:,|and\b)\s*)*/i,
+	/^.*\bincluding\s+(?:(?:his|her|its|their|an?|the)\s+)?/i,
+	new RegExp(`^(?:\\p{L}[\\p{L}'’-]*\\s+)?${HAS}\\s+(?:an?\\s+)?`, "iu")
+]);
+
+/**
+ * @param {string} name An attack's, as printed.
+ * @returns {string} The weapon alone, without the sentence that leads to it.
+ */
+const weaponIn = (name) => SENTENCE_LEADS.reduce((left, lead) => left.replace(lead, "") || left, name);
+
+/**
  * Find the attacks on a line: a name followed by a parenthesis that starts
- * with dice, such as "Stamp (2d10) or swipe (d10 blast)".
+ * with dice, such as "Stamp (2d10) or swipe (d10 blast)". A weapon named in
+ * the middle of a sentence is called by its own name, and the sentence stays
+ * whole in the line's other text. Dice a line starts with are an attack too,
+ * named for its trample, or by nothing.
  * @param {string} line
+ * @param {object} [options]
+ * @param {boolean} [options.wholeNames] Name such a weapon by its sentence, as was done before.
  * @returns {{attacks: ParsedAttack[], rest: string}} `rest` is the line's other text.
  */
-export function parseAttacks(line) {
+export function parseAttacks(line, { wholeNames = false } = {}) {
 	const text = String(line ?? "");
 	const attacks = [];
 	const leftovers = [];
 	let cursor = 0;
 	let previousClose = 0;
 
+	const bare = BARE_ATTACK.exec(text);
+	if (bare) {
+		const { damage, qualities } = readAttackDetails(bare[0].trim());
+		attacks.push({ name: qualities.has("trample") ? "trample" : "", damage, qualities: [...qualities], note: "", printed: bare[0].trim(), bare: true });
+		cursor = previousClose = bare[0].length;
+	}
 	for (const group of parentheticals(text)) {
 		const details = readAttackDetails(group.inner);
 		if (details) {
 			const nameStart = previousClose + nameStartIn(text.slice(previousClose, group.open));
-			if (SAID_OF.test(text.slice(nameStart, group.open).trim())) {
+			const said = text.slice(nameStart, group.open).trim();
+			if (SAID_OF.test(said)) {
 				previousClose = group.close + 1;
 				continue;
 			}
 			const between = text.slice(cursor, nameStart);
-			leftovers.push(between);
+			const name = wholeNames ? said : weaponIn(said);
+			leftovers.push(name === said ? between : text.slice(cursor, group.open));
 			attacks.push({
-				name: text.slice(nameStart, group.open).trim(),
+				name,
 				damage: details.damage,
 				qualities: [...details.qualities],
 				note: details.notes.join(", "),
+				printed: text.slice(nameStart, group.close + 1).trim(),
 				...(attacks.length && OR_BETWEEN.test(between) ? { or: true } : {})
 			});
 			cursor = group.close + 1;
@@ -267,11 +312,15 @@ const FEAT_NAMES = FEATS.map(({ key }) => key).join("|");
 const FEAT_NAME = new RegExp(FEAT_NAMES, "gi");
 const FEAT_LIST = new RegExp(`\\bcan\\s+((?:${FEAT_NAMES})(?:\\s*(?:,|and|or)\\s*(?:${FEAT_NAMES}))*)\\b`, "i");
 
+/** "Knows all Feats". */
+const EVERY_FEAT = /\bknows?\s+all\s+(?:the\s+)?feats\b/i;
+
 /**
  * @param {string} text
- * @returns {string[]} Feats a line says the character can perform, such as "Can Focus."
+ * @returns {string[]} Feats a line says the character can perform, such as "Can Focus.", or all of them.
  */
 export function featsNamed(text) {
+	if (EVERY_FEAT.test(String(text ?? ""))) return FEATS.map(({ key }) => key);
 	const list = FEAT_LIST.exec(String(text ?? ""))?.[1] ?? "";
 	return [...list.matchAll(FEAT_NAME)].map((match) => match[0].toLowerCase());
 }
@@ -295,8 +344,11 @@ function castScale(name, lines) {
 /** "led by Odrin", the epithet of a Cast entry with a leader of its own. */
 const LED_BY = /^led\s+by\s+(\p{L}[\p{L}'’-]*)/iu;
 
-/** A line about one person rather than the whole group, as "Odrin has a crossbow (2d8)". */
-const HAS_LINE = /^(\p{L}[\p{L}'’-]*)\s+has\b/u;
+/** One person rather than the whole group, from the start of a line or after a comma, as "Odrin has a crossbow (2d8)". */
+const SOMEBODY_HAS = new RegExp(`(?:^|,)\\s*(\\p{L}[\\p{L}'’-]*)\\s+${HAS}\\b`, "gu");
+
+/** A name of one word, as each of a group's in "Lanterns, Brina, Odo". */
+const ONE_NAME = /^\p{Lu}[\p{L}'’-]*$/u;
 
 /** @returns {string} A name's letters in order, so a name printed with two letters swapped still reads as the same. */
 const lettersOf = (name) => [...name.toLowerCase()].sort().join("");
@@ -310,24 +362,49 @@ export function leaderOf(name) {
 }
 
 /**
- * The lines of a stat block that say what its leader has, as "Ordin has a
- * crossbow (2d8)" under "Lantern Militia, led by Odrin": a name may be printed
- * with its letters swapped, as the Misguided Militia's leader's is. Those are
- * the leader's, not the group's: a leader adds their dice only when leading
- * from the front (p11), so they're kept as notes rather than read as the
- * group's weapons or Armour.
+ * @param {string|null} name As printed.
+ * @returns {string[]} Who in a group it names: its leader, or each of them, as in "Lanterns, Brina, Odo".
+ */
+function namedIn(name) {
+	const leader = leaderOf(name);
+	if (leader) return [leader];
+	const names = splitCastName(name).epithet.split(",").map((each) => each.trim());
+	return names.length > 1 && names.every((each) => ONE_NAME.test(each)) ? names : [];
+}
+
+/**
+ * Part what a line says of the whole group from what it says of one of them,
+ * as "Spears (d8), Odrin has a crossbow (2d8)". What follows such a name on
+ * the line is taken as theirs too.
+ * @param {string|null} name The stat block's, as printed.
+ * @param {string} line
+ * @returns {{own: string, theirs: string}} Either may be blank.
+ */
+function partLine(name, line) {
+	const text = String(line ?? "").trim();
+	const keys = new Set(namedIn(name).map(lettersOf));
+	const match = keys.size ? [...text.matchAll(SOMEBODY_HAS)].find(([, who]) => keys.has(lettersOf(who))) : null;
+	if (!match) return { own: line, theirs: "" };
+	return { own: text.slice(0, match.index).trim(), theirs: text.slice(match.index).replace(/^[,\s]+/, "") };
+}
+
+/**
+ * What a stat block's lines say one of a group has, as "Ordin has a crossbow
+ * (2d8)" under "Lantern Militia, led by Odrin", or under a group whose name
+ * lists everybody in it: a name may be printed with its letters swapped, as
+ * the Misguided Militia's leader's is. Those are theirs, not the group's: a
+ * leader adds their dice only when leading from the front (p11), so they're
+ * kept as notes rather than read as the group's weapons or Armour.
  * @param {{name?: string|null, lines?: string[]}} block
  * @returns {string[]}
  */
-export function leaderLines({ name = null, lines = [] }) {
-	const leader = leaderOf(name);
-	if (!leader) return [];
-	const key = lettersOf(leader);
-	return lines.filter((line) => {
-		const who = HAS_LINE.exec(String(line ?? "").trim())?.[1];
-		return Boolean(who) && lettersOf(who) === key;
-	});
-}
+export const leaderLines = ({ name = null, lines = [] }) => lines.map((line) => partLine(name, line).theirs).filter(Boolean);
+
+/**
+ * @param {{name?: string|null, lines?: string[]}} block
+ * @returns {string[]} Its lines without what leaderLines finds.
+ */
+export const groupLines = ({ name = null, lines = [] }) => lines.map((line) => partLine(name, line).own).filter(Boolean);
 
 /**
  * Actor data for an NPC from a stat block. Scores the stat block doesn't give
@@ -340,11 +417,11 @@ export function leaderLines({ name = null, lines = [] }) {
  * @param {string[]} [block.lines] What follows the stats, one written line each.
  * @param {object} [options]
  * @param {string} [options.attackName] Names an attack printed without one.
+ * @param {boolean} [options.wholeNames] As parseAttacks takes it.
  * @returns {{name: string, system: object, items: object[]}}
  */
-export function npcFromStatBlock({ name, stats = null, lines = [] }, { attackName = "Attack" } = {}) {
+export function npcFromStatBlock({ name, stats = null, lines = [] }, { attackName = "Attack", wholeNames = false } = {}) {
 	const { name: shortName, epithet } = splitCastName(name);
-	const track = (value) => ({ value, max: value });
 	const system = {
 		epithet,
 		armour: 0,
@@ -360,11 +437,15 @@ export function npcFromStatBlock({ name, stats = null, lines = [] }, { attackNam
 
 	const items = [];
 	const notes = [];
-	const leaders = new Set(leaderLines({ name, lines }));
 	let armourRead = false;
-	for (const line of lines) {
-		if (leaders.has(line)) {
-			notes.push(line.trim());
+	const parts = lines.flatMap((line) => {
+		const { own, theirs } = partLine(name, line);
+		return [{ line: own, theirs: false }, { line: theirs, theirs: true }];
+	});
+	for (const { line, theirs } of parts) {
+		if (!line) continue;
+		if (theirs) {
+			notes.push(line);
 			continue;
 		}
 		if (STRUCTURE.test(line)) system.structure = true;
@@ -379,9 +460,10 @@ export function npcFromStatBlock({ name, stats = null, lines = [] }, { attackNam
 		}
 		if (!text) continue;
 
-		const { attacks, rest } = parseAttacks(text);
+		const { attacks, rest } = parseAttacks(text, { wholeNames });
 		for (const attack of attacks) {
-			const weapon = weaponData(attack, attackName);
+			// A thing with no scores is its own weapon, where its line starts with dice alone.
+			const weapon = weaponData(attack, attack.bare && !stats && shortName ? shortName : attackName);
 			// Attacks printed with "or" between them are one or the other, never together.
 			if (attack.or) {
 				const before = items.at(-1);
@@ -397,10 +479,9 @@ export function npcFromStatBlock({ name, stats = null, lines = [] }, { attackNam
 
 	system.notes = paragraphs(...notes);
 	// Only said where the stat block says so, so data from before stays as it was.
-	const said = notes.join(" ");
-	const immunity = immunityFromText(said);
+	const immunity = notes.map(immunityFromText).find(Boolean);
 	if (immunity) system.immunity = immunity;
-	const inflicts = afflictionsFromText(said, shortName);
+	const inflicts = afflictionsFromText(notes.join(" "), shortName);
 	if (inflicts.length) system.inflicts = inflicts.map((affliction, index) => ({ id: `inflicts${index}`, ...affliction }));
 	return { name: shortName, system, items };
 }

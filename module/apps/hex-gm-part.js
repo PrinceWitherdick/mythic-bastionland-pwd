@@ -15,7 +15,10 @@ import {
 	writeHexSecret
 } from "../actions/hex-lore.js";
 import { hexJournalsOn, openHexJournal } from "../actions/hex-journals.js";
-import { domainsRuling, grantHolding, rulersOf } from "../actions/holding-ruler.js";
+import { hideHexPicture } from "../actions/hex-shared.js";
+import { addHexPicture, hexPicturesContext, removeHexPicture, showHexPictureToPlayers, writeHexPictureCaption } from "../actions/hex-pictures.js";
+import { domainsRuling, grantHolding, isVacant, openHoldingDomain, rulersOf } from "../actions/holding-ruler.js";
+import { holdingThreadView, progressRoll, stepHoldingThread, threadRoll, writeHoldingThread } from "../actions/holding-threads.js";
 import { getHexVisits, heldBackFrom, markHexVisited } from "../actions/journey.js";
 import { landmarkOfferView, markBridgeWon, renameLandmark, rerollLandmarkName, takeLandmarkOffer } from "../actions/landmarks.js";
 import { viewAndShowHex } from "../actions/travels.js";
@@ -26,10 +29,12 @@ import { calendarLabel, getCalendar, momentLabel } from "../actions/calendar.js"
 import { castActors, castKey } from "../actions/myth-cast.js";
 import { getRealm, sceneGeometry } from "../actions/realm.js";
 import { hexFoggedForPlayers, realmFogOn, toggleRealmFogAt } from "../actions/realm-fog.js";
-import { rollRefereeTable } from "../actions/referee-rolls.js";
+import { rollLocalMood } from "../actions/local-mood.js";
+import { anySites, chooseSitesHere, sitesInHex } from "../actions/site-hex.js";
+import { newSite, readSite, siteFoundWords } from "../actions/sites.js";
 import { realmKnown, secretsKeptOn } from "../actions/solo.js";
 import { findCompany, wildernessRoll } from "../actions/wilderness.js";
-import { mythLookup, seerEntry, withPage } from "../book-art/art-index.js";
+import { mythLookup, seerEntry, sparkTablesOf, withPage } from "../book-art/art-index.js";
 import { t } from "../chat/cards.js";
 import { hexTarget, ringHexesOnHover } from "../chat/hex-target.js";
 import { isTableRoll } from "../rules/book-art.js";
@@ -39,8 +44,9 @@ import { toldState } from "../rules/hex-shared.js";
 import { MAX_SPARK_NAME, MAX_SPARK_PROMPT, sparkBatches } from "../rules/hex-lore.js";
 import { gatherCast } from "../rules/myth-cast.js";
 import { CIVILISATION_PAGE, PEOPLE_PAGE, personView } from "../rules/people.js";
-import { rulingHolding } from "../rules/dominion.js";
+import { nearestHoldings, rulingHolding } from "../rules/dominion.js";
 import { GUARDED_LANDMARK, OMEN_COUNT, PAIRED_LANDMARK, SEASONAL_LANDMARK, TERRAIN, featureAt, holdingName, seerReference, terrainAt } from "../rules/realm.js";
+import { escapeHTML, listed } from "../rules/text.js";
 import { makeSeer } from "../actions/seers.js";
 import { hexKey, parseHexKey, sameHex } from "../rules/realm-geometry.js";
 import { HEX_FEATURE_ACTIONS } from "./hex-edit.js";
@@ -49,7 +55,7 @@ import { openHexEditor } from "./HexEditor.js";
 import { wirePersonRename } from "./hex-rename.js";
 import { openRollPerson } from "./RollPerson.js";
 import { openSeerChooser } from "./SeerChooser.js";
-import { inputDialog } from "./ui.js";
+import { confirmDelete, inputDialog, pictureOf } from "./ui.js";
 
 /**
  * The Lay of the Land (p19): the GM's own part of a hex, at the foot of the
@@ -111,6 +117,22 @@ export function sparkTab(spark, holding) {
 	return "land";
 }
 
+/**
+ * Put the Lay of the Land back on the tab it was left on, as a window opened
+ * again after a reload does. A tab it doesn't have is left as it opens.
+ * @param {HexGmState} state
+ * @param {{tab?: unknown, showing?: unknown}|null|undefined} kept The tab last chosen, and the one the hex was on.
+ * @param {string|null} [key] The key of the hex it opens on, which comes back on the tab it was on.
+ */
+export function restoreHexGmTab(state, kept, key = null) {
+	const known = (tab) => HEX_GM_TABS.some((each) => each.key === tab);
+	if (known(kept?.tab)) state.tab = kept.tab;
+	if (key && known(kept?.showing)) {
+		state.drawn = key;
+		state.showing = kept.showing;
+	}
+}
+
 /** What stands in a hex, in the order its tab is opened on: a Myth first, then a Holding, then a Landmark. */
 const STANDING_TABS = Object.freeze(["myth", "holding", "landmark"]);
 
@@ -157,7 +179,8 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 	// dated when it was made. Newest first, all of them.
 	const kept = record?.sparks ?? [];
 	const under = (tab) => kept.filter((spark) => sparkTab(spark, holding) === tab);
-	const people = under("people").map(sparkView).reverse();
+	const peopleTables = sparkTablesOf(index, PEOPLE_PAGE)?.tables ?? [];
+	const people = under("people").map((spark) => sparkView(spark, peopleTables)).reverse();
 	const land = keptRolls(under("land"));
 	const held = holding ? keptRolls(under("holding")) : null;
 	const shown = { people: true, land: true, myth: Boolean(myth), landmark: Boolean(landmark), holding };
@@ -207,6 +230,8 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 		note: record?.note ?? "",
 		// Kept beside the note, and never told.
 		secret: record?.secret ?? "",
+		// The Referee's pictures of the hex, each shown to the players or not.
+		pictures: hexPicturesContext(scene, hex, record),
 		// Telling the players of a hex in the fog offers to lift it as well, never by itself.
 		told: { ...toldContext(record?.note ?? "", view.told), liftFog: fogged === true },
 		// The fog's own button, beside the visits, while the Realm has it on.
@@ -224,18 +249,33 @@ export function hexGmContext({ scene, hex, view, index, state }) {
 		})),
 		people,
 		land,
-		// A Holding's Local Mood is rolled as the Company arrives (p18).
+		// A Holding's Local Mood is rolled as the Company arrives (p18), and what it last was is kept to read again.
 		holding: held,
-		// Who rules the Holding (p20), and the offer to grant it to a Knight.
+		mood: holding ? moodContext(record?.mood) : null,
+		// Who rules the Holding (p20), its Domain's sheet, and the offer to grant it to a Knight.
 		ruler: holding ? rulerContext(scene, holdingHere) : null,
+		// What unfolds at the Holding while the Company is at court, where Holding Threads are in use.
+		thread: holding ? holdingThreadView(scene, holdingHere) : null,
 		// Out in the wilderness, the nearest Holding's rule (p20).
 		ruledFrom: holding ? null : ruledFrom(scene, entry.realm, g, hex),
 		// What the table has left open here: favours, contacts and unsettled situations tied to this hex.
 		threads: threadsInHex(scene, hex).map((thread) => threadView(thread)),
+		// The Sites in this hex, and whether there's any in the world to put here.
+		sites: sitesInHex(scene, hex).map((entry) => ({ uuid: entry.uuid, name: entry.name, found: siteFoundWords(readSite(entry)) })),
+		anySites: anySites(),
 		notice,
 		forget: hexForgetContext(scene, hex, { lore: record, visits })
 	};
 }
+
+/**
+ * How things stood at the Holding when its Local Mood was last rolled.
+ * @param {import("../rules/hex-lore.js").HexMood|undefined} mood
+ * @returns {{text: string, when: string|null}|null} Null where it was never rolled here.
+ */
+const moodContext = (mood) => (mood
+	? { text: t(`refereeRolls.tables.mood.results.${mood.result}`), when: mood.when ? momentLabel(mood.when) : null }
+	: null);
 
 /**
  * Under the GM's note, whether the players' last telling still reads as the
@@ -286,6 +326,8 @@ function mythContext(scene, myth, index) {
 		none: myth.omen <= 0,
 		all: myth.omen >= OMEN_COUNT,
 		omens,
+		// A rule about all its Omens; played alone, unread until the first of them is met.
+		omensNote: solo && myth.omen <= 0 ? null : entry?.omensNote || null,
 		// Each of the Cast by name, opening the first actor made of them; anyone dropped in by hand after them.
 		cast: [
 			...members.map((member) => ({ name: member.name, uuid: member.actors[0]?.uuid ?? null })),
@@ -314,21 +356,29 @@ function seerContext(seer, index) {
  * or else by the ruler its sheet names.
  * @param {Scene} scene
  * @param {{id: string|null}} holding
- * @returns {{rulers: object[], grant: string}|null} Null for a Holding not yet on the map as a Tile, which nothing can be given.
+ * @returns {{rulers: object[], domain: {label: string, hint: string}, grant: string}|null} Null for a Holding not yet on the map as a Tile, which nothing can be given.
  */
 function rulerContext(scene, holding) {
 	if (!holding.id) return null;
-	const rulers = rulersOf(scene, holding).map(({ domain, knight }) => ({
+	const ruling = rulersOf(scene, holding);
+	const rulers = ruling.map(({ domain, knight }) => ({
 		domain: { uuid: domain.uuid, name: domain.name },
 		knight: knight ? { uuid: knight.uuid, name: knight.name } : null,
 		named: knight ? null : String(domain.system.ruler ?? "").trim() || null
 	}));
-	return { rulers, grant: t(rulers.length ? "hexGm.ruler.change" : "hexGm.ruler.grant") };
+	return {
+		rulers,
+		domain: rulers.length
+			? { label: t("hexGm.ruler.openDomain"), hint: t("hexGm.ruler.openDomainHint") }
+			: { label: t("hexGm.ruler.makeDomain"), hint: t("hexGm.ruler.makeDomainHint") },
+		grant: t(ruling.every(isVacant) ? "hexGm.ruler.grant" : "hexGm.ruler.change")
+	};
 }
 
 /**
  * Whose rule a wilderness hex falls under: the nearest Holding's (p20), and the
- * Domain ruling it where there is one.
+ * Domain ruling it where there is one. As near to two Holdings as to one, it's
+ * disputed between them, and the line says so and whose lands it's counted in.
  * @param {Scene} scene
  * @param {object} realm
  * @param {object} g
@@ -340,6 +390,11 @@ function ruledFrom(scene, realm, g, hex) {
 	if (!holding) return null;
 	const domains = domainsRuling(scene, holding).map((domain) => domain.name);
 	const name = holdingName(holding, t);
+	const rivals = nearestHoldings(realm, g, hex);
+	if (rivals.length > 1) {
+		const others = rivals.filter((each) => each !== holding).map((each) => holdingName(each, t));
+		return t("hexGm.ruledFrom.disputed", { holding: name, others: listed(others, game.i18n.lang) });
+	}
 	return domains.length ? t("hexGm.ruledFrom.domain", { holding: name, domain: domains.join(", ") }) : t("hexGm.ruledFrom.holding", { holding: name });
 }
 
@@ -350,7 +405,7 @@ function ruledFrom(scene, realm, g, hex) {
  */
 function keptRolls(sparks) {
 	const goes = sparkBatches(sparks).reverse().map((batch) => {
-		const shown = batch.map(sparkView).reverse();
+		const shown = batch.map((spark) => sparkView(spark)).reverse();
 		return { ids: shown.map(({ id }) => id).join(","), when: shown[0].when, sparks: shown };
 	});
 	return { goes, count: sparks.length };
@@ -361,7 +416,8 @@ const rolledLegend = (when) => (when ? t("hexGm.editGo.legend", { when: calendar
 
 /**
  * Edit one go of rolls from the pen on its row: each roll's words in a box, a
- * box to tick to forget it, and one to forget the lot.
+ * box to tick to forget it, and one to forget the lot. Forgetting asks first,
+ * and on a no the rolls are kept, reworded as they were typed.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
  * @param {string[]} ids
@@ -383,15 +439,50 @@ async function editGo(scene, hex, ids) {
 		ok: { label: t("hexGm.editGo.save"), icon: "fa-solid fa-check" }
 	});
 	if (!data) return;
+	const ticked = sparks.filter(({ id }) => data[`forget-${id}`]);
+	const sure = ticked.length > 0 && await confirmDelete({
+		title: t("hexGm.editGo.forgetTitle"),
+		message: escapeHTML(t("hexGm.editGo.forgetConfirm", { rolls: listed(ticked.map(({ table }) => table), game.i18n.lang) }))
+	});
 	return editHexSparks(scene, hex, {
 		prompts: Object.fromEntries(sparks.map(({ id }) => [id, String(data[`prompt-${id}`] ?? "")])),
-		forget: sparks.filter(({ id }) => data[`forget-${id}`]).map(({ id }) => id)
+		forget: sure ? ticked.map(({ id }) => id) : []
+	});
+}
+
+/** Edit This Person's Delete button. */
+const DELETE_PERSON = "deletePerson";
+
+/**
+ * Have Edit This Person's Delete ask before it deletes, over the window: on a
+ * no, the window stays as it was, with whatever was typed in it. Foundry would
+ * close it at the press, so the press never reaches it.
+ * @param {{element: HTMLElement, close: () => Promise<unknown>}} dialog
+ * @param {string} name The person's, empty for one unnamed.
+ * @param {() => Promise<unknown>} forget
+ */
+function wireDeletePerson(dialog, name, forget) {
+	const button = dialog.element.querySelector(`button[data-action="${DELETE_PERSON}"]`);
+	button?.addEventListener("click", async (event) => {
+		event.stopPropagation();
+		button.disabled = true;
+		try {
+			const sure = await confirmDelete({
+				title: t("hexGm.editPerson.deleteTitle"),
+				message: escapeHTML(name ? t("hexGm.editPerson.deleteConfirm", { name }) : t("hexGm.editPerson.deleteUnnamed"))
+			});
+			if (!sure) return;
+			await forget();
+			await dialog.close();
+		} finally {
+			button.disabled = false;
+		}
 	});
 }
 
 /**
- * Edit a person kept here from the pen on their row: their name, each trait,
- * what they've heard, and a box to tick to forget them. A roll under People
+ * Edit a person kept here from the pen on their row: their name, each trait
+ * and what they've heard, with a button beside Save to delete them. A roll under People
  * that isn't a whole person, such as one People table rolled on its own, is
  * edited as a go of one roll.
  * @param {Scene} scene
@@ -415,10 +506,12 @@ async function editPerson(scene, hex, id) {
 			traits: person.traits.map(({ label, text }, index) => ({ index, label, text })),
 			heard: person.heard
 		},
-		ok: { label: t("hexGm.editGo.save"), icon: "fa-solid fa-check" }
+		ok: { label: t("hexGm.editGo.save"), icon: "fa-solid fa-check" },
+		// Not a submit button, so Enter in a box only ever saves.
+		buttons: [{ action: DELETE_PERSON, type: "button", label: t("hexGm.editPerson.delete"), icon: "fa-solid fa-trash", class: "bastionland-dialog__delete" }],
+		render: (_event, dialog) => wireDeletePerson(dialog, person.name, () => forgetHexSpark(scene, hex, id))
 	});
 	if (!data) return;
-	if (data.forget) return forgetHexSpark(scene, hex, id);
 	return editHexPerson(scene, hex, id, {
 		name: String(data.name ?? ""),
 		traits: person.traits.map((_trait, index) => String(data[`trait-${index}`] ?? "")),
@@ -457,8 +550,8 @@ function pairContext(scene, realm, known, pond) {
 }
 
 /**
- * Write one field of the GM's part as it's changed: the note, the secrets, the
- * Landmark's name, or whether a Bridge's Knight is beaten.
+ * Write one field of the GM's part as it's changed: the note, the secrets, a
+ * picture's caption, the Landmark's name, or whether a Bridge's Knight is beaten.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
  * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} field
@@ -468,6 +561,7 @@ export function writeHexGmField(scene, hex, field) {
 	const { name, value } = field;
 	if (name === "note") return writeHexNote(scene, hex, value ?? "");
 	if (name === "secret") return writeHexSecret(scene, hex, value ?? "");
+	if (name?.startsWith("captions.")) return writeHexPictureCaption(scene, hex, name.slice("captions.".length), value ?? "");
 	if (name === "landmarkName") return renameLandmark(scene, hex, String(value ?? "").trim());
 	if (name === "landmarkWon") return markBridgeWon(scene, hex, Boolean(field.checked));
 }
@@ -487,7 +581,8 @@ export function wireHexGmPart(root, { scene, hex, state }) {
 	wireHexGmTabs(part, state);
 	wireToldState(part);
 	// The chip for a Pond's partner rings that hex on the map while the pointer is over it.
-	if (part.querySelector("[data-pair-hex]")) ringHexesOnHover(part, "[data-pair-hex]", (chip) => ({ scene, hex: parseHexKey(chip.dataset.pairHex) }));
+	const pairChip = "[data-action='showPairedHex']";
+	if (part.querySelector(pairChip)) ringHexesOnHover(part, pairChip, (chip) => ({ scene, hex: parseHexKey(chip.dataset.hexTarget) }));
 	part.addEventListener("change", (event) => {
 		const field = event.target;
 		if (!field?.name) return;
@@ -595,7 +690,7 @@ export const HEX_GM_ACTIONS = Object.freeze({
 	wilderness: ({ scene, hex }) => wildernessRoll({ scene, hex }),
 	// Gathering Folklore, searching, or what a vantage point shows, whichever the button names (p19).
 	act: ({ scene, hex }, target) => takeExplorationAct(target.dataset.act, { scene, hex }),
-	mood: () => rollRefereeTable("mood"),
+	mood: ({ scene, hex, state }) => rollOnce(state, () => rollLocalMood(scene, hex)),
 	editGo: ({ scene, hex }, target) => editGo(scene, hex, (target.dataset.sparks ?? "").split(",").filter(Boolean)),
 	editPerson({ scene, hex }, target) {
 		const { spark } = target.dataset;
@@ -607,11 +702,24 @@ export const HEX_GM_ACTIONS = Object.freeze({
 		const liftFog = Boolean(target.closest("[data-told-say]")?.querySelector('[name="tellLiftsFog"]')?.checked);
 		return tellPlayersAboutHex({ scene, hex, note, liftFog });
 	},
+	// The Referee's pictures of the hex: one more chosen, one shown to the players or taken back, one taken away.
+	addPicture: ({ scene, hex }) => addHexPicture(scene, hex),
+	// A caption typed just before the click is written first: its box's change comes before the click, and each write waits for the one before.
+	showPicture: ({ scene, hex }, target) => showHexPictureToPlayers(scene, hex, pictureOf(target)),
+	hidePicture: ({ scene, hex }, target) => hideHexPicture(scene, hex, pictureOf(target)),
+	async removePicture({ scene, hex }, target) {
+		const id = pictureOf(target);
+		const sure = await confirmDelete({ title: t("pictures.removeTitle"), message: t("hexPictures.removeConfirm") });
+		return sure ? removeHexPicture(scene, hex, id) : false;
+	},
 	// Lift the Fog of War from this hex, or let it back over it.
 	toggleFog: ({ scene, hex }) => toggleRealmFogAt(scene, hex),
 	// Leave something open in this hex, or settle what was: the Toolkit's change draws Places again (THREADS_CHANGED_HOOK).
 	leaveOpenHere: ({ scene, hex }) => leaveOpen({ scene, hex, tied: true }),
 	settleThreadHere: (at, target) => settleThread(target.closest("[data-thread-id]")?.dataset.threadId),
+	// The Sites in this hex: a new one drawn here, or those already made put here or taken out.
+	newSiteHere: ({ scene, hex }) => newSite({ scene, hex }),
+	chooseSitesHere: ({ scene, hex }) => chooseSitesHere(scene, hex),
 	hexJournal: ({ scene, hex }) => openHexJournal(scene, hex),
 	markVisited: ({ scene, hex }) => markHexVisited(scene, hex),
 	// Name the Landmark here from the prompt a random page prints for its type (p14, p179).
@@ -626,7 +734,7 @@ export const HEX_GM_ACTIONS = Object.freeze({
 	},
 	// Go to the Pond this one leads to: on the map, and in Places.
 	async showPairedHex({ scene }, target) {
-		const at = parseHexKey(target.dataset.pairHex);
+		const at = parseHexKey(target.dataset.hexTarget);
 		if (!at) return;
 		// Imported here, as Places draws this part.
 		if (await viewAndShowHex(scene, at)) (await import("./TravelsPlaces.js")).openHex({ scene, hex: at });
@@ -643,6 +751,13 @@ export const HEX_GM_ACTIONS = Object.freeze({
 		if (isOwnRecord(seer)) return makeSeer({ roll: ownRef(seer.own) });
 		return isTableRoll(seer) ? makeSeer({ roll: seerReference(seer).roll }) : null;
 	},
+	// The Holding's Thread: written or changed, an Omen stepped by hand, and its two rolls.
+	writeThread: ({ scene, hex }) => writeHoldingThread(scene, hex),
+	threadStep: ({ scene, hex }, target) => stepHoldingThread(scene, hex, Number(target.dataset.step) || 0),
+	threadRoll: ({ scene, hex, state }) => rollOnce(state, () => threadRoll(scene, hex)),
+	progressRoll: ({ scene, hex, state }) => rollOnce(state, () => progressRoll(scene, hex)),
+	// The sheet of the Domain ruling the Holding here, made first where it has none. Two clicks make one.
+	openDomain: ({ scene, hex, state }) => rollOnce(state, () => openHoldingDomain(scene, hex)),
 	// Grant the Holding here to a Knight, through their Domain (p20).
 	grantHolding: ({ scene, hex }) => grantHolding(scene, hex),
 	// A sheet named in the part: one of the Cast, or the Knight or Domain ruling a Holding.

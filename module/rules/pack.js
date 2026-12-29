@@ -1,4 +1,5 @@
 import { combineDice, harmBarred, newAttackState, poolShare, shareOf, sortDice } from "./attack.js";
+import { lastingOf } from "./lasting-dice.js";
 
 /*
  * A Pack card: an Attack gathered before it's rolled, since everybody
@@ -7,8 +8,9 @@ import { combineDice, harmBarred, newAttackState, poolShare, shareOf, sortDice }
  * them roll at once into an ordinary Attack card. Where somebody's Ability
  * joins dice into bigger ones, the dice of anybody there may be joined (p56).
  * What the Attack uses up (a thrown weapon, an Ability's use, dice kept for
- * the fight) is spent only once it's rolled, so a Pack called off spends
- * nothing; a Smite's Save, already rolled, is paid for as it's made.
+ * the fight, a die for one blow only, what they paid to Exert for) is spent
+ * only once it's rolled, so a Pack called off spends nothing; a Smite's Save,
+ * already rolled, is paid for as it's made.
  */
 
 /**
@@ -33,6 +35,9 @@ import { combineDice, harmBarred, newAttackState, poolShare, shareOf, sortDice }
  * @property {boolean} shatters The weapons are shattered as it lands, as a lance in a charge (p92).
  * @property {string[]} abilities Ids of the Abilities used, which spend a use, or are ready again.
  * @property {{faces: number, label: string}[]} keep Bonus dice kept with them for the rest of the fight.
+ * @property {import("./lasting-dice.js").LastingDie[]} once Dice theirs for one blow only, which this one has.
+ * @property {string|boolean} exert What they paid to Exert for is had with it: which payment, as the Knight's flag
+ *   keeps it, so one paid for since is left alone. False for none.
  *
  * @typedef {object} PackState What a Pack card remembers.
  * @property {string} attackId
@@ -48,7 +53,7 @@ import { combineDice, harmBarred, newAttackState, poolShare, shareOf, sortDice }
  */
 
 /** What a share uses up when it spends nothing. */
-const NO_SPEND = Object.freeze({ items: [], shatters: false, abilities: [], keep: [] });
+const NO_SPEND = Object.freeze({ items: [], shatters: false, abilities: [], keep: [], once: [], exert: false });
 
 /** The flag a Pack card's state is kept under. */
 export const PACK_FLAG = "pack";
@@ -103,7 +108,9 @@ function spendFrom(spend) {
 		items: ids(spend.items),
 		shatters: Boolean(spend.shatters),
 		abilities: ids(spend.abilities),
-		keep: (Array.isArray(spend.keep) ? spend.keep : []).filter(packDie).map(({ faces, label }) => ({ faces, label }))
+		keep: (Array.isArray(spend.keep) ? spend.keep : []).filter(packDie).map(({ faces, label }) => ({ faces, label })),
+		once: lastingOf(spend.once),
+		exert: typeof spend.exert === "string" && spend.exert ? spend.exert : Boolean(spend.exert)
 	};
 }
 
@@ -153,6 +160,20 @@ export const packJoinsDice = (pack) => Boolean(pack) && packCombines(pack) && pa
  * @returns {number[]} Indexes into its shares.
  */
 export const unspentShares = (pack) => (pack?.message ? pack.shares.map((_share, index) => index).filter((index) => !pack.spent.includes(index)) : []);
+
+/**
+ * What somebody has put into Packs still waiting to be rolled, which no other
+ * Attack of theirs can have too. Rolled, it's spent; called off, it's theirs again.
+ * @param {(PackState|null|undefined)[]} packs Every Pack card's state.
+ * @param {string} actor Their UUID.
+ * @returns {{once: import("./lasting-dice.js").LastingDie[], exert: (string|boolean)[]}} Dice theirs for one
+ *   blow only, and which payments to Exert.
+ */
+export function heldByPacks(packs, actor) {
+	const spends = packs.filter((pack) => pack && !pack.calledOff && !pack.message)
+		.flatMap((pack) => pack.shares.filter((share) => share.actor === actor).map((share) => share.spend));
+	return { once: spends.flatMap((spend) => spend.once ?? []), exert: spends.map((spend) => spend.exert).filter(Boolean) };
+}
 
 /**
  * @param {PackState} pack

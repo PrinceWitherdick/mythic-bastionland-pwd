@@ -14,6 +14,7 @@ import {
 	knightVerseFromItems,
 	mythTableFromItems,
 	mythTextFromItems,
+	pageFile,
 	pickPageArt,
 	paintedImages,
 	rgbaPixels,
@@ -296,6 +297,7 @@ describe("mythTextFromItems", () => {
 		expect(mythTextFromItems(page)).toEqual({
 			verse: ["Wax that weeps and wicks that sing", "Light the way for those who cling"],
 			omens: ["A guttering candle on the road.", "A procession of lanterns winds toward the hill."],
+			omensNote: "",
 			cast: [
 				{
 					name: "The Lamplighter, Warden of Wicks",
@@ -324,11 +326,24 @@ describe("mythTextFromItems", () => {
 		expect(mythTextFromItems(page)).toEqual({
 			verse: null,
 			omens: ["A warm draught."],
+			omensNote: "",
 			cast: [{ name: "Frost Warden", stats: { vig: 9, cla: 9, spi: 9, guard: 4 }, lines: [] }],
 			castNote: "Chosen by the season.",
 			table: null,
 			prompts: null
 		});
+	});
+
+	it("keeps text above the first Omen as a note about them all", () => {
+		const page = [
+			...headings,
+			body("After Omen 2 the bells ring, and the", 11, 80, 354, 200),
+			body("Company must answer.", 11, 90, 343, 100),
+			body("1.", 11, 71, 320, 9),
+			body("A warm draught.", 11, 88, 320, 90),
+			body("Rises at dusk.", 11, 88, 309, 90)
+		];
+		expect(mythTextFromItems(page)).toMatchObject({ omens: ["A warm draught. Rises at dusk."], omensNote: "After Omen 2 the bells ring, and the Company must answer." });
 	});
 
 	it("gives up without its column headings", () => {
@@ -576,7 +591,7 @@ describe("names and files", () => {
 			file: "knights/1-01-lantern-warden.webp"
 		});
 		expect(artFile("seer", 6, 12, null, "png").file).toBe("seers/6-12-seer.png");
-		expect(artDirectories()).toEqual([ART_ROOT, `${ART_ROOT}/knights`, `${ART_ROOT}/seers`, `${ART_ROOT}/myths`, `${ART_ROOT}/knight-tokens`]);
+		expect(artDirectories()).toEqual([ART_ROOT, `${ART_ROOT}/knights`, `${ART_ROOT}/seers`, `${ART_ROOT}/myths`, `${ART_ROOT}/knight-tokens`, `${ART_ROOT}/knight-pages`]);
 	});
 
 	it("names a Knight's token like their portrait, in its own folder", () => {
@@ -586,6 +601,14 @@ describe("names and files", () => {
 			file: "knight-tokens/1-01-lantern-warden.webp"
 		});
 		expect(tokenFile(6, 12, null, "png").file).toBe("knight-tokens/6-12-knight.png");
+	});
+
+	it("names the picture of a Knight's whole page like their portrait, in a folder of its own", () => {
+		expect(pageFile(1, 1, "The Lantern Warden")).toEqual({
+			dir: `${ART_ROOT}/knight-pages`,
+			fileName: "1-01-lantern-warden.webp",
+			file: "knight-pages/1-01-lantern-warden.webp"
+		});
 	});
 });
 
@@ -613,6 +636,7 @@ describe("buildIndex", () => {
 			height: null,
 			verse: null,
 			omens: null,
+			omensNote: null,
 			cast: null,
 			castNote: null,
 			table: null,

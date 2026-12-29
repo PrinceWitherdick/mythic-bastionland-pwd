@@ -22,6 +22,14 @@ describe("logicalLines", () => {
 		expect(logicalLines(["Spear (d8),", "Shield (d4)"])).toEqual(["Spear (d8), Shield (d4)"]);
 	});
 
+	it("carries on from a closed parenthesis into a line in lower case, but not into a capital", () => {
+		expect(logicalLines(["Hook (d8)", "or net (d6 blast)", "Hums (see below)", "whenever it rains.", "Shield (d4)", "Wants tea."]))
+			.toEqual(["Hook (d8) or net (d6 blast)", "Hums (see below) whenever it rains.", "Shield (d4)", "Wants tea."]);
+		// Dice at the start of a line are an attack of its own, though they start in lower case.
+		expect(logicalLines(["Bite (d6)", "d8 trample"])).toEqual(["Bite (d6)", "d8 trample"]);
+		expect(logicalLines(["Borrows the face of a random", "Bellringer. Wants tea."])).toEqual(["Borrows the face of a random Bellringer. Wants tea."]);
+	});
+
 	it("starts a new line at each bullet, and tidies spacing", () => {
 		expect(logicalLines(["• Hums when", "nobody  listens.", "", "• Wants a quiet life."])).toEqual(["Hums when nobody listens.", "Wants a quiet life."]);
 	});

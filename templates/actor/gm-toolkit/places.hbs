@@ -49,6 +49,11 @@
 			<div class="bastionland-gm-toolkit__site-line">
 				<span class="bastionland-gm-toolkit__name">{{name}}</span>
 				<span class="bastionland-gm-toolkit__chips">
+					{{#if hexKey}}
+					<button type="button" class="bastionland-gm-toolkit__chip bastionland-pill bastionland-gm-toolkit__chip--button" data-action="showHex" data-hex="{{hexKey}}" data-tooltip="{{localize 'bastionland.gmToolkit.showHex'}}"><i class="fa-solid fa-location-dot" inert></i> {{hex}}</button>
+					{{else if hex}}
+					<span class="bastionland-gm-toolkit__chip bastionland-pill"><i class="fa-solid fa-location-dot" inert></i> {{hex}}</span>
+					{{/if}}
 					{{#each counts}}<span class="bastionland-gm-toolkit__chip bastionland-pill">{{this}}</span>{{/each}}
 				</span>
 				<span class="bastionland-gm-toolkit__visits">{{found}}</span>

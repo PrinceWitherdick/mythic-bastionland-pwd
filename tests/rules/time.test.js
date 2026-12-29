@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
 	DEFAULT_CALENDAR,
 	afterOldAge,
+	ageBegins,
 	agedScore,
 	agingSteps,
 	cadencesTurned,
 	compareCalendars,
+	laterYearOfAge,
 	nextAge,
 	nextDay,
 	nextPhase,
@@ -18,13 +20,13 @@ import {
 
 describe("normalizeCalendar", () => {
 	it("starts a game on the first Morning of Spring in Age 1", () => {
-		expect(normalizeCalendar(undefined)).toEqual({ age: 1, year: 1, season: "spring", day: 1, phase: "morning" });
+		expect(normalizeCalendar(undefined)).toEqual({ age: 1, year: 1, ageYear: 1, season: "spring", day: 1, phase: "morning" });
 		expect(DEFAULT_CALENDAR).toEqual(normalizeCalendar(null));
 	});
 
 	it("keeps what it can read and replaces the rest", () => {
-		expect(normalizeCalendar({ age: 3, season: "winter", day: 0, phase: "dusk" })).toEqual({ age: 3, year: 1, season: "winter", day: 1, phase: "morning" });
-		expect(normalizeCalendar({ age: 2.5, year: 4, season: "harvest", day: 4, phase: "night" })).toEqual({ age: 1, year: 4, season: "harvest", day: 4, phase: "night" });
+		expect(normalizeCalendar({ age: 3, season: "winter", day: 0, phase: "dusk" })).toEqual({ age: 3, year: 1, ageYear: 1, season: "winter", day: 1, phase: "morning" });
+		expect(normalizeCalendar({ age: 2.5, year: 4, season: "harvest", day: 4, phase: "night" })).toEqual({ age: 1, year: 4, ageYear: 1, season: "harvest", day: 4, phase: "night" });
 	});
 });
 
@@ -32,27 +34,58 @@ describe("advancing time", () => {
 	it("moves through the Phases and into the next Day after Night", () => {
 		const morning = { age: 1, year: 1, season: "spring", day: 1, phase: "morning" };
 		expect(nextPhase(morning).phase).toBe("afternoon");
-		expect(nextPhase({ ...morning, phase: "night" })).toEqual({ age: 1, year: 1, season: "spring", day: 2, phase: "morning" });
+		expect(nextPhase({ ...morning, phase: "night" })).toEqual({ age: 1, year: 1, ageYear: 1, season: "spring", day: 2, phase: "morning" });
 	});
 
 	it("dawns on the next Day's Morning whatever Phase it was, since weeks passing gives no figure", () => {
-		expect(nextDay({ age: 1, season: "spring", day: 4, phase: "night" })).toEqual({ age: 1, year: 1, season: "spring", day: 5, phase: "morning" });
-		expect(nextDay({ age: 2, year: 3, season: "winter", day: 1, phase: "morning" })).toEqual({ age: 2, year: 3, season: "winter", day: 2, phase: "morning" });
+		expect(nextDay({ age: 1, season: "spring", day: 4, phase: "night" })).toEqual({ age: 1, year: 1, ageYear: 1, season: "spring", day: 5, phase: "morning" });
+		expect(nextDay({ age: 2, year: 3, season: "winter", day: 1, phase: "morning" })).toEqual({ age: 2, year: 3, ageYear: 3, season: "winter", day: 2, phase: "morning" });
 	});
 
 	it("turns the Season to its first Morning, Winter giving way to the next year's Spring in the same Age", () => {
-		expect(nextSeason({ age: 2, year: 3, season: "spring", day: 9, phase: "night" })).toEqual({ age: 2, year: 3, season: "harvest", day: 1, phase: "morning" });
-		expect(nextSeason({ age: 2, year: 3, season: "winter", day: 3, phase: "afternoon" })).toEqual({ age: 2, year: 4, season: "spring", day: 1, phase: "morning" });
+		expect(nextSeason({ age: 2, year: 3, ageYear: 2, season: "spring", day: 9, phase: "night" })).toEqual({ age: 2, year: 3, ageYear: 2, season: "harvest", day: 1, phase: "morning" });
+		expect(nextSeason({ age: 2, year: 3, ageYear: 2, season: "winter", day: 3, phase: "afternoon" })).toEqual({ age: 2, year: 4, ageYear: 2, season: "spring", day: 1, phase: "morning" });
 	});
 
-	it("begins a new Age in the next year's Spring", () => {
-		expect(nextAge({ age: 2, year: 3, season: "harvest", day: 5, phase: "night" })).toEqual({ age: 3, year: 4, season: "spring", day: 1, phase: "morning" });
+	it("begins a new Age in Spring, its Seasons after the last Age's", () => {
+		expect(nextAge({ age: 2, year: 3, season: "harvest", day: 5, phase: "night" })).toEqual({ age: 3, year: 4, ageYear: 4, season: "spring", day: 1, phase: "morning" });
 	});
 
 	it("names a Season by its Age", () => {
 		expect(seasonKey({ age: 4, season: "winter", day: 2, phase: "night" })).toBe("4-winter");
 		expect(seasonKey(nextSeason({ age: 4, season: "winter" }))).toBe("4-2-spring");
 		expect(seasonKey({ age: 4, year: 7, season: "harvest" })).toBe("4-7-harvest");
+	});
+});
+
+describe("the year an Age began", () => {
+	const first = normalizeCalendar(null);
+	const secondSpring = nextSeason(nextSeason(nextSeason(first)));
+
+	it("is kept as the Seasons turn, and moves on with the Age", () => {
+		expect(secondSpring).toMatchObject({ age: 1, year: 2, ageYear: 1 });
+		expect(nextAge(secondSpring)).toMatchObject({ age: 2, year: 3, ageYear: 3 });
+		expect(nextPhase(nextDay(nextAge(secondSpring)))).toMatchObject({ ageYear: 3 });
+	});
+
+	it("tells an Age's first Morning from a later Spring's", () => {
+		expect(ageBegins(first)).toBe(true);
+		expect(ageBegins(nextPhase(first))).toBe(false);
+		expect(ageBegins(nextSeason(first))).toBe(false);
+		expect(ageBegins(secondSpring)).toBe(false);
+		expect(ageBegins(nextAge(secondSpring))).toBe(true);
+	});
+
+	it("is worked out for a calendar that doesn't say, or says a year not yet come", () => {
+		expect(normalizeCalendar({ age: 1, year: 4, season: "spring", day: 1, phase: "morning" }).ageYear).toBe(1);
+		expect(normalizeCalendar({ age: 2, year: 4, season: "spring", day: 1, phase: "morning" }).ageYear).toBe(4);
+		expect(normalizeCalendar({ age: 2, year: 4, ageYear: 9, season: "spring", day: 1, phase: "morning" }).ageYear).toBe(4);
+	});
+
+	it("knows what falls in a later year of the same Age", () => {
+		expect(laterYearOfAge(secondSpring, first)).toBe(true);
+		expect(laterYearOfAge(nextSeason(first), first)).toBe(false);
+		expect(laterYearOfAge(nextAge(first), first)).toBe(false);
 	});
 });
 

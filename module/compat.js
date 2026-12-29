@@ -7,6 +7,8 @@
  * v14, the one the system was written against.
  */
 
+import { SYSTEM_ID } from "./system-id.js";
+
 /** @returns {number} The running core's generation (13, 14...), or 0 when it can't be read. */
 export function coreGeneration() {
 	return Number(globalThis.game?.release?.generation) || 0;
@@ -81,6 +83,13 @@ export function changedKey(key, value) {
 	const is = (operator) => typeof operator === "function" && value instanceof operator;
 	return { name: prefixed ? key.slice(2) : key, whole: prefixed || is(operators?.ForcedDeletion) || is(operators?.ForcedReplacement) };
 }
+
+/**
+ * @param {object} changes From an update hook.
+ * @param {...string} keys Flags of the system's own.
+ * @returns {boolean} Whether any of those flags was set, replaced or unset.
+ */
+export const changesFlag = (changes, ...keys) => Object.entries(changes?.flags?.[SYSTEM_ID] ?? {}).some(([key, value]) => keys.includes(changedKey(key, value).name));
 
 /** v13's name for each of v14's message modes. */
 const ROLL_MODES = Object.freeze({ public: "publicroll", gm: "gmroll", blind: "blindroll", self: "selfroll" });
@@ -211,11 +220,14 @@ export function FrameButtonsMixin(Base) {
  * @param {string} levelId
  * @param {string} name
  * @param {string} paper
+ * @param {string|null} [picture] A picture laid over the paper, as a Battlefield's page is: the Level's
+ *   background on v14, the Scene's own on v13.
  * @returns {object}
  */
-export function paperSceneData(levelId, name, paper) {
-	if (isV13()) return { backgroundColor: paper };
-	return { levels: [{ _id: levelId, name, background: { color: paper } }], initialLevel: levelId };
+export function paperSceneData(levelId, name, paper, picture = null) {
+	const src = picture ? { src: picture } : {};
+	if (isV13()) return { backgroundColor: paper, ...(picture ? { background: src } : {}) };
+	return { levels: [{ _id: levelId, name, background: { color: paper, ...src } }], initialLevel: levelId };
 }
 
 /**

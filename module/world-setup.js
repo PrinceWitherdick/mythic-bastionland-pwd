@@ -1,3 +1,4 @@
+import { isActiveGM } from "./active-gm.js";
 import { SYSTEM_ID } from "./system-id.js";
 
 // Work a world needs done once: giving it a macro or folders, or bringing
@@ -52,7 +53,7 @@ export async function markSetupDone(key) {
  * @param {SetupStep[]} steps
  */
 export async function runWorldSetup(steps) {
-	if (!game.user.isGM || !game.users.activeGM?.isSelf) return;
+	if (!game.user.isGM || !isActiveGM()) return;
 	const doneNow = new Set();
 	for (const { key, run, repeats } of steps) {
 		if (isSetupDone(key)) continue;

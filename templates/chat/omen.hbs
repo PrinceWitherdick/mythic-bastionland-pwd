@@ -1,7 +1,9 @@
 <section class="bastionland-card bastionland-card--omen">
 	<header class="bastionland-card__header">
 		<h3 class="bastionland-card__title">{{title}}</h3>
-		{{#if tagline}}
+		{{#if target}}
+		<p class="bastionland-card__tagline">{{> "bastionland.hex-target" target}}{{#if tagline}} · {{tagline}}{{/if}}</p>
+		{{else if tagline}}
 		<p class="bastionland-card__tagline">{{tagline}}</p>
 		{{/if}}
 	</header>

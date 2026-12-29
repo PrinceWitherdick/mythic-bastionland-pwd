@@ -8,6 +8,7 @@
  * before it comes in, so this is pure and can be tested without Foundry.
  */
 import { SYSTEM_ID } from "../system-id.js";
+import { hasWords } from "./hex-lore.js";
 
 /** The flag that marks an entry as a hex's, `{scene, hex}`. */
 export const HEX_JOURNAL_FLAG = "hexJournal";
@@ -226,7 +227,8 @@ export function entryOwnership(current, wasOpen, open) {
 }
 
 /**
- * The hexes due an entry: those with something kept (a roll or the GM's note),
+ * The hexes due an entry: those with something kept (a roll or the GM's note,
+ * not a picture alone, which an entry doesn't show),
  * a Barrier met from them, or a name the GM gave them, those that have one
  * already, and any the GM asked for by hand.
  * @param {object} kept
@@ -238,9 +240,10 @@ export function entryOwnership(current, wasOpen, open) {
  * @returns {Set<string>}
  */
 export function dueHexKeys({ lore = {}, shared = {}, names = {}, existing = [], also = [] }) {
+	const kept = Object.entries(lore).filter(([, record]) => hasWords(record)).map(([key]) => key);
 	const met = Object.entries(shared).filter(([, record]) => record?.met?.length).map(([key]) => key);
 	const named = Object.entries(names).filter(([, record]) => record?.name?.trim()).map(([key]) => key);
-	return new Set([...Object.keys(lore), ...met, ...named, ...existing, ...also]);
+	return new Set([...kept, ...met, ...named, ...existing, ...also]);
 }
 
 /**

@@ -1,5 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { SETTING_GROUPS } from "../module/rules/settings-tab.js";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { fileFor } from "./repo-files.js";
 
@@ -55,7 +57,7 @@ function installFoundryStubs() {
 			}
 		}
 	};
-	globalThis.CONFIG = { Actor: { dataModels: {} }, Item: { dataModels: {} }, JournalEntryPage: { dataModels: {} }, Canvas: { layers: {} }, Token: { rulerClass: class TokenRuler {} }, Combatant: { documentClass: class Combatant {} }, Combat: { documentClass: class Combat {} }, Tile: { objectClass: class Tile { get isVisible() { return !this.document.hidden || game.user.isGM; } } }, Drawing: { objectClass: class Drawing {} }, fontDefinitions: {}, queries: {}, TextEditor: { enrichers: [] } };
+	globalThis.CONFIG = { Actor: { dataModels: {} }, Item: { dataModels: {} }, JournalEntryPage: { dataModels: {} }, Canvas: { layers: {} }, Token: { rulerClass: class TokenRuler {} }, ChatMessage: { documentClass: class ChatMessage {} }, Combatant: { documentClass: class Combatant {} }, Combat: { documentClass: class Combat {} }, Tile: { objectClass: class Tile { get isVisible() { return !this.document.hidden || game.user.isGM; } } }, Drawing: { objectClass: class Drawing {} }, fontDefinitions: {}, queries: {}, TextEditor: { enrichers: [] } };
 	globalThis.canvas = { scene: null };
 	globalThis.game = { settings: { register: vi.fn(), registerMenu: vi.fn(), get: vi.fn() }, keybindings: { register: vi.fn() }, tours: { register: vi.fn() }, system: {}, user: { isGM: false, getFlag: () => undefined } };
 	globalThis.Hooks = {
@@ -80,6 +82,8 @@ describe("system boot", () => {
 	// past Vitest's 10s hook limit while the full suite fills every thread, so it gets a minute.
 	beforeAll(async () => {
 		hooks = installFoundryStubs();
+		// With the blog's rules in sight, as they are only where a Referee has turned them on (module/blog-setting.js).
+		game.settings.get.mockImplementation((_namespace, key) => (key === "blogRulesPreview" ? true : undefined));
 		await import("../mythic-bastionland.js");
 		hooks.init();
 	}, 60_000);
@@ -93,6 +97,138 @@ describe("system boot", () => {
 		}));
 		expect(hooks.renderActorSheetV2).toBeTypeOf("function");
 		expect(window.addEventListener).toHaveBeenCalledWith("beforeunload", expect.any(Function));
+	});
+
+	/** Places as restoreOpenSheets opens it again: made, then handed what it kept. */
+	const reopened = (reopenablePlaces, view) => {
+		const app = reopenablePlaces();
+		app.takeUpView(view);
+		return app;
+	};
+
+	it("reopens Places on the hex it was showing, unless its Realm is gone or it's open already", async () => {
+		const { reopenablePlaces } = await import("../module/apps/TravelsPlaces.js");
+		foundry.applications.instances = new Map();
+		game.scenes = new Map([["realm", {}]]);
+		const view = { realm: "realm", selected: "3,4" };
+
+		const app = reopened(reopenablePlaces, view);
+		expect(app.state).toMatchObject(view);
+		expect(app.reveal).toBe(true);
+		expect(app.keptView).toMatchObject(view);
+
+		expect(reopened(reopenablePlaces, { realm: "gone", selected: "3,4" }).state).toMatchObject({ realm: null, selected: null });
+		expect(reopenablePlaces().keptView).toBeNull();
+
+		foundry.applications.instances.set("bastionland-travels", app);
+		// One open already is given as it is, and restoreOpenSheets hands it no view.
+		expect(reopenablePlaces()).toBe(app);
+		expect(app.state.selected).toBe("3,4");
+		delete foundry.applications.instances;
+		delete game.scenes;
+	});
+
+	it("reopens Places as it was left inside: the Lay of the Land's tab, and what was typed, picked and folded in the list", async () => {
+		const { reopenablePlaces } = await import("../module/apps/TravelsPlaces.js");
+		foundry.applications.instances = new Map();
+		game.scenes = new Map([["realm", {}]]);
+
+		// As the Referee left it: on the People tab of a hex, the list narrowed, ordered and folded, the chart brought closer.
+		const left = reopened(reopenablePlaces, { realm: "realm", selected: "3,4" });
+		Object.assign(left.hexGm, { tab: "people", drawn: "3,4", showing: "people" });
+		Object.assign(left.state, { search: "mill", filter: "holding", sort: "name", group: "none", kind: "told", folds: { wild: true, spring: false }, more: new Set(["wild"]), route: true, zoom: { realm: "realm", box: { x: 10, y: 20, width: 300, height: 200 } } });
+		// A setting holds it as JSON.
+		const view = JSON.parse(JSON.stringify(left.keptView));
+		expect(view.gm).toEqual({ tab: "people", showing: "people" });
+
+		const app = reopened(reopenablePlaces, view);
+		expect(app).not.toBe(left);
+		expect(app.hexGm).toMatchObject({ tab: "people", drawn: "3,4", showing: "people" });
+		expect(app.state).toMatchObject({ search: "mill", filter: "holding", sort: "name", group: "none", kind: "told", folds: { wild: true, spring: false }, route: true, charted: true });
+		expect([...app.state.more]).toEqual(["wild"]);
+		expect(app.state.zoom).toEqual({ realm: "realm", box: { x: 10, y: 20, width: 300, height: 200 } });
+		expect(JSON.parse(JSON.stringify(app.keptView))).toEqual(view);
+
+		// The tab a hex was on is kept only for the hex it comes back on.
+		left.state.selected = "5,5";
+		expect(left.keptView.gm).toEqual({ tab: "people", showing: null });
+
+		// Whatever isn't one of the list's own choices, or a tab the Lay of the Land has, is left as the window opens.
+		const odd = reopened(reopenablePlaces, { realm: "realm", selected: null, list: { search: 7, filter: "dragons", sort: "random", group: null, kind: "sung", folds: { wild: "yes" }, more: "all", route: "on", zoom: { realm: "elsewhere", box: { x: 1, y: 1, width: 5, height: 5 } } }, gm: { tab: "weather", showing: "people" } });
+		expect(odd.state).toMatchObject({ search: "", filter: "", sort: "last", group: "kind", kind: "", folds: {}, route: false, zoom: null, charted: false });
+		expect(odd.state.more.size).toBe(0);
+		expect(odd.hexGm).toMatchObject({ tab: "land", drawn: null, showing: null });
+		// One kept before any of this was: only its Realm and hex.
+		expect(reopened(reopenablePlaces, { realm: "realm", selected: "1,1" }).hexGm.tab).toBe("land");
+		delete foundry.applications.instances;
+		delete game.scenes;
+	});
+
+	it("keeps the size Places is dragged to, but not one it opens at, is minimized to, or is shrunk to by a smaller browser", async () => {
+		const { TravelsPlaces } = await import("../module/apps/TravelsPlaces.js");
+		const Base = foundry.applications.api.ApplicationV2.prototype;
+		Object.assign(Base, { _attachFrameListeners() {}, _onClose() {}, _initializeApplicationOptions: () => ({ position: { width: 800, height: 640 } }) });
+		const { on, off } = Hooks;
+		const { get, set } = game.settings;
+		const stored = {};
+		Object.assign(Hooks, { on: vi.fn(), off: vi.fn() });
+		Object.assign(game.settings, { get: (_scope, key) => stored[key], set: vi.fn((_scope, key, value) => { stored[key] = value; }) });
+		game.world = { id: "world-a" };
+		foundry.applications.instances = new Map();
+		try {
+			const app = new TravelsPlaces();
+			// The window's corner, which captures the pointer only while it's dragged.
+			app.window = { resize: new EventTarget() };
+			app._attachFrameListeners();
+			const moveTo = (position) => {
+				app.position = { ...app.position, ...position };
+				app._onPosition?.(app.position);
+			};
+			const dragTo = (position) => {
+				moveTo(position);
+				app.window.resize.dispatchEvent(new Event("lostpointercapture"));
+			};
+			moveTo({ width: 800, height: 640 });
+			moveTo({ left: 40 });
+			app._onClose({});
+			expect(game.settings.set).not.toHaveBeenCalled();
+			expect(app._initializeApplicationOptions({}).position).toEqual({ width: 800, height: 640 });
+
+			dragTo({ width: 700.4, height: 900 });
+			// Minimized, then the browser made too short for it: the size is still kept.
+			moveTo({ width: 200, height: 36 });
+			moveTo({ width: 700, height: 900 });
+			moveTo({ width: 700, height: 600 });
+			app._onClose({});
+			expect(stored.placesSizes).toEqual({ "world-a": { window: { width: 700, height: 900 } } });
+			// For a Referee too, whose window otherwise opens at least 960 wide.
+			game.user.isGM = true;
+			expect(app._initializeApplicationOptions({}).position).toEqual({ width: 700, height: 900 });
+		} finally {
+			game.user.isGM = false;
+			Object.assign(Hooks, { on, off });
+			Object.assign(game.settings, { get, set });
+			for (const name of ["_attachFrameListeners", "_onClose", "_initializeApplicationOptions"]) delete Base[name];
+			delete game.world;
+			delete foundry.applications.instances;
+		}
+	});
+
+	it("reopens a Knight's Travels page on the Realm it showed, searched, narrowed and folded as it was", async () => {
+		const { KnightSheet } = await import("../module/sheets/KnightSheet.js");
+		foundry.utils = { debounce: (fn) => fn };
+		const sheet = new KnightSheet();
+		const gone = new KnightSheet();
+		delete foundry.utils;
+		game.scenes = new Map([["realm", {}]]);
+		// Nothing to keep till the page has been drawn.
+		expect(sheet.keptView).toBeNull();
+		const list = { search: "tower", filter: "holding", folds: { heard: true }, route: true };
+		sheet.takeUpView({ realm: "realm", list });
+		expect(sheet.keptView).toMatchObject({ realm: "realm", list });
+		gone.takeUpView({ realm: "gone", list });
+		expect(gone.keptView).toBeNull();
+		delete game.scenes;
 	});
 
 	it("puts the shield's clip paths on the page", () => {
@@ -163,6 +299,11 @@ describe("system boot", () => {
 		expect(hooks.preDeleteActor).toBeTypeOf("function");
 		expect(hooks.renderDialogV2).toBeTypeOf("function");
 		expect(game.system.api.openGmToolkit).toBeTypeOf("function");
+		// Draw Straws, for the Referee's macro.
+		expect(game.system.api.drawStraws).toBeTypeOf("function");
+		// A Battlefield, for a macro: the Combat tracker's own button is added as the tracker is drawn.
+		expect(game.system.api.newBattlefield).toBeTypeOf("function");
+		expect(hooks.renderCombatTracker).toBeTypeOf("function");
 	});
 
 	it("makes the GM Toolkit each GM's character, so core's own C opens it, and keeps their chat their own", () => {
@@ -263,6 +404,36 @@ describe("system boot", () => {
 		expect(game.system.api.awardGlory).toBeTypeOf("function");
 		expect(game.system.api.getCalendar).toBeTypeOf("function");
 		expect(Object.isFrozen(game.system.api)).toBe(true);
+	});
+
+	it("lists every setting marked (Blog) in the Settings tab's blog group, and no other", () => {
+		const lang = JSON.parse(readFileSync(join(import.meta.dirname, "../languages/en.json"), "utf8"));
+		const words = (key) => String(key ?? "").split(".").reduce((node, part) => node?.[part], lang);
+		const marked = game.settings.register.mock.calls.filter(([, , config]) => String(words(config.name)).endsWith("(Blog)"));
+		expect(marked.map(([, key]) => key).sort()).toEqual([...SETTING_GROUPS.find(({ id }) => id === "blog").keys].sort());
+		for (const [, , config] of marked) expect([config.default, words(config.hint)]).toEqual([false, expect.any(String)]);
+		// The setting that says whether they're in sight is there to be read before the first of them.
+		const order = game.settings.register.mock.calls.map(([, key]) => key);
+		expect(order).toContain("blogRulesPreview");
+		expect(order.indexOf("blogRulesPreview")).toBeLessThan(Math.min(...marked.map(([, key]) => order.indexOf(key))));
+	});
+
+	it("has words for every roll and button an optional rule adds, and puts each button somewhere there is", async () => {
+		const { REFEREE_PLACES, refereeExtras } = await import("../module/actions/referee-extras.js");
+		const lang = JSON.parse(readFileSync(join(import.meta.dirname, "../languages/en.json"), "utf8")).bastionland;
+		const words = (key) => key.split(".").reduce((node, part) => node?.[part], lang);
+		const reading = vi.spyOn(game.settings, "get").mockReturnValue(true);
+		const added = refereeExtras();
+		reading.mockRestore();
+		for (const { name, detail, icon } of added) expect([words(name), words(detail), icon]).toEqual([expect.any(String), expect.any(String), expect.stringMatching(/^fa-/)]);
+		const at = (place) => added.filter((extra) => extra.at?.[place]).sort((one, other) => one.at[place] - other.at[place]).map(({ key }) => key);
+		expect(Object.fromEntries(REFEREE_PLACES.map((place) => [place, at(place)]))).toEqual({
+			timePage: ["knightlyGrind", "raiderTools", "feastPursuits"],
+			feastCard: ["feastPursuits"],
+			seasonCard: ["betweenSeasons"],
+			ageCard: ["betweenAges"]
+		});
+		expect(added.flatMap((extra) => Object.keys(extra.at ?? {})).filter((place) => !REFEREE_PLACES.includes(place))).toEqual([]);
 	});
 
 	it("gives the rulebook a hotkey, its settings, and a way in for macros", () => {
@@ -455,7 +626,7 @@ describe("system boot", () => {
 			scope: "world",
 			config: false,
 			type: Object,
-			default: { age: 1, year: 1, season: "spring", day: 1, phase: "morning" }
+			default: { age: 1, year: 1, ageYear: 1, season: "spring", day: 1, phase: "morning" }
 		}));
 	});
 
@@ -548,6 +719,34 @@ describe("KnightModel", () => {
 			slain: false
 		});
 		expect(model.knowsFeat("deny")).toBe(true);
+	});
+
+	it("knows every Feat as a Knight, none as a Squire, and as a Raider only those their choices gave", () => {
+		const { knight: KnightModel } = CONFIG.Actor.dataModels;
+		const model = (more) => Object.assign(new KnightModel(), { isSquire: false, ...more });
+		expect(["smite", "focus", "deny"].map((key) => model({}).knowsFeat(key))).toEqual([true, true, true]);
+		expect(model({ isSquire: true }).knowsFeat("smite")).toBe(false);
+		const raider = model({ parent: { flags: { [SYSTEM_ID]: { raider: { feats: ["deny"] } } } } });
+		const reading = vi.spyOn(game.settings, "get").mockImplementation((_scope, key) => key === "raiderMode");
+		expect(["smite", "focus", "deny"].map((key) => raider.knowsFeat(key))).toEqual([false, false, true]);
+		// With Raider Mode turned off, they play as any Knight does.
+		reading.mockRestore();
+		expect(["smite", "focus", "deny"].map((key) => raider.knowsFeat(key))).toEqual([true, true, true]);
+	});
+
+	it("lets a Squire perform the one Feat their own telling gave, and bars a Sceptre's wielder the Feat it bars", () => {
+		const { knight: KnightModel } = CONFIG.Actor.dataModels;
+		const model = (more) => Object.assign(new KnightModel(), { isSquire: false, ...more });
+		const squire = model({ isSquire: true, parent: { flags: { [SYSTEM_ID]: { squireFeat: "focus" } } } });
+		expect(["smite", "focus", "deny"].map((key) => squire.knowsFeat(key))).toEqual([false, true, false]);
+		const mace = (equipped) => ({ type: "weapon", system: { equipped }, flags: { [SYSTEM_ID]: { sceptre: "masterMace" } } });
+		const wielder = model({ parent: { flags: {}, items: [mace(true)] } });
+		const reading = vi.spyOn(game.settings, "get").mockImplementation((_scope, key) => key === "sceptres");
+		expect(["smite", "focus", "deny"].map((key) => wielder.knowsFeat(key))).toEqual([false, true, true]);
+		// Carried and not wielded, it bars nothing; nor once the Sceptres are turned off.
+		expect(model({ parent: { flags: {}, items: [mace(false)] } }).knowsFeat("smite")).toBe(true);
+		reading.mockRestore();
+		expect(wielder.knowsFeat("smite")).toBe(true);
 	});
 
 	it("is Exposed at CLA 0 even when not marked", () => {

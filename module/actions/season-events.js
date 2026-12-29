@@ -1,4 +1,5 @@
 import { postCard, t } from "../chat/cards.js";
+import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import {
 	MIDPOINT_STAGE,
 	canMarkEvent,
@@ -12,6 +13,7 @@ import { seasonKey } from "../rules/time.js";
 import { getCalendar } from "./calendar.js";
 import { worldDomains } from "./dominion.js";
 import { ensureGmToolkit } from "./gm-toolkit.js";
+import { refereeButtons } from "./referee-extras.js";
 import { seasonRecord, writeSeasonEvents } from "./season-log.js";
 
 /**
@@ -47,15 +49,31 @@ export function seasonEventsNow(calendar = getCalendar()) {
 export const eventLabel = (key) => t(`time.events.kinds.${key}.label`);
 
 /**
+ * The world setting that names each Season's three months. They aren't the
+ * book's, which names no months: they follow "A Mythic Calendar", a post on the
+ * blog of Chris McDowall, who made Mythic Bastionland. A month has no length,
+ * as a Season has none, so a name only stands beside the stage of the Season
+ * the book already gives.
+ */
+export const MONTH_NAMES_SETTING = "monthNames";
+
+/** @returns {boolean} Whether the months are named. */
+export const monthNamesOn = () => blogRuleOn(MONTH_NAMES_SETTING);
+
+/** Register the setting. Called during init. */
+export const registerMonthNames = () => registerBlogRule(MONTH_NAMES_SETTING, "time.months.setting", { windows: ["bastionland-gm-toolkit"] });
+
+/**
  * Where in its Season an event falls, as the book says it: "Spring begins", the
- * book's own "Midspring", or "Spring ends".
+ * book's own "Midspring", or "Spring ends". With the months named, the month's
+ * name leads it.
  * @param {string} stage  One of EVENT_STAGES.
  * @param {string} season One of SEASONS.
  * @returns {string}
  */
 export function stageLabel(stage, season) {
-	if (stage === MIDPOINT_STAGE) return t(`time.seasonMidpoints.${season}`);
-	return t(`time.events.stages.${stage}`, { season: t(`time.seasons.${season}`) });
+	const said = stage === MIDPOINT_STAGE ? t(`time.seasonMidpoints.${season}`) : t(`time.events.stages.${stage}`, { season: t(`time.seasons.${season}`) });
+	return monthNamesOn() ? t("time.months.stage", { month: t(`time.months.${season}.${stage}`), stage: said }) : said;
 }
 
 /**
@@ -83,7 +101,9 @@ export function announceSeasonEvent(event, season, { weeks = false, due = [] } =
 		hint: [weeks ? t("time.events.weeksPassed") : null, prompt].filter(Boolean).join(" "),
 		hintAside: true,
 		// The Referee’s Undo, shown while the Weeks Pass that posted it can be taken back; marked by hand, there’s none.
-		undo: true
+		undo: true,
+		// A feast or a mass may be zoomed out of with Feast Pursuits, where the world has them.
+		refereeActions: event.collection ? [] : refereeButtons("feastCard")
 	});
 }
 

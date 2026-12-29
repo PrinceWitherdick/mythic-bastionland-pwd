@@ -19,7 +19,6 @@ const { seed: seedLuckMacro, ensure: ensureLuckHotbar } = hotbarMacro({
 	nameKey: "refereeRolls.tables.luck.name",
 	img: macroIconPath("luck-roll"),
 	command: "game.system.api.rollLuck();",
-	ownership: () => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }),
 	everyone: true
 });
 

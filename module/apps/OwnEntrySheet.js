@@ -1,4 +1,5 @@
-import { filePicker } from "../book-art/files.js";
+import { pickImage } from "../book-art/files.js";
+import { HeaderMenuMixin } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { KeepDraftMixin } from "./keep-draft.js";
 
@@ -25,7 +26,7 @@ const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api
  */
 // Each change saves the entry and draws the sheet again, so what's typed meanwhile
 // in the next field, and the folds as they were left, are kept.
-export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(DocumentSheetV2)) {
+export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2))) {
 	static DEFAULT_OPTIONS = {
 		window: { resizable: true },
 		sheetConfig: false,
@@ -107,12 +108,10 @@ export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(Doc
 	static #onPickPicture(_event, target) {
 		const picture = this.#picture(target);
 		if (!this.isEditable || !picture) return;
-		const picker = new (filePicker())({
-			type: "image",
+		return pickImage({
 			current: picture.get(this._kind.read(this.document)),
-			callback: (path) => this._writeOwn((data) => picture.set(data, path))
+			onPick: (path) => this._writeOwn((data) => picture.set(data, path))
 		});
-		return picker.render({ force: true });
 	}
 
 	/** @this {OwnEntrySheet} */

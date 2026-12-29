@@ -29,6 +29,7 @@ The system makes its macros in your world and places them on each user's hotbar 
 | 3 | **New Site** | Starts a new Site map. See [Sites](Sites). |
 | 4 | **Luck Roll** | Asks which way to read the roll (the Luck Roll table, or stated odds such as "Likely"), then rolls it. |
 | 5 | **Attack** | Opens the Attack dialog for the selected Token, as its sheet's **Attack** button does. With several selected, asks which attacks. |
+| First free | **Draw Straws** | Starts a draw of straws among the Company's Knights. See [Draw Straws](The-Referee-Toolkit#draw-straws). |
 | 9 | **Import PDF** | Brings in your rulebook PDF. See [Bringing In Your Rulebook](Bringing-In-Your-Rulebook). |
 | 0 | **End the Session** | Opens the end-of-session window. See [Ending a Session](Ending-a-Session). |
 
@@ -47,11 +48,11 @@ Foundry's number keys run the hotbar's slots, so a player targets with `T` and p
 
 Players can run the Attack, Luck Roll, Places and Timeline macros but not the Referee's. The system keeps each macro's script up to date as it changes, and a name you give a macro is kept.
 
-![The Referee's hotbar at the foot of the screen with Referee Toolkit, Rulebook, New Site, Luck Roll and Attack in slots 1 to 5, Import PDF in slot 9 and End the Session in slot 0, each a white drawing on a dark square tile](images/macros-and-hotkeys-hotbar.webp)
+![The Referee's hotbar with Referee Toolkit, Rulebook, New Site, Luck Roll, Attack and Draw Straws in slots 1 to 6, Import PDF in slot 9 and End the Session in slot 0, each a white drawing on a dark square tile](images/macros-and-hotkeys-hotbar.webp)
 
 ## The Mythic Bastionland Macros compendium
 
-The system's **Mythic Bastionland Macros** compendium holds spare copies of **Attack**, **End the Session**, **Referee Toolkit**, **Import PDF**, **Luck Roll**, **New Site** and **Rulebook**. Drag one onto your hotbar if you deleted the world's copy. Only Referees can open it.
+The system's **Mythic Bastionland Macros** compendium holds spare copies of **Attack**, **Draw Straws**, **End the Session**, **Referee Toolkit**, **Import PDF**, **Luck Roll**, **New Site** and **Rulebook**. Drag one onto your hotbar if you deleted the world's copy. Only Referees can open it.
 
 ## The test-world macro
 
@@ -100,7 +101,8 @@ The system's functions for macros are on `game.system.api`. Most of them are for
 | `openHexLore({ scene, hex })` | Opens one hex of a Realm in Places, with its Lay of the Land for the Referee. |
 | `openTimeline()` | Opens the Campaign Timeline window, when the Timeline is on. |
 | `openSessionEnd()` | Opens the end-of-session window. |
-| `newSite()` | Starts a new Site. |
+| `drawStraws()` | Asks which Knights draw, then starts a draw of straws on every screen (Referee). See [Draw Straws](The-Referee-Toolkit#draw-straws). |
+| `newSite({ scene, hex })` | Starts a new Site, in that hex of a Realm. With nothing given, `newSite()` starts one in no hex. |
 | `newOwnMyth()` | Starts a homebrew Myth. See [Myths and Omens](Myths-and-Omens#homebrew-myths). |
 | `newOwnKnight()` | Starts a homebrew Knight, with their Seer (Referee). See [Choosing a Knight](Choosing-a-Knight#homebrew-knights). |
 | `openNpcChooser()` | Opens the **NPCs** compendium. |
