@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
 import {
 	HEX_JOURNALS_FOLDER_FLAG,
@@ -39,7 +40,7 @@ export const HEX_JOURNALS_SETTING = "hexJournals";
 export const hexJournalsOn = () => read(HEX_JOURNALS_SETTING, false) !== false;
 
 /** @returns {boolean} Whether this browser is the one that writes them. */
-const keepsJournals = () => Boolean(game.user?.isGM && game.users?.activeGM?.isSelf && hexJournalsOn());
+const keepsJournals = () => Boolean(game.user?.isGM && isActiveGM() && hexJournalsOn());
 
 /**
  * @param {JournalEntry} entry

@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
 import { deletionEntry } from "../compat.js";
 import { changesKept, keptWith, wantsOwnFolder } from "../rules/knight-folders.js";
@@ -20,9 +21,6 @@ import { npcFolder } from "./npc-knights.js";
 
 /** Marks a Knight still waiting for a folder. */
 const WANTS = "wantsFolder";
-
-/** @returns {boolean} Whether this user is the one who files Knights. */
-const isKeeper = () => Boolean(game.users.activeGM?.isSelf);
 
 /** The world setup step that gave the NPC Knights already in the NPCs folder folders of their own. */
 export const NPC_KNIGHT_FOLDERS_STEP = "npcKnightFolders";
@@ -118,7 +116,7 @@ async function fileSquireBeside(knight) {
  * @param {object} changes
  */
 function onUpdate(actor, changes) {
-	if (!isKnight(actor) || !isKeeper()) return;
+	if (!isKnight(actor) || !isActiveGM()) return;
 	// Made an NPC Knight, or brought back into the Company from one.
 	if ("type" in changes) {
 		if (!actor.system.isSquire) enqueue(() => fileKnight(actor));
@@ -144,7 +142,7 @@ export function registerKnightFolderHooks() {
 		if (!options.pack && wantsOwnFolder(actor._source)) actor.updateSource({ [`flags.${SYSTEM_ID}.${WANTS}`]: true });
 	});
 	Hooks.on("createActor", (actor) => {
-		if (!isKeeper()) return;
+		if (!isActiveGM()) return;
 		if (actor.getFlag(SYSTEM_ID, WANTS)) enqueue(() => fileKnight(actor));
 		// An NPC Knight made in a folder the Referee chose stays there, unless it's the NPCs' own.
 		else if (isNpcKnight(actor) && !actor.pack && isLoose(actor)) enqueue(() => fileKnight(actor));
@@ -218,7 +216,7 @@ export async function showKnightsFiled(knights) {
 
 /** File any Knight made while no GM was on to do it. */
 export function fileWaitingKnights() {
-	if (!isKeeper()) return;
+	if (!isActiveGM()) return;
 	for (const actor of worldKnights()) if (actor.getFlag(SYSTEM_ID, WANTS)) enqueue(() => fileKnight(actor));
 }
 

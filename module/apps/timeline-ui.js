@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { CALENDAR_HOOK, ordinalWord, seasonLabel } from "../actions/calendar.js";
 import { timelineNow } from "../actions/timeline-record.js";
 import { createCustomTag, worldCustomTags } from "../actions/timeline-tags.js";
@@ -120,7 +121,7 @@ export const timelineOnSheets = () => timelineReach() === "all";
  * The active Referee's alone, as it writes a world setting.
  */
 export async function migrateTimelineReach() {
-	if (!game.user?.isGM || !game.users?.activeGM?.isSelf) return;
+	if (!game.user?.isGM || !isActiveGM()) return;
 	const stored = storedWorldSetting(`${SYSTEM_ID}.${SHOW_SETTING}`);
 	if (!stored || TIMELINE_REACH.includes(stored.value)) return;
 	await game.settings.set(SYSTEM_ID, SHOW_SETTING, timelineReachOf(stored.value));

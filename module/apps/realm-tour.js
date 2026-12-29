@@ -1,5 +1,4 @@
-import { isRealmDocument } from "../rules/realm-documents.js";
-import { isPractice } from "../rules/tutorial.js";
+import { isCampaignRealm } from "../rules/realm-documents.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /**
@@ -164,7 +163,7 @@ export async function showSidebarTab(name) {
  * @returns {Promise<{control: string, tool?: string}|null>} The control and tool that were in hand, to hand
  *   back afterwards; null if nothing was changed.
  */
-export async function showSceneControl(name, tool) {
+async function showSceneControl(name, tool) {
 	const controls = ui.controls;
 	if (!name || !controls?.controls?.[name]) return null;
 	const before = controls.control?.name;
@@ -180,7 +179,7 @@ export async function showSceneControl(name, tool) {
  * @param {{control: string, tool?: string}|null} held What showSceneControl returned.
  * @returns {Promise<void>}
  */
-export async function handBackSceneControl(held) {
+async function handBackSceneControl(held) {
 	if (!held || !ui.controls?.controls?.[held.control]) return;
 	await ui.controls.activate(held);
 }
@@ -204,7 +203,7 @@ function boxPath(box) {
  * @param {HTMLElement|null} target What the step points at.
  * @param {DOMRect[]} boxes What stands beside it, to its right.
  */
-export function lightBeside(fade, target, boxes) {
+function lightBeside(fade, target, boxes) {
 	if (!fade?.style || !target || !boxes.length) return;
 	const lit = (box) => ({ left: box.left - LIT_PAD_PX, top: box.top - LIT_PAD_PX, right: box.right + LIT_PAD_PX, bottom: box.bottom + LIT_PAD_PX });
 	const spot = lit(target.getBoundingClientRect());
@@ -277,12 +276,6 @@ export function registerRealmTour() {
 	game.tours.register(SYSTEM_ID, REALM_TOUR, new RealmTour(REALM_TOUR_CONFIG));
 	game.tours.register(SYSTEM_ID, REALM_BUTTONS_TOUR, new RealmTour(REALM_BUTTONS_TOUR_CONFIG));
 }
-
-/**
- * @param {Scene} scene
- * @returns {boolean} Whether a Scene holds a Realm of the campaign's, not the Tutorial's practice Realm.
- */
-const isCampaignRealm = (scene) => isRealmDocument(scene) && !isPractice(scene);
 
 /** @returns {boolean} Whether any Scene in the world holds a Realm of the campaign's. */
 export const worldHasRealm = () => game.scenes.some(isCampaignRealm);

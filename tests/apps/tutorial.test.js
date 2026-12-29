@@ -221,7 +221,7 @@ describe("the Tutorial's buttons", () => {
 		await press(app, "lesson", { lesson: "sheet" });
 		await press(app, "showMe");
 		expect(play.showStep).toHaveBeenCalledWith(lessonById("sheet").steps[0]);
-		await press(app, "skip");
+		await press(app, "carryOn");
 		expect(play.markSteps).toHaveBeenCalledWith("sheet", ["open"]);
 		await press(app, "carryOn");
 		expect(play.markSteps).toHaveBeenLastCalledWith("sheet", ["save"]);
@@ -229,7 +229,7 @@ describe("the Tutorial's buttons", () => {
 
 	it("turns to another lesson, and to none it doesn't know", async () => {
 		const app = new Tutorial();
-		await press(app, "next", { lesson: "travel" });
+		await press(app, "lesson", { lesson: "travel" });
 		expect((await context(app)).lesson.id).toBe("travel");
 		await press(app, "lesson", { lesson: "nonsense" });
 		expect((await context(app)).lesson.id).toBe("travel");

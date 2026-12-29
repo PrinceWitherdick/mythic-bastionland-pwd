@@ -11,7 +11,7 @@ import { noPicks, pickRow, pickTablesView } from "../rules/gm-toolkit.js";
 import { sparkKeepTarget } from "../rules/hex-lore.js";
 import { PEOPLE_PAGE } from "../rules/people.js";
 import { SPARK_PAGES } from "../rules/spark-tables.js";
-import { played } from "../rules/tutorial.js";
+import { played } from "../played.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { placesChosenHex } from "./places-hex.js";
 import { spinTable } from "./roll-spin.js";

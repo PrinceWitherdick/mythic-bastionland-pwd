@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { loadArtIndex } from "../book-art/art-index.js";
 import { chooseRulebookPdf, importBookArt } from "../book-art/importer.js";
 import { openReader } from "./BookReader.js";
@@ -87,7 +88,7 @@ async function settleFoundRulebook() {
  * @returns {Promise<boolean>} Whether it tried the import, so rereadOldImport needn't this load.
  */
 export async function adoptKeptRulebook(isGreeted) {
-	if (!game.user?.isGM || !game.users.activeGM?.isSelf) return false;
+	if (!game.user?.isGM || !isActiveGM()) return false;
 	if (!hasRulebook() || foundRulebook() !== "pending" || isGreeted()) return false;
 	ui.notifications.info(t("rulebook.adopted"));
 	openReader()?.reload();
@@ -113,7 +114,7 @@ export async function adoptKeptRulebook(isGreeted) {
  * @param {() => boolean} isGreeted Whether the Welcome opens for this world.
  */
 export async function rereadOldImport(isGreeted) {
-	if (!game.user?.isGM || !game.users.activeGM?.isSelf) return;
+	if (!game.user?.isGM || !isActiveGM()) return;
 	if (!rereadDue() || isGreeted() || !(await loadArtIndex())) return;
 	if (!(await takeReread())) return;
 	try {

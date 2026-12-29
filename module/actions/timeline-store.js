@@ -1,8 +1,10 @@
+import { isActiveGM } from "../active-gm.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { t, warn } from "../chat/cards.js";
 import { deletionEntry } from "../compat.js";
 import { gmAsker } from "../gm-asker.js";
 import { isKnight } from "../rules/knight-types.js";
+import { isCampaignRealm } from "../rules/realm-documents.js";
 import { REALM_DRAWING_FLAG } from "../rules/realm-drawing.js";
 import { keyedSerialWrites, serialWrites } from "../rules/queue.js";
 import {
@@ -24,7 +26,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { JOURNEY_FLAG, glimpsedBy, realmKnownToPlayers } from "./journey.js";
 import { afterBurst } from "./kept-journals.js";
 import { changesRiding, inCompany, worldKnights } from "./knights.js";
-import { isDrawingRealm, isRealmScene } from "./realm.js";
+import { isDrawingRealm } from "./realm.js";
 import { registerQuery } from "../queries.js";
 
 /**
@@ -128,7 +130,7 @@ const realmKept = (scene) => !realmKnownToPlayers(scene, (realm) => seenByPlayer
 export function trackFor(target) {
 	if (target === COMPANY_TRACK) return { trackId: COMPANY_TRACK, kind: "company", name: globalThis.game?.i18n ? t("timeline.company") : COMPANY_TRACK };
 	if (!target?.id) return null;
-	if (target.documentName === "Scene") return isRealmScene(target) ? { trackId: realmTrackId(target.id), kind: "realm", name: target.name, secret: realmKept(target) } : null;
+	if (target.documentName === "Scene") return isCampaignRealm(target) ? { trackId: realmTrackId(target.id), kind: "realm", name: target.name, secret: realmKept(target) } : null;
 	const kind = isKnight(target) ? "knight" : target.type === "domain" ? "domain" : null;
 	return kind ? { trackId: target.id, kind, name: target.name, secret: !seenByPlayers(target) } : null;
 }
@@ -266,7 +268,7 @@ const pageData = (track, sort) => ({
 const pageWrites = serialWrites();
 
 /** The active Referee's browser keeps the Timeline, so two Referees never make two. */
-const keepsTheTimeline = () => Boolean(game.user?.isGM && game.users?.activeGM?.isSelf);
+const keepsTheTimeline = () => Boolean(game.user?.isGM && isActiveGM());
 
 /**
  * The Timeline's Journal entry, made the first time the active Referee wants it.
@@ -456,12 +458,11 @@ export async function removeKeyEverywhere(keys, tracks = allTracks()) {
  * (rules/timeline.js rekeyEntries). Only a thread whose rows change is written.
  * The Referee's alone: a player's browser is never asked to.
  * @param {(key: string) => string} rekey What each row's key becomes.
- * @param {Track[]} [tracks]
  * @returns {Promise<void>}
  */
-export async function rekeyEverywhere(rekey, tracks = allTracks()) {
+export async function rekeyEverywhere(rekey) {
 	if (!game.user.isGM) return;
-	await Promise.all(tracks.map((track) => mutateTrack(track, { rekey })));
+	await Promise.all(allTracks().map((track) => mutateTrack(track, { rekey })));
 }
 
 /**
@@ -619,11 +620,11 @@ export function registerTimelineStoreHooks() {
 		if (changesRiding(changes) || "name" in changes) syncSoon(seenChanged ? actor.id : null);
 	});
 	Hooks.on("createScene", (scene) => {
-		if (isRealmScene(scene)) syncSoon();
+		if (isCampaignRealm(scene)) syncSoon();
 	});
 	Hooks.on("updateScene", (scene, changes) => {
 		// A Realm's own flags change with every step and stroke: only its first wants a page.
-		if (!isRealmScene(scene) || !keepsTheTimeline()) return;
+		if (!isCampaignRealm(scene) || !keepsTheTimeline()) return;
 		if ("name" in changes || realmShownChanged(scene, changes) || (foundry.utils.hasProperty(changes, `flags.${SYSTEM_ID}`) && !findTrackPage(realmTrackId(scene.id)))) syncSoon();
 	});
 }

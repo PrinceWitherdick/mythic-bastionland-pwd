@@ -89,19 +89,6 @@ export const practiceFlags = (role, of) => ({ [SYSTEM_ID]: { [PRACTICE_FLAG]: of
 /*  Signals                                     */
 /* -------------------------------------------- */
 
-/** Fired when something a lesson waits for is played, with its kind and what is known of it. */
-export const PLAYED_HOOK = `${SYSTEM_ID}.played`;
-
-/**
- * Say that something was played, for a lesson that may be waiting on it. Safe
- * where there are no Hooks, as in a test of the action that calls it.
- * @param {string} kind e.g. "save".
- * @param {object} [detail] e.g. `{actor}`.
- */
-export function played(kind, detail = {}) {
-	globalThis.Hooks?.callAll?.(PLAYED_HOOK, kind, detail);
-}
-
 /**
  * @typedef {object} Signal Something played.
  * @property {string} kind  "save", "attack", "tab", "click" and so on.
@@ -247,6 +234,16 @@ const PLACES = `#${PLACES_ID}`;
 const HEX_NOTE = `${PLACES} textarea[name='note']`;
 const SPARK_DICE = ".bastionland-spark [data-action='roll']";
 
+/** Shows the button that applies the Damage, on the newest Attack card. */
+const APPLY_DAMAGE = Object.freeze({ sidebar: "chat", selector: `${ATTACK_CARD} [data-attack-action='apply']`, last: true });
+
+/**
+ * @param {string} id
+ * @param {string} [tab]
+ * @returns {Step} One done by turning the Referee Toolkit to a page.
+ */
+const toolkitPage = (id, tab = id) => ({ id, show: { open: "toolkit", tab }, done: { on: "tab", sheet: "toolkit", tab } });
+
 /** @type {readonly Lesson[]} */
 export const LESSONS = Object.freeze([
 	{
@@ -291,11 +288,11 @@ export const LESSONS = Object.freeze([
 		steps: [
 			{ id: "yard", show: { scene: "yard", token: "knight" }, done: { on: "scene", scene: "yard" } },
 			{ id: "target", show: { scene: "yard", token: "foe" }, done: { on: "target", who: "foe" } },
-			{ id: "attack", show: { open: "knight", selector: "[data-action='attack']" }, done: { on: "attack", who: "knight" } },
+			{ id: "attack", show: { open: "knight", selector: ATTACK }, done: { on: "attack", who: "knight" } },
 			{ id: "card", show: { sidebar: "chat", selector: ATTACK_CARD, last: true }, done: null },
-			{ id: "apply", show: { sidebar: "chat", selector: `${ATTACK_CARD} [data-attack-action='apply']`, last: true }, done: { on: "damage", who: "foe" } },
-			{ id: "struck", show: { open: "foe", selector: "[data-action='attack']" }, done: { on: "attack", who: "foe" } },
-			{ id: "harm", show: { sidebar: "chat", selector: `${ATTACK_CARD} [data-attack-action='apply']`, last: true }, done: { on: "damage", who: "knight" } },
+			{ id: "apply", show: APPLY_DAMAGE, done: { on: "damage", who: "foe" } },
+			{ id: "struck", show: { open: "foe", selector: ATTACK }, done: { on: "attack", who: "foe" } },
+			{ id: "harm", show: APPLY_DAMAGE, done: { on: "damage", who: "knight" } },
 			{ id: "rest", show: { open: "knight", tab: "knight", selector: "[data-action='rest']" }, done: { on: "rest", who: "knight" } }
 		]
 	},
@@ -326,7 +323,7 @@ export const LESSONS = Object.freeze([
 			{ id: "make", show: null, done: { on: "realmMade" } },
 			{ id: "company", show: null, done: { on: "placed" } },
 			{ id: "places", show: { selector: `${REALM_BUTTONS} [data-action='places']` }, done: { on: "window", window: "places" } },
-			{ id: "myths", show: { open: "toolkit", tab: "myths" }, done: { on: "tab", sheet: "toolkit", tab: "myths" } },
+			toolkitPage("myths"),
 			{ id: "keep", show: null, done: null }
 		]
 	},
@@ -344,7 +341,7 @@ export const LESSONS = Object.freeze([
 			{ id: "phase", show: { selector: `${MOVES} [data-move='phase']` }, done: { on: "phase" } },
 			{ id: "wilderness", show: { scene: "realm", selector: `${TRAVEL_RULES} [data-roll='wilderness']` }, done: { on: "wilderness" } },
 			{ id: "undo", show: { selector: `${MOVES} [data-move='undo']` }, done: { on: "undone" } },
-			{ id: "seasons", show: { open: "toolkit", tab: "time" }, done: { on: "tab", sheet: "toolkit", tab: "time" } }
+			toolkitPage("seasons", "time")
 		]
 	},
 	{
@@ -357,8 +354,8 @@ export const LESSONS = Object.freeze([
 			{ id: "yard", show: { scene: "yard", token: "foe" }, done: { on: "scene", scene: "yard" } },
 			{ id: "begin", show: { sidebar: "combat" }, done: { on: "combat", state: "begun" } },
 			{ id: "ring", show: { scene: "yard", token: "foe" }, done: { on: "click", selector: `${RING} [data-action='ringPress']` } },
-			{ id: "attack", show: { open: "foe", selector: "[data-action='attack']" }, done: { on: "attack", who: "foe" } },
-			{ id: "harm", show: { sidebar: "chat", selector: `${ATTACK_CARD} [data-attack-action='apply']`, last: true }, done: { on: "damage", who: "knight" } },
+			{ id: "attack", show: { open: "foe", selector: ATTACK }, done: { on: "attack", who: "foe" } },
+			{ id: "harm", show: APPLY_DAMAGE, done: { on: "damage", who: "knight" } },
 			{ id: "morale", show: { open: "foe", selector: "[data-action='rollMorale']" }, done: { on: "save", who: "foe" } },
 			{ id: "surprise", show: { sidebar: "combat" }, done: null },
 			{ id: "end", show: { sidebar: "combat" }, done: { on: "combat", state: "ended" } }
@@ -379,7 +376,7 @@ export const LESSONS = Object.freeze([
 			{ id: "blast", show: { scene: "field", open: "knight", selector: ATTACK }, done: { on: "attack", who: "knight", at: "rival", blast: true } },
 			{ id: "lead", show: { scene: "field", open: "warband", selector: ATTACK }, done: { on: "attack", who: "warband", at: "rival", led: true } },
 			// Applying the lone Knight's card first tells of Damage that did them no harm.
-			{ id: "harm", show: { sidebar: "chat", selector: `${ATTACK_CARD} [data-attack-action='apply']`, last: true }, done: { on: "damage", who: "rival", harmed: true } },
+			{ id: "harm", show: APPLY_DAMAGE, done: { on: "damage", who: "rival", harmed: true } },
 			{ id: "shared", show: { scene: "field", open: "rival", selector: ATTACK }, done: { on: "damage", who: "warband" } },
 			{ id: "morale", show: { open: "rival", selector: "[data-action='rollMorale']" }, done: { on: "save", who: "rival" } },
 			{ id: "siege", show: { scene: "field", open: "engine", selector: ATTACK }, done: { on: "damage", who: "gate", harmed: true } },
@@ -394,12 +391,12 @@ export const LESSONS = Object.freeze([
 		needs: [],
 		steps: [
 			{ id: "open", show: { open: "toolkit" }, done: { on: "window", window: "toolkit" } },
-			{ id: "myths", show: { open: "toolkit", tab: "myths" }, done: { on: "tab", sheet: "toolkit", tab: "myths" } },
-			{ id: "places", show: { open: "toolkit", tab: "places" }, done: { on: "tab", sheet: "toolkit", tab: "places" } },
-			{ id: "time", show: { open: "toolkit", tab: "time" }, done: { on: "tab", sheet: "toolkit", tab: "time" } },
-			{ id: "timeline", show: { open: "toolkit", tab: "timeline" }, done: { on: "tab", sheet: "toolkit", tab: "timeline" } },
-			{ id: "notes", show: { open: "toolkit", tab: "notes" }, done: { on: "tab", sheet: "toolkit", tab: "notes" } },
-			{ id: "settings", show: { open: "toolkit", tab: "settings" }, done: { on: "tab", sheet: "toolkit", tab: "settings" } }
+			toolkitPage("myths"),
+			toolkitPage("places"),
+			toolkitPage("time"),
+			toolkitPage("timeline"),
+			toolkitPage("notes"),
+			toolkitPage("settings")
 		]
 	},
 	{
@@ -413,7 +410,7 @@ export const LESSONS = Object.freeze([
 		// Its Phase is ended by the roll that stays in it, but the button beside that one moves the calendar on.
 		movesTime: true,
 		steps: [
-			{ id: "recap", show: { open: "toolkit", tab: "time" }, done: { on: "tab", sheet: "toolkit", tab: "time" } },
+			toolkitPage("recap", "time"),
 			{ id: "hex", show: { scene: "realm", token: "company" }, done: { on: "window", window: "places" } },
 			{ id: "note", show: { selector: HEX_NOTE }, done: { on: "change", selector: HEX_NOTE } },
 			// Only the line that fits the note is on show, and so only its button. Telling a hex of the campaign's ticks nothing.

@@ -3,7 +3,7 @@
 	<div class="bastionland-page bastionland-realm-appearance bastionland-realm-appearance--panes">
 		{{!-- Two panes: the choices on the left, the Preview in a column on the right. --}}
 		<div class="bastionland-realm-appearance__choices">
-			<p class="bastionland-realm-appearance__target"><i class="fa-solid fa-map" inert></i> <strong>{{target}}</strong></p>
+			<p><i class="fa-solid fa-map" inert></i> <strong>{{target}}</strong></p>
 			<p class="hint">{{localize "bastionland.realm.look.intro"}}</p>
 
 			<section class="bastionland-realm-appearance__section">
@@ -90,19 +90,7 @@
 		<aside class="bastionland-realm-appearance__side">
 			<section class="bastionland-realm-appearance__section">
 				<h3 class="bastionland-heading">{{localize "bastionland.realm.look.preview"}}</h3>
-				<div class="bastionland-realm-appearance__preview" style="background: {{paper}}">
-					{{#each groups}}
-					<div class="bastionland-realm-appearance__group {{#if hexes}}is-hexes{{/if}}">
-						{{#each pictures}}
-						{{!-- A terrain's hex is shown through its tint, as its Tile is on the map. --}}
-						<figure {{#if tint}}class="is-tinted" data-terrain="{{terrain}}" style="--bastionland-hex-tint: {{tint}}"{{/if}}>
-							<img src="{{src}}" alt="{{label}}" data-name="{{label}}">
-							{{#if own}}<figcaption class="is-own">{{localize "bastionland.realm.look.tags.own"}}</figcaption>{{/if}}
-						</figure>
-						{{/each}}
-					</div>
-					{{/each}}
-				</div>
+				{{> "bastionland.realm-pictures"}}
 			</section>
 		</aside>
 	</div>

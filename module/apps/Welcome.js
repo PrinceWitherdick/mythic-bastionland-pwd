@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { showKnightsFiled } from "../actions/knight-folders.js";
 import { knightTheCompany, waitingPlayers } from "../actions/welcome-company.js";
 import { loadArtIndex } from "../book-art/art-index.js";
@@ -179,7 +180,7 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.#hook = Hooks.on(RULEBOOK_HOOK, () => this.rendered && this.render());
 		this.#userHook = Hooks.on("userConnected", () => this.rendered && this.render());
 		// A book found kept by another world is imported here without asking, by one GM.
-		if (foundRulebook() === "pending" && game.users.activeGM?.isSelf) this.#importFound();
+		if (foundRulebook() === "pending" && isActiveGM()) this.#importFound();
 	}
 
 	/** @override */

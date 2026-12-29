@@ -183,6 +183,20 @@ export function markLingeringAttacks() {
 	return patchWorldCast((actor, data) => ({ items: lingeringUpdates([...actor.items], data.items) }));
 }
 
+/**
+ * What a Cast's lines about its leader change on somebody already in the world.
+ * @param {Actor} actor
+ * @param {object} data What the book makes of them now.
+ * @param {object} entry Their entry in the book.
+ * @param {string} attackName What an attack with no name is called.
+ * @returns {{items: Item[], theirs: object|null, notes: string}} What they carry, what the lines change, and their notes with that done.
+ */
+function leaderLines(actor, data, entry, attackName) {
+	const items = [...actor.items];
+	const theirs = leaderLineUpdates({ type: actor.type, system: actor.system, items }, entry, data, { attackName });
+	return { items, theirs, notes: theirs?.update?.["system.notes"] ?? actor.system.notes };
+}
+
 /** The world setup step giving the Cast's bows their reach, and their leaders' lines back to the leaders. */
 export const CAST_LEADERS_AND_BOWS_STEP = "castLeadersAndBows";
 
@@ -199,9 +213,8 @@ export const CAST_LEADERS_AND_BOWS_STEP = "castLeadersAndBows";
 export function mendCastLeadersAndBows() {
 	const attackName = t("attack.title");
 	return patchWorldCast((actor, data, { entry }) => {
-		const items = [...actor.items];
-		const leader = leaderLineUpdates({ type: actor.type, system: actor.system, items }, entry, data, { attackName });
-		return { items: rangedUpdates(items, data.items), ...leader };
+		const { items, theirs } = leaderLines(actor, data, entry, attackName);
+		return { items: rangedUpdates(items, data.items), ...theirs };
 	});
 }
 
@@ -220,9 +233,7 @@ export const CAST_WEAPON_NAMES_STEP = "castWeaponNames";
 export function nameCastWeapons() {
 	const attackName = t("attack.title");
 	return patchWorldCast((actor, data, { entry }) => {
-		const items = [...actor.items];
-		const theirs = leaderLineUpdates({ type: actor.type, system: actor.system, items }, entry, data, { attackName });
-		const notes = theirs?.update?.["system.notes"] ?? actor.system.notes;
+		const { items, theirs, notes } = leaderLines(actor, data, entry, attackName);
 		const names = weaponNameUpdates({ type: actor.type, system: { notes }, items }, entry, { attackName });
 		return { items: names?.items, remove: theirs?.remove, update: { ...theirs?.update, ...names?.update } };
 	});
@@ -243,9 +254,7 @@ export const CAST_MISREADINGS_STEP = "castMisreadings";
 export function mendCastMisreadings() {
 	const attackName = t("attack.title");
 	return patchWorldCast((actor, data, { entry }) => {
-		const items = [...actor.items];
-		const theirs = leaderLineUpdates({ type: actor.type, system: actor.system, items }, entry, data, { attackName });
-		const notes = theirs?.update?.["system.notes"] ?? actor.system.notes;
+		const { items, theirs, notes } = leaderLines(actor, data, entry, attackName);
 		const owed = misreadUpdates({ type: actor.type, system: { ...actor.system, notes }, items }, entry, data);
 		return { items: eitherUpdates(items, data.items), remove: theirs?.remove, create: owed?.create, update: { ...theirs?.update, ...owed?.update } };
 	});

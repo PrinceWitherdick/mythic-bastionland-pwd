@@ -6,6 +6,7 @@
  * Anything changed since is kept, and the window asking first says what.
  * Offered from the banner's menu and on the advance's own cards, newest first.
  */
+import { isActiveGM } from "../active-gm.js";
 import { confirmDialog } from "../apps/ui.js";
 import { askUser } from "../ask-gm.js";
 import { plural, postCard, registerCardButtons, t, warn } from "../chat/cards.js";
@@ -18,7 +19,7 @@ import { escapeHTML, stripHTML } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { calendarLabel, getCalendar, momentLabel } from "./calendar.js";
 import { causedBy } from "./ledger.js";
-import { played } from "../rules/tutorial.js";
+import { played } from "../played.js";
 import { secretsKeptOn } from "./solo.js";
 import { ADVANCE_FLAG, LEFT_OUT, UNDOING_OPTION, advanceRecords, capturing, sameMoment, storedSetting, writeAdvanceRecords } from "./time-capture.js";
 import { registerQuery } from "../queries.js";
@@ -327,7 +328,7 @@ async function askToTakeBack(id) {
  * @returns {Promise<string|null>}
  */
 async function onUndoQuery(data = {}, context = {}) {
-	if (!queryAsker(context)?.isGM || typeof data?.id !== "string" || !game.users?.activeGM?.isSelf) return null;
+	if (!queryAsker(context)?.isGM || typeof data?.id !== "string" || !isActiveGM()) return null;
 	return takeBack(data.id);
 }
 

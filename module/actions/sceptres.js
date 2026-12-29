@@ -5,7 +5,7 @@
  * follow a post on the blog of Chris McDowall, who made Mythic Bastionland.
  */
 import { chooseOne } from "../apps/actor-pick.js";
-import { playsActor, postCard, registerCardButtons, t } from "../chat/cards.js";
+import { playsActor, postCard, registerCardButtons, t, warn } from "../chat/cards.js";
 import { causedBy } from "./ledger.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { SCEPTRES, SCEPTRES_SETTING, SCEPTRE_FLAG, sceptreFor, sceptreGives, sceptresWielded } from "../rules/sceptres.js";
@@ -87,7 +87,7 @@ export async function giveSceptre() {
 	if (!picked) return null;
 	const knights = worldKnights(inCompany);
 	if (!knights.length) {
-		ui.notifications.warn(t("sceptres.give.nobody"));
+		warn("sceptres.give.nobody");
 		return null;
 	}
 	const knight = await chooseOne(knights, { title: t("sceptres.give.name"), message: t("sceptres.give.whose"), icon: SCEPTRE_ICON, ok: t("sceptres.give.ok"), unchosen: true });

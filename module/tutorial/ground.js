@@ -10,21 +10,23 @@
  * Each learner owns both their Knight and their foe, so a player can play the
  * whole of a fight, both blows, without the Referee applying anything for them.
  */
+import { isActiveGM } from "../active-gm.js";
 import { COMPANION_FLAG, linkedActor } from "../actions/belonging.js";
 import { setCompanyHex } from "../actions/company.js";
 import { deleteHexJournals } from "../actions/hex-journals.js";
+import { standardKitNames } from "../actions/knight-gear.js";
 import { seenByTable } from "../actions/knights-seen.js";
 import { createRealmScene, getRealm } from "../actions/realm.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
 import { gmAsker } from "../gm-asker.js";
 import { registerQuery } from "../queries.js";
-import { STANDARD_KIT, knightItems, knightUpdate, startFor } from "../rules/creation.js";
+import { knightItems, knightUpdate, startFor } from "../rules/creation.js";
 import { propertyItems } from "../rules/property.js";
 import { serialWrites } from "../rules/queue.js";
 import { ACTOR_ROLES, FIELD_PIECES, FIELD_ROLES, FRIENDLY_ROLES, PRACTICE_FLAG, READY_KNIGHT, YARD_MASTER, isPractice, practiceFlags, practiceOf } from "../rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
-import { VIRTUES, track } from "../rules/virtues.js";
+import { track, virtueTracks } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { tutorialOn } from "./preview.js";
 
@@ -169,10 +171,15 @@ export async function setOutGround() {
  */
 async function makeRealm(folder) {
 	// Left off the map as it's rolled, so nothing offers to place the Company before it's stood there below.
-	const scene = await createRealmScene({ name: t("tutorial.ground.realm"), seed: PRACTICE_SEED, companyLeftOff: true });
+	const scene = await createRealmScene({
+		name: t("tutorial.ground.realm"),
+		seed: PRACTICE_SEED,
+		companyLeftOff: true,
+		// Marked as it's made, so nothing that hears of a new Scene takes it for one of the campaign's Realms. Seen by
+		// everybody, a Scene is one a player can go to without the Referee sending them.
+		more: { folder: folder.id, navigation: true, ownership: seenByTable(), flags: practiceFlags("realm") }
+	});
 	if (!scene) throw new Error("The practice Realm couldn't be made");
-	// Seen by everybody, a Scene is one a player can go to without the Referee sending them.
-	await scene.update({ folder: folder.id, navigation: true, ownership: seenByTable(), flags: practiceFlags("realm") });
 	const { realm } = getRealm(scene);
 	const seat = realm.holdings.find((holding) => holding.seat) ?? realm.holdings[0];
 	await setCompanyHex(scene, seat?.hex ?? { col: 1, row: 1 }, { name: t("tutorial.ground.company") });
@@ -305,7 +312,7 @@ function fighterData({ type, kind, scale, virtues, guard, armour, weapon }, word
 		system: {
 			...(kind ? { kind } : {}),
 			...(scale ? { scale } : {}),
-			...(virtues ? { virtues: Object.fromEntries(VIRTUES.map((key) => [key, track(virtues[key])])) } : {}),
+			...(virtues ? { virtues: virtueTracks(virtues) } : {}),
 			guard: track(guard),
 			armour,
 			armourNote: armour ? t(`${words}.armour`) : "",
@@ -400,7 +407,7 @@ function readyKnightEntry() {
 export async function readyKnight(actor) {
 	if (!actor?.isOwner || !isPractice(actor) || !isBlankKnight(actor)) return false;
 	const knight = readyKnightEntry();
-	const kitNames = Object.fromEntries(STANDARD_KIT.map(({ key }) => [key, t(`chooser.kit.${key}`)]));
+	const kitNames = standardKitNames();
 	const { items } = propertyItems(knight.property);
 	await actor.update({
 		...knightUpdate({ start: startFor(READY_KNIGHT.start), virtues: READY_KNIGHT.virtues, guard: READY_KNIGHT.guard, knight }),
@@ -579,7 +586,7 @@ export function registerPracticeGround(openTutorial) {
 	registerCardButtons({ selector: SET_OUT_SELECTOR, gmOnly: true, fromPlayers: true, handler: () => (tutorialOn() ? setOutGround() : openTutorial()) });
 	registerCardButtons({ selector: OPEN_SELECTOR, handler: () => openTutorial() });
 	Hooks.on("userConnected", (user, connected) => {
-		if (!connected || !tutorialOn() || !game.users.activeGM?.isSelf || !hasGround() || practiceActor("knight", user.id)) return;
+		if (!connected || !tutorialOn() || !isActiveGM() || !hasGround() || practiceActor("knight", user.id)) return;
 		makeKit(user).catch((error) => console.error(`${SYSTEM_ID} | Couldn't make a practice Knight for ${user.name}`, error));
 	});
 }

@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
 import { OWNERSHIP } from "../rules/hex-journal.js";
@@ -15,6 +16,12 @@ import { registerQuery } from "../queries.js";
  */
 
 export { COMPANION_FLAG };
+
+/**
+ * @param {Actor} knight
+ * @returns {Actor[]} Whoever of the world follows them: what their Property made, and those who joined them.
+ */
+export const followersOf = (knight) => game.actors.filter((npc) => npc.getFlag(SYSTEM_ID, COMPANION_FLAG) === knight.id);
 
 /** Marks a Warband as one a Domain has raised. Kept as its id, as companions are. */
 export const MUSTERED_FLAG = "musteredBy";
@@ -62,7 +69,7 @@ export function armsOf(actor) {
 export function writesAfter(userId, actor) {
 	const user = game.users.get(userId);
 	const theirs = Boolean(user) && actor.canUserModify(user, "update");
-	return Boolean(theirs ? user.isSelf : game.users.activeGM?.isSelf);
+	return Boolean(theirs ? user.isSelf : isActiveGM());
 }
 
 /**

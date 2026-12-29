@@ -65,7 +65,7 @@ export function keepJoiningOrder(combat, joining) {
  * @param {Combatant} b
  * @returns {number} 0 where initiative, or nothing kept, tells them apart.
  */
-export const byJoining = (a, b) => ((a.initiative ?? null) === (b.initiative ?? null) ? joinedAt(a) - joinedAt(b) : 0);
+const byJoining = (a, b) => ((a.initiative ?? null) === (b.initiative ?? null) ? joinedAt(a) - joinedAt(b) : 0);
 
 /**
  * Called during init. A Combatant takes its side's place as it joins, and

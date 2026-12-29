@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { withBookText } from "../../module/rules/book-text.js";
-import { PLAYED_HOOK } from "../../module/rules/tutorial.js";
+import { PLAYED_HOOK } from "../../module/played.js";
 
 /** What the confirm, choose and muster dialogs answer with. */
 let confirmed;

@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { hexLabel } from "./hex-names.js";
 import { hexTarget } from "../chat/hex-target.js";
 import { addDirectoryButton, confirmDialog, inputDialog, waitDialog } from "../apps/ui.js";
@@ -12,7 +13,6 @@ import { COMPANY_IMAGE } from "../rules/company-icons.js";
 import { companyPictureContext, companyStartContext, resolveCompanyPicture, wireCompanyPicture, wireCompanyStart } from "../apps/company-picture.js";
 import { freshRandom, randomSeed } from "../rules/random.js";
 import { escapeHTML } from "../rules/text.js";
-import { isPractice } from "../rules/tutorial.js";
 import { blogLandmarksOn } from "./blog-landmarks.js";
 import { BOOK_LANDMARK_TYPES, LANDMARKS_PER_TYPE, REALM_FLAG, holdingName, realmSeats, seersSanctums, validateRealm } from "../rules/realm.js";
 import { parseHoldingRef } from "../rules/dominion.js";
@@ -22,6 +22,7 @@ import {
 	LEVEL_ID,
 	TILE_CORNERS_FLAG,
 	hiddenByHand,
+	isCampaignRealm,
 	meshOnly,
 	planChanges,
 	planRealmSync,
@@ -195,7 +196,7 @@ export function isRealmScene(scene) {
 const realmsFromCanvas = () => [globalThis.canvas?.scene, ...(game.scenes ?? [])].filter((scene) => isRealmScene(scene));
 
 /** @returns {Scene|null} The campaign's Realm on the canvas, or else its first: never the Tutorial's practice Realm. */
-export const campaignRealm = () => realmsFromCanvas().find((scene) => !isPractice(scene)) ?? null;
+export const campaignRealm = () => realmsFromCanvas().find(isCampaignRealm) ?? null;
 
 /**
  * @returns {Scene|null} The Realm on the canvas, the Tutorial's practice Realm too, or else the campaign's first.
@@ -726,7 +727,7 @@ export function forgetRealmHistory(sceneId) {
  * @returns {Promise<{changed: boolean, problems: object[]}|null>}
  */
 export async function syncRealmScene(scene) {
-	if (!game.user.isGM || !game.users?.activeGM?.isSelf || !isRealmScene(scene) || expansionUnderWay(scene)) return null;
+	if (!game.user.isGM || !isActiveGM() || !isRealmScene(scene) || expansionUnderWay(scene)) return null;
 	const g = sceneGeometry(scene);
 	const textures = currentRealmTextures(scene);
 	const { realm, problems: readProblems, changed } = await queueRealmWrite(async () => {
@@ -752,6 +753,17 @@ export function canRerollRealm(scene) {
 }
 
 /**
+ * @param {Scene} scene
+ * @returns {boolean} Whether a Keep this Realm? window is open over it already, saying so where it's another Referee's.
+ */
+function rerollBarred(scene) {
+	if (lookingOver.has(scene.id)) return true;
+	if (!anotherLooksOver(scene)) return false;
+	warn("realm.reroll.lookedOver");
+	return true;
+}
+
+/**
  * Roll a new Realm onto an existing Realm Scene. Tokens and anything else on
  * the Scene stay; the terrain Tiles are reused.
  * @param {Scene} scene
@@ -762,11 +774,7 @@ export function canRerollRealm(scene) {
  * @returns {Promise<Scene|null>}
  */
 export async function rerollRealm(scene, { unasked = false } = {}) {
-	if (!game.user.isGM || !isRealmScene(scene) || lookingOver.has(scene.id)) return null;
-	if (anotherLooksOver(scene)) {
-		warn("realm.reroll.lookedOver");
-		return null;
-	}
+	if (!game.user.isGM || !isRealmScene(scene) || rerollBarred(scene)) return null;
 	const { setup } = getRealm(scene).realm;
 	const kept = SETUP_PARTS.filter((part) => setup?.roll?.[part] === false);
 	// Domains keep the Holdings they ruled, which the new roll replaces, so the Referee hears of them first.
@@ -784,13 +792,8 @@ export async function rerollRealm(scene, { unasked = false } = {}) {
 	if (!unasked || inPlay) {
 		const confirmed = await confirmDialog({ title: t("realm.reroll.title"), icon: "fa-solid fa-dice", message });
 		if (!confirmed) return null;
-		// Answered after the Re-roll button over the map has opened the window, there's nothing more to open.
-		if (lookingOver.has(scene.id)) return null;
-		// Nor where another Referee began one meanwhile.
-		if (anotherLooksOver(scene)) {
-			warn("realm.reroll.lookedOver");
-			return null;
-		}
+		// The Re-roll button over the map, or another Referee, may have opened the window meanwhile.
+		if (rerollBarred(scene)) return null;
 	}
 
 	// One roll is seldom the one wanted, so the Referee rolls on until a Realm suits, with
@@ -927,7 +930,7 @@ async function finishReroll(scene, seat) {
 export async function resumeReroll(scene) {
 	const pending = rerollPending(scene);
 	if (!pending || !game.user.isGM || !isRealmScene(scene) || lookingOver.has(scene.id)) return false;
-	if (pending.by !== game.user.id && (!game.users.activeGM?.isSelf || anotherLooksOver(scene))) return false;
+	if (pending.by !== game.user.id && (!isActiveGM() || anotherLooksOver(scene))) return false;
 	// Left at the Realm they had, there's nothing to finish but the flag itself.
 	if (pending.back) {
 		await scene.unsetFlag(SYSTEM_ID, REROLLING_FLAG);
@@ -977,7 +980,12 @@ const onTheMap = (scene) => ({ sketch: realmSketcher(scene), current: () => getR
 function realmSketcher(scene) {
 	const g = sceneGeometry(scene);
 	const palette = realmPalette(getRealmLook(scene).palette);
-	return (realm) => realmSketch(realm, g, palette);
+	// The row of them is drawn again with each roll, and an edited Realm is a new object, so each is drawn once.
+	const drawn = new WeakMap();
+	return (realm) => {
+		if (!drawn.has(realm)) drawn.set(realm, realmSketch(realm, g, palette));
+		return drawn.get(realm);
+	};
 }
 
 /**
@@ -1321,10 +1329,11 @@ function wireCompanyFields(element) {
  * @param {string|null} [options.start] One of COMPANY_STARTS: the Company's Start (p6), remembered for Knights made later and
  *   announced once the Realm is ready, whether or not the Company is put on the map. Defaults to the Company's.
  * @param {{start: string, img: string}|null} [options.company] Where the Company begins, or null to leave it off the map.
+ * @param {object} [options.more] Anything else of the Scene's own, such as its folder.
  * @param {boolean} [options.review] Show the Referee what was rolled and let them roll again before anything is settled on it.
  * @returns {Promise<Scene|null>}
  */
-export async function createRealmScene({ name, seed, setup = null, drawing = false, picture = null, layout = BOOK_LAYOUT, start = null, company = null, companyLeftOff = false, review = false, soloSecrets = null }) {
+export async function createRealmScene({ name, seed, setup = null, drawing = false, picture = null, layout = BOOK_LAYOUT, start = null, company = null, companyLeftOff = false, review = false, soloSecrets = null, more = {} }) {
 	const begins = COMPANY_STARTS.includes(start) ? start : company?.start ?? null;
 	const { cols, rows } = normaliseRealmSetup(setup);
 	const geometry = realmGeometry({ cols, rows, layout });
@@ -1346,6 +1355,7 @@ export async function createRealmScene({ name, seed, setup = null, drawing = fal
 			...(companyLeftOff ? { [`flags.${SYSTEM_ID}.${NO_COMPANY_FLAG}`]: true } : {})
 		})
 	);
+	foundry.utils.mergeObject(data, more);
 
 	// A Realm laid over a picture opens with the picture being lined up, and the rules that open with the
 	// Scene wait for that. They're told before the Scene exists, since a world's first is drawn as it's made.
@@ -1648,7 +1658,7 @@ async function settleExpansion(scene, plan) {
  * @param {Scene|null} scene
  * @returns {Promise<string|null>}
  */
-export async function expansionRefused(scene) {
+async function expansionRefused(scene) {
 	if (!game.user.isGM) return "gm";
 	if (!isRealmScene(scene)) return "realm";
 	if (expansionUnderWay(scene)) return "underWay";
@@ -1657,6 +1667,16 @@ export async function expansionRefused(scene) {
 	const { liningUpMap } = await import("../canvas/map-alignment.js");
 	if (liningUpMap(scene)) return "aligning";
 	return null;
+}
+
+/**
+ * @param {Scene|null} scene
+ * @returns {Promise<boolean>} Whether a Realm can be expanded just now, saying why where it can't.
+ */
+export async function mayExpand(scene) {
+	const refused = await expansionRefused(scene);
+	if (refused) warn(`realm.expand.refused.${refused}`);
+	return !refused;
 }
 
 /**
@@ -1675,11 +1695,7 @@ export async function expansionRefused(scene) {
  * @returns {Promise<boolean>} Whether the map grew.
  */
 export async function expandRealm(scene, asked, { keepNumbers = true, land, backup } = {}) {
-	const refused = await expansionRefused(scene);
-	if (refused) {
-		warn(`realm.expand.refused.${refused}`);
-		return false;
-	}
+	if (!(await mayExpand(scene))) return false;
 	const growth = normaliseGrowth(asked);
 	const problem = growthProblem(sceneGeometry(scene), growth);
 	if (problem) {
@@ -1722,7 +1738,7 @@ export async function expandRealm(scene, asked, { keepNumbers = true, land, back
  */
 export async function resumeExpansion(scene) {
 	const plan = expansionUnderWay(scene);
-	if (!plan || !game.user.isGM || !game.users?.activeGM?.isSelf) return false;
+	if (!plan || !game.user.isGM || !isActiveGM()) return false;
 	// Still being written by the Referee who began it, in a browser still open.
 	if (plan.by !== game.user.id && game.users.get(plan.by)?.active) return false;
 	return queueRealmWrite(async () => {

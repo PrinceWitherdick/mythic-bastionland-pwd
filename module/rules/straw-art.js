@@ -5,7 +5,7 @@
  * without Foundry.
  */
 import { SYSTEM_PATH } from "../system-id.js";
-import { artCredits } from "./art-credits.js";
+import { KELMSCOTT_CHAUCER, artCredits } from "./art-credits.js";
 import { createRandom } from "./random.js";
 
 /** Where the pictures are served from. */
@@ -85,14 +85,7 @@ export const STRAW_ART_CREDITS = Object.freeze([
 	}),
 	Object.freeze({
 		files: Object.freeze(["banner-vine-dark.webp", "banner-vine-sage.webp"]),
-		title: "The Works of Geoffrey Chaucer (the Kelmscott Chaucer)",
-		artist: "William Morris",
-		byline: "a vine border drawn by William Morris for the book he printed at the Kelmscott Press",
-		date: "1896",
-		source: "By way of the Google Art Project and Wikimedia Commons",
-		url: "https://commons.wikimedia.org/wiki/File:William_Morris_-_The_Works_of_Geoffrey_Chaucer_(The_Kelmscott_Chaucer)_-_Google_Art_Project.jpg",
-		licence: "Public domain",
-		licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
+		...KELMSCOTT_CHAUCER,
 		changes: "A strip of the title page's left border, with a line drawn round it and its foot cut to a swallowtail. The first turns its black and white to dark blue-green and stone; the second keeps the vine alone, in sage."
 	}),
 	Object.freeze({

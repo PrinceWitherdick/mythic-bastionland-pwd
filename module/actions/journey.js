@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
 import { JOURNEY_VERSION, WALKED_METHODS, forgetVisit, hexesEntered, lastOfEach, normaliseJourney, normaliseVisits, recordVisits, stepsWalked } from "../rules/journey.js";
 import { barrierEdges, hexAt, hexKey, parseHexKey, sameHex } from "../rules/realm-geometry.js";
@@ -362,7 +363,7 @@ export const restingPoint = (token, movement) => token.getCenterPoint(movement?.
  * Only one browser writes each arrival, and it must be a GM's.
  * @returns {boolean}
  */
-const keepsTheJourney = () => Boolean(game.user.isGM && game.users?.activeGM?.isSelf);
+const keepsTheJourney = () => Boolean(game.user.isGM && isActiveGM());
 
 /**
  * The hexes a leg of a Token's move comes into. A walked move comes into each

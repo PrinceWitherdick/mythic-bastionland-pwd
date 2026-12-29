@@ -9,7 +9,7 @@
 
 import { t, warn } from "../chat/cards.js";
 import { absentFrom, musterRow } from "../rules/muster.js";
-import { inCompany } from "./knights.js";
+import { livingCompany } from "./knights.js";
 
 /** The button's action in the tracker. */
 const MUSTER_ACTION = "bastionlandMuster";
@@ -63,7 +63,7 @@ export async function joinCombat(combat, tokens, scene) {
  */
 export async function bringCompany(scene = canvas?.scene) {
 	if (!game.user.isGM || !scene) return null;
-	const standing = game.actors.filter((actor) => inCompany(actor) && !actor.system.slain);
+	const standing = livingCompany();
 	if (!standing.length) {
 		warn("muster.nobody");
 		return null;

@@ -1,4 +1,4 @@
-import { GOODS_PACKS, goodsDocuments } from "../book-art/goods-folders.js";
+import { goodsActorsIn } from "../book-art/goods-folders.js";
 import { confirmDialog, inputDialog } from "../apps/ui.js";
 import { postCard, statLabels, t } from "../chat/cards.js";
 import { PICK_BLANK, pickedFrom } from "../rules/pick-list.js";
@@ -16,7 +16,7 @@ import {
 	warbandStatLine,
 	willNotFollowOrders
 } from "../rules/warbands.js";
-import { played } from "../rules/tutorial.js";
+import { played } from "../played.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { causedBy } from "./ledger.js";
 import { timelineDismissed, timelineMustered } from "./timeline-events.js";
@@ -94,7 +94,7 @@ export function musterView(domain) {
  * compendium. None when it hasn't, or this user can't read it.
  * @returns {Promise<Actor[]>}
  */
-const warbandsFromBook = async () => (await goodsDocuments(GOODS_PACKS.actors)).filter((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.warbands"));
+const warbandsFromBook = () => goodsActorsIn("warbands");
 
 /**
  * Ask which Warband is raised, and where its soldiers are drawn from.

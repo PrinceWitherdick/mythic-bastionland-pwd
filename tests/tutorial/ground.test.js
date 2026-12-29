@@ -126,7 +126,7 @@ beforeEach(() => {
 	globalThis.Hooks = { on: vi.fn((name, fn) => { hooks[name] = fn; return 1; }), off: vi.fn() };
 	globalThis.ui = { notifications: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } };
 	globalThis.canvas = { scene: null };
-	createRealmScene.mockImplementation(async ({ name }) => scene({ name, flags: { [SYSTEM_ID]: { realm: { version: 1 } } } }));
+	createRealmScene.mockImplementation(async ({ name, more }) => scene({ name, ...more, flags: { [SYSTEM_ID]: { realm: { version: 1 }, ...more?.flags?.[SYSTEM_ID] } } }));
 });
 
 afterEach(() => {

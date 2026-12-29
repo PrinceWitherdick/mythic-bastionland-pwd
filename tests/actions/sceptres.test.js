@@ -17,7 +17,7 @@ let dice;
 
 vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (items) => { const pick = picks.shift(); return pick === undefined ? null : items.find((item) => (item.key ?? item.name) === pick) ?? null; }) }));
 vi.mock("../../module/apps/ui.js", () => ({ renderOpenWindows: vi.fn() }));
-vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), playsActor: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
+vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), playsActor: vi.fn(), warn: vi.fn(), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (_key, fallback) => (on ? true : fallback) }));
 vi.mock("../../module/actions/ledger.js", () => ({ causedBy: (key) => ({ cause: key }) }));
 vi.mock("../../module/actions/knights.js", () => ({ inCompany: () => true, worldKnights: () => world }));

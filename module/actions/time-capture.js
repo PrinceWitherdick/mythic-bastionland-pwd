@@ -8,6 +8,7 @@
  * sparring) on its own, so when another Referee moves time on it notes its
  * part too and hands it over at the end.
  */
+import { isActiveGM } from "../active-gm.js";
 import { setAskingGate } from "../apps/ui.js";
 import { askActiveGM, askUser } from "../ask-gm.js";
 import { warn } from "../chat/cards.js";
@@ -637,7 +638,7 @@ export function watchWrites() {
 	// Another Referee's advance, noted here, is given up once they leave, or once this client is no longer the active GM.
 	Hooks.on("userConnected", (user, connected) => {
 		if (capture?.kind !== "remote") return;
-		if ((!connected && user?.id === capture.asker) || !game.users?.activeGM?.isSelf) giveUp(capture);
+		if ((!connected && user?.id === capture.asker) || !isActiveGM()) giveUp(capture);
 	});
 }
 

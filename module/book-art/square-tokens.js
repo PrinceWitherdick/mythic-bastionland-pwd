@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { ART_ROOT, INDEX_FILE, WEBP_QUALITY, tokenFile } from "../rules/book-art.js";
 import { portraitTokens, tokenCrop } from "../rules/knight-tokens.js";
@@ -93,7 +94,7 @@ async function cutMissingTokens(index) {
  * GM runs it on each load, which is cheap once everything is square.
  */
 export async function squareKnightTokens() {
-	if (!game.user.isGM || !game.users.activeGM?.isSelf) return;
+	if (!game.user.isGM || !isActiveGM()) return;
 	try {
 		const index = await loadArtIndex();
 		if (!index) return;

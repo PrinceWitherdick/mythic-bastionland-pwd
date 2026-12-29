@@ -13,9 +13,9 @@ const floating = /button\.bastionland-map-button,\s*\.bastionland-company-tick,\
 describe("the buttons held against a Realm's map", () => {
 	it("are drawn alike, each made with the one class their size and look are written on", () => {
 		const made = ["CompanyButton.js", "RealmDrawing.js"].flatMap((name) =>
-			[...readFileSync(join(root, "module", "apps", name), "utf8").matchAll(/className = "(bastionland bastionland-[^"]*(?:finish|company-button|company-reroll))"/g)].map(([, classes]) => classes));
+			[...readFileSync(join(root, "module", "apps", name), "utf8").matchAll(/mapButton\(\{[^}]*?className: "(bastionland-[^" ]*(?:finish|company-button|company-reroll))"/g)].map(([, own]) => own));
 		expect(made).toHaveLength(3);
-		for (const classes of made) expect(classes).toMatch(/^bastionland bastionland-map-button /);
+		expect(readFileSync(join(root, "module", "apps", "ui.js"), "utf8")).toContain("button.className = `bastionland bastionland-map-button ${className}`;");
 	});
 
 	it("are Finish under the map and Place the Company over it, held in place alike", () => {

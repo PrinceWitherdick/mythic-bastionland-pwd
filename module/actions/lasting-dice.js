@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
 import { postCard, t } from "../chat/cards.js";
@@ -177,7 +178,7 @@ function woundedIn(victim, dealer, combat) {
 export async function temperWeapon(dealer, itemId, victim) {
 	const die = temperFor(dealer, itemId);
 	if (!die || !combatantOf(dealer)) return false;
-	const kept = game.users.activeGM?.isSelf ? await keepTemper(dealer, itemId, victim) : await askTemper(dealer, itemId, victim);
+	const kept = isActiveGM() ? await keepTemper(dealer, itemId, victim) : await askTemper(dealer, itemId, victim);
 	if (!kept) return false;
 	await postCard(dealer, "note", { icon: "fa-solid fa-hammer", text: t("ability.tempered", { name: dealer.name, ability: die.label, weapon: die.itemName, faces: die.faces }) });
 	return true;

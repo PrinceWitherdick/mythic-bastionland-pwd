@@ -25,7 +25,7 @@ import {
 } from "../rules/table-stats.js";
 import { capitalise } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { COMPANION_FLAG } from "./belonging.js";
+import { followersOf } from "./belonging.js";
 import { worldKnights } from "./knights.js";
 import { steedOf } from "./steeds.js";
 
@@ -231,7 +231,7 @@ function companionFor(knight, line) {
 	if (!companion) return null;
 	const steed = steedOf(knight);
 	if (isSteed(companion.name) && steed) return steed;
-	const made = game.actors.filter((actor) => actor.getFlag(SYSTEM_ID, COMPANION_FLAG) === knight.id && actor.uuid !== knight.system.steed);
+	const made = followersOf(knight).filter((actor) => actor.uuid !== knight.system.steed);
 	const plain = (name) => nameWithoutOwner(name, knight.name).toLowerCase();
 	return made.find((npc) => plain(npc.name) === companion.name.toLowerCase()) ?? (made.length === 1 ? made[0] : null);
 }

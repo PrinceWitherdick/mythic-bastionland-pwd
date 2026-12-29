@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { chooseActor } from "../apps/actor-pick.js";
 import { askActiveGM } from "../ask-gm.js";
 import { gmAsker } from "../gm-asker.js";
@@ -248,7 +249,7 @@ export async function clearMoraleBreak(actor) {
  * @param {Combat} combat
  */
 async function skipBrokenMorale(combat) {
-	if (!game.users.activeGM?.isSelf || !combat?.started) return;
+	if (!isActiveGM() || !combat?.started) return;
 	const turns = combat.turns.map((combatant) => ({
 		broken: combatant.actor?.system?.moraleBroken ?? "",
 		down: Boolean(combatant.defeated && combatant.getFlag(SYSTEM_ID, DOWN_FLAG))
@@ -295,7 +296,7 @@ async function markDowned(actor, out) {
  * @param {object} changed The update, expanded.
  */
 async function onDownChange(actor, changed) {
-	if (!game.users.activeGM?.isSelf || !DOWN_PATHS.some((path) => foundry.utils.hasProperty(changed, path))) return;
+	if (!isActiveGM() || !DOWN_PATHS.some((path) => foundry.utils.hasProperty(changed, path))) return;
 	const out = Boolean(outOfFight(actor.system));
 	if (out) await letGoOf(actor);
 	if (!playerCharacter(actor)) await markDowned(actor, out);

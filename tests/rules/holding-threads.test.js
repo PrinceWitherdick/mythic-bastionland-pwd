@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	FEW_DAYS, HOLDING_THREADS_VERSION, MAX_THREAD_NAME, PROGRESS_ROLL_OUTCOMES, THREAD_OMENS, THREAD_ROLL_OUTCOMES, awayLong, comingOmens,
-	emptyHoldingThreads, normaliseHoldingThreads, normaliseThread, omensLeft, progressDue, readProgressRoll, readThreadRoll, steppedThread,
+	normaliseHoldingThreads, normaliseThread, omensLeft, progressDue, readProgressRoll, readThreadRoll, steppedThread,
 	rehomedThreads, strandedThreads, threadHexKey, threadOf, withThread
 } from "../../module/rules/holding-threads.js";
 
@@ -46,12 +46,12 @@ describe("the Threads of a Realm", () => {
 		expect(normaliseHoldingThreads({ version: 0, holdings: { h1: thread(1), h2: { name: "" }, "": thread() } })).toEqual({
 			version: HOLDING_THREADS_VERSION, holdings: { h1: thread(1) }
 		});
-		expect(normaliseHoldingThreads(null)).toEqual(emptyHoldingThreads());
-		expect(normaliseHoldingThreads({ holdings: "none" })).toEqual(emptyHoldingThreads());
+		expect(normaliseHoldingThreads(null)).toEqual({ version: HOLDING_THREADS_VERSION, holdings: {} });
+		expect(normaliseHoldingThreads({ holdings: "none" })).toEqual({ version: HOLDING_THREADS_VERSION, holdings: {} });
 	});
 
 	it("take a Holding's Thread, change it, and give it up", () => {
-		const one = withThread(emptyHoldingThreads(), "h1", thread());
+		const one = withThread(normaliseHoldingThreads(null), "h1", thread());
 		expect(threadOf(one, "h1")).toEqual(thread());
 		const two = withThread(one, "h1", { ...thread(), met: 2 });
 		expect(threadOf(two, "h1").met).toBe(2);
@@ -62,7 +62,7 @@ describe("the Threads of a Realm", () => {
 	});
 
 	it("are the same Threads where nothing changes", () => {
-		const one = withThread(emptyHoldingThreads(), "h1", thread());
+		const one = withThread(normaliseHoldingThreads(null), "h1", thread());
 		expect(withThread(one, "h1", { ...thread(), name: "A  Sickly Court " })).toBe(one);
 		expect(withThread(one, "h2", null)).toBe(one);
 		expect(withThread(one, "", thread())).toBe(one);

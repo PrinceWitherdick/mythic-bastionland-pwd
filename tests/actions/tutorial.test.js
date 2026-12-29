@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LAST_LESSON_FLAG, PLAYED_HOOK, PROGRESS_FLAG, lessonById, practiceFlags } from "../../module/rules/tutorial.js";
+import { PLAYED_HOOK } from "../../module/played.js";
+import { LAST_LESSON_FLAG, PROGRESS_FLAG, lessonById, practiceFlags } from "../../module/rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../../module/rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { PLACES_ID, SESSION_END_ID } from "../../module/window-ids.js";
@@ -11,7 +12,7 @@ vi.mock("../../module/apps/TravelsPlaces.js", () => ({ openHex: vi.fn(async () =
 vi.mock("../../module/apps/places-hex.js", () => ({ placesChosenHex: vi.fn(() => null) }));
 vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: vi.fn(async () => ({ knights: [{ roll: "1-01" }] })) }));
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key, warn: vi.fn() }));
-vi.mock("../../module/compat.js", () => ({ deletionEntry: (path) => [`${path}:gone`, null] }));
+vi.mock("../../module/compat.js", () => ({ deletionUpdate: (path) => ({ [`${path}:gone`]: null }) }));
 vi.mock("../../module/tutorial/ground.js", () => ({
 	freshField: vi.fn(async () => true),
 	hasField: vi.fn(() => true),
@@ -195,7 +196,10 @@ describe("the lesson last open", () => {
 		const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
 		game.user.update.mockRejectedValueOnce(new Error("no"));
 		tutorial.setLessonOpen("sheet");
-		expect(tutorial.lessonOpen()).toBe("sheet");
+		expect(tutorial.lessonLastOpen()).toBe("sheet");
+		// Open, so what is played ticks its steps.
+		tutorial.hear({ kind: "save", who: "knight" });
+		expect(tutorial.progress().sheet).toBeDefined();
 		await vi.waitFor(() => expect(warned).toHaveBeenCalled());
 		warned.mockRestore();
 	});

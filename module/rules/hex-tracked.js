@@ -3,6 +3,7 @@
  * Places page when it's set to Custom, in the order they were added. Kept in
  * a Scene flag of their own. Pure, so it can be tested without Foundry.
  */
+import { withKeyedRecord } from "./hex-records.js";
 import { hexKey, hexRecords, parseHexKey } from "./realm-geometry.js";
 
 export const TRACKED_HEXES_VERSION = 1;
@@ -51,10 +52,7 @@ export const isTracked = (tracked, hex) => Boolean(tracked?.hexes?.[hexKey(hex)]
  */
 export function setTracked(tracked, hex, on, now = Date.now()) {
 	if (isTracked(tracked, hex) === on) return tracked;
-	const hexes = { ...tracked.hexes };
-	if (on) hexes[hexKey(hex)] = { added: now };
-	else delete hexes[hexKey(hex)];
-	return { version: TRACKED_HEXES_VERSION, hexes };
+	return { version: TRACKED_HEXES_VERSION, hexes: withKeyedRecord(tracked.hexes, hexKey(hex), on ? { added: now } : null) };
 }
 
 /**

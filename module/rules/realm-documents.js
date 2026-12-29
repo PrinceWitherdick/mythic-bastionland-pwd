@@ -29,6 +29,7 @@ import { SHORE_SHAPES, lakeWorks, riverCourses, riverNetworkPieces } from "./rea
 import { MAP_ROLES, hexHidesTerrain, normaliseRealmPicture, realmPictures, withMapPlaces } from "./realm-map.js";
 import { normaliseRealmSetup } from "./realm-setup.js";
 import { isOwnMyth } from "./own-myths.js";
+import { isPractice } from "./tutorial.js";
 import {
 	BOOK_LAYOUT,
 	allHexes,
@@ -814,3 +815,9 @@ export const planChanges = (plan) => Object.values(plan).some((writes) => writes
  * @returns {boolean} Whether the document is part of a Realm.
  */
 export const isRealmDocument = (data) => Boolean(realmFlag(data));
+
+/**
+ * @param {Scene|null|undefined} scene
+ * @returns {boolean} Whether a Scene holds a Realm of the campaign's, not the Tutorial's practice Realm.
+ */
+export const isCampaignRealm = (scene) => isRealmDocument(scene) && !isPractice(scene);

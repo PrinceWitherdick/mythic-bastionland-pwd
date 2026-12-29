@@ -19,6 +19,7 @@
  * it again on a new roll, the Realm they had at the head of its row. It stands
  * down while that window is open, on this screen or another Referee's.
  */
+import { mapButton } from "./ui.js";
 import { NO_COMPANY_FLAG, findCompanyToken } from "../actions/company.js";
 import { REALM_REVIEW_HOOK, canRerollRealm, isDrawingRealm, isRealmScene, rerollRealm } from "../actions/realm.js";
 import { COMPANY_PLACING_HOOK, arriveAtEdge, isPlacingCompany, isPlacingWanderers, startCompanyPlacement } from "../canvas/company-placement.js";
@@ -125,14 +126,15 @@ function showReroll() {
 		return;
 	}
 	if (reroll) return;
-	reroll = document.createElement("button");
-	reroll.type = "button";
-	reroll.id = "bastionland-company-reroll";
-	reroll.className = "bastionland bastionland-map-button bastionland-company-reroll";
-	reroll.innerHTML = `<i class="fa-solid fa-dice" inert></i> ${foundry.utils.escapeHTML(t("realm.reroll.button"))}`;
-	reroll.dataset.tooltip = t("realm.reroll.buttonHint");
-	// A Realm no Company has stood in is rolled without asking: the window keeps the Realm it had to go back to.
-	reroll.addEventListener("click", () => rerollRealm(canvas?.scene, { unasked: true }));
+	reroll = mapButton({
+		id: "bastionland-company-reroll",
+		className: "bastionland-company-reroll",
+		icon: "fa-dice",
+		label: t("realm.reroll.button"),
+		hint: t("realm.reroll.buttonHint"),
+		// A Realm no Company has stood in is rolled without asking: the window keeps the Realm it had to go back to.
+		onClick: () => rerollRealm(canvas?.scene, { unasked: true })
+	});
 	bar.prepend(reroll);
 }
 
@@ -184,11 +186,7 @@ export function showCompanyButton() {
 	const changed = wants !== mode;
 	mode = wants;
 	if (!button) {
-		button = document.createElement("button");
-		button.type = "button";
-		button.id = "bastionland-company-button";
-		button.className = "bastionland bastionland-map-button bastionland-company-button";
-		button.addEventListener("click", () => press());
+		button = mapButton({ id: "bastionland-company-button", className: "bastionland-company-button", onClick: () => press() });
 		bar = document.createElement("div");
 		bar.className = "bastionland-company-bar";
 		bar.append(button);

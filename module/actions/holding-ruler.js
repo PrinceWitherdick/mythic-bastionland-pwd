@@ -6,17 +6,17 @@ import { knightTypeKey, titleKnightType } from "../rules/creation.js";
 import { isOwnRecord, refOf } from "../rules/knight-refs.js";
 import { canHoldPost, domainRuledBy, holdingRef, holdingRulers, isVacant, parseHoldingRef, rulingKnightOf } from "../rules/dominion.js";
 import { gloryWorthyOf } from "../rules/glory.js";
-import { featureAt, holdingName } from "../rules/realm.js";
+import { holdingName } from "../rules/realm.js";
 import { escapeHTML, searchable } from "../rules/text.js";
 import { sharedOwnership } from "./belonging.js";
 import { changeRuler, knightDomain, linkKnightDomain, worldDomains } from "./dominion.js";
 import { createDomain, createVacantDomain, foundDomain } from "./found-domain.js";
+import { holdingAt } from "./holding-threads.js";
 import { realmHoldings } from "./homecoming.js";
 import { knightIndex } from "./knight-index.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { makeNpcKnight } from "./npc-knights.js";
 import { timelineHoldingGranted } from "./timeline-events.js";
-import { getRealm } from "./realm.js";
 
 /**
  * Who rules a Holding (Dominion, p20), read and given from the hex it stands
@@ -75,9 +75,8 @@ export const rulerChangeShows = (actor, changes) => actor?.type === "domain"
  */
 export async function openHoldingDomain(scene, hex) {
 	if (!game.user.isGM) return null;
-	const realm = scene ? getRealm(scene)?.realm : null;
-	const holding = realm ? featureAt(realm, hex).holding : null;
-	if (!holding?.id) return null;
+	const holding = holdingAt(scene, hex);
+	if (!holding) return null;
 	const domain = domainsRuling(scene, holding)[0]
 		?? await createVacantDomain({ name: holdingName(holding, t), holding: holdingRef(scene.id, holding.id), seat: Boolean(holding.seat) });
 	domain?.sheet.render({ force: true });
@@ -200,9 +199,8 @@ function wireGrantSearch(element) {
  */
 export async function grantHolding(scene, hex) {
 	if (!game.user.isGM) return null;
-	const realm = scene ? getRealm(scene)?.realm : null;
-	const holding = realm ? featureAt(realm, hex).holding : null;
-	if (!holding?.id) return null;
+	const holding = holdingAt(scene, hex);
+	if (!holding) return null;
 	const before = rulersOf(scene, holding);
 	const vacant = before.find(isVacant)?.domain ?? null;
 	const index = await knightIndex();

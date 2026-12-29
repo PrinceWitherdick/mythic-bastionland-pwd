@@ -15,6 +15,7 @@
  * make the NPCs' moves, or leave them to play by their Clarity
  * (rules/seerbones-npc.js), which the active GM's browser then does for them.
  */
+import { isActiveGM } from "../active-gm.js";
 import { confirmDialog, inputDialog } from "../apps/ui.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
@@ -265,7 +266,7 @@ function applyNpcMove(id, step) {
 	return inTurn(async () => {
 		const now = getGame();
 		const npc = npcAwaited(now);
-		if (!seerbonesOn() || !npc || now.id !== id || now.step !== step || !game.users.activeGM?.isSelf) return false;
+		if (!seerbonesOn() || !npc || now.id !== id || now.step !== step || !isActiveGM()) return false;
 		const clarity = game.actors.get(npc.actorId)?.system.virtues?.cla?.value;
 		return record(await played(now, npcMove(now, { clarity, hands: keptHands(now) })));
 	});
@@ -279,7 +280,7 @@ const pondering = oncePerKey();
  * @param {import("../rules/seerbones.js").Game|null} now
  */
 function ponder(now) {
-	if (!npcAwaited(now) || !game.users.activeGM?.isSelf) return;
+	if (!npcAwaited(now) || !isActiveGM()) return;
 	const { id, step } = now;
 	const pause = now.phase === "hide" && now.last ? PONDER.opened : PONDER.move;
 	pondering(`${id}:${step}`, async () => {
@@ -297,7 +298,7 @@ function ponder(now) {
 export async function onMoveQuery(data = {}, context = {}) {
 	// Asked before anything is waited on, as compat.js needs.
 	const asker = queryAsker(context);
-	if (!asker || !data || !game.users?.activeGM?.isSelf) return false;
+	if (!asker || !data || !isActiveGM()) return false;
 	return applyMove(asker, data);
 }
 
@@ -309,7 +310,7 @@ export async function onMoveQuery(data = {}, context = {}) {
  * @returns {Promise<boolean>}
  */
 async function send(move, data, refused = "seerbones.refused") {
-	if (!game.users.activeGM?.isSelf) {
+	if (!isActiveGM()) {
 		return Boolean(await askActiveGMOrWarn(MOVE_QUERY, { ...data, move }, "Couldn't ask the active GM for a move in Seerbones", { absent: "seerbones.noReferee", refused }));
 	}
 	const made = await applyMove(game.user, { ...data, move });
@@ -600,7 +601,7 @@ export function registerSeerbones() {
 	registerBlogRule(SEERBONES_SETTING, "seerbones.setting", {
 		onChange: (on) => {
 			// Turned off part-way through a game, it takes the game off every screen.
-			if (!on && getGame() && game.users.activeGM?.isSelf) writeGame(null);
+			if (!on && getGame() && isActiveGM()) writeGame(null);
 		}
 	});
 	game.settings.register(SYSTEM_ID, GAME_SETTING, {

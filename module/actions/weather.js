@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { chooseDialog } from "../apps/ui.js";
 import { t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
@@ -27,7 +28,7 @@ export const WEATHER_HOOK = `${SYSTEM_ID}.weatherChanged`;
 let redrawSoon = null;
 function redrawWeather() {
 	redrawSoon ??= foundry.utils.debounce(() => {
-		if (game.users.activeGM?.isSelf) drawWeather();
+		if (isActiveGM()) drawWeather();
 	}, 100);
 	redrawSoon();
 }
@@ -204,7 +205,7 @@ export async function pickWeather() {
 /** Carry the weather to a newly active Scene. Called during setup; only the active GM writes. */
 export function registerWeatherHooks() {
 	Hooks.on("updateScene", (scene, changes) => {
-		if (changes.active !== true || !game.users.activeGM?.isSelf) return;
+		if (changes.active !== true || !isActiveGM()) return;
 		drawWeather();
 	});
 }

@@ -59,11 +59,12 @@ import { ensureTimelineJournal, findTimelineJournal, mutateTrack, timelinePages,
 import { MUSTERED_FLAG, ORIGIN_FLAG, letWarbandGo, wearWarbandDown } from "../actions/warbands.js";
 import { drawWeather, setWeather } from "../actions/weather.js";
 import { findByRoll, loadArtIndex, mythEntry, pageNote, seerEntry } from "../book-art/art-index.js";
-import { GOODS_PACKS, goodsDocuments } from "../book-art/goods-folders.js";
+import { goodsActorsIn } from "../book-art/goods-folders.js";
 import { postCard, t } from "../chat/cards.js";
 import { TASK_SCOPE_ICONS, newTask } from "../rules/council-tasks.js";
 import { newCourtMember } from "../rules/court.js";
-import { STANDARD_KIT, chosenKnightUpdate, knightItems, knightUpdate, startFor } from "../rules/creation.js";
+import { standardKitNames } from "../actions/knight-gear.js";
+import { chosenKnightUpdate, knightItems, knightUpdate, startFor } from "../rules/creation.js";
 import { crisesDrawn, crisisFor, crisisResult, holdingRef } from "../rules/dominion.js";
 import { createDuel } from "../rules/duel.js";
 import { hasTable } from "../rules/knight-tables.js";
@@ -926,7 +927,7 @@ class TestGame {
 		if (!entry) return;
 		const knight = ownKnightIndexEntry(entry);
 		await actor.update(chosenKnightUpdate(knight, ownSeerIndexEntry(entry)));
-		const kitNames = Object.fromEntries(STANDARD_KIT.map(({ key }) => [key, t(`chooser.kit.${key}`)]));
+		const kitNames = standardKitNames();
 		await actor.createEmbeddedDocuments("Item", knightItems(knight, kitNames));
 		await this.knightTable(actor);
 	}
@@ -937,7 +938,7 @@ class TestGame {
 	 */
 	async makeKnights() {
 		const start = startFor(START);
-		const kitNames = Object.fromEntries(STANDARD_KIT.map(({ key }) => [key, t(`chooser.kit.${key}`)]));
+		const kitNames = standardKitNames();
 		const scores = [...VIRTUES, "guard"];
 		for (const spec of COMPANY) {
 			const entry = findByRoll(this.index?.knights, spec.roll);
@@ -2013,7 +2014,7 @@ class TestGame {
 
 	/** @returns {Promise<object|null>} The book's first Warband (p11), from the Beasts & Hirelings compendium Import PDF fills. */
 	async bookWarband() {
-		const warband = (await goodsDocuments(GOODS_PACKS.actors)).find((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.warbands"));
+		const warband = (await goodsActorsIn("warbands"))[0];
 		return warband ? game.actors.fromCompendium(warband) : null;
 	}
 

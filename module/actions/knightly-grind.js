@@ -9,12 +9,13 @@
  * know, whose dream comes once the Phase they sleep through is over. Off by default: it follows a post on the blog of Chris
  * McDowall, who made Mythic Bastionland, and who calls it mostly untested.
  */
+import { isActiveGM } from "../active-gm.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
 import { gmAsker } from "../gm-asker.js";
 import { registerQuery } from "../queries.js";
 import { chooseOne } from "../apps/actor-pick.js";
-import { postCard, t } from "../chat/cards.js";
+import { postCard, t, warn } from "../chat/cards.js";
 import { isKnight } from "../rules/knight-types.js";
 import { BURDENS, COSTLY_ACTIONS, EXERT_FLAG, GRIND_LOSS, GRIND_TOLL_OFFER, KNIGHTLY_GRIND_SETTING, LANDMARK_TOLLS, costlyFails, landmarkToll } from "../rules/knightly-grind.js";
 import { addActorMenuEntry } from "../sheets/header-menu.js";
@@ -27,7 +28,7 @@ import { getCalendar, onCalendarWrites } from "./calendar.js";
 import { knownSeers } from "./seers.js";
 import { compareCalendars } from "../rules/time.js";
 import { chooseCompany, virtueLoss } from "./time.js";
-import { rollVirtueLosses } from "./virtue-loss.js";
+import { rollVirtueLosses, virtueAbbr } from "./virtue-loss.js";
 
 /** @returns {boolean} Whether the Knightly Grind is in use. */
 export const knightlyGrindOn = () => blogRuleOn(KNIGHTLY_GRIND_SETTING);
@@ -45,9 +46,6 @@ export const COMMUNE_FLAG = "communes";
 
 const DREAM_ICON = "fa-solid fa-moon";
 
-/** @returns {string} A Virtue as a line names it, such as VIG. */
-const abbr = (virtue) => t(`virtues.${virtue}.abbr`);
-
 /**
  * One of the Grind's costs in words, to choose from or to head a card.
  * @param {"burdens"|"tolls"|"costly.kinds"} kind
@@ -58,7 +56,7 @@ const said = (kind, { key, virtue }) => ({
 	key,
 	virtue,
 	name: t(`knightlyGrind.${kind}.${key}.name`),
-	detail: t(`knightlyGrind.${kind}.${key}.detail`, { virtue: abbr(virtue) })
+	detail: t(`knightlyGrind.${kind}.${key}.detail`, { virtue: virtueAbbr(virtue) })
 });
 
 /**
@@ -92,7 +90,7 @@ export function registerKnightlyGrind() {
  * @returns {Promise<string[]>} The names of those who dreamed.
  */
 export async function sendDreams(now) {
-	if (!game.users?.activeGM?.isSelf) return [];
+	if (!isActiveGM()) return [];
 	const dreamers = worldKnights((actor) => {
 		const slept = actor.getFlag?.(SYSTEM_ID, COMMUNE_FLAG);
 		return slept?.when && compareCalendars(now, slept.when) > 0;
@@ -215,7 +213,7 @@ export async function costlyAction(actor) {
 	if (picked.key === "rally") {
 		const allies = fatiguedAllies(actor);
 		if (!allies.length) {
-			ui.notifications.warn(t("knightlyGrind.costly.rallyNobody", { name: actor.name }));
+			warn("knightlyGrind.costly.rallyNobody", { name: actor.name });
 			return null;
 		}
 		ally = await chooseOne(allies, {
@@ -250,8 +248,8 @@ export async function costlyAction(actor) {
 	if (picked.key === "exert" && !failed) update[`flags.${SYSTEM_ID}.${EXERT_FLAG}`] = foundry.utils.randomID();
 	if (picked.key === "commune" && !failed) update[`flags.${SYSTEM_ID}.${COMMUNE_FLAG}`] = { seer, when: { ...getCalendar() } };
 	await actor.update(update, causedBy("ability"));
-	const paid = t("knightlyGrind.costly.paid", { name: actor.name, action: picked.name, amount: roll.total, virtue: abbr(picked.virtue), from, to });
-	await postCard(actor, "note", { icon: GRIND_ICON, text: `${paid} ${failed ? t("knightlyGrind.costly.fails", { virtue: abbr(picked.virtue) }) : await costlyDone(actor, picked.key, { ally, seer })}` }, { rolls: [roll] });
+	const paid = t("knightlyGrind.costly.paid", { name: actor.name, action: picked.name, amount: roll.total, virtue: virtueAbbr(picked.virtue), from, to });
+	await postCard(actor, "note", { icon: GRIND_ICON, text: `${paid} ${failed ? t("knightlyGrind.costly.fails", { virtue: virtueAbbr(picked.virtue) }) : await costlyDone(actor, picked.key, { ally, seer })}` }, { rolls: [roll] });
 	return { key: picked.key, failed };
 }
 

@@ -1,7 +1,7 @@
 import { REALM_FLAG } from "../rules/realm.js";
 import { setOmen } from "../rules/realm-edits.js";
 import { completedMythId } from "../rules/season-log.js";
-import { played } from "../rules/tutorial.js";
+import { played } from "../played.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { editRealm, editRealmByHand, isRealmScene, sceneGeometry } from "./realm.js";
 import { OMENS_OPTION, omensMet, timelineOmens } from "./timeline-events.js";

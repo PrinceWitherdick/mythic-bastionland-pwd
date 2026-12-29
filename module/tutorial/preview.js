@@ -1,5 +1,5 @@
 import { read } from "../client-settings.js";
-import { SYSTEM_ID } from "../system-id.js";
+import { registerPreviewSetting } from "../preview-setting.js";
 
 /**
  * The Tutorial isn't finished, so it's kept out of sight until it is: no macro,
@@ -17,14 +17,5 @@ export const TUTORIAL_PREVIEW_SETTING = "tutorialPreview";
 /** @returns {boolean} Whether this world has the unfinished Tutorial. */
 export const tutorialOn = () => read(TUTORIAL_PREVIEW_SETTING, false) === true;
 
-/** Called during init. In no settings window, since it isn't for a Referee to come across. */
-export function registerTutorialPreview() {
-	game.settings.register(SYSTEM_ID, TUTORIAL_PREVIEW_SETTING, {
-		scope: "world",
-		config: false,
-		type: Boolean,
-		default: false,
-		// The macro is made, and play listened for, as the world loads.
-		onChange: () => foundry.utils.debouncedReload()
-	});
-}
+/** Called during init. */
+export const registerTutorialPreview = () => registerPreviewSetting(TUTORIAL_PREVIEW_SETTING);

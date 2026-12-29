@@ -7,7 +7,7 @@
  */
 import { noFogSceneData, paperSceneData } from "../compat.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
-import { artCredits } from "./art-credits.js";
+import { KELMSCOTT_CHAUCER, artCredits } from "./art-credits.js";
 import { searchable } from "./text.js";
 
 /** Marks a Battlefield's Scene, under the system's scope: `{from, unready}`. Its Drawings carry it too, as `true`. */
@@ -53,14 +53,7 @@ export const PAGE = Object.freeze({
 export const BATTLEFIELD_ART_CREDITS = Object.freeze([
 	Object.freeze({
 		files: Object.freeze(["page.webp"]),
-		title: "The Works of Geoffrey Chaucer (the Kelmscott Chaucer)",
-		artist: "William Morris",
-		byline: "a vine border drawn by William Morris for the book he printed at the Kelmscott Press",
-		date: "1896",
-		source: "By way of the Google Art Project and Wikimedia Commons",
-		url: "https://commons.wikimedia.org/wiki/File:William_Morris_-_The_Works_of_Geoffrey_Chaucer_(The_Kelmscott_Chaucer)_-_Google_Art_Project.jpg",
-		licence: "Public domain",
-		licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
+		...KELMSCOTT_CHAUCER,
 		changes: "A strip of the title page's left border, its vine alone in sage, set down each margin of a parchment page the system drew, with a line ruled round each."
 	})
 ]);
@@ -129,6 +122,7 @@ export function battleLines(company, foes) {
 	const { grid, step, gap, top, bottom, companyFront, foeFront } = PAGE;
 	const fit = Math.max(1, Math.floor((bottom - top) / step));
 	const middle = (top + bottom) / 2;
+	const topOf = (rank) => middle - (rank.reduce((sum, { rows }) => sum + rows, 0) * step) / 2;
 	const spots = new Map();
 	const put = (key, x, y) => spots.set(key, { x: Math.round(x), y: Math.round(y) });
 
@@ -138,7 +132,7 @@ export function battleLines(company, foes) {
 	let front = companyFront;
 	for (const rank of ranksOf(riders, fit)) {
 		let row = 0;
-		const start = middle - (rank.reduce((sum, { rows }) => sum + rows, 0) * step) / 2;
+		const start = topOf(rank);
 		const at = (down) => start + (down + 0.5) * step;
 		for (const { rider, rows } of rank) {
 			put(rider.key, front, at(row));
@@ -157,7 +151,7 @@ export function battleLines(company, foes) {
 	for (const rank of ranksOf(standing, fit)) {
 		let row = 0;
 		const broad = Math.max(...rank.map(({ foe }) => spaces(foe.width))) * grid;
-		const start = middle - (rank.reduce((sum, { rows }) => sum + rows, 0) * step) / 2;
+		const start = topOf(rank);
 		for (const { foe, rows } of rank) {
 			put(foe.key, edge + broad / 2, start + (row + rows / 2) * step);
 			row += rows;

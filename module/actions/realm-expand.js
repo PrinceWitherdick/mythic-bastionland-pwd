@@ -21,7 +21,7 @@ import { learntWallNow } from "../server-now.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { theGmToolkit } from "./gm-toolkit.js";
 import { hexJournalFlag } from "./hex-journals.js";
-import { expandRealm, expansionRefused, getRealm, putRealmBack, sceneGeometry } from "./realm.js";
+import { expandRealm, getRealm, mayExpand, putRealmBack, sceneGeometry } from "./realm.js";
 import { siteHexFlag } from "./site-hex.js";
 import { SITE_HEX_FLAG } from "./sites.js";
 import { findTimelineJournal, timelinePages } from "./timeline-store.js";
@@ -196,11 +196,7 @@ async function offerPutBack(scene) {
 		return false;
 	}
 	// The window may have waited while something else began on this Realm.
-	const refused = await expansionRefused(scene);
-	if (refused) {
-		warn(`realm.expand.refused.${refused}`);
-		return false;
-	}
+	if (!(await mayExpand(scene))) return false;
 	const done = await putRealmBack(scene, backup);
 	if (done) ui.notifications.info(words.done);
 	return done;
@@ -213,11 +209,7 @@ async function offerPutBack(scene) {
  * @returns {Promise<boolean>} Whether the Realm changed.
  */
 export async function openExpandRealm(scene) {
-	const refused = await expansionRefused(scene);
-	if (refused) {
-		warn(`realm.expand.refused.${refused}`);
-		return false;
-	}
+	if (!(await mayExpand(scene))) return false;
 	const { realm } = getRealm(scene);
 	const choice = await askToExpandRealm(scene, realm, sceneGeometry(scene));
 	if (!choice) return false;

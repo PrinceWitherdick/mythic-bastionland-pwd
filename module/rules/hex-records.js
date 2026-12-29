@@ -32,3 +32,30 @@ export function forgetFields(record, blank, parts = {}) {
 	if (!going.length) return record;
 	return keptRecord({ ...record, ...Object.fromEntries(going.map((field) => [field, blank[field]])) }, blank);
 }
+
+/**
+ * @template T
+ * @param {Record<string, T>} hexes A store's records, by hexKey.
+ * @param {string} key
+ * @param {T|null} record Null to keep none for the hex.
+ * @returns {Record<string, T>} The records with that one kept in the hex's place.
+ */
+export function withKeyedRecord(hexes, key, record) {
+	const next = { ...hexes };
+	if (record) next[key] = record;
+	else delete next[key];
+	return next;
+}
+
+/**
+ * @template {{pictures?: object[]}} T
+ * @param {T} record
+ * @param {object} blank As keptRecord takes it.
+ * @param {(pictures: object[]) => object[]} change Gives back the list it was handed where nothing changes.
+ * @returns {T|null} The record itself where its pictures stay as they are.
+ */
+export function withPicturesChanged(record, blank, change) {
+	const kept = record.pictures ?? [];
+	const pictures = change(kept);
+	return pictures === kept ? record : keptRecord({ ...record, pictures }, blank);
+}

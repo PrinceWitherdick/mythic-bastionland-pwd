@@ -1,5 +1,8 @@
 import { t } from "../chat/cards.js";
 
+/** @returns {string} A Virtue as a line names it, such as VIG. */
+export const virtueAbbr = (virtue) => t(`virtues.${virtue}.abbr`);
+
 /**
  * Virtue Loss (p9), rolled for one character: each loss taken from what the
  * one before it left, never below 0. Nothing is written here; the update comes
@@ -33,4 +36,4 @@ export async function rollVirtueLosses(actor, losses) {
  *   it. `amount` is for a loss that isn't one roll's total.
  * @returns {string}
  */
-export const lostLine = ({ virtue, roll, amount = roll.total, from, to }) => t("time.hardship.lost", { amount, virtue: t(`virtues.${virtue}.abbr`), from, to });
+export const lostLine = ({ virtue, roll, amount = roll.total, from, to }) => t("time.hardship.lost", { amount, virtue: virtueAbbr(virtue), from, to });

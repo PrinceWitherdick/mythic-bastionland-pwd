@@ -88,7 +88,7 @@ beforeEach(() => {
 	journal = fakeJournal();
 	const actors = [actor("k1", "knight", { hasPlayerOwner: true }), actor("k2", "knight", { hasPlayerOwner: false, ownership: { default: 0 } }), actor("d1", "domain"), actor("d2", "domain", { ownership: { default: 0, gm: 3 } })];
 	const users = { p1: { isGM: false }, gm: { isGM: true } };
-	const scenes = [{ id: "s1", documentName: "Scene", name: "Realm", realm: true, ownership: { default: 0 } }, { id: "s2", documentName: "Scene", name: "Not one" }];
+	const scenes = [{ id: "s1", documentName: "Scene", name: "Realm", realm: true, flags: { [SYSTEM_ID]: { realm: {} } }, ownership: { default: 0 } }, { id: "s2", documentName: "Scene", name: "Not one" }];
 	globalThis.game = {
 		user: { isGM: true, id: "u1" },
 		users: { activeGM: { isSelf: true }, get: (id) => users[id] },
@@ -106,7 +106,7 @@ describe("threads", () => {
 	it("names the thread of the Company, a Knight, a Domain and a Realm", () => {
 		expect(store.trackFor("company")).toMatchObject({ trackId: "company", kind: "company" });
 		expect(store.trackFor(actor("k1", "knight"))).toMatchObject({ trackId: "k1", kind: "knight" });
-		expect(store.trackFor({ id: "s1", documentName: "Scene", realm: true })).toMatchObject({ trackId: "realm:s1", kind: "realm" });
+		expect(store.trackFor({ id: "s1", documentName: "Scene", realm: true, flags: { [SYSTEM_ID]: { realm: {} } } })).toMatchObject({ trackId: "realm:s1", kind: "realm" });
 		expect(store.trackFor({ id: "s2", documentName: "Scene" })).toBeNull();
 		expect(store.trackFor(actor("n1", "npc"))).toBeNull();
 	});
@@ -200,7 +200,7 @@ describe("threads", () => {
 });
 
 describe("a Realm's thread", () => {
-	const realm = (extra = {}) => ({ id: "s9", documentName: "Scene", name: "Far Realm", realm: true, ownership: { default: 0 }, ...extra });
+	const realm = (extra = {}) => ({ id: "s9", documentName: "Scene", name: "Far Realm", realm: true, flags: { [SYSTEM_ID]: { realm: {} } }, ownership: { default: 0 }, ...extra });
 
 	it("is kept from the players until the Realm is shown, glimpsed or travelled, and while it's drawn", () => {
 		expect(store.trackFor(realm()).secret).toBe(true);

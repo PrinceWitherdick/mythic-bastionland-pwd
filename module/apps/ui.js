@@ -514,3 +514,25 @@ export function hangHeaderButtons(element, className, buttons) {
  * @returns {string} The id of the picture the tile is of, or "" off any.
  */
 export const pictureOf = (target) => target.closest("[data-picture]")?.dataset.picture ?? "";
+
+/**
+ * One of the buttons that float over a Realm's map.
+ * @param {object} options
+ * @param {string} options.id
+ * @param {string} options.className Its own class, beside the one they all share.
+ * @param {() => void} options.onClick
+ * @param {string} [options.icon] Such as "fa-dice". Left out with the label for one that words itself.
+ * @param {string} [options.label]
+ * @param {string} [options.hint] Its tooltip.
+ * @returns {HTMLButtonElement}
+ */
+export function mapButton({ id, className, onClick, icon, label, hint }) {
+	const button = document.createElement("button");
+	button.type = "button";
+	button.id = id;
+	button.className = `bastionland bastionland-map-button ${className}`;
+	if (label) button.innerHTML = `<i class="fa-solid ${icon}" inert></i> ${foundry.utils.escapeHTML(label)}`;
+	if (hint) button.dataset.tooltip = hint;
+	button.addEventListener("click", onClick);
+	return button;
+}

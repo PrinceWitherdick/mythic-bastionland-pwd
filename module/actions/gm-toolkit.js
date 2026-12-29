@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
 import { mythRollTaken } from "../rules/gm-toolkit.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../system-id.js";
@@ -65,7 +66,7 @@ function makeGmToolkit() {
  * @returns {Promise<Actor|null>}
  */
 export async function ensureGmToolkit() {
-	if (!game.user.isGM || !game.users?.activeGM?.isSelf) return null;
+	if (!game.user.isGM || !isActiveGM()) return null;
 	const toolkit = theGmToolkit();
 	if (toolkit || !knowsTheType()) return toolkit;
 	try {

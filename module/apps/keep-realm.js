@@ -57,7 +57,7 @@ export function keepRealmLines(realm) {
  * @param {(realm: import("../rules/realm.js").Realm) => string} sketch Draws one, as SVG markup.
  * @returns {string} HTML.
  */
-export function rollsStrip(rolls, sketch) {
+function rollsStrip(rolls, sketch) {
 	return rolls.realms.map((realm, index) => {
 		const { had, number } = rollName(rolls, index);
 		const name = escapeHTML(had ? t("realm.keep.had") : t("realm.keep.roll", { number }));

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PLAYED_HOOK } from "../../module/rules/tutorial.js";
+import { PLAYED_HOOK } from "../../module/played.js";
 
 /** Just enough of ApplicationV2: a render reads the context, and the window is open until closed. */
 class FakeApplication {

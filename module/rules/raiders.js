@@ -143,7 +143,7 @@ export const RAIDER_CREW = Object.freeze({ vig: 13, cla: 10, spi: 10, guard: 4 }
 
 /** What a Grand Company's lots are drawn from: three of each, as the later post on big Companies has it. */
 export const GRAND_COMPANY_KINDS = Object.freeze(["knight", "squire", "raider"]);
-export const GRAND_COMPANY_LOTS = 3;
+const GRAND_COMPANY_LOTS = 3;
 
 /**
  * Draw a Grand Company's lots: one of each kind first, so each is somebody's,

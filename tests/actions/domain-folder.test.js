@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key }));
-vi.mock("../../module/compat.js", () => ({ deletionEntry: (path) => [path, null] }));
+vi.mock("../../module/compat.js", () => ({ deletionUpdate: (path) => ({ [path]: null }) }));
 vi.mock("../../module/actions/dominion.js", () => ({ worldDomains: () => actors.filter(({ type }) => type === "domain") }));
 vi.mock("../../module/actions/knights.js", () => ({ worldKnights: (keep) => actors.filter((actor) => /knight/i.test(actor.type) && keep(actor)) }));
 vi.mock("../../module/actions/warbands.js", () => ({ warbandsOf: (domain) => actors.filter((actor) => actor.flags.musteredBy === domain.id) }));

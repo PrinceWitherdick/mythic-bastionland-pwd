@@ -76,13 +76,13 @@ export async function offerWitnessed(victim, witnesses) {
 export async function fillPassionTriggers() {
 	const index = await loadArtIndex().catch(() => null);
 	if (!index) return;
-	for (const actor of writableKnights()) {
+	await Promise.all(writableKnights().map(async (actor) => {
 		const entry = knightEntryByType(index, actor.system.knightType);
 		const update = passionCatchUp(actor.items.contents, entry?.page, entry?.passion?.name);
 		if (update) await actor.updateEmbeddedDocuments("Item", [update]).catch((error) => {
 			console.error(`${SYSTEM_ID} | Couldn't set up ${actor.uuid}'s Passion`, error);
 		});
-	}
+	}));
 }
 
 /** Wire the card an ally's Mortal Wound posts. Called during init. */

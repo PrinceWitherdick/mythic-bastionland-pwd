@@ -61,18 +61,7 @@
 
 		<section class="bastionland-realm-appearance__section">
 			<h3 class="bastionland-heading">{{localize "bastionland.realm.look.preview"}}</h3>
-			<div class="bastionland-realm-appearance__preview" style="background: {{paper}}">
-				{{#each groups}}
-				<div class="bastionland-realm-appearance__group {{#if hexes}}is-hexes{{/if}}">
-					{{#each pictures}}
-					<figure>
-						<img src="{{src}}" alt="{{label}}" data-name="{{label}}">
-						{{#if own}}<figcaption class="is-own">{{localize "bastionland.realm.look.tags.own"}}</figcaption>{{/if}}
-					</figure>
-					{{/each}}
-				</div>
-				{{/each}}
-			</div>
+			{{> "bastionland.realm-pictures"}}
 		</section>
 	</div>
 

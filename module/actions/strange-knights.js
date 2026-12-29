@@ -9,7 +9,7 @@
  */
 import { chooseOne } from "../apps/actor-pick.js";
 import { blogRuleOn, registerBlogRule } from "../blog-setting.js";
-import { postCard, t } from "../chat/cards.js";
+import { postCard, t, warn } from "../chat/cards.js";
 import { FEAT_MARK_FLAG, combatPlace } from "../chat/gambit-marks.js";
 import { pickPoint } from "../canvas/point-pick.js";
 import { deletionUpdate, setOrDeleteEntry } from "../compat.js";
@@ -23,7 +23,7 @@ import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { keepLastingDice, placesInCombat } from "./lasting-dice.js";
 import { causedBy } from "./ledger.js";
-import { rollVirtueLosses } from "./virtue-loss.js";
+import { rollVirtueLosses, virtueAbbr } from "./virtue-loss.js";
 
 export { STRANGE_KNIGHTS_SETTING, STRANGE_ORDER_FLAG };
 
@@ -32,7 +32,6 @@ export const strangeKnightsOn = () => blogRuleOn(STRANGE_KNIGHTS_SETTING);
 
 const STRANGE_ICON = "fa-solid fa-compass";
 
-const abbr = (virtue) => t(`virtues.${virtue}.abbr`);
 const featName = (feat) => t(`strangeKnights.feats.${feat.key}.name`);
 const conditionsOf = (actor) => ({ fatigued: Boolean(actor.system.fatigued), ...actor.system.conditions });
 
@@ -46,7 +45,7 @@ export const strangeOrderOf = (actor) => strangeOrderIn({ [STRANGE_ORDER_FLAG]: 
  * @param {Actor|null|undefined} actor
  * @returns {string|null} The realm whose Feats are theirs now: none while Strange Knights aren't in use.
  */
-export const strangeNow = (actor) => (strangeKnightsOn() ? strangeOrderOf(actor) : null);
+const strangeNow = (actor) => (strangeKnightsOn() ? strangeOrderOf(actor) : null);
 
 /**
  * Register the setting, and put Strange Knights in the menu of a Knight's
@@ -97,7 +96,7 @@ export async function chooseStrangeOrder(actor) {
  * @returns {string}
  */
 function costLine(cost, feat, brief = false) {
-	const paid = t(`strangeKnights.${brief ? "sheetCosts" : "costs"}.${cost}`, { virtue: abbr(feat.virtue) });
+	const paid = t(`strangeKnights.${brief ? "sheetCosts" : "costs"}.${cost}`, { virtue: virtueAbbr(feat.virtue) });
 	return feat.barred ? `${paid} ${t("strangeKnights.barredWhen", { condition: t(`conditions.${feat.barred}.label`) })}` : paid;
 }
 
@@ -170,7 +169,7 @@ export async function strangeKnight(actor) {
  */
 function mayUse(actor, feat) {
 	const bar = strangeBar(feat, conditionsOf(actor));
-	if (bar) ui.notifications.warn(t("strangeKnights.barred", { name: actor.name, feat: featName(feat), condition: t(`conditions.${bar}.label`) }));
+	if (bar) warn("strangeKnights.barred", { name: actor.name, feat: featName(feat), condition: t(`conditions.${bar}.label`) });
 	return !bar;
 }
 
@@ -198,7 +197,7 @@ async function rollStrangeCost(actor, order, feat) {
 		Object.assign(cost.update, lost.update);
 		for (const { roll, from, to } of lost.taken) {
 			cost.rolls.push(roll);
-			cost.said.push(t("strangeKnights.paid.loss", { amount: roll.total, virtue: abbr(feat.virtue), from, to }));
+			cost.said.push(t("strangeKnights.paid.loss", { amount: roll.total, virtue: virtueAbbr(feat.virtue), from, to }));
 		}
 	} else if (way === "fatigue") {
 		cost.update["system.fatigued"] = true;
@@ -212,7 +211,7 @@ async function rollStrangeCost(actor, order, feat) {
 			cost.used = false;
 			if (typeof actor.system.virtues?.[feat.virtue]?.value === "number") cost.update[`system.virtues.${feat.virtue}.value`] = 0;
 		}
-		cost.said.push(t(`strangeKnights.paid.gamble.${cost.gamble}`, { d6: roll.total, virtue: abbr(feat.virtue) }));
+		cost.said.push(t(`strangeKnights.paid.gamble.${cost.gamble}`, { d6: roll.total, virtue: virtueAbbr(feat.virtue) }));
 	}
 	return cost;
 }
@@ -258,7 +257,7 @@ async function gustTo(actor) {
 	if (!token) return false;
 	const seen = (point) => {
 		const visible = !canvas.scene?.tokenVision || canvas.visibility.testVisibility(point, { tolerance: 1 });
-		if (!visible) ui.notifications.warn(t("strangeKnights.gust.unseen"));
+		if (!visible) warn("strangeKnights.gust.unseen");
 		return visible;
 	};
 	const point = await pickPoint(t("strangeKnights.gust.where", { name: actor.name }), seen);
@@ -394,7 +393,7 @@ export async function planStrangeFeat(actor, { charging = false } = {}) {
 	const feat = strangeAttackFeat(order);
 	if (!feat || !mayUse(actor, feat)) return null;
 	if (feat.needs === "charge" && !charging) {
-		ui.notifications.warn(t("strangeKnights.attack.needsCharge", { feat: featName(feat) }));
+		warn("strangeKnights.attack.needsCharge", { feat: featName(feat) });
 		return null;
 	}
 	const cost = await rollStrangeCost(actor, order, feat);

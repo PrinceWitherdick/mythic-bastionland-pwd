@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SYSTEM_ID } from "../../module/system-id.js";
 
 /** The new Season's card names each resolved Myth owed a replacement (p27): played alone, never one not yet met. */
 
@@ -30,7 +31,7 @@ const { postCard } = await import("../../module/chat/cards.js");
 
 const { practiceFlags } = await import("../../module/rules/tutorial.js");
 
-const scene = { id: "realm", realm: true };
+const scene = { id: "realm", realm: true, flags: { [SYSTEM_ID]: { realm: {} } } };
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -58,7 +59,7 @@ describe("the new Season's resolved Myths", () => {
 	});
 
 	it("names none of the Tutorial's practice Realm", async () => {
-		game.scenes = [{ id: "practice", realm: true, flags: practiceFlags("realm") }, scene];
+		game.scenes = [{ id: "practice", realm: true, flags: { [SYSTEM_ID]: { realm: {}, ...practiceFlags("realm")[SYSTEM_ID] } } }, scene];
 		const card = await seasonCard();
 		expect(card.replaceMyths.map((myth) => myth.scene)).toEqual(["realm", "realm"]);
 	});

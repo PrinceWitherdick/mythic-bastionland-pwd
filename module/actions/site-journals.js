@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
 import { journalPlan } from "../rules/hex-journal.js";
 import { SITE_JOURNALS_FOLDER_FLAG, SITE_JOURNAL_FLAG, SITE_LAYOUT, foundMarkdown, siteMarkdown } from "../rules/site-journal.js";
@@ -25,7 +26,7 @@ export const SITE_JOURNALS_SETTING = "siteJournals";
 export const siteJournalsOn = () => read(SITE_JOURNALS_SETTING, false) !== false;
 
 /** @returns {boolean} Whether this browser is the one that writes them, the setting aside. */
-const writesJournals = () => Boolean(game.user?.isGM && game.users?.activeGM?.isSelf);
+const writesJournals = () => Boolean(game.user?.isGM && isActiveGM());
 
 /** @returns {boolean} Whether this browser is the one that writes them. */
 const keepsJournals = () => writesJournals() && siteJournalsOn();

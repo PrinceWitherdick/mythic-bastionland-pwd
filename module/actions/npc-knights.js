@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { gmAsker } from "../gm-asker.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { t } from "../chat/cards.js";
@@ -157,11 +158,10 @@ const joinAsHeld = (actor) => joining(actor.id, async () => {
  * the world loads follow. The active GM does it. Called once the world is ready.
  */
 export function watchHeldNpcKnights() {
-	const acts = () => Boolean(game.users.activeGM?.isSelf);
 	Hooks.on("updateActor", (actor, changes) => {
-		if ("ownership" in changes && acts() && heldByPlayer(actor)) joinAsHeld(actor);
+		if ("ownership" in changes && isActiveGM() && heldByPlayer(actor)) joinAsHeld(actor);
 	});
-	if (acts()) for (const actor of worldKnights(heldByPlayer)) joinAsHeld(actor);
+	if (isActiveGM()) for (const actor of worldKnights(heldByPlayer)) joinAsHeld(actor);
 }
 
 /** Answer players taking up their NPC Knights. Called during init. */

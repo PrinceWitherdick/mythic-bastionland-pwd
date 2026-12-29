@@ -842,13 +842,13 @@ const WEAPON_REFUSALS = new Set(["twoWays", "hefty", "long", "armLost", "hands",
  * @param {Actor} actor
  * @param {AttackSource[]} chosen
  * @param {ReturnType<typeof checkWielding>} check
- * @param {import("../rules/gambit-marks.js").Mark[]} [marks] Gambits a foe landed on them.
- * @param {boolean} [smite] Smite is ticked.
- * @param {boolean} [unarmed] Nothing strikes: no weapon dice at all, as weaponDiceOf reads them (p10).
- * @param {Item[]} [striking] What a foe's Impair could hold, from strikingItems.
+ * @param {import("../rules/gambit-marks.js").Mark[]} marks Gambits a foe landed on them.
+ * @param {boolean} smite Smite is ticked.
+ * @param {boolean} unarmed Nothing strikes: no weapon dice at all, as weaponDiceOf reads them (p10).
+ * @param {Item[]} striking What a foe's Impair could hold, from strikingItems.
  * @returns {{weapons: string[], others: string[]}}
  */
-function wieldingProblems(actor, chosen, check, marks = [], smite = false, unarmed = false, striking = check.usable.map((index) => chosen[index].item)) {
+function wieldingProblems(actor, chosen, check, marks, smite, unarmed, striking) {
 	const weapons = [];
 	const others = [];
 	if (check.refusal) (WEAPON_REFUSALS.has(check.refusal) ? weapons : others).push(t(`attack.refusals.${check.refusal}`, { name: actor.name }));

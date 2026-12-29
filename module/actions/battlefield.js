@@ -24,7 +24,7 @@ import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { COMPANION_FLAG, livingSteedOf } from "./belonging.js";
 import { KNIGHT_FOLDER_FLAG, NPC_FOLDER_FLAG, flaggedFolder } from "./folders.js";
-import { fightsWithCompany, inCompany } from "./knights.js";
+import { fightsWithCompany, livingCompany } from "./knights.js";
 import { addCreateButton, joinCombat, tokenAt } from "./muster.js";
 import { castFolder, castKey } from "./myth-cast.js";
 import { getRealm, realmShown } from "./realm.js";
@@ -88,9 +88,6 @@ function castOf(actor) {
 	return flag ? flag.myth ?? null : actor.folder?.getFlag?.(SYSTEM_ID, CAST_FLAG) ?? null;
 }
 
-/** @returns {Actor[]} Whoever lives and rides with the Company. */
-const livingCompany = () => game.actors.filter((actor) => inCompany(actor) && !actor.system?.slain);
-
 /** @param {Actor[]} company @returns {Set<Actor|null>} Them and the steeds they ride. */
 const withSteeds = (company) => new Set(company.flatMap((actor) => [actor, livingSteedOf(actor)]));
 
@@ -141,10 +138,10 @@ function broughtIn() {
  */
 async function packRows() {
 	const inWorld = broughtIn();
-	const rows = [];
-	for (const name of FOE_PACKS) {
+	const listed = await Promise.all(FOE_PACKS.map(async (name) => {
+		const rows = [];
 		const pack = game.packs.get(`world.${name}`);
-		if (!pack) continue;
+		if (!pack) return rows;
 		try {
 			const index = await pack.getIndex({ fields: ["folder", CAST_PATH] });
 			const title = pack.title ?? pack.metadata?.label ?? name;
@@ -158,28 +155,47 @@ async function packRows() {
 		} catch (error) {
 			console.error(`${SYSTEM_ID} | Couldn't read ${name} for a Battlefield`, error);
 		}
-	}
-	return rows;
+		return rows;
+	}));
+	return listed.flat();
 }
 
 /**
- * Bring one of a compendium into the world, to fight: a copy, which keeps its
- * Cast and is filed with it. Whoever is in the world already is given as they
- * are, should somebody have brought them in while the window was open.
- * @param {{pack: string, id: string, folder: string|null}} row
- * @returns {Promise<Actor|null>}
+ * Bring whoever is ticked in the compendiums into the world, to fight, all in
+ * one write: a copy of each, which keeps its Cast and is filed with it. Whoever
+ * is in the world already is given as they are, should somebody have brought
+ * them in while the window was open.
+ * @param {{pack: string, id: string, folder: string|null}[]} rows
+ * @returns {Promise<Map<object, Actor>>} Each row's, but for any no longer in its compendium.
  */
-async function fromPack({ pack: collection, id, folder }) {
-	const pack = game.packs.get(collection);
-	const source = await pack?.getDocument(id);
-	if (!source) return null;
-	const cast = source.getFlag(SYSTEM_ID, CAST_FLAG) ?? null;
-	const had = broughtIn()({ uuid: pack.getUuid(id), name: source.name, cast });
-	if (had) return had;
-	// Made from its data, not through importFromCompendium, which also turns the sidebar to the Actors tab.
-	const data = game.actors.fromCompendium(source, { clearFolder: true });
-	const filed = cast?.myth ? await castFolder(cast.myth, folder) : null;
-	return Actor.implementation.create({ ...data, ...(filed ? { folder: filed.id } : {}) });
+async function fromPacks(rows) {
+	const sources = await Promise.all(rows.map(({ pack, id }) => game.packs.get(pack)?.getDocument(id)));
+	const inWorld = broughtIn();
+	const actors = new Map();
+	const making = [];
+	for (const [index, row] of rows.entries()) {
+		const source = sources[index];
+		if (!source) continue;
+		const cast = source.getFlag(SYSTEM_ID, CAST_FLAG) ?? null;
+		const had = inWorld({ uuid: game.packs.get(row.pack).getUuid(row.id), name: source.name, cast });
+		if (had) {
+			actors.set(row, had);
+			continue;
+		}
+		// Made from its data, not through importFromCompendium, which also turns the sidebar to the Actors tab.
+		const data = game.actors.fromCompendium(source, { clearFolder: true });
+		// One at a time, so two of a Cast don't each make its folder.
+		const filed = cast?.myth ? await castFolder(cast.myth, row.folder) : null;
+		making.push({ row, data: { ...data, ...(filed ? { folder: filed.id } : {}), _id: foundry.utils.randomID() } });
+	}
+	if (!making.length) return actors;
+	// Foundry hands them back in any order, so each is told by the id it was given.
+	const made = await Actor.implementation.createDocuments(making.map(({ data }) => data), { keepId: true });
+	for (const { row, data } of making) {
+		const actor = made.find(({ id }) => id === data._id);
+		if (actor) actors.set(row, actor);
+	}
+	return actors;
 }
 
 /** @param {HTMLElement} row A row of the window's lists. @returns {boolean} Whether it is ticked. */
@@ -321,11 +337,8 @@ function whence(leaving) {
  */
 async function setOut(picks, company) {
 	// Whoever was ticked, as an actor of the world: one of a compendium is brought in first.
-	const faced = [];
-	for (const pick of picks.foes) {
-		const actor = pick.actor ?? await fromPack(pick);
-		if (actor) faced.push({ actor, count: pick.count });
-	}
+	const brought = await fromPacks(picks.foes.filter((pick) => !pick.actor));
+	const faced = picks.foes.map((pick) => ({ actor: pick.actor ?? brought.get(pick), count: pick.count })).filter(({ actor }) => actor);
 
 	// Found by its flag, so a Referee may rename it.
 	const folder = await flaggedFolder("Scene", BATTLEFIELD_FOLDER_FLAG, true, { name: t("battlefield.folder") });

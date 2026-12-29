@@ -860,6 +860,13 @@
 	font-style: italic;
 }
 
+/* The browser sets a fieldset in by 2px, off the edges of the boxes over and under it, and makes it as wide as its
+   longest line. Neither holds here, unless a fieldset's own class says otherwise. */
+:where(.bastionland-dialog, .bastionland-item-window) fieldset {
+	min-inline-size: 0;
+	margin: 0;
+}
+
 /* An item's window is a sheet, but its fieldsets are drawn as a dialog's are. */
 :is(.bastionland-dialog, .bastionland-item-window) fieldset {
 	display: flex;
@@ -1903,17 +1910,11 @@
 	overflow: visible;
 }
 
-/* Take a Seat: the Domains stand up to three abreast, a row's fieldsets of one height.
-   A fieldset is as wide as its longest line unless told otherwise, so it may shrink to its column. */
+/* Take a Seat: the Domains stand up to three abreast, a row's fieldsets of one height. */
 .bastionland-council-seat__domains {
 	display: grid;
 	grid-template-columns: repeat(var(--seat-columns, 1), minmax(0, 1fr));
 	gap: 0.6rem;
-}
-
-.bastionland-council-seat__domains > fieldset {
-	min-inline-size: 0;
-	margin: 0;
 }
 
 /* Granting a Holding: the Knights in the world, then every Knight there is,
@@ -1982,12 +1983,6 @@
 	flex-direction: column;
 	gap: 0.5rem;
 	min-width: 0;
-}
-
-/* The browser sets a fieldset in by 2px, off the edges of the boxes over and under it. */
-.bastionland-dialog .bastionland-battlefield fieldset {
-	min-inline-size: 0;
-	margin: 0;
 }
 
 /* Every list of foes scrolls as one under the search. It is as tall as the

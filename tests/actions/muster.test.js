@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../module/chat/cards.js", () => ({ t: (key, data) => (data?.names ? `${key}:${data.names}` : key), warn: vi.fn() }));
-vi.mock("../../module/actions/knights.js", () => ({ inCompany: (actor) => Boolean(actor.company) }));
+vi.mock("../../module/actions/knights.js", () => ({ livingCompany: () => globalThis.game.actors.filter((actor) => actor.company && !actor.system.slain) }));
 
 const { warn } = await import("../../module/chat/cards.js");
 const { bringCast, bringCompany, joinCombat } = await import("../../module/actions/muster.js");

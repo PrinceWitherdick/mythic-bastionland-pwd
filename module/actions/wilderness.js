@@ -34,7 +34,9 @@ import { omensMet, timelineLandmarkFound } from "./timeline-events.js";
 import { liveRealm } from "./myth-notes.js";
 import { omenSceneChips, omenSceneIds } from "./omen-scenes.js";
 import { drawWildernessTable, wildernessTableAt, wildernessTableLine } from "./wilderness-table.js";
-import { isPractice, played } from "../rules/tutorial.js";
+import { isCampaignRealm } from "../rules/realm-documents.js";
+import { isPractice } from "../rules/tutorial.js";
+import { played } from "../played.js";
 
 /**
  * Where the Company stands: the selected Tokens, or else every Token with a
@@ -118,7 +120,7 @@ export function realmAndCompany(scene, hex = null) {
  * @returns {Scene|null} Null where no Realm shows where the Company is.
  */
 export function companyRealm() {
-	const realms = [...new Set([canvas?.scene, game.scenes.active, ...game.scenes])].filter((scene) => scene && isRealmScene(scene) && !isPractice(scene));
+	const realms = [...new Set([canvas?.scene, game.scenes.active, ...game.scenes])].filter(isCampaignRealm);
 	return realms.find((scene) => findCompanyToken(scene)) ?? realms.find((scene) => findCompany(scene, sceneGeometry(scene)).hex) ?? null;
 }
 

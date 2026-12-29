@@ -1,3 +1,4 @@
+import { isActiveGM } from "./module/active-gm.js";
 import { calendarLabel, getCalendar, registerCalendarSetting, watchCalendar } from "./module/actions/calendar.js";
 import { registerCityQuestSetting, rollCityOmen } from "./module/actions/city-quest.js";
 import { awardGlory } from "./module/actions/glory.js";
@@ -353,6 +354,7 @@ Hooks.once("init", () => {
 	// which render outside any sheet.
 	foundry.applications.handlebars.loadTemplates({
 		"bastionland.item-row": templatePath("actor/parts/item-row.hbs"),
+		"bastionland.realm-pictures": templatePath("apps/parts/realm-pictures.hbs"),
 		"bastionland.item-stock": templatePath("item/parts/stock.hbs"),
 		"bastionland.add-item": templatePath("actor/parts/add-item.hbs"),
 		"bastionland.virtue-scores": templatePath("actor/parts/virtue-scores.hbs"),
@@ -963,7 +965,7 @@ Hooks.once("ready", async () => {
 	// A world with no rulebook takes up the one another world kept on this server, however old the world.
 	// Setup waits on the look only while a new world's welcome cards are still to post, so they don't ask
 	// for a book that's already there; after that, the hotbars and the Toolkit don't wait on the server.
-	const finding = game.users.activeGM?.isSelf ? findKeptRulebook().catch(logFailure("Couldn't look for a kept rulebook")) : Promise.resolve();
+	const finding = isActiveGM() ? findKeptRulebook().catch(logFailure("Couldn't look for a kept rulebook")) : Promise.resolve();
 	const setup = (isSetupDone(WELCOME_CARDS_STEP) ? Promise.resolve() : finding).then(() => runWorldSetup(WORLD_SETUP));
 	// Its import runs beside the load rather than holding it up, and a failure is logged rather than thrown.
 	// A world last imported by an older Import PDF reads its book again, for what the new one reads better.

@@ -915,7 +915,7 @@ describe("centring the letters", () => {
 	// Its two columns are boxes of one width that begin and end level, and the words in each begin on one line: the
 	// browser's 2px beside a fieldset is off, and what is set in for its stripe is pulled out again by as much.
 	it("lines up a Battlefield's columns, and the words down each of them", () => {
-		expect(rule("chat.css", ".bastionland-dialog .bastionland-battlefield fieldset").margin).toBe("0");
+		expect(rule("chat.css", ":where(.bastionland-dialog, .bastionland-item-window) fieldset").margin).toBe("0");
 		const sides = rule("chat.css", ".bastionland-battlefield__sides");
 		expect(sides.display).toBe("grid");
 		expect(sides["align-items"]).toBeUndefined();

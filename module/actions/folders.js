@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /** The colour of the Journal folders the system makes: the hexes', the Sites' and their entries'. */
@@ -31,7 +32,7 @@ export const findFlaggedFolder = (type, key, value) => game.folders?.find((folde
  * @returns {Promise<Folder|null>} The folder renamed, if it was.
  */
 export async function renameOldFlaggedFolder(type, key, oldName, newName) {
-	if (!game.users?.activeGM?.isSelf) return null;
+	if (!isActiveGM()) return null;
 	const folder = findFlaggedFolder(type, key, true);
 	if (folder?.name !== oldName || oldName === newName) return null;
 	return folder.update({ name: newName });

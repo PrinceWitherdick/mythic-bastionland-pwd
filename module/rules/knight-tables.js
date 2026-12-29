@@ -203,9 +203,6 @@ const RENEWALS = Object.freeze([
 	["day", /\beach day\b/i]
 ]);
 
-/** How often a table can come round again. */
-export const RENEWAL_CADENCES = Object.freeze(RENEWALS.map(([cadence]) => cadence));
-
 /** "(see below)" and nothing else, left when the rest of the aside was read into tags and notes. */
 const ONLY_POINTER = /^\s*(?:see|as) below\s*$/i;
 
@@ -242,7 +239,7 @@ function renewalClause(text, { index, end }) {
 
 /**
  * @typedef {object} Renewal When a Knight rolls on their table again.
- * @property {string} cadence   One of RENEWAL_CADENCES.
+ * @property {string} cadence   One of those RENEWALS names.
  * @property {string} clause    The book's words for it, such as "restock each new Season".
  * @property {"name"|"description"} source Where the possession says it.
  * @property {string} [paragraph] The note that says it, as stored, when the source is the description.
@@ -311,7 +308,7 @@ export function splitAtRenewal(gloss, renewal) {
  * (see cadencesTurned).
  * A table with no record of when it was rolled isn't counted due, since
  * there's no knowing.
- * @param {string} cadence One of RENEWAL_CADENCES.
+ * @param {string} cadence One of those RENEWALS names.
  * @param {object|null|undefined} rolledAt The calendar when it was last rolled.
  * @param {object} now
  * @returns {boolean}

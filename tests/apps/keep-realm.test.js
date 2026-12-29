@@ -656,7 +656,8 @@ describe("a Realm rolled again from the map's tools", () => {
 	});
 
 	it("opens one window to a Scene, however often the tool is pressed", () => {
-		expect(reroll).toContain("|| lookingOver.has(scene.id)) return null;");
+		expect(reroll).toContain("|| rerollBarred(scene)) return null;");
+		expect(source).toMatch(/function rerollBarred\(scene\) \{\r?\n\s*if \(lookingOver\.has\(scene\.id\)\) return true;/);
 		expect(reroll).toContain("await lookOver(scene, async () => {");
 	});
 
@@ -666,7 +667,7 @@ describe("a Realm rolled again from the map's tools", () => {
 		expect(reroll).toContain("const inPlay = domains > 0 || Boolean(findCompanyToken(scene) || lastCompanyHex(scene));");
 		expect(reroll).toMatch(/if \(!unasked \|\| inPlay\) \{\r?\n\s*const confirmed = await confirmDialog\(/);
 		// Asked of both ways in at once, the second finds the window open.
-		expect(reroll).toMatch(/if \(!confirmed\) return null;[\s\S]*?if \(lookingOver\.has\(scene\.id\)\) return null;[\s\S]*?lookOver\(scene, /);
+		expect(reroll).toMatch(/if \(!confirmed\) return null;[\s\S]*?if \(rerollBarred\(scene\)\) return null;[\s\S]*?lookOver\(scene, /);
 	});
 
 	it("tells the button as the window opens and closes, from a new Realm as well", () => {

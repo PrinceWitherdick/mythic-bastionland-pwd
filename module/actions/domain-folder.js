@@ -1,5 +1,6 @@
+import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
-import { deletionEntry } from "../compat.js";
+import { deletionUpdate } from "../compat.js";
 import { serialWrites } from "../rules/queue.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { worldDomains } from "./dominion.js";
@@ -26,9 +27,6 @@ const WANTS = "wantsDomainFolder";
 /** The world setup step that moved the Domains kept with their Knights into the Domains folder. */
 export const DOMAIN_FOLDER_STEP = "domainFolder";
 
-/** @returns {boolean} Whether this user is the one who files Domains. */
-const isKeeper = () => Boolean(game.users.activeGM?.isSelf);
-
 /** Filing runs one at a time, so two Domains made together don't make two folders. */
 const filing = serialWrites();
 const enqueue = (task) => filing(task).catch((error) => console.error(`${SYSTEM_ID} | Couldn't file a Domain in the Domains folder`, error));
@@ -45,7 +43,7 @@ async function fileDomain(domain) {
 	if (!folder) return;
 	const beside = warbandsOf(domain).filter((warband) => warband.folder?.id === domain.folder?.id);
 	await moveActors([domain, ...beside], folder.id);
-	if (domain.getFlag(SYSTEM_ID, WANTS)) await domain.update(Object.fromEntries([deletionEntry(`flags.${SYSTEM_ID}.${WANTS}`)]));
+	if (domain.getFlag(SYSTEM_ID, WANTS)) await domain.update(deletionUpdate(`flags.${SYSTEM_ID}.${WANTS}`));
 }
 
 /** Watch for Domains being made. */
@@ -57,13 +55,13 @@ export function registerDomainFolderHooks() {
 		actor.updateSource(folder ? { folder: folder.id } : { [`flags.${SYSTEM_ID}.${WANTS}`]: true });
 	});
 	Hooks.on("createActor", (actor) => {
-		if (actor.type === "domain" && !actor.pack && isKeeper() && actor.getFlag(SYSTEM_ID, WANTS)) enqueue(() => fileDomain(actor));
+		if (actor.type === "domain" && !actor.pack && isActiveGM() && actor.getFlag(SYSTEM_ID, WANTS)) enqueue(() => fileDomain(actor));
 	});
 }
 
 /** File any Domain made while no GM was on to make the folder. */
 export function fileWaitingDomains() {
-	if (!isKeeper()) return;
+	if (!isActiveGM()) return;
 	for (const domain of worldDomains()) if (domain.getFlag(SYSTEM_ID, WANTS)) enqueue(() => fileDomain(domain));
 }
 

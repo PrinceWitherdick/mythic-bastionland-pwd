@@ -724,35 +724,30 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		const redraw = (sceneId) => {
 			if (!sceneId || sceneId === this.state.realm) renderWhenIdle(this);
 		};
-		this.#hooks = [
-			["userConnected", Hooks.on("userConnected", () => redraw(null))],
-			[TRAVELS_CHANGED_HOOK, Hooks.on(TRAVELS_CHANGED_HOOK, redraw)],
-			// An Import PDF run while it's open names the hex's Myths and Seers from the new index.
-			[ART_INDEX_HOOK, Hooks.on(ART_INDEX_HOOK, () => {
-				this.#index = undefined;
-				renderWhenIdle(this);
-			})]
-		];
+		const listen = (name, act) => this.#hooks.push([name, Hooks.on(name, act)]);
+		listen("userConnected", () => redraw(null));
+		listen(TRAVELS_CHANGED_HOOK, redraw);
+		// An Import PDF run while it's open names the hex's Myths and Seers from the new index.
+		listen(ART_INDEX_HOOK, () => {
+			this.#index = undefined;
+			renderWhenIdle(this);
+		});
 		// The Sites of the hex chosen, and whether there's any to put in one: made, deleted, moved, renamed, shared or explored.
 		const siteChanged = (entry, changes) => {
 			if (isSiteEntry(entry) && siteChangeShows(entry, changes, this.state.realm, this.state.selected)) redraw(null);
 		};
 		const siteMade = (entry) => isSiteEntry(entry) && redraw(null);
-		this.#hooks.push(
-			["createJournalEntry", Hooks.on("createJournalEntry", siteMade)],
-			["updateJournalEntry", Hooks.on("updateJournalEntry", siteChanged)],
-			["deleteJournalEntry", Hooks.on("deleteJournalEntry", siteMade)]
-		);
+		listen("createJournalEntry", siteMade);
+		listen("updateJournalEntry", siteChanged);
+		listen("deleteJournalEntry", siteMade);
 		// What's left open in the hex shown, changed here, in the Toolkit or by another Referee: the GM's alone to see.
 		if (game.user?.isGM) {
-			this.#hooks.push([THREADS_CHANGED_HOOK, Hooks.on(THREADS_CHANGED_HOOK, () => redraw(null))]);
+			listen(THREADS_CHANGED_HOOK, () => redraw(null));
 			// The Domain ruling the Holding shown: made, deleted, renamed, or given another Holding or ruler.
 			const domainMade = (actor) => rulerChangeShows(actor) && redraw(null);
-			this.#hooks.push(
-				["createActor", Hooks.on("createActor", domainMade)],
-				["updateActor", Hooks.on("updateActor", (actor, changes) => rulerChangeShows(actor, changes) && redraw(null))],
-				["deleteActor", Hooks.on("deleteActor", domainMade)]
-			);
+			listen("createActor", domainMade);
+			listen("updateActor", (actor, changes) => rulerChangeShows(actor, changes) && redraw(null));
+			listen("deleteActor", domainMade);
 		}
 	}
 

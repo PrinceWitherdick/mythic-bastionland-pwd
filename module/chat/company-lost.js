@@ -4,6 +4,7 @@
  * is noticed here: the Realm remembers where it stood, and the GMs are
  * whispered a card that puts it back in that hex with the picture it carried.
  */
+import { isActiveGM } from "../active-gm.js";
 import { hexLabel } from "../actions/hex-names.js";
 import { hexTarget } from "./hex-target.js";
 import { COMPANY_FLAG, lastCompanyHex, rememberCompany, standCompanyAgain } from "../actions/company.js";
@@ -22,7 +23,7 @@ const BUTTONS = "[data-company-restore]";
 async function noticeCompanyDeleted(token) {
 	const scene = token?.parent;
 	if (!token.getFlag(SYSTEM_ID, COMPANY_FLAG) || !isRealmScene(scene)) return;
-	if (!game.users.activeGM?.isSelf) return;
+	if (!isActiveGM()) return;
 
 	await rememberCompany(scene, token);
 	const hex = lastCompanyHex(scene);

@@ -352,9 +352,6 @@ export function greaterEffects(items, npc = null) {
 	return effects;
 }
 
-/** What a Strong Gambit's Greater effect may take with a blade, where an Ability says so (p114). */
-export const SEVER_EFFECTS = Object.freeze(["limb", "head"]);
-
 /**
  * The cuts an Ability lets a Greater effect make (p114): a limb, and a head
  * only of somebody at 0 GD. None without the Ability or a bladed weapon.

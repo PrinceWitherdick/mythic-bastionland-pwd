@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REALM_FLAG } from "../../module/rules/realm.js";
-import { PLAYED_HOOK } from "../../module/rules/tutorial.js";
+import { PLAYED_HOOK } from "../../module/played.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 /**

@@ -28,6 +28,17 @@ export async function goodsDocuments({ name }, query = {}) {
 }
 
 /**
+ * The book's beasts, or its Warbands: those filed so in the Beasts & Hirelings
+ * compendium. None where goodsDocuments gives none.
+ * @param {"beasts"|"warbands"} folder
+ * @returns {Promise<Actor[]>}
+ */
+export async function goodsActorsIn(folder) {
+	const name = t(`goods.folders.${folder}`);
+	return (await goodsDocuments(GOODS_PACKS.actors)).filter((actor) => actor.type === "npc" && actor.folder?.name === name);
+}
+
+/**
  * What one of the Arms & Goods compendiums lists, without opening the documents
  * themselves. None where goodsDocuments gives none.
  * @param {{name: string}} pack One of GOODS_PACKS.

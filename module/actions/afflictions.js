@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
 import { postCard, t } from "../chat/cards.js";
@@ -266,7 +267,7 @@ function dailySufferers() {
  * @param {Combat} combat
  */
 async function onTurnChange(combat) {
-	if (!game.users.activeGM?.isSelf) return;
+	if (!isActiveGM()) return;
 	const actor = combat.combatant?.actor;
 	const due = afflictionsAt(actor?.system, "round");
 	if (!due.length) return;

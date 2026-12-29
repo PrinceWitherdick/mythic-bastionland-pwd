@@ -34,7 +34,7 @@ import {
 import { updateActors } from "./actor-updates.js";
 import { causedBy } from "./ledger.js";
 import { getMythNotes } from "./myth-notes.js";
-import { getRealm, isRealmScene } from "./realm.js";
+import { getRealm } from "./realm.js";
 import { mythKeptFromMe } from "./solo.js";
 import { VIRTUES, downBy, fullVirtues, lowVirtues, needsRest, slainUpdate } from "../rules/virtues.js";
 import { restedActorUpdate, swornToQuest } from "../rules/stances.js";
@@ -64,7 +64,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { refereeButtons } from "./referee-extras.js";
 import { rollSkyAndWeather } from "./sky-weather.js";
 import { atMercyOfWeather } from "../rules/referee-rolls.js";
-import { isPractice } from "../rules/tutorial.js";
+import { isCampaignRealm } from "../rules/realm-documents.js";
 import { showedOmen } from "../rules/wilderness.js";
 import { isKnight } from "../rules/knight-types.js";
 import { escapeHTML } from "../rules/text.js";
@@ -785,10 +785,15 @@ async function growOlder(actors, company, asked) {
 			onlyGiven: true
 		})
 		: [];
+	const grown = [];
 	for (const actor of [...actors, ...(others ?? []).map(({ actor }) => actor)]) {
 		const age = olderAge(actor.system.age);
-		if (age) await rollAging(actor, age);
+		if (age) grown.push({ actor, age, aged: await agedByRoll(actor, age) });
 	}
+	if (!grown.length) return;
+	await updateActors(grown.map(({ actor, aged }) => [actor, aged.update]), causedBy("aging"));
+	// One card at a time, so they stand in the order they were listed.
+	for (const { actor, age, aged } of grown) await tellAging(actor, age, aged);
 }
 
 /**
@@ -799,7 +804,7 @@ async function growOlder(actors, company, asked) {
  * @returns {Promise<{scene: string, id: string|null, number: number, name: string}[]>}
  */
 async function mythsToReplace() {
-	const waiting = game.scenes.filter((scene) => isRealmScene(scene) && !isPractice(scene))
+	const waiting = game.scenes.filter(isCampaignRealm)
 		.flatMap((scene) => resolvedMyths(getRealm(scene).realm, getMythNotes(scene)).map((myth) => ({ scene, myth })));
 	if (!waiting.length) return [];
 	const index = await loadArtIndex();
@@ -966,7 +971,7 @@ export async function weeksPass() {
  */
 export async function journeyToDistantRealm() {
 	if (!game.user.isGM) return null;
-	const realms = game.scenes.filter((scene) => isRealmScene(scene) && !scene.active);
+	const realms = game.scenes.filter((scene) => isCampaignRealm(scene) && !scene.active);
 	let destination = null;
 	if (realms.length) {
 		// One of many, so a radio list with one button. "Elsewhere" is never a Scene, so it travels without one.
@@ -1137,13 +1142,13 @@ async function skipAging(actor, age) {
 }
 
 /**
- * Grow a character older, rerolling each Virtue on d12+d6 for each Age they
- * grow into, and tell the table on one card.
+ * Roll what growing older makes of a character: each Virtue on d12+d6 for each
+ * Age they grow into. Nothing is written.
  * @param {Actor} actor
  * @param {string} age One of AGES, older than theirs.
- * @returns {Promise<Record<string, {value: number, max: number}>>} Their Virtues now.
+ * @returns {Promise<{update: object, scores: Record<string, {value: number, max: number}>, steps: string[], rolls: Roll[], lines: object[]}>}
  */
-export async function rollAging(actor, age) {
+async function agedByRoll(actor, age) {
 	const steps = agingSteps(actor.system.age, age);
 	const scores = Object.fromEntries(VIRTUES.map((key) => [key, { value: actor.system.virtues[key].value, max: actor.system.virtues[key].max }]));
 	const rolls = [];
@@ -1167,8 +1172,18 @@ export async function rollAging(actor, age) {
 		update[`system.virtues.${key}.max`] = scores[key].max;
 		update[`system.virtues.${key}.value`] = scores[key].value;
 	}
-	await actor.update(update, causedBy("aging"));
-	await Promise.all([
+	return { update, scores, steps, rolls, lines };
+}
+
+/**
+ * Tell the table, and their thread, how a character has grown older.
+ * @param {Actor} actor
+ * @param {string} age What they are now.
+ * @param {Awaited<ReturnType<typeof agedByRoll>>} aged
+ * @returns {Promise<unknown>}
+ */
+function tellAging(actor, age, { steps, rolls, lines }) {
+	return Promise.all([
 		timelineAged(actor, age, lines.map(({ label, value }) => `${label}: ${value}`)),
 		postCard(actor, "creation", {
 			title: t("time.aging.title"),
@@ -1176,5 +1191,17 @@ export async function rollAging(actor, age) {
 			lines
 		}, { rolls })
 	]);
-	return scores;
+}
+
+/**
+ * Grow a character older, rerolling their Virtues, and tell the table on one card.
+ * @param {Actor} actor
+ * @param {string} age One of AGES, older than theirs.
+ * @returns {Promise<Record<string, {value: number, max: number}>>} Their Virtues now.
+ */
+export async function rollAging(actor, age) {
+	const aged = await agedByRoll(actor, age);
+	await actor.update(aged.update, causedBy("aging"));
+	await tellAging(actor, age, aged);
+	return aged.scores;
 }

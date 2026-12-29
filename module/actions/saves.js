@@ -6,7 +6,7 @@ import { BREAK_ICONS, MORALE_BREAKS } from "../rules/morale.js";
 import { isSavePassed, outOfFight } from "../rules/virtues.js";
 import { isKnight } from "../rules/knight-types.js";
 import { playerCharacter } from "./knights.js";
-import { played } from "../rules/tutorial.js";
+import { played } from "../played.js";
 
 /**
  * @typedef {object} SaveResult

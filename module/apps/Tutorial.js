@@ -54,9 +54,7 @@ export class Tutorial extends HandlebarsApplicationMixin(ApplicationV2) {
 			lesson: Tutorial.#onLesson,
 			showMe: Tutorial.#onShowMe,
 			carryOn: Tutorial.#onCarryOn,
-			skip: Tutorial.#onCarryOn,
 			restart: Tutorial.#onRestart,
-			next: Tutorial.#onLesson,
 			remedy: Tutorial.#onRemedy,
 			blankKnight: Tutorial.#onBlankKnight,
 			putAway: Tutorial.#onPutAway

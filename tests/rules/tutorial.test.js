@@ -7,9 +7,10 @@ import { resolveDamage } from "../../module/rules/damage.js";
 import { goodsActorIcon } from "../../module/rules/goods-icons.js";
 import { harmsStructure, structureHarm } from "../../module/rules/structures.js";
 import {
-	ACTOR_ROLES, FIELD_PIECES, FIELD_ROLES, LESSONS, PLAYED_HOOK, PRACTICE_FLAG, READY_KNIGHT, SEATS, currentStep, isLessonDone, isPractice, lessonById, lessonLacks, lessonToOpen,
-	lessonsFor, played, practiceFlags, practiceOf, stepDoneBy, stepsDone, stepsFinishedBy, withLessonRestarted, withStepsDone
+	ACTOR_ROLES, FIELD_PIECES, FIELD_ROLES, LESSONS, PRACTICE_FLAG, READY_KNIGHT, SEATS, currentStep, isLessonDone, isPractice, lessonById, lessonLacks, lessonToOpen,
+	lessonsFor, practiceFlags, practiceOf, stepDoneBy, stepsDone, stepsFinishedBy, withLessonRestarted, withStepsDone
 } from "../../module/rules/tutorial.js";
+import { PLAYED_HOOK, played } from "../../module/played.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");

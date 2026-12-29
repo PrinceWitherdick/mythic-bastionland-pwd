@@ -69,7 +69,7 @@
 								<i class="fa-solid fa-check" inert></i> {{localize "bastionland.tutorial.carryOn"}}
 							</button>
 							{{else}}
-							<button type="button" class="bastionland-tutorial__skip" data-action="skip">{{localize "bastionland.tutorial.skip"}}</button>
+							<button type="button" class="bastionland-tutorial__skip" data-action="carryOn">{{localize "bastionland.tutorial.skip"}}</button>
 							{{/if}}
 						</div>
 						{{/if}}
@@ -83,7 +83,7 @@
 				<p><i class="fa-solid fa-circle-check" inert></i> {{localize "bastionland.tutorial.finished"}}</p>
 				{{#if next}}
 				<div class="bastionland-tutorial__actions">
-					<button type="button" class="bastionland-button" data-action="next" data-lesson="{{next.id}}">
+					<button type="button" class="bastionland-button" data-action="lesson" data-lesson="{{next.id}}">
 						<i class="fa-solid fa-arrow-right" inert></i> {{localize "bastionland.tutorial.next" title=next.title}}
 					</button>
 				</div>

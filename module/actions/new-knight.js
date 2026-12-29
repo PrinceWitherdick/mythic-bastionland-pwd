@@ -12,7 +12,8 @@ import { SCORES, clampVirtue } from "../rules/virtues.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rookieStart } from "./big-companies.js";
 import { COMPANY_KNIGHT_FLAG, inCompany, worldKnights } from "./knights.js";
-import { COMPANION_FLAG, makeCompanions, markCompanions } from "./property.js";
+import { followersOf } from "./belonging.js";
+import { makeCompanions, markCompanions } from "./property.js";
 import { timelineJoined } from "./timeline-events.js";
 import { KNIGHT_TYPE, isKnight } from "../rules/knight-types.js";
 import { seenByTable, showJoined } from "./knights-seen.js";
@@ -154,7 +155,7 @@ export async function giveKnightTo(actor, userId) {
 	if (previous === userId) return;
 	const rode = inCompany(actor);
 	const ownership = ownershipGivenTo(actor.ownership, userId, users, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
-	const theirs = game.actors.filter((npc) => npc.getFlag(SYSTEM_ID, COMPANION_FLAG) === actor.id);
+	const theirs = followersOf(actor);
 	// Replaced whole, so the players who held them lose it rather than keep it by the merge.
 	await Actor.implementation.updateDocuments([actor, ...theirs].map(({ id }) => ({ _id: id, ownership })), { diff: false, recursive: false });
 	if (!rode && inCompany(actor)) await showJoined(actor);

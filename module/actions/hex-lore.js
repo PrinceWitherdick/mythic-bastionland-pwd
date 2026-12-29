@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { hexTarget } from "../chat/hex-target.js";
 import { loadArtIndex, mythEntry, seerEntry, sparkPageOf, withPage } from "../book-art/art-index.js";
 import { postCard, t, warn } from "../chat/cards.js";
@@ -28,7 +29,7 @@ import { OMEN_COUNT, barriersAround, featureAt, hexSummary, holdingName } from "
 import { hexKey } from "../rules/realm-geometry.js";
 import { liftRealmFog } from "./realm-fog.js";
 import { SPARK_PAGES } from "../rules/spark-tables.js";
-import { played } from "../rules/tutorial.js";
+import { played } from "../played.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { hexFlagEditor } from "./hex-flags.js";
@@ -314,7 +315,7 @@ let warnedArrivalSet = false;
 
 /** @returns {boolean} Whether this browser rolls a hex the Company first rests in. */
 export const rollsFirstArrivals = () =>
-	Boolean(game.user.isGM && game.users?.activeGM?.isSelf && game.settings.get(SYSTEM_ID, FIRST_ARRIVAL_SETTING));
+	Boolean(game.user.isGM && isActiveGM() && game.settings.get(SYSTEM_ID, FIRST_ARRIVAL_SETTING));
 
 /**
  * Roll the land of a hex and one feature of it the first time the Company rests

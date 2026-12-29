@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { inputDialog } from "../apps/ui.js";
 import { postCard, t } from "../chat/cards.js";
 import { contextMenuEntry } from "../compat.js";
@@ -97,7 +98,7 @@ async function skipSurprised(combat) {
 export function registerSurpriseHooks() {
 	// Round 0 becoming 1 is a turn change too; combatStart comes before the Combat has started.
 	Hooks.on("combatTurnChange", (combat) => {
-		if (game.users.activeGM?.isSelf) skipSurprised(combat);
+		if (isActiveGM()) skipSurprised(combat);
 	});
 	// With initiative uncertain, every fight opens on the Surprise window, for the Referee who began it: Foundry
 	// calls this in their browser alone, whether or not they're the active GM. So does a fight on a Battlefield

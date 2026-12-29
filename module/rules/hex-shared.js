@@ -6,7 +6,7 @@
  * tested without Foundry.
  */
 import { normaliseWhen } from "./hex-lore.js";
-import { forgetFields, keptRecord } from "./hex-records.js";
+import { forgetFields, keptRecord, withKeyedRecord, withPicturesChanged } from "./hex-records.js";
 import { normalisePicture, normalisePictures, picturesCaptioned, picturesWithout } from "./pictures.js";
 import { hexKey, hexRecords } from "./realm-geometry.js";
 import { trimmedText } from "./text.js";
@@ -169,10 +169,7 @@ function withRecord(shared, hex, record) {
  * @returns {HexShared}
  */
 function withKeyed(shared, key, record) {
-	const hexes = { ...shared.hexes };
-	if (record) hexes[key] = record;
-	else delete hexes[key];
-	return { version: HEX_SHARED_VERSION, hexes };
+	return { version: HEX_SHARED_VERSION, hexes: withKeyedRecord(shared.hexes, key, record) };
 }
 
 /** @returns {SharedRecord} */
@@ -324,9 +321,8 @@ export function restoreBarriersMet(shared, was) {
  */
 function changePictures(shared, hex, change) {
 	const here = recordAt(shared, hex);
-	const kept = here.pictures ?? [];
-	const pictures = change(kept);
-	return pictures === kept ? shared : withRecord(shared, hex, worthKeeping({ ...here, pictures }));
+	const next = withPicturesChanged(here, blankRecord(), change);
+	return next === here ? shared : withRecord(shared, hex, next);
 }
 
 /**

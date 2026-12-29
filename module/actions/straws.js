@@ -10,6 +10,7 @@
  * it is. A straw being pulled is told to the other screens over the system's
  * socket as it moves; that is only for show, and nothing is believed from it.
  */
+import { isActiveGM } from "../active-gm.js";
 import { confirmDialog, waitDialog } from "../apps/ui.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { postCard, t, warn } from "../chat/cards.js";
@@ -105,7 +106,7 @@ function applyPull(asked, slot) {
 export async function onPullQuery(data = {}, context = {}) {
 	// Asked before anything is waited on, as compat.js needs.
 	const asker = queryAsker(context);
-	if (!asker || !game.users?.activeGM?.isSelf) return false;
+	if (!asker || !isActiveGM()) return false;
 	const draw = getDraw();
 	if (!draw || typeof data?.id !== "string" || draw.id !== data.id || draw.turn !== data.turn) return false;
 	const owns = (actorId) => Boolean(game.actors.get(actorId)?.testUserPermission(asker, "OWNER"));
@@ -123,7 +124,7 @@ export async function onPullQuery(data = {}, context = {}) {
 export async function pullStraw(slot) {
 	const draw = getDraw();
 	if (!draw || !drawerNow(draw) || !mayPullHere(draw)) return false;
-	if (game.users?.activeGM?.isSelf) return applyPull(draw, slot);
+	if (isActiveGM()) return applyPull(draw, slot);
 	return Boolean(await askActiveGMOrWarn(PULL_QUERY, { id: draw.id, turn: draw.turn, slot }, "Couldn't ask the active GM to pull a straw", { absent: "straws.noReferee", refused: "straws.refused" }));
 }
 

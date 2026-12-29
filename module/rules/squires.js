@@ -7,7 +7,7 @@ import { DERIVED_CONDITIONS, MARKED_CONDITIONS } from "../config.js";
 import { SYSTEM_PATH } from "../system-id.js";
 import { knightChoice, portraitUpdate } from "./creation.js";
 import { isNpcKnight } from "./knight-types.js";
-import { SCORES, VIRTUES, clampVirtue, track } from "./virtues.js";
+import { SCORES, VIRTUES, clampVirtue, track, virtueTracks } from "./virtues.js";
 
 /** A new Squire's portrait: somebody on one knee, waiting to be made a Knight. */
 export const SQUIRE_IMAGE = `${SYSTEM_PATH}/assets/icons/squire.svg`;
@@ -119,7 +119,7 @@ export const servesKnight = (squire, knight) => !knight.system.isSquire && still
  * @param {T[]} others
  * @returns {T|null} The Knight among them this actor serves as Squire.
  */
-export const knightServed = (actor, others) => others.find((knight) => servesKnight(actor, knight)) ?? null;
+const knightServed = (actor, others) => others.find((knight) => servesKnight(actor, knight)) ?? null;
 
 /**
  * The order a Gallop or a Morning is told in: each Knight as they came, with
@@ -186,7 +186,7 @@ export function squireSystem(virtues) {
  */
 export function ponySystem() {
 	return {
-		virtues: Object.fromEntries(VIRTUES.map((key) => [key, track(SQUIRE_PONY[key])])),
+		virtues: virtueTracks(SQUIRE_PONY),
 		guard: track(SQUIRE_PONY.guard)
 	};
 }

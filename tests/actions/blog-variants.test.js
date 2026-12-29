@@ -23,7 +23,7 @@ let writers;
 vi.mock("../../module/apps/actor-pick.js", () => ({ chooseOne: vi.fn(async (items) => { const pick = picks.shift(); return pick === undefined ? null : items.find((item) => item.key === pick || item.feat?.key === pick) ?? items.at(-1); }) }));
 vi.mock("../../module/apps/ui.js", () => ({ renderOpenWindows: vi.fn(), confirmDialog: vi.fn(async () => confirms) }));
 vi.mock("../../module/actions/new-knight.js", async (importOriginal) => ({ ...(await importOriginal()), fillKnightByHand: vi.fn(async () => {}), isUnchosen: (actor) => Boolean(actor.blank) }));
-vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await importOriginal()), postCard: vi.fn(async () => ({})), statLabels: () => ({ vig: "VIG", cla: "CLA", spi: "SPI", guard: "GD" }), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key) }));
+vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await importOriginal()), postCard: vi.fn(async () => ({})), statLabels: () => ({ vig: "VIG", cla: "CLA", spi: "SPI", guard: "GD" }), t: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key), warn: (key, data) => globalThis.ui.notifications.warn(data ? `${key} ${JSON.stringify(data)}` : key) }));
 vi.mock("../../module/client-settings.js", () => ({ read: (_key, fallback) => (on ? true : fallback) }));
 vi.mock("../../module/actions/ledger.js", () => ({ causedBy: (key) => ({ cause: key }) }));
 vi.mock("../../module/actions/knights.js", () => ({ inCompany: () => true, worldKnights: (keep = () => true) => world.filter(keep) }));

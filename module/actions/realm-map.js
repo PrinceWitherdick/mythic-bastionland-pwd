@@ -213,12 +213,6 @@ export function keepMapPictureSize(tile, changes) {
 }
 
 /**
- * @param {Scene|null|undefined} scene
- * @returns {boolean} Whether a Realm is drawn by a picture rather than the system's own ink.
- */
-export const hasRealmPicture = (scene) => Boolean(isRealmScene(scene) && getRealm(scene)?.realm.picture);
-
-/**
  * Ask for the pictures a Realm is drawn by, and how the hexes on them are laid
  * out, or that it has none. Used for a Realm that already stands, so a GM can
  * put their own map under a Realm they rolled long ago, or change one that

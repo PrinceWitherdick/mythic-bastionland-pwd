@@ -4,7 +4,8 @@
 // Gambit let it go. So a move made anyway is only said, to whoever made it and
 // to the Referee.
 
-import { t } from "../chat/cards.js";
+import { isActiveGM } from "../active-gm.js";
+import { t, warn } from "../chat/cards.js";
 import { marksOn } from "../chat/gambit-marks.js";
 import { wentSomewhere } from "./company.js";
 
@@ -30,13 +31,13 @@ function ownTurn(token) {
  * @param {User} [user] Who moved it.
  */
 export function noticeStoppedMove(token, movement, operation, user) {
-	if (user !== game.user && !game.users?.activeGM?.isSelf) return;
+	if (user !== game.user && !isActiveGM()) return;
 	if (!token?.actor || !wentSomewhere(movement, operation) || movement?.chain?.length || !ownTurn(token)) return;
 	if (movement?.id && movement.id === told) return;
 	const stop = marksOn(token.actor).findLast((mark) => mark.key === "stop");
 	if (!stop) return;
 	told = movement?.id ?? null;
-	ui.notifications.warn(t("gambits.marks.stopMoved", { who: token.name, name: stop.by || t("gambits.marks.someone") }));
+	warn("gambits.marks.stopMoved", { who: token.name, name: stop.by || t("gambits.marks.someone") });
 }
 
 /** Called during init. */

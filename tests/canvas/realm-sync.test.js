@@ -10,7 +10,7 @@ describe("putting a Realm Scene back in order as it is drawn", () => {
 		const realm = source("module/actions/realm.js");
 		const sync = realm.slice(realm.indexOf("export async function syncRealmScene"));
 		const guard = sync.slice(0, sync.indexOf("\n\tconst"));
-		expect(guard).toContain("game.users?.activeGM?.isSelf");
+		expect(guard).toContain("!isActiveGM()");
 		expect(guard).toContain("isRealmScene(scene)");
 	});
 

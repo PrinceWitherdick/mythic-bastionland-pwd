@@ -372,7 +372,8 @@
 	font-family: var(--font-awesome);
 }
 
-:is(.bastionland-page, .bastionland-dialog .window-content, .mythic-bastionland-journal .journal-sidebar) :is(button, a.button) {
+:is(.bastionland-page, .bastionland-dialog .window-content, .mythic-bastionland-journal .journal-sidebar) :is(button, a.button),
+.bastionland-travel-rules button {
 	--button-background-color: var(--bastionland-paper-deep);
 	--button-border-color: var(--bastionland-ink);
 	--button-text-color: var(--bastionland-ink);
@@ -1207,7 +1208,8 @@ a.button:focus:not(:focus-visible) {
 	border-color: var(--bastionland-ink);
 }
 
-.bastionland-heraldry-painter__charge img {
+.bastionland-heraldry-painter__charge img,
+.bastionland-seerbones__piece-img {
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -3045,14 +3047,8 @@ a.button:focus:not(:focus-visible) {
 	flex: none;
 }
 
-/* Framed and lit as a dialog's fieldset is (chat.css), with its edges in line
-   with the groups above and below, where the browser would set it in by 2px. */
-.bastionland-page--item fieldset {
-	min-width: 0;
-	margin: 0;
-}
-
-/* One under a legend holds whole groups, which stand as far apart in it as on the page. */
+/* A fieldset is framed and lit as a dialog's is (chat.css). One under a legend holds whole groups,
+   which stand as far apart in it as on the page. */
 .bastionland-page--item fieldset:not(.bastionland-qualities) {
 	gap: 0.9rem;
 	padding: 0.5rem 0.9rem 0.9rem;
@@ -3418,17 +3414,12 @@ a.button:focus:not(:focus-visible) {
 	gap: 0.5rem 1rem;
 }
 
-.bastionland-attack__column {
+.bastionland-attack__column,
+.bastionland-expand__column {
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;
 	min-width: 0;
-}
-
-/* The browser sets a fieldset in by 2px, off the edges of the boxes over and under it. */
-.bastionland-dialog .bastionland-attack fieldset {
-	min-inline-size: 0;
-	margin: 0;
 }
 
 /* A label of a few words beside a short box, as Improvised weapon's is, and one set in under the tick
@@ -5747,16 +5738,6 @@ a.button:focus:not(:focus-visible) {
 	height: var(--travel-rules-max-height, 60vh);
 }
 
-.bastionland-travel-rules button {
-	--button-background-color: var(--bastionland-paper-deep);
-	--button-border-color: var(--bastionland-ink);
-	--button-text-color: var(--bastionland-ink);
-	--button-hover-background-color: var(--bastionland-ink);
-	--button-hover-border-color: var(--bastionland-ink);
-	--button-hover-text-color: var(--bastionland-paper);
-	--button-focus-outline-color: var(--bastionland-verdigris);
-}
-
 .bastionland-travel-rules__sheet {
 	display: flex;
 	flex-direction: column;
@@ -6524,13 +6505,6 @@ button.bastionland-dice:focus-visible {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	align-items: start;
 	gap: 0.5rem 1.6rem;
-}
-
-.bastionland-expand__column {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-	min-width: 0;
 }
 
 @container (width < 40rem) {
@@ -11455,15 +11429,6 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 	flex: none;
 	width: 3.5rem;
 	height: 3.5rem;
-}
-
-.bastionland-seerbones__piece-img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	border: none;
-	object-fit: contain;
-	pointer-events: none;
 }
 
 .bastionland-seerbones__pouch {

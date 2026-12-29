@@ -23,7 +23,6 @@ const { seed: seedAttackMacro, ensure: ensureAttackHotbar } = hotbarMacro({
 	nameKey: "attack.macro.name",
 	img: macroIconPath("attack"),
 	command: "game.system.api.attackFromHotbar();",
-	ownership: () => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }),
 	everyone: true
 });
 

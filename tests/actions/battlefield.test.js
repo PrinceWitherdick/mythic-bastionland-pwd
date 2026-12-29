@@ -23,7 +23,7 @@ vi.mock("../../module/chat/cards.js", () => ({
 vi.mock("../../module/book-art/goods-folders.js", () => ({ GOODS_PACKS: { actors: { name: "beasts" } } }));
 vi.mock("../../module/book-art/npc-pack.js", () => ({ NPC_PACK: { name: "npcs" } }));
 vi.mock("../../module/actions/knights.js", () => ({
-	inCompany: (actor) => Boolean(actor.company),
+	livingCompany: () => globalThis.game.actors.filter((actor) => actor.company && !actor.system?.slain),
 	// One of the Company, a player's own, or whoever follows one of the living Company.
 	fightsWithCompany: (actor) => {
 		const leader = globalThis.game.actors.find(({ id }) => id === actor.getFlag?.(SYSTEM_ID, "companionOf"));
@@ -96,6 +96,7 @@ function sceneFrom(data) {
 	return scene;
 }
 
+let ids = 0;
 let scene;
 let combat;
 let realm;
@@ -156,6 +157,7 @@ beforeEach(() => {
 	};
 	globalThis.foundry = {
 		utils: {
+			randomID: () => `foe${++ids}`,
 			getDocumentClass: () => ({
 				create: vi.fn(async (data) => {
 					const made = { id: "bf-folder", ...data, getFlag: (scope, key) => data.flags?.[scope]?.[key] };
@@ -171,7 +173,12 @@ beforeEach(() => {
 			}
 		}
 	};
-	globalThis.Actor = { implementation: { create: vi.fn(async (data) => { const made = actor(data.name, data); game.actors.push(made); return made; }) } };
+	// In no order of Foundry's promising, each under the id it was given.
+	globalThis.Actor = { implementation: { createDocuments: vi.fn(async (list, { keepId } = {}) => {
+		const made = list.map(({ _id, ...data }) => actor(data.name, { ...data, ...(keepId ? { id: _id } : {}) }));
+		game.actors.push(...made);
+		return made.toReversed();
+	}) } };
 });
 
 afterEach(() => {
@@ -394,7 +401,7 @@ describe("the window that asks who fights", () => {
 		expect(asked.context.company.map(({ name }) => name)).toEqual(["Alys", "Hound"]);
 		expect(asked.context.sections.map(drawn)).toEqual([["battlefield.world", [], [["Beasts", ["Boar", "Griffin", "Hound"]]]]]);
 		// Another of its kind is made: the Knight's own steed isn't stood among the foes.
-		expect(Actor.implementation.create).toHaveBeenCalledOnce();
+		expect(Actor.implementation.createDocuments).toHaveBeenCalledOnce();
 		expect(game.actors.at(-1).name).toBe("Griffin");
 		expect(scene.tokens.find(({ x }) => x > PAGE.width / 2)).toBeDefined();
 	});
@@ -584,13 +591,13 @@ describe("setting a Battlefield out", () => {
 		await newBattlefield();
 		expect(npcs.getDocument).toHaveBeenCalledWith("c1");
 		expect(castFolder).toHaveBeenCalledWith("11", "The Wyvern");
-		expect(Actor.implementation.create).toHaveBeenCalledWith({ name: "Cultist", type: "npc", folder: "folder-11", _stats: { compendiumSource: "Compendium.world.npcs.Actor.c1" } });
+		expect(Actor.implementation.createDocuments).toHaveBeenCalledWith([{ _id: expect.any(String), name: "Cultist", type: "npc", folder: "folder-11", _stats: { compendiumSource: "Compendium.world.npcs.Actor.c1" } }], { keepId: true });
 		expect(scene.tokens.filter(({ actorId }) => actorId === "Cultist").map(({ name }) => name).sort()).toEqual(["Cultist 1", "Cultist 2"]);
 
 		// Next time they are the world's, listed once, and nobody is made twice.
 		await newBattlefield();
 		expect(asked.context.sections.map((section) => [section.legend, listed(section).map(({ name }) => name)])).toEqual([["battlefield.world", ["Cultist"]]]);
-		expect(Actor.implementation.create).toHaveBeenCalledOnce();
+		expect(Actor.implementation.createDocuments).toHaveBeenCalledOnce();
 	});
 
 	it("set out ahead, waits in the Scenes list: nobody is taken there, and the fight in hand elsewhere stays the one in hand", async () => {

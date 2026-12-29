@@ -7,7 +7,7 @@ import { BREED_FLAG, steedBreedShown } from "../rules/steeds.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { worldKnights, writableKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
-import { COMPANION_FLAG, handedOn, madeLinked, shareMade } from "./belonging.js";
+import { COMPANION_FLAG, followersOf, handedOn, madeLinked, shareMade } from "./belonging.js";
 
 /**
  * The world setup step that reads older Knights' Property into weapons and
@@ -147,8 +147,7 @@ export function markCompanions(made, knight) {
  * @returns {Promise<string[]>} The uuids of those deleted.
  */
 export async function clearCompanions(knight) {
-	const made = game.actors.filter((npc) => npc.getFlag(SYSTEM_ID, COMPANION_FLAG) === knight.id && !npc.getFlag(SYSTEM_ID, FOLLOWER_FLAG)
-		&& npc.canUserModify(game.user, "delete"));
+	const made = followersOf(knight).filter((npc) => !npc.getFlag(SYSTEM_ID, FOLLOWER_FLAG) && npc.canUserModify(game.user, "delete"));
 	if (!made.length) return [];
 	await Actor.implementation.deleteDocuments(made.map((npc) => npc.id));
 	return made.map((npc) => npc.uuid);
@@ -317,9 +316,7 @@ export const fillPossessionEffects = () => fillPossessionDetails({ only: ["effec
  */
 export async function dropCompanionLines() {
 	for (const actor of writableKnights()) {
-		const made = new Set(game.actors
-			.filter((npc) => npc.getFlag(SYSTEM_ID, COMPANION_FLAG) === actor.id)
-			.map((npc) => nameWithoutOwner(npc.name, actor.name).toLowerCase()));
+		const made = new Set(followersOf(actor).map((npc) => nameWithoutOwner(npc.name, actor.name).toLowerCase()));
 		if (!made.size) continue;
 		const items = plainItems(actor);
 		const gone = knightCompanions(items)

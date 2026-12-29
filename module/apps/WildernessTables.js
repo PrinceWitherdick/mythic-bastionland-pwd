@@ -1,5 +1,5 @@
 import { WILDERNESS_TABLES_HOOK, getWildernessTables, setWildernessTables, wildernessTableHeadings } from "../actions/wilderness-table.js";
-import { t } from "../chat/cards.js";
+import { t, warn } from "../chat/cards.js";
 import { TERRAIN } from "../rules/realm.js";
 import { SEASONS } from "../rules/time.js";
 import {
@@ -345,7 +345,7 @@ export class WildernessTables extends HandlebarsApplicationMixin(ApplicationV2) 
 		if (!confirmed) return;
 		// Still the same button, so the tables haven't been drawn again and it's where it was, whatever has been typed.
 		const found = !this.#page ? null : this.#page.contains(target) ? place : foundAgain(was, this.#all(), place);
-		if (!found) return ui.notifications.warn(t("realm.wilderness.table.changedMeanwhile"));
+		if (!found) return warn("realm.wilderness.table.changedMeanwhile");
 		return this.#change((all) => remove(all, found));
 	}
 
@@ -397,7 +397,7 @@ export class WildernessTables extends HandlebarsApplicationMixin(ApplicationV2) 
 			message: t("realm.wilderness.table.book.confirm")
 		});
 		if (!confirmed) return;
-		if (!this.#page) return ui.notifications.warn(t("realm.wilderness.table.changedMeanwhile"));
+		if (!this.#page) return warn("realm.wilderness.table.changedMeanwhile");
 		await this.#change((all) => all.splice(0, all.length, BOOK_TABLE));
 	}
 }

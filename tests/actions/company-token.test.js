@@ -184,7 +184,7 @@ describe("the card the GMs are whispered", () => {
 	it("offers a way back, and says who may take it", () => {
 		const source = readFileSync(join(import.meta.dirname, "../../module/chat/company-lost.js"), "utf8");
 		// Only the GM keeping the world posts, so one card arrives however many are logged in.
-		expect(source).toContain("game.users.activeGM?.isSelf");
+		expect(source).toContain("isActiveGM()");
 		// And only a GM's click puts them back.
 		expect(source).toContain("game.user.isGM");
 		expect(source).toContain("standCompanyAgain");

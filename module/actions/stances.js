@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { chooseOne } from "../apps/actor-pick.js";
 import { postCard, t, warn } from "../chat/cards.js";
 import { gmAsker } from "../gm-asker.js";
@@ -248,13 +249,13 @@ export async function onStanceQuery(data = {}, context = {}) {
 
 /** As a Combatant's turn starts, their stances that last until then end. */
 async function onTurnChange(combat, _prior, current) {
-	if (!game.users.activeGM?.isSelf) return;
+	if (!isActiveGM()) return;
 	await lapseStances(combat.combatants.get(current?.combatantId)?.actor);
 }
 
 /** A fight over ends every stance that lasts only a turn. */
 async function onCombatEnd(combat) {
-	if (!game.users.activeGM?.isSelf) return;
+	if (!isActiveGM()) return;
 	// Each actor once, though a linked actor may hold several places.
 	const actors = new Set(combat.combatants.map((combatant) => combatant.actor).filter(Boolean));
 	await Promise.all([...actors].map((actor) => lapseStances(actor)));

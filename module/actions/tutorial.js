@@ -13,12 +13,13 @@ import { openHex } from "../apps/TravelsPlaces.js";
 import { loadArtIndex } from "../book-art/art-index.js";
 import { attackOf } from "../chat/attack-flag.js";
 import { t, warn } from "../chat/cards.js";
-import { deletionEntry } from "../compat.js";
+import { deletionUpdate } from "../compat.js";
 import { attackersOf } from "../rules/attack.js";
-import { isRealmDocument } from "../rules/realm-documents.js";
+import { PLAYED_HOOK } from "../played.js";
+import { isCampaignRealm } from "../rules/realm-documents.js";
 import { SPARK_PAGES } from "../rules/spark-tables.js";
 import {
-	ACTOR_ROLES, LAST_LESSON_FLAG, PLAYED_HOOK, PROGRESS_FLAG, currentStep, isLessonDone, isPractice, lessonById, practiceOf, stepsFinishedBy, withLessonRestarted, withStepsDone
+	ACTOR_ROLES, LAST_LESSON_FLAG, PROGRESS_FLAG, currentStep, isLessonDone, isPractice, lessonById, practiceOf, stepsFinishedBy, withLessonRestarted, withStepsDone
 } from "../rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -49,9 +50,6 @@ export function progress() {
 	kept ??= foundry.utils.deepClone(game.user?.getFlag(SYSTEM_ID, PROGRESS_FLAG) ?? {});
 	return kept;
 }
-
-/** @returns {string|null} The lesson open in the Tutorial window, or null while it's shut. */
-export const lessonOpen = () => openLesson;
 
 /** The lesson they last had open, as this client last left it; not yet read from their User while undefined. @type {string|null|undefined} */
 let lastOpen;
@@ -106,7 +104,7 @@ async function keepProgress(next, gone) {
 	Hooks.callAll(TUTORIAL_HOOK);
 	try {
 		const path = `flags.${SYSTEM_ID}.${PROGRESS_FLAG}`;
-		if (gone) await game.user.update(Object.fromEntries([deletionEntry(`${path}.${gone}`)]));
+		if (gone) await game.user.update(deletionUpdate(`${path}.${gone}`));
 		else await game.user.update({ [path]: next });
 	} catch (error) {
 		console.warn(`${SYSTEM_ID} | Couldn't keep how far through the Tutorial you are`, error);
@@ -295,7 +293,7 @@ export function listenForPlay() {
 		if (isPractice(actor)) Hooks.callAll(TUTORIAL_HOOK);
 	});
 	Hooks.on("createScene", (scene) => {
-		if (isRealmDocument(scene) && !isPractice(scene)) hear({ kind: "realmMade" });
+		if (isCampaignRealm(scene)) hear({ kind: "realmMade" });
 	});
 	Hooks.on("createToken", (token) => {
 		if (token.flags?.[SYSTEM_ID]?.[COMPANY_FLAG] && !isPractice(token.parent)) hear({ kind: "placed" });

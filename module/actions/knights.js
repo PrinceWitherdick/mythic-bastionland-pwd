@@ -76,6 +76,9 @@ export const inCompany = (actor) => ofCompanyKind(actor) && !isPractice(actor)
 	&& (Boolean(actor.hasPlayerOwner) || addedToCompany(actor)
 		|| (actor.getFlag?.(SYSTEM_ID, COMPANY_KNIGHT_FLAG) !== false && (isSolo() || ridesWithTheirKnight(actor))));
 
+/** @returns {Actor[]} Whoever lives and rides with the Company. */
+export const livingCompany = () => game.actors.filter((actor) => inCompany(actor) && !actor.system.slain);
+
 /**
  * @param {Actor} actor
  * @returns {boolean} Whether this is a Squire whose Knight lives and rides with the Company.

@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { gmAsker } from "../gm-asker.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { chooseDialog, confirmDialog, inputDialog } from "../apps/ui.js";
@@ -663,7 +664,7 @@ export async function seizeDomain(domain) {
  */
 export async function noticeRulerSlain(knight, changes) {
 	if (!isKnight(knight) || foundry.utils.getProperty(changes, "system.slain") !== true) return [];
-	if (!game.users.activeGM?.isSelf) return [];
+	if (!isActiveGM()) return [];
 	return tellRulerGone(knight, "domain.rulerSlain");
 }
 
@@ -675,7 +676,7 @@ export async function noticeRulerSlain(knight, changes) {
  * @returns {Promise<ChatMessage[]>}
  */
 export async function noticeRulerDeleted(knight) {
-	if (!isKnight(knight) || knight.system.slain || !game.users.activeGM?.isSelf) return [];
+	if (!isKnight(knight) || knight.system.slain || !isActiveGM()) return [];
 	return tellRulerGone(knight, "domain.rulerGone");
 }
 

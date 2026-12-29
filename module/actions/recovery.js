@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { askActiveGM } from "../ask-gm.js";
 import { gmAsker } from "../gm-asker.js";
 import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
@@ -16,7 +17,7 @@ import { restedActorUpdate, swornToQuest } from "../rules/stances.js";
 import { lapseStances } from "./stance-lapse.js";
 import { registerQuery } from "../queries.js";
 import { chooseOne } from "../apps/actor-pick.js";
-import { played } from "../rules/tutorial.js";
+import { played } from "../played.js";
 
 /**
  * Restore one Virtue of each of them to its most, all in one write.
@@ -168,7 +169,7 @@ const restsAfterCombat = (actor) => Boolean(actor?.system?.guard) && actor.type 
  * @returns {Promise<Actor[]|null>} Those the card offers to rest, or null when nobody needs it.
  */
 export async function restAfterCombat(combat) {
-	if (!game.users.activeGM?.isSelf || !combat?.started) return null;
+	if (!isActiveGM() || !combat?.started) return null;
 	const actors = [];
 	for (const combatant of combat.combatants) {
 		const { actor } = combatant;
@@ -222,7 +223,7 @@ export function registerRestAfterCombat() {
  * @returns {Promise<Actor[]>} Those named.
  */
 export async function warnDyingAfterCombat(combat) {
-	if (!game.users.activeGM?.isSelf || !combat?.started) return [];
+	if (!isActiveGM() || !combat?.started) return [];
 	const dying = [];
 	for (const { actor } of combat.combatants ?? []) {
 		if (actor?.system && isDying(actor.system) && !dying.includes(actor)) dying.push(actor);

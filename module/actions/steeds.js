@@ -1,6 +1,6 @@
 import { chooseActor } from "../apps/actor-pick.js";
 import { confirmDialog, inputDialog } from "../apps/ui.js";
-import { GOODS_PACKS, goodsDocuments } from "../book-art/goods-folders.js";
+import { goodsActorsIn } from "../book-art/goods-folders.js";
 import { postCard, statLabels, t } from "../chat/cards.js";
 import { BREED_FLAG, GALLOP_ROLL, bookSteeds, gallopBlocked, looksLikeSteed, steedBreedShown, steedStatLine, vigAfterGallop } from "../rules/steeds.js";
 import { isSquireName, squiresUnderKnights } from "../rules/squires.js";
@@ -30,8 +30,7 @@ export function steedOf(actor) {
  * @returns {Promise<Actor[]>}
  */
 async function steedsFromBook() {
-	const beasts = (await goodsDocuments(GOODS_PACKS.actors)).filter((actor) => actor.type === "npc" && actor.folder?.name === t("goods.folders.beasts"));
-	return bookSteeds(beasts);
+	return bookSteeds(await goodsActorsIn("beasts"));
 }
 
 /**

@@ -17,7 +17,6 @@ const { seed: seedTutorialMacro, ensure: ensureTutorialHotbar } = hotbarMacro({
 	nameKey: "tutorial.macro.name",
 	img: macroIconPath("tutorial"),
 	command: "game.system.api.openTutorial();",
-	ownership: () => ({ default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER }),
 	everyone: true,
 	wanted: tutorialOn
 });

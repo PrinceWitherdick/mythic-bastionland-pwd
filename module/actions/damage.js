@@ -35,7 +35,7 @@ import { keepsSeat } from "../rules/property.js";
 import { passionDue } from "../rules/passions.js";
 import { companyKnights, ofCompanyKind, playerCharacter, worldKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
-import { played } from "../rules/tutorial.js";
+import { played } from "../played.js";
 import { wallAllies } from "./wall-formation.js";
 
 /**

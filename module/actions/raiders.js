@@ -20,7 +20,7 @@ import { KNIGHT_TYPE } from "../rules/knight-types.js";
 import { GOLD_RANKS, RAIDER_CREW, RAIDER_FLAG, RAIDER_LISTS, RAIDER_LIST_KEYS, RAIDER_MODE_SETTING, RAIDER_SHIP, SEA_WOLF, choseAlike, goldStanding, grandCompanyDraw, nextGoldStanding, raiderChanged, raiderMade } from "../rules/raiders.js";
 import { actorFromStatBlock, formatStatLine } from "../rules/stat-blocks.js";
 import { escapeHTML, paragraphs } from "../rules/text.js";
-import { VIRTUES, hasUnrolledVirtues, track } from "../rules/virtues.js";
+import { hasUnrolledVirtues, track, virtueTracks } from "../rules/virtues.js";
 import { addActorMenuEntry } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { fillKnightByHand, isUnchosen, rollStartScores } from "./new-knight.js";
@@ -325,7 +325,6 @@ export async function launchLongship() {
 		return sailing;
 	}
 	const { scores, rolls } = await rollStartScores(SEA_WOLF);
-	const virtuesOf = (from) => Object.fromEntries(VIRTUES.map((virtue) => [virtue, track(from[virtue])]));
 	// Armed as the book's own stat blocks are read, from a line set out as it prints them.
 	const names = Object.fromEntries(["shield", "axe", "javelins", "blade"].map((key) => [key, t(`raiders.items.${key}`)]));
 	const arms = `A1 (${names.shield}), ${names.axe} (d8 hefty), ${names.shield} (d4), 3 ${names.javelins} (d6), ${names.blade} (d6)`;
@@ -342,13 +341,13 @@ export async function launchLongship() {
 			ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
 			system: { kind: "ship", guard: track(RAIDER_SHIP.guard), armour: RAIDER_SHIP.armour, carries: t("raiders.ship.carries") }
 		},
-		{ ...mark, type: "npc", name: wolf.name, items: wolf.items, system: { ...wolf.system, virtues: virtuesOf(scores), guard: track(scores.guard), notes: paragraphs(t("raiders.ship.wolfNote", { gold: SEA_WOLF.gold })) } },
+		{ ...mark, type: "npc", name: wolf.name, items: wolf.items, system: { ...wolf.system, virtues: virtueTracks(scores), guard: track(scores.guard), notes: paragraphs(t("raiders.ship.wolfNote", { gold: SEA_WOLF.gold })) } },
 		{
 			...mark,
 			type: "npc",
 			name: crew.name,
 			items: crew.items,
-			system: { ...crew.system, scale: "warband", virtues: virtuesOf(RAIDER_CREW), guard: track(RAIDER_CREW.guard) }
+			system: { ...crew.system, scale: "warband", virtues: virtueTracks(RAIDER_CREW), guard: track(RAIDER_CREW.guard) }
 		}
 	]);
 	await postCard(null, "note", { icon: RAIDER_ICON, text: t("raiders.ship.made", { scores: formatStatLine(scores, statLabels()) }) }, { rolls });
@@ -365,7 +364,7 @@ export async function drawGrandCompany() {
 	if (!game.user.isGM || !raiderModeOn()) return null;
 	const players = game.users.filter((user) => !user.isGM);
 	if (!players.length) {
-		ui.notifications.warn(t("raiders.grand.nobody"));
+		warn("raiders.grand.nobody");
 		return null;
 	}
 	const kinds = grandCompanyDraw(players.length);

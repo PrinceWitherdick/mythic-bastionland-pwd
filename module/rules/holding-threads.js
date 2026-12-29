@@ -63,9 +63,6 @@ export const threadHexKey = (hex) => (Number.isInteger(hex?.col) && Number.isInt
  * @property {Record<string, HoldingThread>} holdings Keyed by the Holding's id.
  */
 
-/** @returns {HoldingThreads} */
-export const emptyHoldingThreads = () => ({ version: HOLDING_THREADS_VERSION, holdings: {} });
-
 /**
  * A Thread as it's kept: its Omens without the blanks, and no more of them met
  * than it has. One with neither a name nor an Omen is no Thread.
@@ -177,7 +174,7 @@ export function comingOmens(thread, count = 1) {
 export const steppedThread = (thread, step) => ({ ...thread, met: Math.min(thread.omens.length, Math.max(0, thread.met + Math.trunc(step))) });
 
 /** What a Thread Roll gives, in the order a d6 reads them: 1, 2-3, 4-6. */
-export const THREAD_ROLL_RESULTS = Object.freeze(["seat", "omen", "quiet"]);
+const THREAD_ROLL_RESULTS = Object.freeze(["seat", "omen", "quiet"]);
 
 /**
  * How a Thread Roll turns out: news from the Seat of Power, that news at the
@@ -212,7 +209,7 @@ export function readThreadRoll(d6, { here = null, seat = null, atSeat = false } 
 }
 
 /** How many Omens a Progress Roll says came to pass, in the order a d6 reads them: 1, 2-3, 4-6. */
-export const PROGRESS_ROLL_OMENS = Object.freeze([2, 1, 0]);
+const PROGRESS_ROLL_OMENS = Object.freeze([2, 1, 0]);
 
 /**
  * Read a Progress Roll for a Holding come back to.

@@ -6,6 +6,7 @@
  */
 import { renderOpenWindows } from "./apps/ui.js";
 import { read } from "./client-settings.js";
+import { registerPreviewSetting } from "./preview-setting.js";
 import { RELEASED_BLOG_RULES } from "./rules/settings-tab.js";
 import { SYSTEM_ID } from "./system-id.js";
 
@@ -25,17 +26,8 @@ export const BLOG_PREVIEW_SETTING = "blogRulesPreview";
 /** @returns {boolean} Whether this world has the blog's rules that aren't released yet. */
 export const blogRulesShown = () => read(BLOG_PREVIEW_SETTING, false) === true;
 
-/** Called during init, before any rule's own setting is registered. In no settings window, since it isn't for a Referee to come across. */
-export function registerBlogPreview() {
-	game.settings.register(SYSTEM_ID, BLOG_PREVIEW_SETTING, {
-		scope: "world",
-		config: false,
-		type: Boolean,
-		default: false,
-		// The rules' settings are registered as the world loads.
-		onChange: () => foundry.utils.debouncedReload()
-	});
-}
+/** Called during init, before any rule's own setting is registered. */
+export const registerBlogPreview = () => registerPreviewSetting(BLOG_PREVIEW_SETTING);
 
 /**
  * @param {string} key The rule's setting.

@@ -1,3 +1,4 @@
+import { isActiveGM } from "../active-gm.js";
 import { oncePerKey } from "../rules/queue.js";
 import { askActiveGMOrWarn } from "../ask-gm-warn.js";
 import { gmAsker } from "../gm-asker.js";
@@ -110,7 +111,7 @@ async function recountCompany() {
 	lastCompanyCount = companyKnightCount();
 	if (before !== lastCompanyCount) redrawKnightSheets();
 	// Where the Referee lets any Company take Squires, growing past 2 Knights is nothing to tell them of.
-	if (allowsSquiresAnyCompany() || !outgrewSquires(before, lastCompanyCount) || !game.users.activeGM?.isSelf) return null;
+	if (allowsSquiresAnyCompany() || !outgrewSquires(before, lastCompanyCount) || !isActiveGM()) return null;
 	// An NPC Knight's Squire is the Referee's, not the Company's.
 	const squires = worldKnights((actor) => actor.system.isSquire && !servesNpcKnight(actor));
 	if (!squires.length) return null;
@@ -472,7 +473,7 @@ async function makeSquire(knight) {
 	// Named as the Knight chooser's die names a Knight, never as one already in the world while another name is left.
 	const name = rollKnightName(Math.random, worldKnights().map((actor) => actor.name));
 	const ponyName = t("squire.pony", { name });
-	const pony = await Actor.implementation.create({ ...shared, name: ponyName, type: "npc", system: ponySystem(), flags: { [SYSTEM_ID]: { [PONY_NAME_FLAG]: ponyName } }, ...madeLinked(), ...(more?.ponyItems.length ? { items: more.ponyItems } : {}) });
+	const pony = await Actor.implementation.create({ ...shared, name: ponyName, type: "npc", system: ponySystem(), flags: { [SYSTEM_ID]: { [PONY_NAME_FLAG]: ponyName } }, ...madeLinked(), items: more?.ponyItems ?? [] });
 	const squire = await Actor.implementation.create({
 		...shared,
 		name,
@@ -480,7 +481,7 @@ async function makeSquire(knight) {
 		img: SQUIRE_IMAGE,
 		system: { ...squireSystem(more?.virtues ?? virtues), serves: knight.uuid, steed: pony?.uuid ?? "" },
 		items: [...squireItems(equipmentRoll.total, names), ...(more?.items ?? [])],
-		...(more && Object.keys(more.flags).length ? { flags: more.flags } : {})
+		flags: more?.flags ?? {}
 	});
 	if (!squire) {
 		await pony?.delete();

@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../module/chat/cards.js", () => ({ t: (key, data) => `${key}:${data?.who ?? ""}:${data?.name ?? ""}` }));
+vi.mock("../../module/chat/cards.js", () => {
+	const t = (key, data) => `${key}:${data?.who ?? ""}:${data?.name ?? ""}`;
+	return { t, warn: (key, data) => globalThis.ui.notifications.warn(t(key, data)) };
+});
 vi.mock("../../module/chat/gambit-marks.js", () => ({ marksOn: vi.fn(() => []) }));
 vi.mock("../../module/actions/company.js", () => ({ wentSomewhere: (movement) => movement?.method !== "undo" }));
 

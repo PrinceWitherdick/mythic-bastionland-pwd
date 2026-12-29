@@ -48,8 +48,12 @@ export function siteHexWords({ scene, hex }, shown = null) {
 	return shown?.id === scene.id ? label : t("siteHex.inRealm", { hex: label, realm: scene.name });
 }
 
-/** @returns {JournalEntry[]} Every Site in the world, by name. */
-export const everySite = () => game.journal.filter(isSiteEntry).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+/**
+ * @param {(entry: JournalEntry) => boolean} [keep] Which Sites.
+ * @returns {JournalEntry[]} Every Site in the world, or only those, by name.
+ */
+export const everySite = (keep = () => true) => game.journal.filter((entry) => isSiteEntry(entry) && keep(entry))
+	.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 
 /** @returns {boolean} Whether the world has any Site. */
 export const anySites = () => game.journal.some(isSiteEntry);
@@ -61,7 +65,7 @@ export const anySites = () => game.journal.some(isSiteEntry);
  */
 export function sitesInHex(scene, hex) {
 	const key = hexKey(hex);
-	return everySite().filter((entry) => {
+	return everySite((entry) => {
 		const flag = siteHexFlag(entry);
 		return flag?.scene === scene.id && flag.hex === key;
 	});

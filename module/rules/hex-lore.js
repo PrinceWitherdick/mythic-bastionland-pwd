@@ -5,7 +5,7 @@
  * roll is kept where it was made, beside whatever the GM wrote down about the
  * place. Pure, so it can be tested without Foundry.
  */
-import { forgetFields, keptRecord } from "./hex-records.js";
+import { forgetFields, keptRecord, withKeyedRecord, withPicturesChanged } from "./hex-records.js";
 import { MAX_HEX_PICTURES, normalisePicture, normalisePictures, picturesCaptioned, picturesWith, picturesWithout } from "./pictures.js";
 import { hexKey, hexRecords } from "./realm-geometry.js";
 import { REFEREE_TABLES } from "./referee-rolls.js";
@@ -204,11 +204,7 @@ export const hasWords = (record) => Boolean(record?.note || record?.secret || re
  * @returns {HexLore}
  */
 function withRecord(lore, hex, record) {
-	const key = hexKey(hex);
-	const hexes = { ...lore.hexes };
-	if (record) hexes[key] = record;
-	else delete hexes[key];
-	return { version: HEX_LORE_VERSION, hexes };
+	return { version: HEX_LORE_VERSION, hexes: withKeyedRecord(lore.hexes, hexKey(hex), record) };
 }
 
 /**
@@ -386,9 +382,8 @@ export function forgetRecord(lore, hex, parts) {
  */
 function changePictures(lore, hex, change) {
 	const here = recordAt(lore, hex);
-	const kept = here.pictures ?? [];
-	const pictures = change(kept);
-	return pictures === kept ? lore : withRecord(lore, hex, worthKeeping({ ...here, pictures }));
+	const next = withPicturesChanged(here, blankRecord(), change);
+	return next === here ? lore : withRecord(lore, hex, next);
 }
 
 /**

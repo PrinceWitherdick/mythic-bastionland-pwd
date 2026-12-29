@@ -106,7 +106,7 @@ const { recordOnTracks } = await import("../../module/actions/timeline-record.js
 function realmScene(id, where) {
 	const point = hexCentre(g, where);
 	const token = { getFlag: (_scope, key) => key === "company", getCenterPoint: () => point };
-	return { id, realm: true, tokens: [token], updateEmbeddedDocuments: vi.fn() };
+	return { id, realm: true, flags: { [SYSTEM_ID]: { realm: {} } }, tokens: [token], updateEmbeddedDocuments: vi.fn() };
 }
 
 /** Put the Company in a hex of the one Realm, shown on the canvas. */
@@ -196,7 +196,7 @@ describe("the Phase's end", () => {
 	it("is the practice Company's on the Tutorial's practice Realm, and the campaign's from anywhere else", async () => {
 		const campaign = standAt(hex(2, 2));
 		const practice = Object.assign(realmScene("practice", hex(6, 6)), {
-			flags: practiceFlags("realm"),
+			flags: { [SYSTEM_ID]: { realm: {}, ...practiceFlags("realm")[SYSTEM_ID] } },
 			getFlag: () => undefined,
 			setFlag: vi.fn(async () => {})
 		});
