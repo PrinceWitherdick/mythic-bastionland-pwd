@@ -1048,7 +1048,7 @@ async function onJoin(message) {
 	// Somebody may have declared a Deny or Gambit while the dialog stood open.
 	if (!canJoin(attackOf(message))) return warn("attack.joinClosed");
 	// Their Smite is paid for, and anything thrown used up, only once the card takes them.
-	if (await saveChange(message, joined.change)) await joined.settle();
+	if (await saveChange(message, joined.change)) await joined.settle(message);
 }
 
 /**
@@ -1075,7 +1075,7 @@ async function onReroll(message) {
 	const roll = await rollDicePool(attack.dice);
 	const change = { type: "reroll", results: roll.dice.map((die) => die.total), by: actor.name, actor: actor.uuid, rolls: [roll.toJSON()] };
 	if (!(await saveChange(message, change))) return;
-	showRolls([roll]);
+	showRolls([roll], message);
 	await spendAttackUse(item);
 }
 

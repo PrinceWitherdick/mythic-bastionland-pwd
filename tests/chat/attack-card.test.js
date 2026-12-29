@@ -813,7 +813,7 @@ describe("rolling the pool again (p62)", () => {
 		expect(state.dice.map((die) => die.result)).toEqual([5, 2]);
 		expect(state.rerolled).toEqual({ by: "Tal" });
 		expect(card.message.update.mock.calls.at(-1)[0].rolls).toHaveLength(1);
-		expect(showRolls).toHaveBeenCalledOnce();
+		expect(showRolls).toHaveBeenCalledExactlyOnceWith([expect.anything()], card.message);
 		expect(item.update).toHaveBeenCalledWith({ "system.quantity.value": 0 }, expect.anything());
 	});
 

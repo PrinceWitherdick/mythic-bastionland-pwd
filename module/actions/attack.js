@@ -1872,13 +1872,17 @@ export async function attack(actor, { weapon = null } = {}) {
 
 /**
  * Show dice rolled into a card that's already posted, as Dice So Nice shows a
- * new card's, to the table or only to GMs as the chat would. Adding a roll to a
- * posted message keeps its tooltip but tumbles nothing.
+ * new card's: to whoever sees the card where it was whispered, whatever this
+ * user's own chat is set to, and otherwise to the table or only to GMs as the
+ * chat would. Adding a roll to a posted message keeps its tooltip but tumbles
+ * nothing.
  * @param {Roll[]} rolls
+ * @param {ChatMessage} message The card they were rolled into.
  */
-export function showRolls(rolls) {
+export function showRolls(rolls, message) {
 	if (!game.dice3d) return;
-	const whisper = chatIsPublic() ? null : gmIds();
+	const readers = message.whisper?.length ? [...new Set([...message.whisper, message.blind ? null : message.author?.id].filter(Boolean))] : null;
+	const whisper = readers ?? (chatIsPublic() ? null : gmIds());
 	for (const roll of rolls) game.dice3d.showForRoll(roll, game.user, true, whisper);
 }
 
@@ -1894,7 +1898,7 @@ export function showRolls(rolls) {
  * refuse it, a Gambit or Deny having been declared while the dialog stood open.
  * @param {Actor} actor Whoever joins.
  * @param {import("../rules/attack.js").AttackState} attackState The card they join.
- * @returns {Promise<{change: object, settle: () => Promise<void>}|null>} The card's `join` change
+ * @returns {Promise<{change: object, settle: (message: ChatMessage) => Promise<void>}|null>} The card's `join` change
  *   (see changeAttack), or null if the dialog was closed or the join can't be made.
  */
 export async function joinAttack(actor, attackState) {
@@ -1913,9 +1917,9 @@ export async function joinAttack(actor, attackState) {
 			// Made as their own card would be, a joining Warband led from the front as on one (p11).
 			...withCard(madeWith(plan), card)
 		},
-		settle: async () => {
+		settle: async (message) => {
 			await plan.settle();
-			showRolls(rolls);
+			showRolls(rolls, message);
 			playBlows(plan);
 		}
 	};
@@ -1992,7 +1996,7 @@ async function gatherPack(plan, at) {
  * is declared once the card takes them; what it uses up waits for the roll.
  * @param {Actor} actor Whoever joins.
  * @param {import("../rules/pack.js").PackState} pack
- * @returns {Promise<{change: object, settle: () => Promise<void>}|null>} The card's `join`
+ * @returns {Promise<{change: object, settle: (message: ChatMessage) => Promise<void>}|null>} The card's `join`
  *   change (see changePack), or null if the dialog was closed or the join can't be made.
  */
 export async function joinPack(actor, pack) {
@@ -2001,9 +2005,9 @@ export async function joinPack(actor, pack) {
 	const rolls = plan.smite?.roll ? [plan.smite.roll] : [];
 	return {
 		change: { type: "join", ...packShareOf(plan, diceAt(plan, pack.targets)), rolls: rolls.map((roll) => roll.toJSON()) },
-		settle: async () => {
+		settle: async (message) => {
 			await plan.declare();
-			showRolls(rolls);
+			showRolls(rolls, message);
 		}
 	};
 }

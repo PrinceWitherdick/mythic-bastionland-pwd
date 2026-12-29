@@ -28,7 +28,7 @@ None of these is needed. Each one adds something when it is installed and turned
 
 | Module | What it adds |
 |---|---|
-| [Dice So Nice!](https://foundryvtt.com/packages/dice-so-nice) | Rolls every Save, Attack and table roll as 3D dice on the table. Every roll in the system uses Foundry's own dice, so there is nothing to set up. |
+| [Dice So Nice!](https://foundryvtt.com/packages/dice-so-nice) | Rolls every Save, Attack and table roll as 3D dice on the table. Every roll in the system uses Foundry's own dice, so there is nothing to set up. A hidden roll's dice are thrown only for whoever may read the roll, whatever the module's own settings say. |
 | [Sequencer](https://foundryvtt.com/packages/sequencer) | Draws Attacks on the map: swords swing, arrows fly, and blood marks whoever loses VIG. Needs JB2A for the pictures. |
 | [JB2A](https://foundryvtt.com/packages/JB2A_DnD5e) | The animations Sequencer plays. The free edition is enough; the Patreon edition works too. |
 | [SoundFx Library](https://foundryvtt.com/packages/soundfxlibrary) | Gives Attacks their sound, with or without Sequencer. |

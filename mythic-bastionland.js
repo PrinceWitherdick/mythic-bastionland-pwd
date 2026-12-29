@@ -124,6 +124,7 @@ import { FXMASTER_CARD_STEP, WELCOME_CARDS_STEP, postFxMasterCard, postWelcomeCa
 import { registerCompanyLostCard } from "./module/chat/company-lost.js";
 import { registerExplorationCards } from "./module/chat/exploration-card.js";
 import { registerHexTargets } from "./module/chat/hex-target.js";
+import { registerHiddenRolls } from "./module/chat/hidden-rolls.js";
 import { registerPostedAt } from "./module/chat/posted-at.js";
 import { learnServerClock } from "./module/server-now.js";
 import { registerFallenCards } from "./module/chat/fallen-card.js";
@@ -481,6 +482,8 @@ Hooks.once("init", () => {
 	registerExplorationCards();
 	// A hex a card names rings on the map when pointed at, and takes the map there when clicked.
 	registerHexTargets();
+	// A hidden roll never reaches the chat, or the dice, of anybody it isn't for.
+	registerHiddenRolls();
 	// Each message is stamped with the time of day, which the Realm's growth log is kept by; this computer's clock is set by the server's first.
 	learnServerClock();
 	registerPostedAt();

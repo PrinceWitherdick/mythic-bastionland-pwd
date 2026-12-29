@@ -34,6 +34,8 @@ A new world also whispers the Referees a few cards in chat:
 - **Your First Realm**, with a **Create a Realm** button that starts New Realm.
 - **Recommended Modules**, naming Dice So Nice!, Sequencer and JB2A, SoundFx Library, FXMaster and Tokenizer, with a **Manage Modules** button. It is left out when every one of them is already on. See [Installing and Recommended Modules](Installing-and-Recommended-Modules).
 
+A roll you make to the Referees alone, or to yourself, never appears in the players' chat, not even as a row of question marks.
+
 ## The Company of Knights
 
 Each player needs a Knight. You have two ways to give them one.
