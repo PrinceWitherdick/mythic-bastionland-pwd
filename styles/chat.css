@@ -1956,46 +1956,89 @@
 	gap: 0.5rem;
 }
 
-/* A new Battlefield: its two sides as the page has them, the Company on the
-   left with how the fight begins under them, whoever might be fought on the
-   right. A window drawn too narrow for both stacks them. */
+/* A new Battlefield: its name across the top, then its two sides as the page
+   has them, in columns of one width that begin and end level: the Company on
+   the left with how the fight begins at its foot, whoever might be fought on
+   the right. A window drawn too narrow for both stacks them, and one drawn
+   taller gives them the room. */
+.bastionland-dialog .bastionland-battlefield {
+	flex: 1 0 auto;
+}
+
+/* The name's box begins beside its label, not a third of the way across. */
+.bastionland-dialog .bastionland-battlefield > .form-group > label {
+	flex: none;
+}
+
 .bastionland-battlefield__sides {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
+	display: grid;
+	flex: 1 0 auto;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 	gap: 0.5rem 1rem;
 }
 
 .bastionland-battlefield__side {
 	display: flex;
-	flex: 1 1 18rem;
 	flex-direction: column;
 	gap: 0.5rem;
 	min-width: 0;
 }
 
-/* Every list of foes scrolls as one under the search, each row with how many. */
+/* The browser sets a fieldset in by 2px, off the edges of the boxes over and under it. */
+.bastionland-dialog .bastionland-battlefield fieldset {
+	min-inline-size: 0;
+	margin: 0;
+}
+
+/* Every list of foes scrolls as one under the search. It is as tall as the
+   Company's side, and never less than this. It reaches into the box's padding
+   on both sides, so its words begin where the search box does and its
+   scrollbar stands clear of the rows. */
 .bastionland-battlefield__lists {
 	display: flex;
+	flex: 1 0 18rem;
 	flex-direction: column;
-	gap: 0.4rem;
-	max-height: 28rem;
+	gap: 0.6rem;
+	height: 0;
+	margin-inline: -0.35rem -0.7rem;
 	overflow-y: auto;
+	scrollbar-gutter: stable;
 }
 
-/* Over the two columns: the names, and how many of each. Set in as far as a
-   row is inside its list: the list's border and padding, then the row's own. */
-.bastionland-battlefield__heads {
+/* A list's heading, and over its numbers what they are, once there is one to see. */
+.bastionland-battlefield__head {
 	display: flex;
-	justify-content: space-between;
-	padding: 0 calc(1.05rem + 1px);
-	font-size: var(--bastionland-font-text);
-	font-weight: bold;
+	align-items: center;
+	gap: 0.55rem;
+	padding: 0.2rem 0.35rem;
 }
 
-/* Striped as the Phase's end is, with no gap between the rows. */
-.bastionland-dialog :is(.bastionland-battlefield__company, .bastionland-battlefield__list) {
+.bastionland-battlefield__head > .bastionland-heading {
+	flex: 1;
+}
+
+/* Raised to the middle of the heading's capitals, as the heading's own line is. */
+.bastionland-battlefield__how-many {
+	position: relative;
+	top: -0.125rem;
+	flex: none;
+	font-weight: bold;
+	line-height: 1;
+}
+
+.bastionland-battlefield__list:not(:has(input[type="checkbox"]:checked)) .bastionland-battlefield__how-many {
+	display: none;
+}
+
+/* Striped as the Phase's end is, with no gap between the rows. The Company takes what room its side has over. */
+.bastionland-dialog .bastionland-battlefield__company {
+	flex: 1 0 auto;
 	gap: 0;
+}
+
+/* A row's stripe reaches past its words, so its box stands over those of How it begins. */
+.bastionland-battlefield__company > .bastionland-battlefield__row {
+	margin-inline: -0.35rem;
 }
 
 /* A Squire sits under their Knight, set in a step, as whoever follows a Knight does; a Squire's follower a step further. */

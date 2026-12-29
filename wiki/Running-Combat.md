@@ -13,7 +13,7 @@ A window asks first, the Company on its left and their foes on its right, as the
 - **Foes:** under **Myths**, each Myth's Cast is folded under its Myth, whether or not you've made them yet. The Myths of the Realm on show come first, then any other with somebody already in the world, and the rest of the book's are under **Other Myths**. Under **Everyone else** is anybody who is no Myth's, by the folder they're filed in: your own NPCs, and the Beasts, Hirelings and Seers of the compendiums once the rulebook is imported. Every fold is shut: open one, or search by name, by Myth or by folder, which opens whatever it finds. A heading says how many under it are ticked. Tick who is fought, and set **How many** beside each: three of one wolf come as three Tokens, numbered. One ticked who isn't in the world yet is brought in as the page is made, and joins its Myth's Cast.
 - **The Company is caught unready:** as the first fight there begins, the Surprise window opens with the Company ticked.
 - **Foes hidden to start:** their Tokens and their rows in the tracker start hidden from the players.
-- **Steeds beside their riders:** each steed stands behind its rider, out of the turn order.
+- **Steeds beside their riders:** each steed stands behind its rider, out of the turn order. With no Company yet, neither this nor being caught unready is asked.
 - **Take everyone there now:** untick it to set a fight out ahead of time. The Battlefield then waits in the Scenes list, in a **Battlefields** folder, until you activate it.
 
 The Company stands down the left of the page and their foes down the right, and the tracker holds all of them with the Company first. Press **Begin Combat** when you're ready.

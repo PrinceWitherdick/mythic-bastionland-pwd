@@ -213,6 +213,15 @@ describe("the window that asks who fights", () => {
 		expect(CONFIG.Scene.documentClass.create).not.toHaveBeenCalled();
 	});
 
+	it("is as wide as two columns with a Company to stand on the left, and as one without", async () => {
+		game.actors.push(actor("Wolf"));
+		await newBattlefield();
+		const alone = asked.position.width;
+		game.actors.push(knight("Alys"));
+		await newBattlefield();
+		expect([alone, asked.position.width]).toEqual([480, 760]);
+	});
+
 	it("lists a Myth's Cast under its Myth, whoever of it is in the world with whoever is still in the compendium, and nobody twice", async () => {
 		game.actors.push(actor("Wyvern", { _stats: { compendiumSource: "Compendium.world.npcs.Actor.w1" }, ...flagged({ cast: { myth: "11", from: "Wyvern" } }) }), actor("Wolf"));
 		const npcs = npcPack([["w1", "Wyvern", "11", "f2"], ["w2", "Wyvern Cultist", "11", "f2"], ["s1", "Seer of the Well", null, "f3"]], { f2: "The Wyvern", f3: "Seers of One" });

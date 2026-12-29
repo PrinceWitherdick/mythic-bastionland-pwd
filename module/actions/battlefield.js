@@ -290,7 +290,8 @@ export async function newBattlefield({ name = "", cast = null } = {}) {
 			countMax: COUNT_MAX
 		},
 		ok: { label: t("battlefield.make"), icon: "fa-solid fa-scroll" },
-		position: { width: 760 },
+		// Two columns, or one where no Company stands on the left.
+		position: { width: company.length ? 760 : 480 },
 		render: (_event, dialog) => wireFoeLists(dialog.element)
 	});
 	if (!data) return null;

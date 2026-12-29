@@ -909,7 +909,28 @@ describe("centring the letters", () => {
 		expect(head["line-height"]).toBeUndefined();
 		expect(rule("chat.css", ".bastionland-battlefield__fold > summary > i")).toMatchObject({ flex: "none", width: "0.75rem", "font-size": "0.75rem" });
 		const dialog = readFileSync(join(root, "templates/dialogs/battlefield.hbs"), "utf8");
-		expect(dialog).toMatch(/<summary>\s*<span class="bastionland-battlefield__fold-name">\{\{name\}\}<\/span>\s*<span class="bastionland-battlefield__fold-count"[^>]*>\{\{count\}\}<\/span>\s*<i class="fa-solid fa-chevron-down" inert><\/i>\s*<\/summary>/);
+		expect(dialog).toMatch(/<summary>\s*<span class="bastionland-battlefield__fold-name bastionland-as-named">\{\{name\}\}<\/span>\s*<span class="bastionland-battlefield__fold-count"[^>]*>\{\{count\}\}<\/span>\s*<i class="fa-solid fa-chevron-down" inert><\/i>\s*<\/summary>/);
+	});
+
+	// Its two columns are boxes of one width that begin and end level, and the words in each begin on one line: the
+	// browser's 2px beside a fieldset is off, and what is set in for its stripe is pulled out again by as much.
+	it("lines up a Battlefield's columns, and the words down each of them", () => {
+		expect(rule("chat.css", ".bastionland-dialog .bastionland-battlefield fieldset").margin).toBe("0");
+		const sides = rule("chat.css", ".bastionland-battlefield__sides");
+		expect(sides.display).toBe("grid");
+		expect(sides["align-items"]).toBeUndefined();
+		const inset = rule("chat.css", ".bastionland-battlefield__row").padding.split(/\s+/)[1];
+		expect(rule("chat.css", ".bastionland-battlefield__company > .bastionland-battlefield__row")["margin-inline"]).toBe(`-${inset}`);
+		expect(rule("chat.css", ".bastionland-battlefield__lists")["margin-inline"].split(/\s+/)[0]).toBe(`-${inset}`);
+		expect(rule("chat.css", ".bastionland-battlefield__head").padding.split(/\s+/)[1]).toBe(inset);
+	});
+
+	// A folder may be called Warbands, and a Myth's Cast anything: none of them is the rule word, in bold.
+	it("marks every name in a Battlefield's lists as a name, not a rule", () => {
+		const dialog = readFileSync(join(root, "templates/dialogs/battlefield.hbs"), "utf8");
+		const names = [...dialog.matchAll(/<span class="([^"]*)">\{\{name\}\}<\/span>/g)].map(([, classes]) => classes.split(" "));
+		expect(names).toHaveLength(4);
+		for (const classes of names) expect(classes).toContain("bastionland-as-named");
 	});
 
 	// A Chronicle's or notes' words stand as far from the frame above as at the sides.
