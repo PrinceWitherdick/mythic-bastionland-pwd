@@ -8,6 +8,8 @@ A fight here needs no map. **New Battlefield**, beside **Create Combat** at the 
 
 A window asks first, the Company on its left and their foes on its right, as the page has them:
 
+![The New Battlefield window, with its name at the top, the Company ticked and How It Begins on the left, and on the right the Foes under folded Myths, The Snail open with two Helix Beasts and one Snail ticked](images/running-combat-new-battlefield.webp)
+
 - **Name:** what the page is called. It names the Scene and is written at the page's head.
 - **The Company:** everyone who rides with it, all ticked, each Squire under their Knight. Untick whoever isn't in this fight. Whoever follows one of them, as a hound does, is under them unticked: tick them to stand them with the Company.
 - **Foes:** under **Myths**, each Myth's Cast is folded under its Myth, whether or not you've made them yet. The Myths of the Realm on show come first, then any other with somebody already in the world, and the rest of the book's are under **Other Myths**. Under **Everyone else** is anybody who is no Myth's, by the folder they're filed in: your own NPCs, and the Beasts, Hirelings and Seers of the compendiums once the rulebook is imported. Every fold is shut: open one, or search by name, by Myth or by folder, which opens whatever it finds. A heading says how many under it are ticked. Tick who is fought, and set **How many** beside each: three of one wolf come as three Tokens, numbered. One ticked who isn't in the world yet is brought in as the page is made, and joins its Myth's Cast.
@@ -17,6 +19,8 @@ A window asks first, the Company on its left and their foes on its right, as the
 - **Take everyone there now:** untick it to set a fight out ahead of time. The Battlefield then waits in the Scenes list, in a **Battlefields** folder, until you activate it.
 
 The Company stands down the left of the page and their foes down the right, and the tracker holds all of them with the Company first. Press **Begin Combat** when you're ready.
+
+![A Battlefield called The Snail on the Road: a parchment page between two leafy borders, the Company and their steeds down the left, their foes down the right, and all of them but the steeds in the combat tracker](images/running-combat-battlefield.webp)
 
 Ending the encounter asks whether to put the Battlefield away. Yes takes everyone back to the Scene they came from and deletes the page, with the Tokens on it. No keeps it for another fight. Whoever was brought into the world to fight stays in the Actors list.
 
@@ -48,7 +52,7 @@ What differs for you:
 - **Gathering cards.** You can **Roll** or **Call Off** anybody's **An Attack Gathers** card. When a player rolls one that holds another player's dice, your client spends what those dice use up, so a Referee must be logged in.
 - **Who sees the card.** The card follows the chat's roll mode. Posted privately, the players can't see it, and so can't Deny on it, and the blows on the map are shown only to Referees.
 
-![The same Attack card as the Referee sees it, with the Deny, Focus, Join this Attack and Apply Damage buttons](images/running-combat-gambit-save.webp)
+![The same Attack card as the Referee sees it, with the Damage in a red band above the Deny, Focus, Join this Attack and Apply Damage buttons](images/running-combat-gambit-save.webp)
 
 ## Answering the players' Attacks
 

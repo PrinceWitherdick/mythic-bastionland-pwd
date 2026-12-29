@@ -48,11 +48,11 @@ Foundry's number keys run the hotbar's slots, so a player targets with `T` and p
 
 Players can run the Attack, Luck Roll, Places and Timeline macros but not the Referee's. The system keeps each macro's script up to date as it changes, and a name you give a macro is kept.
 
-![The Referee's hotbar at the foot of the screen with Referee Toolkit, Rulebook, New Site, Luck Roll and Attack in slots 1 to 5, Import PDF in slot 9 and End the Session in slot 0, each a white drawing on a dark square tile](images/macros-and-hotkeys-hotbar.webp)
+![The Referee's hotbar with Referee Toolkit, Rulebook, New Site, Luck Roll, Attack and Draw Straws in slots 1 to 6, Import PDF in slot 9 and End the Session in slot 0, each a white drawing on a dark square tile](images/macros-and-hotkeys-hotbar.webp)
 
 ## The Mythic Bastionland Macros compendium
 
-The system's **Mythic Bastionland Macros** compendium holds spare copies of **Attack**, **End the Session**, **Referee Toolkit**, **Import PDF**, **Luck Roll**, **New Site** and **Rulebook**. Drag one onto your hotbar if you deleted the world's copy. Only Referees can open it.
+The system's **Mythic Bastionland Macros** compendium holds spare copies of **Attack**, **Draw Straws**, **End the Session**, **Referee Toolkit**, **Import PDF**, **Luck Roll**, **New Site** and **Rulebook**. Drag one onto your hotbar if you deleted the world's copy. Only Referees can open it.
 
 ## The test-world macro
 

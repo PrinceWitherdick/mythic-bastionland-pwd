@@ -10,7 +10,7 @@ A fight in Mythic Bastionland is a run of Attacks, and in this system each one i
 
 A Slain or Mortally Wounded Knight can't Attack; you're told why. Nobody can Attack themself, and a target who is already Slain, destroyed or wiped out is named as such in the dialog.
 
-![The Attack dialog for Dame Isolde Marrow against Old Gullet, with her weapons ticked, the Improvised weapon box, the This turn ticks, Old Gullet's weakness ticked for +d8, Bonus dice, Smite, and Wait for allies to join before rolling ticked](images/combat-for-players-attack-dialog.webp)
+![The Attack dialog for Dame Isolde Marrow against Old Gullet, in two columns: her weapons ticked, the Improvised weapon box and the This turn ticks on the left, and on the right Old Gullet's weakness ticked for +d8, Bonus dice, Smite, her Knight's Ability and Wait for allies to join before rolling](images/combat-for-players-attack-dialog.webp)
 
 ### The Attack dialog
 
@@ -35,7 +35,7 @@ If you target several Tokens with a **Blast**, one card is rolled for each targe
 
 ## The Attack card
 
-![An Attack card against Old Gullet as its player sees it, with the d8, d8 and d6 drawn as die shapes and the highest marked, the prompt to spend a die of 4 or more on a Gambit, the Damage total and the Focus button](images/combat-for-players-attack-card.webp)
+![An Attack card against Old Gullet as its player sees it, with the d8, d8 and d6 drawn as die shapes and the highest filled in, the prompt to spend a die of 4 or more on a Gambit, the Damage in a red band, and the Focus and Join this Attack buttons](images/combat-for-players-attack-card.webp)
 
 The card shows every die rolled, the highest marked, and the **Damage** (the highest die left, plus any Bolster). Under the dice it prompts you when something can still be done: "One die shows 4 or higher: click it to spend it on a Gambit", or who can still Deny. **What a Gambit can do** folds out the list of Gambits.
 

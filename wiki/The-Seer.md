@@ -6,7 +6,7 @@ Every Knight in the book was knighted by a Seer, printed on the same page. The K
 
 **Click the eye** on the Knight sheet's tab rail to open the **Seer** page.
 
-![The Seer page of a Knight sheet, "Knighted by" with the Seer's name at the top, the Seer's portrait on the left, their stat line and description from the book on the right, and the Notes box below](images/the-seer-page.webp)
+![The Seer page of a Knight sheet, "Knighted by" with the Seer's name at the top, the Seer's portrait, their stat line and description from the book under it, and the Notes box below](images/the-seer-page.webp)
 
 - **Knighted by** is the Seer's name. Type it in, or leave it: a Knight chosen from the book, or from the Referee's homebrew Knights, has their Seer named and filled in already. A homebrew Seer shows what the Referee wrote of them in place of the book's words.
 - **The picture** beside it is the Seer's portrait from the book. **Click it** (or **Choose the Seer's picture** while there is none) to pick another image.

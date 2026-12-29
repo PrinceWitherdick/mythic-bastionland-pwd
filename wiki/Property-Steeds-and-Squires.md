@@ -10,7 +10,7 @@ A Knight chosen from the book arrives with their Property already filled in: eac
 
 Knights already in a world when these readings came in are mended on load.
 
-![The Property, Steed and Squire page of Dame Isolde Marrow's sheet, with her steed and her Squire on the left, and on the right her Property, weapons first, then armour with her table result under the kite shield, and the Weapon, Armour and ](images/property-steeds-and-squires-page.webp)
+![The Property, Steed and Squire page of Dame Isolde Marrow's sheet, with her steed's scores and her Squire's beside their pony's on the left, and on the right her Property, weapons first, then armour with her table result under the kite shield, and the Weapon, Armour and Gear buttons](images/property-steeds-and-squires-page.webp)
 
 ## The Property list
 
@@ -83,10 +83,11 @@ Things marked **Restocked** each new Season or each day fill back up to their fu
 
 Most Knights' pages in the book carry a d6 table tied to one of their possessions (the one that says "see below"), and a few have a table about the Knight themself. Once the rulebook is imported:
 
-- **A d6 die** sits under that possession on the Property page (or on a row of its own at the foot of the list). **Click it** to open the table in its own window. What you have rolled shows after the die, as a sentence where the table has one.
+- **A d6 die** sits under that possession on the Property page (or on a row of its own at the foot of the list). **Click it** to open the table in its own window. Until it has been rolled, the die is marked **To roll**. After that, what you rolled shows after the die, as a sentence where the table has one.
 - In the window, **click the die** or **Roll** to roll every column, **click a column heading** to roll just that one, or **click an entry** to take it by hand (click it again to let it go). Rolls are posted to chat. **Done** closes the window.
 - When a result describes a possession (what form a weapon takes, say), it is written onto that possession. If more than one could take it, **Which Possession?** asks.
 - A result goes where it belongs. One about the Knight's steed or beast companion lands on that NPC's sheet: its Trample, Guard or attack. A named piece of armour of another kind (spiked gloves, say) becomes a new possession. A table that names a companion names that NPC.
+- **Rolling again asks first.** A Knight normally rolls on their table only once, so rolling again, taking another entry or clearing one opens **Replace the Original Result?**, which lists what would be lost. It tells a player to check with the Referee. A table that comes round again, such as each Season, doesn't ask.
 - **Rolling again puts the last result back first**, so a reroll never stacks on top of the old one.
 - Someone who can only view the Knight can still open the table to read what was rolled.
 

@@ -8,7 +8,7 @@ Every player can open the sheet of any Knight of the Company, and of their steed
 
 ## The pages
 
-![Dame Isolde Marrow's sheet on the Knight page: portrait, name lines, verse and shield across the top, the Attack bar, Virtues, Conditions, Recovery, Age and Rank, her Successor and Posts on the left, and Ability, Passion, Feats, Gambits and Scars](images/the-knight-sheet-knight-tab.webp)
+![Dame Isolde Marrow's sheet on the Knight page: portrait, name lines, verse and shield across the top, the row of Attack, Duel, Take Damage and Luck Roll, then Virtues, Conditions, Recovery, Age and Rank on the left, and Ability, Passion, Feats and Gambits on the right](images/the-knight-sheet-knight-tab.webp)
 
 The pages are an icon rail hanging off the window's right edge (it moves to the left edge when the window is too close to the right of your screen). Hover an icon to see its name.
 
@@ -38,6 +38,16 @@ Under the header is the action bar, shown to anyone who can edit the Knight:
 - **Duel** challenges the one Token you have targeted to a duel. See [Combat for Players](Combat-for-Players#duels).
 - **Take Damage** opens the Damage dialog. See [Combat for Players](Combat-for-Players#taking-damage).
 - **Luck Roll** asks the odds and rolls the Luck die. See [Saves, Luck and Feats](Saves-Luck-and-Feats#the-luck-roll).
+
+### Still to do
+
+While something is left of making the Knight, a **Still to do** line stands under the header on every page, with a button for each thing:
+
+- **Choose your Knight** opens the [Choose a Knight](Choosing-a-Knight) window. Writing a name beside **Known as** settles it too.
+- **Add your Ability** and **Add your Passion** come up when the Knight was filled in by hand without one.
+- **Roll on** the table from their page opens that table. Every Knight rolls on it once, when they're made. See [The table on your Knight's page](Property-Steeds-and-Squires#the-table-on-your-knights-page).
+
+Once nothing is left, the line goes.
 
 ### The title bar buttons
 
@@ -157,7 +167,7 @@ The **Chronicle** page is a rich-text page for your notes. Click the edit button
 
 ## Small things worth knowing
 
-- **Sheets reopen where you left them.** Knight sheets you had open when you reloaded come back in the same place, on the same page. Turn this off with **Reopen Sheets on Reload** in your settings.
+- **Sheets reopen where you left them.** Sheets you had open when you reloaded come back in the same place, on the same page. So does the Places window, on the same Realm and hex, with its search and filters. Turn this off with **Reopen Sheets on Reload** in your settings.
 - **Knight Tokens show their name on hover to everyone**, so the whole table knows who is who. A display setting chosen by hand on the Token is left alone.
 - **Someone who can only view your Knight** can still click your item names to post them to chat, and open your Knight's table to read it.
 - **The Property page keeps its order.** Dragging a possession among things of another kind snaps it back and says why. See [Property, Steeds and Squires](Property-Steeds-and-Squires#the-property-list).

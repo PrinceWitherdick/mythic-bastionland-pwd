@@ -19,7 +19,7 @@ For the Referee, each part of the bar is a button:
 - **Hover Weeks Pass** to see which seasonal event it carries the Company on to.
 - **Click anywhere else, or press Escape,** to put the menu away.
 
-![The bar at the top of the screen reading Night, Harvest and 2nd Age, with the time menu let down under it: Undo Next Phase at the top, then Next Phase, Weeks Pass, Months Pass and A Year Passes, and End the Session across the foot](images/time-phases-and-seasons-banner.webp)
+![The bar at the top of the screen reading Night, Harvest and 2nd Age, with the time menu let down under it: Undo Next Phase at the top, then Next Phase, Weeks Pass, Months Pass and Years Pass, and End the Session across the foot](images/time-phases-and-seasons-banner.webp)
 
 ## The Time page
 
@@ -65,7 +65,7 @@ With one click of Move On, the Omen's card reaches you just before the new Phase
 
 The window doesn't open at all when no Realm shows the Company, no Night is ending and nobody is dying; the Phase just moves on. Only one Phase can end at a time: a second Next Phase while the window is open just says so.
 
-![The Night Ends window, with Camping outdoors picked, the Night's Wilderness Roll ticked, the As Morning Comes rows for each Knight and their steed with No sleep and Deprived boxes, Roll the day's sky and weather, and at the foot Roll and Stay in the Night above Move On to the Morning](images/time-phases-and-seasons-night-ends.webp)
+![The Night Ends window, with Camping outdoors picked, the Night's Wilderness Roll ticked, the As Morning Comes table of the Company with each steed and Squire under their Knight and No sleep and Deprived boxes, Roll the day's sky and weather, and at the foot Roll and Stay in the Night above Move On to the Morning](images/time-phases-and-seasons-night-ends.webp)
 
 > **Did you know?**
 > - Other things that take a whole Phase open the same window: wasting a Phase at a Barrier (its button reads **Waste the Morning**), a search that takes the Phase, and a Remedy. See [Exploring the Wilderness](Exploring-the-Wilderness).

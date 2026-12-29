@@ -38,14 +38,14 @@ If your operating system asks for reduced motion, the system's animations follow
 
 The coloured cards for the Phase and the Season keep their own inks under a dark scheme. High Contrast works with every scheme: Parchment turns to plain white paper in black ink, a dark scheme to near-black paper in near-white ink.
 
-![The same Knight sheet shown four times in a 2 by 2 grid, in the Parchment, Lamplit, Midnight and Ashen colour schemes, each on the Knight tab with Virtues, Glory and Property visible](images/your-settings-and-accessibility-schemes.webp)
+![The same Knight sheet shown four times in a 2 by 2 grid, in the Parchment, Lamplit, Midnight and Ashen colour schemes, each on the Knight page](images/your-settings-and-accessibility-schemes.webp)
 
 ## Windows
 
 | Setting | Default | What it changes |
 |---|---|---|
 | **Larger Art on Hover** | On | Shows a larger copy of a Knight's, Seer's or Myth's picture beside it while the pointer is over it. |
-| **Reopen Sheets on Reload** | On | Reopens the Knight, item and journal sheets and the rulebook you had open, where you left them, when you reload Foundry. |
+| **Reopen Sheets on Reload** | On | Reopens the Knight, item and journal sheets, the Referee Toolkit, Sites, the Places window, the Timeline and the rulebook you had open, where you left them, when you reload Foundry. Each comes back on the page, hex or mode it was on. |
 | **Phase, Season and Age at the Top of the Screen** | On | The bar at the top of the screen with the time of day, the Season and the Age. See [Time, Phases and Seasons](Time-Phases-and-Seasons). |
 | **Basic Rules while Paused** | On | While the game is paused, the book's Basic Rules come up in the Game Paused banner, one at a time, changing every half a minute. See [The Rulebook Reader](The-Rulebook-Reader#rules-while-paused). |
 | **Travel Rules beside the Realm Map** | On | Travel on the left of a Realm's map and Rest and Exploration on its right. A Referee who hides them hides the roll buttons they hold too. See [Exploring the Wilderness](Exploring-the-Wilderness). |

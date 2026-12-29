@@ -17,7 +17,7 @@ To start a Site in a hex of the Realm, use **New Site here** in that hex's Lay o
 
 To open a Site later, open its Journal entry: it opens on the map.
 
-![The Drowned Chapel's Site window, with the toolbar across the top, the hexagon map of numbered points and the routes between them, the book's steps below it, and the key beside it](images/sites-map.webp)
+![The Drowned Chapel's Site window, with the toolbar across the top, the hexagon map of numbered points and the routes between them, the book's steps below it, and beside it the Site's name, hex, pictures and key](images/sites-map.webp)
 
 ## The window
 

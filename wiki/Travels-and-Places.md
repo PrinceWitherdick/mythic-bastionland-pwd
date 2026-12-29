@@ -81,7 +81,7 @@ The note is kept through the Referee's browser, so a Referee has to be signed in
 
 ## The Travels tab
 
-![The Knight sheet's Travels page open on the Chart, the places the Company has been drawn on a small hex map below the filter pills and their counts](images/travels-and-places-travels-tab.webp)
+![The Knight sheet's Travels page open on the Chart, the places the Company has been drawn on a small hex map below the filter pills and their counts, with what each mark means at the foot](images/travels-and-places-travels-tab.webp)
 
 Every Knight's sheet, and every Squire's, has a **Travels** tab with the same three pages for the Realm. Clicking a place there opens Places on that hex. On the sheet the chart is kept to a comfortable size and centred, so widening the sheet doesn't grow it.
 

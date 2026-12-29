@@ -8,7 +8,7 @@ As the Referee, open the **Game Settings** tab in the right-hand sidebar, press 
 
 Only one setting needs a reload: **Campaign Timeline**. Foundry asks you to reload when you change it. Everything else applies straight away, or the next time the thing it affects is drawn.
 
-![Foundry's Game Settings window on the Mythic Bastionland section, showing the Visited Marks, Realm Appearance and Welcome buttons at the top, then Text Size, Contrast, Colour Scheme and Typeface with their hints](images/world-settings-reference-configure.webp)
+![Foundry's Game Settings window on the Mythic Bastionland section, showing the Visited Marks, Realm Appearance, Wilderness Roll and Welcome buttons at the top, then Text Size, Contrast, Colour Scheme and Typeface with their hints](images/world-settings-reference-configure.webp)
 
 ## World settings
 
@@ -76,7 +76,7 @@ These are saved per browser, and each person sets their own. They sit in the sam
 | **Reduce Motion** | Off | Turns off fades, pans the map straight to a hex, and drops the attack animations (the sounds stay). |
 | **Rule Word Popups** | On | Hovering a rule word, such as Exposed or Hefty, shows what the book says it means. |
 | **Larger Art on Hover** | On | A larger copy of a Knight's, Seer's or Myth's picture beside it while the pointer is over it. |
-| **Reopen Sheets on Reload** | On | Reopens the sheets and the rulebook you had open when you reload Foundry. |
+| **Reopen Sheets on Reload** | On | Reopens the sheets, the Places window, the Timeline and the rulebook you had open when you reload Foundry, each on the page, hex or mode you left it on. |
 | **Phase, Season and Age at the Top of the Screen** | On | The time bar at the top of the screen. |
 | **Basic Rules while Paused** | On | The book's Basic Rules, one at a time, in the Game Paused banner. |
 | **Travel Rules beside the Realm Map** | On | Travel on the left of a Realm's map, Rest and Exploration on its right. |

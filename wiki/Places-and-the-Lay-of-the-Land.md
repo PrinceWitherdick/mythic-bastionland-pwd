@@ -17,7 +17,7 @@ The window opens at the size you last left it, and a note box you drag taller st
 
 The window is the same one players have, wider for a Referee. A hint at the top reminds you that players see these same pages, and that only the Lay of the Land is yours alone.
 
-![The Places window on Gravenmoor, the Places page on the left with a count on each Show only pill, By Kind, and the Places of Note gathered under folding Holdings, Landmarks and Other Finds headings, and on the right Merrow Tower with the Company's Note, then the Lay of the Land with the Referee's Notes first, open on its Holding tab](images/places-and-the-lay-of-the-land-window.webp)
+![The Places window on Gravenmoor, the Places page on the left with a count on each filter pill, By Kind, and the Places of Note gathered under folding Holdings, Landmarks and Other Finds headings, and on the right Merrow Tower with the Company's Note, then the Lay of the Land: To Tell the Players, Secrets, Pictures, and the Site and Left Open lines](images/places-and-the-lay-of-the-land-window.webp)
 
 ## The three pages
 
@@ -127,7 +127,7 @@ Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows 
 
 **Roll a Person**, **Roll the Land** and **Roll Up This Holding** appear once Import PDF has read the Spark Tables from your book; until then a line says so.
 
-![Places on a visited wilderness hex, with the Referee's Notes at the top of its Lay of the Land, and its The Land tab with one go of kept rolls (Feature, Weather and Land) and its pencil, and Roll the Land, Wilderness Roll here, Ask Somebody, Search the Hex and Find a Vantage Point](images/places-and-the-lay-of-the-land-tabs.webp)
+![Places on a visited wilderness hex, with the Referee's Notes in two boxes, To Tell the Players and Secrets, near the top of its Lay of the Land, then Pictures, and its The Land tab with one go of kept rolls (Feature, Weather and Land) and its pencil, Roll the Land, Wilderness Roll here, Ask Somebody, Search the Hex and Find a Vantage Point](images/places-and-the-lay-of-the-land-tabs.webp)
 
 #### Changing what was rolled
 

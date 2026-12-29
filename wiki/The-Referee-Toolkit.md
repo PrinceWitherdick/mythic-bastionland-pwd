@@ -2,7 +2,7 @@
 
 The Referee Toolkit is the Referee's own sheet: the Company at a glance, the Realm's Myths and their Omens, an index of every place in the Realm and where the Company has been, the calendar and what moves it, the campaign's Timeline, and your own notes. Players never see it.
 
-![The Referee Toolkit open on its Places page, the banner across the top with the Realm's name, where the Company is, the book icon and the calendar, the By Visit, By Kind and Tracking pills, and a list of one-line place rows with hex, terrai](images/the-referee-toolkit-places.webp)
+![The Referee Toolkit open on its Places page, the banner across the top with the Realm's name, where the Company is, the wheat and book icons and the calendar, then the By Visit, By Kind and Tracking pills, the search box, and a row for each place with its hex, terrain and visits](images/the-referee-toolkit-places.webp)
 
 ## Opening the Toolkit
 
@@ -63,6 +63,8 @@ When the Company has to settle who is stuck with something, such as the night wa
 3. **Whoever's turn it is drags a straw up out of the cup.** Let go before it comes free and it drops back in, so they can change their mind and try another. Pulled far enough, it is taken. Everyone else watches it move.
 4. **Each straw pulled stands beside the cup at its full length.** The draw ends when someone pulls the short one, and a card in chat records who it was, their name large in a red band.
 
+![The Draw Straws card over a darkened map, with Dame Isolde Marrow's portrait and her name called to pull a straw, three straws standing in the wooden cup, and the one Sir Corvin Ashby pulled beside it](images/the-referee-toolkit-straws.webp)
+
 - **You can pull for anyone.** If a player is away, drag a straw yourself on their Knight's turn.
 - **Call It Off** ends a draw early, with no card. Starting Draw Straws again while a draw is under way offers to call that one off first. Once a draw has ended, **Put the Cup Away** clears the cup from every screen. A player can put it away on their own screen too. If the Referee drops out in the middle of a draw, each player can press **Hide Until the Referee Is Back**; the cup comes back when a Referee does.
 - From the keyboard, Tab to a straw and press Enter or Space to take it.
@@ -73,6 +75,8 @@ When the Company has to settle who is stuck with something, such as the night wa
 > - The cup is a wooden noggin painted by Wilbur M Rice around 1941, and the straws are an ear of wheat from a botanical plate of the early 1800s. Both are free of copyright.
 
 ## The Company
+
+![The Referee Toolkit on its Company page, a band for each of three Knights with their steed beside them, Dame Isolde Marrow's going on to her Squire and the Squire's pony, each with picture, name, Virtues, Guard and weapons](images/the-referee-toolkit-company.webp)
 
 The Company at a glance, so you needn't open a sheet to see how somebody stands. Each Knight is a band across the page: the Knight, the steed they ride, their Squire, and the steed that Squire rides, side by side. Each of them has:
 
@@ -183,7 +187,7 @@ The sliders icon at the foot of the rail. The page has four groups, each folded 
 
 **All Settings...** opens Foundry's Configure Settings on the system's tab. Every world setting is listed on [World Settings Reference](World-Settings-Reference).
 
-![The Referee Toolkit's banner, with its picture and name, the Realm's name, the hex the Company is in, the book icon, and the Season, Age and Phase](images/the-referee-toolkit-banner.webp)
+![The Referee Toolkit's banner, with its picture and name, the Realm's name, the hex the Company is in, the wheat icon for Draw Straws, the book icon, and the Season, Age and Phase](images/the-referee-toolkit-banner.webp)
 
 ## See also
 - [Myths and Omens](Myths-and-Omens)

@@ -45,6 +45,8 @@ A Realm set up your own way remembers it. **Reroll the Realm** later rolls it th
 
 A rolled Realm is only an offer. A small **Keep this Realm?** window opens at the foot of the map, counting the Holdings, Myths, Landmarks, Barriers and rivers that came up.
 
+![The Keep this Realm? window, with six small maps of the Realms rolled so far and the last framed, what that one holds, its seed, and the Roll again, Choose the Myths and Keep this Realm buttons](images/making-a-realm-keep.webp)
+
 - **Roll again** lays a fresh Realm on the same Scene. Press it as often as you like. Myths you picked by hand are kept.
 - **The small maps** show each Realm rolled so far, with the one on the map framed. Point at one to see that Realm larger, and click it to lay it back on the map, so rolling past a Realm you liked loses nothing. The window grows to hold four rows of them, then they scroll; it keeps the last 24.
 - **Choose the Myths** opens the Realm's Myths window, to reroll a Myth or pick one of the book's 72 for it. See [Myths and Omens](Myths-and-Omens).

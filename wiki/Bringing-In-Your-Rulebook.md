@@ -20,7 +20,7 @@ All of these do the whole job. Run them as a Referee: the import saves files, an
 
 From a script, `game.system.api.bringInRulebook()` does the same.
 
-![The Welcome to Mythic Bastionland window, its Your Rulebook column on the left showing The art and tables marked as imported with a date, and A copy to read in Foundry showing the path the world reads its rulebook from, with the Choose a di](images/bringing-in-your-rulebook-welcome.webp)
+![The Welcome to Mythic Bastionland window, its Your Rulebook column on the left showing The art and tables marked as imported with a date, and A copy to read in Foundry with the path the world reads its rulebook from, above the Choose the PDF button](images/bringing-in-your-rulebook-welcome.webp)
 
 ## The Your Rulebook window
 
@@ -72,7 +72,7 @@ Every other browser signed in picks up the new pictures and text by itself; nobo
 
 When the import ends, a **PDF Imported** window lists what was read:
 
-- how many of each kind of picture were saved, and how much of each kind of text was read;
+- how many of each kind of picture were saved, the Knights' whole pages among them, and how much of each kind of text was read;
 - the Spark Tables, the City Quest, the rules pages and the rules text passages, each as "read of total";
 - how many items and actors went into each compendium and into the world's folders;
 - how many Knights and tokens were given their square token;
@@ -80,7 +80,7 @@ When the import ends, a **PDF Imported** window lists what was read:
 
 Below that, **Needs a look** lists anything that couldn't be read, by kind, roll and page, with the reason. A clean import says **Every picture was found and saved.** Close the window to finish.
 
-![The PDF Imported report window after a full import, listing the counts of Knight, Seer and Myth art saved and text read, the Spark Tables, City Quest, rules pages and rules text read, the Arms & Goods and NPCs compendium lines, and the inde](images/bringing-in-your-rulebook-report.webp)
+![The PDF Imported report window after a full import, listing the counts of Knight, Seer and Myth art and Knight pages saved and text read, the Spark Tables, City Quest and rules pages, with more to scroll to, and under the list where the index was saved](images/bringing-in-your-rulebook-report.webp)
 
 ## A different edition
 

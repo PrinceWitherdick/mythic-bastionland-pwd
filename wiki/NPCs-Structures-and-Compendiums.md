@@ -6,7 +6,7 @@ A new NPC or Structure made from the Actors sidebar opens blank. Fill it in your
 
 ## The NPC sheet
 
-![An NPC sheet on its Stat Block page, with the picture, name and epithet at the top, the Individual, Swarm and Warband pills on the right of the header, the row of buttons below, Virtues with the A badge beside VIG, Age and Wields pills, Con](images/npcs-structures-and-compendiums-npc-sheet.webp)
+![An NPC sheet on its Stat Block page, with the picture, name and epithet at the top, the Individual, Swarm and Warband pills on the right of the header, the row of buttons below, Virtues with the A badge across from VIG, Age and Wields pills, Conditions, Feats, Weakness, and Attacks & Gear](images/npcs-structures-and-compendiums-npc-sheet.webp)
 
 The sheet has two pages, picked from the icon rail hanging off the window's right edge (it moves to the left edge when the window is too close to the right of your screen). Hover an icon to see its name.
 
@@ -168,7 +168,7 @@ The Domain sheet's **Muster a Warband** and a Knight's **Take a Steed** both dra
 
 ### NPCs
 
-![The NPCs compendium window with its three top folders, Seers, Myths and The City Quest, the Myths folder open to its One to Six folders, and one of those open to the Myths inside it with their Cast listed](images/npcs-structures-and-compendiums-npcs-pack.webp)
+![The NPCs compendium window, its Myths folder open to the folder for the Myths rolled on a One, and that open to its Myths, the first showing its Cast](images/npcs-structures-and-compendiums-npcs-pack.webp)
 
 The book's NPCs, sorted the way the book rolls for them:
 

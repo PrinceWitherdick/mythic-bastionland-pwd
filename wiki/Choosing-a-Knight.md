@@ -37,7 +37,7 @@ A Knight set this way is taken from then on, so nobody else can roll or pick the
 
 Once applied, the sheet's **Still to do** line asks for the roll on the Knight's own table.
 
-![A new Knight's empty page with the hint that nobody has claimed them yet, the Choose a Knight button, the Fill in the sheet by hand link, and the Played by menu set to Player](images/choosing-a-knight-unchosen.webp)
+![A new Knight's empty page as their player sees it, with the hint that nobody has claimed them yet, the Choose a Knight button, and the Fill in the sheet by hand button under it](images/choosing-a-knight-unchosen.webp)
 
 ## The Choose a Knight window
 
