@@ -14,7 +14,7 @@ vi.mock("../../module/actions/knights.js", () => ({
 	worldKnights: (keep = () => true) => game.actors.filter((actor) => ["knight", "npcKnight"].includes(actor.type) && keep(actor))
 }));
 
-const { KNIGHTS_SEEN_STEP, kindSight, registerKnightsSeen, retinueSight, seenByTable, showExistingKnights } = await import("../../module/actions/knights-seen.js");
+const { KNIGHTS_SEEN_STEP, kindSight, registerKnightsSeen, retinueSight, seenByTable, showExistingKnights, showJoined } = await import("../../module/actions/knights-seen.js");
 
 const getProperty = (object, path) => (path in object ? object[path] : path.split(".").reduce((value, key) => value?.[key], object));
 
@@ -149,6 +149,27 @@ describe("a Knight who changes kind", () => {
 		const squire = actor("s", { type: "knight", level: 2, hasPlayerOwner: true, system: { isSquire: true, serves: "Actor.k" } });
 		world(knight, squire);
 		await retinueSight(knight, true);
+		expect(Actor.implementation.updateDocuments).not.toHaveBeenCalled();
+	});
+});
+
+describe("a Knight who joins the Company after the Knights already in it were shown", () => {
+	it("is shown to every player with whoever rides with them", async () => {
+		const knight = actor("k", { type: "knight", level: 0, system: { steed: "Actor.h" }, update: vi.fn() });
+		const horse = actor("h", { level: 0 });
+		const squire = actor("s", { type: "knight", level: 0, system: { isSquire: true, serves: "Actor.k" } });
+		const stray = actor("x", { level: 0 });
+		world(knight, horse, squire, stray);
+		await showJoined(knight);
+		expect(knight.update).toHaveBeenCalledWith({ "ownership.default": 2 });
+		expect(Actor.implementation.updateDocuments).toHaveBeenCalledWith(["h", "s"].map((_id) => ({ _id, "ownership.default": 2 })));
+	});
+
+	it("is left as they are where everybody could look already or has more", async () => {
+		const knight = actor("k", { type: "knight", level: 3, system: { steed: "Actor.h" }, update: vi.fn() });
+		world(knight, actor("h", { level: 2 }));
+		await showJoined(knight);
+		expect(knight.update).not.toHaveBeenCalled();
 		expect(Actor.implementation.updateDocuments).not.toHaveBeenCalled();
 	});
 });

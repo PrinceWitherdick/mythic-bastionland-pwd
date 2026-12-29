@@ -3,6 +3,7 @@ import { isKnight, isNpcKnight } from "../rules/knight-types.js";
 import { isPractice } from "../rules/tutorial.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { COMPANY_KNIGHT_FLAG, inCompany, ridesByHand, servesNpcKnight } from "./knights.js";
+import { showJoined } from "./knights-seen.js";
 import { knightJoined } from "./new-knight.js";
 import { joinCompany } from "./npc-knights.js";
 import { isSolo } from "./solo.js";
@@ -47,6 +48,7 @@ export async function addToCompany(dropped) {
 	const npc = isNpcKnight(actor);
 	if (npc && !(await joinCompany(actor))) return null;
 	await actor.setFlag(SYSTEM_ID, COMPANY_KNIGHT_FLAG, true);
+	await showJoined(actor);
 	ui.notifications.info(t(npc ? "gmToolkit.company.addedNpc" : "gmToolkit.company.added", { name: actor.name }));
 	await knightJoined(actor);
 	return actor;

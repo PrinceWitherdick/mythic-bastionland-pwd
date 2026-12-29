@@ -12,6 +12,7 @@ vi.mock("../../module/chat/cards.js", async (original) => ({
 }));
 vi.mock("../../module/actions/solo.js", async (original) => ({ ...(await original()), isSolo: () => solo }));
 vi.mock("../../module/actions/new-knight.js", () => ({ knightJoined: vi.fn(async () => {}) }));
+vi.mock("../../module/actions/knights-seen.js", () => ({ showJoined: vi.fn(async () => {}) }));
 vi.mock("../../module/actions/npc-knights.js", () => ({
 	joinCompany: vi.fn(async (actor) => {
 		if (joins) actor.type = "knight";
@@ -21,6 +22,7 @@ vi.mock("../../module/actions/npc-knights.js", () => ({
 
 const { addToCompany, removeFromCompany } = await import("../../module/actions/company-knights.js");
 const { COMPANY_KNIGHT_FLAG, inCompany } = await import("../../module/actions/knights.js");
+const { showJoined } = await import("../../module/actions/knights-seen.js");
 const { knightJoined } = await import("../../module/actions/new-knight.js");
 const { joinCompany } = await import("../../module/actions/npc-knights.js");
 
@@ -76,6 +78,8 @@ describe("adding a Knight to the Company", () => {
 		expect(ui.notifications.info).toHaveBeenCalledWith("gmToolkit.company.added");
 		// On the Timeline as anybody who joins is.
 		expect(knightJoined).toHaveBeenCalledWith(spare);
+		// Made before every player could look at the Company's Knights, they may be hidden still.
+		expect(showJoined).toHaveBeenCalledWith(spare);
 	});
 
 	it("makes an NPC Knight one of the Company's Knights first, and says that too", async () => {
@@ -91,6 +95,7 @@ describe("adding a Knight to the Company", () => {
 		const ruler = actor("ruler", { type: "npcKnight" });
 		expect(await addToCompany(ruler)).toBeNull();
 		expect(ruler.setFlag).not.toHaveBeenCalled();
+		expect(showJoined).not.toHaveBeenCalled();
 	});
 
 	it("adds the Actor a Token was placed from, not the Token's own copy", async () => {

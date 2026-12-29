@@ -15,7 +15,7 @@ import { COMPANY_KNIGHT_FLAG, inCompany, worldKnights } from "./knights.js";
 import { COMPANION_FLAG, makeCompanions, markCompanions } from "./property.js";
 import { timelineJoined } from "./timeline-events.js";
 import { KNIGHT_TYPE, isKnight } from "../rules/knight-types.js";
-import { seenByTable } from "./knights-seen.js";
+import { seenByTable, showJoined } from "./knights-seen.js";
 
 /**
  * Roll each Virtue in order, then GD, with a Start's dice.
@@ -142,6 +142,7 @@ export function knightPlayer(actor) {
  * choose. They're made that player's character unless the player already has
  * one, and their sheet opens for them, now or when they next join. The steed
  * and the like already made for them (knight-gear.js) go to the same player.
+ * One who joins the Company by it is shown to the rest of the table.
  * @param {Actor} actor
  * @param {string} userId The player, or "" to take the Knight back.
  * @returns {Promise<void>}
@@ -151,10 +152,12 @@ export async function giveKnightTo(actor, userId) {
 	const users = game.users.contents;
 	const previous = knightPlayer(actor);
 	if (previous === userId) return;
+	const rode = inCompany(actor);
 	const ownership = ownershipGivenTo(actor.ownership, userId, users, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER);
 	const theirs = game.actors.filter((npc) => npc.getFlag(SYSTEM_ID, COMPANION_FLAG) === actor.id);
 	// Replaced whole, so the players who held them lose it rather than keep it by the merge.
 	await Actor.implementation.updateDocuments([actor, ...theirs].map(({ id }) => ({ _id: id, ownership })), { diff: false, recursive: false });
+	if (!rode && inCompany(actor)) await showJoined(actor);
 	await actor.update({ [`flags.${SYSTEM_ID}.${OFFERED_FLAG}`]: userId });
 	const was = game.users.get(previous);
 	if (was?.character?.id === actor.id) await was.update({ character: null });

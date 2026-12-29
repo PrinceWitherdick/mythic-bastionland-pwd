@@ -105,6 +105,20 @@ export async function retinueSight(knight, npc) {
 }
 
 /**
+ * A Knight or Squire who has just joined the Company is looked at by every
+ * player as those made in it are, with what belongs with them. One made before
+ * this, whom no player had, was left as they were by showExistingKnights.
+ * Asked only as they join, so one the Referee hides later stays hidden.
+ * @param {Actor} actor
+ * @returns {Promise<void>}
+ */
+export async function showJoined(actor) {
+	const sight = kindSight(actor, false);
+	if (Object.keys(sight).length) await actor.update(sight);
+	await retinueSight(actor, false);
+}
+
+/**
  * A world setup step: the Knights riding with the Company already, whoever
  * rides with them, and the Domains and Warbands that are theirs, are shown to
  * every player as new ones are. Knights no player has yet are left, since the

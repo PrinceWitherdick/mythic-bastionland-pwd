@@ -122,6 +122,25 @@ describe("the hooks", () => {
 		expect(users[2].update).toHaveBeenCalledWith({ character: "k1" });
 	});
 
+	it("shows them to the whole table as they join the Company, and not again as they change hands", async () => {
+		const users = [{ ...ann, character: {}, update: vi.fn() }, { ...bob, character: {}, update: vi.fn() }];
+		const actors = [];
+		const updateDocuments = vi.fn(async (updates) => {
+			for (const { _id, ownership } of updates) if (_id === "k1" && ownership) actor.ownership = ownership;
+		});
+		globalThis.Actor = { implementation: { updateDocuments } };
+		globalThis.game = { user: { isGM: true }, actors, users: { contents: users, get: (id) => users.find((user) => user.id === id) } };
+		const actor = knight({ [UNCHOSEN_FLAG]: true });
+		Object.defineProperty(actor, "hasPlayerOwner", { get: () => [ann, bob].some(({ id }) => actor.ownership[id] === OWNER) });
+		actors.push(actor);
+		await giveKnightTo(actor, "ann");
+		expect(actor.update).toHaveBeenCalledWith({ "ownership.default": 2 });
+		// Hidden by the Referee since, they stay hidden.
+		actor.update.mockClear();
+		await giveKnightTo(actor, "bob");
+		expect(actor.update).not.toHaveBeenCalledWith({ "ownership.default": 2 });
+	});
+
 	it("leaves a player's own character where it is, and lets only a GM give", async () => {
 		const users = [{ ...bob, character: { id: "theirs" }, update: vi.fn() }];
 		globalThis.game = { user: { isGM: false }, actors: [], users: { contents: users, get: (id) => users.find((user) => user.id === id) } };
