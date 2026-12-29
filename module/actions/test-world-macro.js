@@ -12,6 +12,9 @@ import { SYSTEM_ID } from "../system-id.js";
 /** The world setup step that gives a world the macro. */
 export const TEST_WORLD_MACRO_STEP = "testWorldMacro";
 
+/** Marks every document the macro makes, so running it again can find and delete them. */
+export const TEST_FLAG = "testWorld";
+
 /** Marks the macro, so a rename doesn't lose it. */
 const MACRO_FLAG = "testWorldMacro";
 

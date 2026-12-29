@@ -25,6 +25,7 @@ import { registerFounding } from "./module/actions/found-domain.js";
 import { registerHomecoming } from "./module/actions/homecoming.js";
 import { registerPersonArmsSettings } from "./module/actions/person-arms.js";
 import { registerPhaseEndSettings } from "./module/actions/phase-end.js";
+import { DOMAIN_FOLDER_STEP, fileExistingDomains, fileWaitingDomains, registerDomainFolderHooks } from "./module/actions/domain-folder.js";
 import { NPC_KNIGHT_FOLDERS_STEP, fileLooseNpcKnights, fileWaitingKnights, registerKnightCreateDialog, registerKnightFolderHooks } from "./module/actions/knight-folders.js";
 import { openOfferedKnights, registerUnchosenKnightHooks } from "./module/actions/new-knight.js";
 import { watchTableRenewals } from "./module/actions/knight-tables.js";
@@ -509,6 +510,8 @@ Hooks.once("init", () => {
 
 	// Each Knight gets a folder of their own in the Company's, where their steed and Squire are kept.
 	registerKnightFolderHooks();
+	// Domains are kept together in a folder of their own, rather than with the Knights who rule them.
+	registerDomainFolderHooks();
 
 	// A Knight made blank shows an empty page until they're chosen, and opens for the player they're given to.
 	registerUnchosenKnightHooks();
@@ -897,6 +900,8 @@ const WORLD_SETUP = Object.freeze([
 	{ key: NPC_KNIGHTS_STEP, run: convertNpcKnights },
 	// After it, so those it makes are filed too: NPC Knights from before each had a folder of their own.
 	{ key: NPC_KNIGHT_FOLDERS_STEP, run: fileLooseNpcKnights },
+	// Domains made while each was kept with the Knight ruling it.
+	{ key: DOMAIN_FOLDER_STEP, run: fileExistingDomains },
 	// After it, so the Referee's own Knights are told from the Company's: Knights made while only their player could
 	// open their sheet. Once only, so a Knight the Referee hides again under Configure Ownership stays hidden.
 	{ key: KNIGHTS_SEEN_STEP, run: showExistingKnights }
@@ -930,6 +935,8 @@ Hooks.once("ready", async () => {
 	watchHeldNpcKnights();
 	// Knights made while no GM was on get their folders now.
 	fileWaitingKnights();
+	// And Domains made then go in with the others.
+	fileWaitingDomains();
 	// The written Knights' and Myths' folders, made as "Your Knights" and "Your Myths", are called Homebrew now.
 	renameOldOwnKnightsFolder().catch(logFailure("Couldn't rename the Homebrew Knights folder"));
 	renameOldOwnMythsFolder().catch(logFailure("Couldn't rename the Homebrew Myths folder"));

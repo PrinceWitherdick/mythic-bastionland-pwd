@@ -112,7 +112,7 @@ export function registerFounding() {
 
 /**
  * Ask which Holding a Knight's new Domain rules and who sits in its Circle,
- * then found it beside them in the Actors directory and make it theirs. Where
+ * then found it and make it theirs. Where
  * the Holding has a Domain nobody rules yet, that one is theirs instead, with
  * whatever the Referee kept on it.
  * @param {Actor} knight
@@ -162,7 +162,7 @@ export async function foundDomain(knight, { holding = "", circle = [] } = {}) {
 }
 
 /**
- * Make a Knight's Domain beside them in the Actors directory, and make it theirs.
+ * Make a Knight's Domain, and make it theirs. It's filed with the other Domains (domain-folder.js).
  * @param {Actor} knight
  * @param {object} details
  * @param {string} details.name
@@ -180,7 +180,6 @@ export async function createDomain(knight, { name, holding = "", seat = false, c
 	const domain = await Actor.implementation.create({
 		name,
 		type: "domain",
-		folder: knight.folder?.id ?? null,
 		system: { ruler: knight.name, holding, seat, council: { circle } },
 		...(ownership ? { ownership } : {})
 	}, { [FOUNDED_OPTION]: true });

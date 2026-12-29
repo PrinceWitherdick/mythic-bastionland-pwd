@@ -6003,6 +6003,9 @@
     "npcFolder": {
       "name": "NPCs"
     },
+    "domainFolder": {
+      "name": "Domains"
+    },
     "knightTokenLink": {
       "differed": "Knight tokens now share their Knight’s sheet. These tokens had marks of their own that no longer show, so check their sheets: {names}."
     },

@@ -11,7 +11,8 @@ import { npcFolder } from "./npc-knights.js";
 /**
  * Each Knight made gets a folder of their own in the Actors directory, named
  * after them and inside a "Company" folder, and their steed and Squire are
- * kept in it. An NPC Knight's is inside the NPCs folder instead. Players
+ * kept in it. An NPC Knight's is inside the NPCs folder instead. The Domain a
+ * Knight rules is kept with the other Domains (domain-folder.js). Players
  * can't make folders, so the active GM files everyone;
  * a Knight made while no GM is on is filed when one arrives. Folders are
  * found by flag, so renaming or moving the Company folder doesn't lose it.

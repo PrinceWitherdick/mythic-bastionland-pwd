@@ -46,6 +46,7 @@ import { deleteHexJournals } from "../actions/hex-journals.js";
 import { HOLDING_THREADS_SETTING, setHoldingThread } from "../actions/holding-threads.js";
 import { SITE_JOURNALS_SETTING, deleteSiteJournals, keepSiteJournal } from "../actions/site-journals.js";
 import { writeSightings } from "../actions/sighted.js";
+import { TEST_FLAG } from "../actions/test-world-macro.js";
 import { SITE_FLAG, SITE_HEX_FLAG, SITE_SHEET_CLASS, siteHexValue } from "../actions/sites.js";
 import { OWN_KNIGHT_FLAG, OWN_KNIGHT_SHEET_CLASS, findOwnKnightsFolder, ownKnightIndexEntry, ownKnightsFolder, ownSeerIndexEntry } from "../actions/own-knights.js";
 import { OWN_MYTH_FLAG, OWN_MYTH_SHEET_CLASS, findOwnMythsFolder, ownMythsFolder } from "../actions/own-myths.js";
@@ -90,8 +91,7 @@ import { deletionEntry, replacementEntry } from "../compat.js";
 import { barriersBeside, companionActorData, heraldrySvg, isSteed, isWilderness, pickPlaces, propertyItems, seasonRoad } from "./plan.js";
 import { hexNumberWords } from "../rules/hex-numbers.js";
 
-/** Marks every document the macro makes, so running it again can find and delete them. */
-export const TEST_FLAG = "testWorld";
+export { TEST_FLAG };
 
 /** The GM Toolkit flag keeping the calendar, notes and Seasons as they were, to put back. */
 export const BEFORE_FLAG = "testWorldBefore";

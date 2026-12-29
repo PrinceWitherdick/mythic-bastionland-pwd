@@ -24,7 +24,7 @@ import { getRealm } from "./realm.js";
  * it rules. Any Knight of the book's table may be granted one: a Knight with
  * a Domain has it rule the Holding, a Knight of the world without one founds
  * one there, and a Knight met only in the book is made as an NPC Knight, in
- * the NPCs folder, with a Domain there ruling it. A Holding can have its Domain
+ * the NPCs folder, with a Domain ruling it. A Holding can have its Domain
  * before it has a ruler, and whoever is granted it then takes that Domain on.
  */
 
