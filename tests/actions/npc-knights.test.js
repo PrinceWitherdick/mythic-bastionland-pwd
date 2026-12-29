@@ -30,7 +30,8 @@ vi.mock("../../module/actions/ledger.js", () => ({ withoutLedger: () => ({ ledge
 vi.mock("../../module/actions/property.js", () => ({ makeCompanions: (...args) => makeCompanions(...args), markCompanions: (...args) => markCompanions(...args) }));
 vi.mock("../../module/actions/timeline-events.js", () => ({ timelineJoined: () => null }));
 
-const { KNIGHT_KIND_CHOICE, NPC_FOLDER_FLAG, changesKind, convertImportedNpcKnights, convertNpcKnights, foldNpcKnightType, joinCompany, knightKindChoice, makeNpcKnight, npcFolder, onJoinQuery, setKnightKind, watchHeldNpcKnights } = await import("../../module/actions/npc-knights.js");
+const { KNIGHT_KIND_CHOICE, changesKind, convertImportedNpcKnights, convertNpcKnights, foldNpcKnightType, joinCompany, knightKindChoice, makeNpcKnight, npcFolder, onJoinQuery, setKnightKind, watchHeldNpcKnights } = await import("../../module/actions/npc-knights.js");
+const { NPC_FOLDER_FLAG } = await import("../../module/actions/folders.js");
 
 const index = {
 	knights: [{ roll: "3-07", name: "The Silk Knight", path: "silk.webp", property: [], ability: null, passion: null }],

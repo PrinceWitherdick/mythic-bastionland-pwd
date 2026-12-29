@@ -4,14 +4,15 @@ import { changesKept, keptWith, wantsOwnFolder } from "../rules/knight-folders.j
 import { KNIGHT_TYPE, isCompanyKnight, isKnight, isNpcKnight } from "../rules/knight-types.js";
 import { serialWrites } from "../rules/queue.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { findFlaggedFolder, flaggedFolder } from "./folders.js";
+import { COMPANY_FOLDER_FLAG, KNIGHT_FOLDER_FLAG, NPC_FOLDER_FLAG, findFlaggedFolder, flaggedFolder, moveActors } from "./folders.js";
 import { worldKnights } from "./knights.js";
 import { npcFolder } from "./npc-knights.js";
 
 /**
  * Each Knight made gets a folder of their own in the Actors directory, named
  * after them and inside a "Company" folder, and their steed and Squire are
- * kept in it. Players can't make folders, so the active GM files everyone;
+ * kept in it. An NPC Knight's is inside the NPCs folder instead. Players
+ * can't make folders, so the active GM files everyone;
  * a Knight made while no GM is on is filed when one arrives. Folders are
  * found by flag, so renaming or moving the Company folder doesn't lose it.
  */
@@ -22,6 +23,9 @@ const WANTS = "wantsFolder";
 /** @returns {boolean} Whether this user is the one who files Knights. */
 const isKeeper = () => Boolean(game.users.activeGM?.isSelf);
 
+/** The world setup step that gave the NPC Knights already in the NPCs folder folders of their own. */
+export const NPC_KNIGHT_FOLDERS_STEP = "npcKnightFolders";
+
 /** Filing runs one at a time, so two Knights made together don't make two Company folders. */
 const filing = serialWrites();
 const enqueue = (task) => filing(task).catch((error) => console.error(`${SYSTEM_ID} | Couldn't file a Knight in their folder`, error));
@@ -30,10 +34,22 @@ const enqueue = (task) => filing(task).catch((error) => console.error(`${SYSTEM_
  * @param {Actor} knight
  * @returns {Folder|null} The folder made for this Knight.
  */
-const ownFolder = (knight) => findFlaggedFolder("Actor", "knight", knight.id);
+const ownFolder = (knight) => findFlaggedFolder("Actor", KNIGHT_FOLDER_FLAG, knight.id);
 
-/** @returns {Promise<Folder|null>} The folder every Knight's is kept in, made if it's missing. */
-const companyFolder = () => flaggedFolder("Actor", "company", true, { name: t("company.folder") });
+/** @returns {Promise<Folder|null>} The folder every Knight of the Company's is kept in, made if it's missing. */
+const companyFolder = () => flaggedFolder("Actor", COMPANY_FOLDER_FLAG, true, { name: t("company.folder") });
+
+/**
+ * @param {Actor} actor
+ * @returns {boolean} Whether they lie straight in the NPCs folder, rather than in a folder inside it.
+ */
+const looseInNpcs = (actor) => Boolean(actor.folder?.getFlag?.(SYSTEM_ID, NPC_FOLDER_FLAG));
+
+/**
+ * @param {Actor} actor
+ * @returns {boolean} Whether nobody has chosen a folder for them: they're at the top of the directory, or loose among the NPCs.
+ */
+const isLoose = (actor) => !actor.folder || looseInNpcs(actor);
 
 /**
  * Who is kept with a Knight: their steed, their Squire, and the Squire's own
@@ -54,67 +70,46 @@ function keptActors(knight) {
 }
 
 /**
- * Move actors into a folder in one go, rather than a write apiece.
- * @param {Actor[]} actors Any there already stay as they are.
- * @param {string|null} folder Its id, or null for the top of the directory.
- */
-async function moveInto(actors, folder) {
-	const moves = actors.filter((actor) => (actor.folder?.id ?? null) !== folder).map((actor) => ({ _id: actor.id, folder }));
-	if (moves.length) await Actor.implementation.updateDocuments(moves);
-}
-
-/**
  * Move a Knight's steed and Squire, and the Squire's own steed, into the
  * Knight's folder, if the Knight has one of their own.
  * @param {Actor} knight
+ * @param {object} [changes] The update that calls for it, all they have where it's none.
  */
-async function fileKept(knight) {
+async function fileKept(knight, changes = { system: knight.system }) {
 	const folder = knight.folder;
-	if (!folder?.getFlag(SYSTEM_ID, "knight")) return;
-	await moveInto(keptActors(knight), folder.id);
+	if (folder?.getFlag(SYSTEM_ID, KNIGHT_FOLDER_FLAG)) await moveActors(keptActors(knight), folder.id);
+	// A Squire an NPC Knight takes on joins them wherever the Referee keeps them.
+	else if (isNpcKnight(knight) && changes.system?.squire) await fileSquireBeside(knight);
 }
 
 /**
- * Give a Knight a folder of their own inside the Company's, move them into
- * it, and bring their steed and Squire along.
+ * Give a Knight a folder of their own, inside the Company's or, for an NPC
+ * Knight, the NPCs', move them into it, and bring along whoever is kept with
+ * them. The folder of a Knight who has changed from one to the other moves
+ * across, with all it holds.
  * @param {Actor} knight
  */
 async function fileKnight(knight) {
 	if (!game.actors.has(knight.id)) return;
-	let folder = ownFolder(knight);
-	if (!folder) {
-		// Without the Company's folder the Knight is left unfiled, rather than given one at the top that is never moved in.
-		const company = await companyFolder();
-		if (!company) return;
-		folder = await flaggedFolder("Actor", "knight", knight.id, { name: knight.name, folder: company.id });
-	}
+	// Without the folder theirs goes in, the Knight is left unfiled, rather than given one at the top that is never moved in.
+	const home = await (isNpcKnight(knight) ? npcFolder() : companyFolder());
+	if (!home) return;
+	const had = ownFolder(knight);
+	if (had && had.folder?.id !== home.id) await had.update({ folder: home.id });
+	const folder = had ?? await flaggedFolder("Actor", KNIGHT_FOLDER_FLAG, knight.id, { name: knight.name, folder: home.id });
 	if (!folder) return;
 	await knight.update(Object.fromEntries([["folder", folder.id], deletionEntry(`flags.${SYSTEM_ID}.${WANTS}`)]));
 	await fileKept(knight);
 }
 
 /**
- * Move an NPC Knight, and the steed and Squire kept with them, into the NPCs
- * folder, and take away the folder of their own they had as one of the
- * Company once it holds nobody else.
- * @param {Actor} knight
- */
-async function fileNpcKnight(knight) {
-	if (!game.actors.has(knight.id)) return;
-	const own = ownFolder(knight);
-	const folder = (await npcFolder())?.id ?? null;
-	await moveInto([knight, ...keptActors(knight).filter((actor) => !own || actor.folder?.id === own.id)], folder);
-	if (own && !own.contents.length && !own.children?.length) await own.delete();
-}
-
-/**
  * Move an NPC Knight's Squire, and the Squire's steed, into the NPC Knight's folder.
  * @param {Actor} knight
  */
-async function fileWithNpcKnight(knight) {
+async function fileSquireBeside(knight) {
 	const squire = fromUuidSync(knight.system.squire);
 	if (squire?.documentName !== "Actor" || squire.pack || !squire.system?.isSquire) return;
-	await moveInto([squire, ...keptActors(squire)], knight.folder?.id ?? null);
+	await moveActors([squire, ...keptActors(squire)], knight.folder?.id ?? null);
 }
 
 /**
@@ -125,25 +120,20 @@ function onUpdate(actor, changes) {
 	if (!isKnight(actor) || !isKeeper()) return;
 	// Made an NPC Knight, or brought back into the Company from one.
 	if ("type" in changes) {
-		if (isNpcKnight(actor)) enqueue(() => fileNpcKnight(actor));
-		else if (!actor.system.isSquire) enqueue(() => fileKnight(actor));
-		return;
-	}
-	// A Squire an NPC Knight takes on joins them wherever the Referee keeps them.
-	if (isNpcKnight(actor)) {
-		if (changes.system?.squire) enqueue(() => fileWithNpcKnight(actor));
+		if (!actor.system.isSquire) enqueue(() => fileKnight(actor));
 		return;
 	}
 	const renamed = "name" in changes;
 	const knighted = changes.system?.isSquire === false;
+	const kept = changesKept(changes);
 	// Looking the folder up walks every Actor folder, so only an update worth acting on does.
-	if (!renamed && !knighted && !changesKept(changes)) return;
+	if (!renamed && !knighted && !kept) return;
 	// A Knight's folder follows their name.
 	const folder = ownFolder(actor);
 	if (renamed && folder && folder.name !== actor.name) enqueue(() => folder.update({ name: actor.name }));
 	// A Squire who is Knighted leaves their Knight's folder for one of their own.
 	if (knighted && !folder) enqueue(() => fileKnight(actor));
-	else if (changesKept(changes)) enqueue(() => fileKept(actor));
+	else if (kept) enqueue(() => fileKept(actor, changes));
 }
 
 /** Watch for Knights being made, renamed, Knighted or given a steed or Squire. */
@@ -155,8 +145,8 @@ export function registerKnightFolderHooks() {
 	Hooks.on("createActor", (actor) => {
 		if (!isKeeper()) return;
 		if (actor.getFlag(SYSTEM_ID, WANTS)) enqueue(() => fileKnight(actor));
-		// An NPC Knight made at the top of the directory is kept with the other NPCs.
-		else if (isNpcKnight(actor) && !actor.folder && !actor.pack) enqueue(() => fileNpcKnight(actor));
+		// An NPC Knight made in a folder the Referee chose stays there, unless it's the NPCs' own.
+		else if (isNpcKnight(actor) && !actor.pack && isLoose(actor)) enqueue(() => fileKnight(actor));
 	});
 	Hooks.on("updateActor", onUpdate);
 }
@@ -229,4 +219,17 @@ export async function showKnightsFiled(knights) {
 export function fileWaitingKnights() {
 	if (!isKeeper()) return;
 	for (const actor of worldKnights()) if (actor.getFlag(SYSTEM_ID, WANTS)) enqueue(() => fileKnight(actor));
+}
+
+/**
+ * A world setup step: NPC Knights made before they had folders of their own,
+ * and still loose in the NPCs folder, are given them, with their steeds and
+ * Squires. Any the Referee has moved elsewhere stay there.
+ * @returns {Promise<boolean>} False where one couldn't be filed, to try again next load.
+ */
+export async function fileLooseNpcKnights() {
+	const loose = () => worldKnights((actor) => isNpcKnight(actor) && looseInNpcs(actor));
+	for (const knight of loose()) enqueue(() => fileKnight(knight));
+	await filing.settled();
+	return !loose().length;
 }

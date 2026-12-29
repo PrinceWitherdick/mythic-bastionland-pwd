@@ -3,6 +3,15 @@ import { SYSTEM_ID } from "../system-id.js";
 /** The colour of the Journal folders the system makes: the hexes', the Sites' and their entries'. */
 export const JOURNAL_FOLDER_COLOR = "#5a5046";
 
+/** The flag that marks the Actors folder NPCs are kept in, so renaming or moving it is safe. */
+export const NPC_FOLDER_FLAG = "npcFolder";
+
+/** The flag that marks a Knight's own Actors folder. It holds the Knight's id. */
+export const KNIGHT_FOLDER_FLAG = "knight";
+
+/** The flag that marks the Actors folder every Knight of the Company's folder is in. */
+export const COMPANY_FOLDER_FLAG = "company";
+
 /**
  * @param {string} type The documents it holds, such as "JournalEntry".
  * @param {string} key The flag that marks it.
@@ -26,6 +35,16 @@ export async function renameOldFlaggedFolder(type, key, oldName, newName) {
 	const folder = findFlaggedFolder(type, key, true);
 	if (folder?.name !== oldName || oldName === newName) return null;
 	return folder.update({ name: newName });
+}
+
+/**
+ * Move actors into a folder in one go, rather than a write apiece.
+ * @param {Actor[]} actors Any there already stay as they are.
+ * @param {string|null} folder Its id, or null for the top of the directory.
+ */
+export async function moveActors(actors, folder) {
+	const moves = actors.filter((actor) => (actor.folder?.id ?? null) !== folder).map((actor) => ({ _id: actor.id, folder }));
+	if (moves.length) await Actor.implementation.updateDocuments(moves);
 }
 
 /**

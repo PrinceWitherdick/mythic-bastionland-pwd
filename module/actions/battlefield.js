@@ -23,7 +23,7 @@ import { isPractice } from "../rules/tutorial.js";
 import { UNCHOSEN_FLAG } from "../rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { COMPANION_FLAG, livingSteedOf } from "./belonging.js";
-import { flaggedFolder } from "./folders.js";
+import { KNIGHT_FOLDER_FLAG, NPC_FOLDER_FLAG, flaggedFolder } from "./folders.js";
 import { fightsWithCompany, inCompany } from "./knights.js";
 import { addCreateButton, joinCombat, tokenAt } from "./muster.js";
 import { castFolder, castKey } from "./myth-cast.js";
@@ -70,7 +70,13 @@ const heading = (name, place = Infinity) => ({ key: searchable(name), name, plac
  * @param {Map<string, number>} places As folderPlaces gives them.
  * @returns {{key: string, name: string, place: number}|null} The folder an actor of the world is filed in; null for one in none.
  */
-const filedIn = (actor, places) => (actor.folder ? heading(actor.folder.name, places.get(actor.folder.id)) : null);
+function filedIn(actor, places) {
+	const own = actor.folder;
+	const marked = (folder, flag) => Boolean(folder?.getFlag?.(SYSTEM_ID, flag));
+	// An NPC Knight's own folder holds only them and theirs, so they're listed among the NPCs rather than each under a heading.
+	const folder = marked(own, KNIGHT_FOLDER_FLAG) && marked(own.folder, NPC_FOLDER_FLAG) ? own.folder : own;
+	return folder ? heading(folder.name, places.get(folder.id)) : null;
+}
 
 /**
  * @param {Actor} actor One of the world's.

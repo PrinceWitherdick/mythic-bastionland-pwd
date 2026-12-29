@@ -3,10 +3,14 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 
 vi.mock("../../module/chat/cards.js", () => ({ t: (key) => key }));
 vi.mock("../../module/compat.js", () => ({ deletionEntry: (path) => [path, null] }));
-vi.mock("../../module/actions/knights.js", () => ({ worldKnights: () => [] }));
-vi.mock("../../module/actions/npc-knights.js", () => ({ npcFolder: vi.fn(async () => null) }));
+vi.mock("../../module/actions/knights.js", () => ({ worldKnights: (keep) => world.filter(keep) }));
+vi.mock("../../module/actions/npc-knights.js", () => ({ npcFolder: async () => npcs }));
 
-const { WORLD_CREATE_CLASS, knightNeedsNoFolder, registerKnightCreateDialog, registerKnightFolderHooks } = await import("../../module/actions/knight-folders.js");
+/** The world's Knights, and its NPCs folder, null where it can't be made. */
+let world = [];
+let npcs = null;
+
+const { WORLD_CREATE_CLASS, fileLooseNpcKnights, knightNeedsNoFolder, registerKnightCreateDialog, registerKnightFolderHooks } = await import("../../module/actions/knight-folders.js");
 
 /** The hooks registered, by name, and whether the Company's folder can be made. */
 let hooks;
@@ -63,27 +67,155 @@ describe("a Knight's own folder", () => {
 	});
 });
 
-describe("a Knight made an NPC Knight", () => {
+describe("an NPC Knight's own folder", () => {
+	/** @type {object[]} Everybody in the world. */
+	let actors;
+	const flagsOf = (flags) => (_scope, key) => flags[key];
+	/** A folder that can be moved and renamed. */
+	const folderOf = (id, flags, folder = null) => {
+		const made = { id, type: "Actor", name: id, folder, getFlag: flagsOf(flags), update: vi.fn(async (changes) => Object.assign(made, changes)) };
+		game.folders.push(made);
+		return made;
+	};
+	const put = (actor, id) => {
+		actor.folder = game.folders.find((folder) => folder.id === id) ?? null;
+	};
+	const person = (id, type, system = {}, folder = npcs) => {
+		const made = { id, name: id, uuid: `Actor.${id}`, documentName: "Actor", type, system, folder, getFlag: () => undefined, update: vi.fn(async (changes) => put(made, changes.folder)) };
+		actors.push(made);
+		return made;
+	};
+	const folderIn = (id) => actors.find((actor) => actor.id === id).folder;
+	/** Every write asked for so far has landed. */
+	const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+	beforeEach(() => {
+		actors = [];
+		npcs = folderOf("npcs", { npcFolder: true });
+		globalThis.fromUuidSync = (uuid) => actors.find((actor) => actor.uuid === uuid) ?? null;
+		globalThis.Actor = { implementation: { updateDocuments: async (moves) => moves.forEach(({ _id, folder }) => put(actors.find(({ id }) => id === _id), folder)) } };
+	});
+
 	afterEach(() => {
+		world = [];
+		npcs = null;
 		delete globalThis.Actor;
 		delete globalThis.fromUuidSync;
 	});
 
-	it("takes their steed, their Squire and the Squire's pony into the NPCs folder, and drops their own", async () => {
-		const own = { id: "f1", type: "Actor", contents: [], children: [], delete: vi.fn(), getFlag: (_scope, key) => (key === "knight" ? "k1" : undefined) };
-		game.folders = [own];
-		const kept = (id, system = {}, type = "npc") => ({ id, uuid: `Actor.${id}`, documentName: "Actor", type, system, folder: own });
-		const horse = kept("h1");
-		const pony = kept("p1");
-		const ned = kept("s1", { isSquire: true, serves: "Actor.k1", steed: "Actor.p1" }, "knight");
-		const knight = { ...kept("k1", { steed: "Actor.h1", squire: "Actor.s1" }, "npcKnight"), name: "Sir Tal" };
-		const actors = [knight, horse, pony, ned];
-		globalThis.fromUuidSync = (uuid) => actors.find((actor) => actor.uuid === uuid) ?? null;
-		const updateDocuments = vi.fn(async () => []);
-		globalThis.Actor = { implementation: { updateDocuments } };
-		hooks.get("updateActor")(knight, { type: "npcKnight" });
-		await vi.waitFor(() => expect(own.delete).toHaveBeenCalled());
-		expect(updateDocuments.mock.calls[0][0].map(({ _id }) => _id)).toEqual(["k1", "h1", "s1", "p1"]);
+	it("is made in the NPCs folder, and holds their steed but not the Domain they rule", async () => {
+		const maud = person("maud", "npcKnight", { steed: "Actor.horse", domain: "Actor.skep" });
+		person("horse", "npc");
+		person("skep", "domain");
+		hooks.get("createActor")(maud);
+		await settled();
+		const own = maud.folder;
+		expect(create).toHaveBeenCalledOnce();
+		expect(create.mock.calls[0][0]).toMatchObject({ name: "maud", folder: "npcs", flags: { [SYSTEM_ID]: { knight: "maud" } } });
+		expect(own.id).not.toBe("npcs");
+		expect([folderIn("horse"), folderIn("skep")]).toEqual([own, npcs]);
+	});
+
+	it("is made for one at the top of the directory, but not for one in a folder the Referee chose, or in a compendium", async () => {
+		const villains = folderOf("villains", {});
+		const top = person("top", "npcKnight", {}, null);
+		const chosen = person("chosen", "npcKnight", {}, villains);
+		const packed = Object.assign(person("packed", "npcKnight", {}, null), { pack: "world.knights" });
+		for (const knight of [top, chosen, packed]) hooks.get("createActor")(knight);
+		await settled();
+		expect(top.folder.getFlag(SYSTEM_ID, "knight")).toBe("top");
+		expect(chosen.folder).toBe(villains);
+		expect(packed.folder).toBeNull();
+		expect(create).toHaveBeenCalledOnce();
+	});
+
+	it("isn't made where the NPCs folder can't be", async () => {
+		npcs = null;
+		const maud = person("maud", "npcKnight", {}, null);
+		hooks.get("createActor")(maud);
+		await settled();
+		expect(create).not.toHaveBeenCalled();
+		expect(maud.update).not.toHaveBeenCalled();
+	});
+
+	it("follows their name", async () => {
+		const own = folderOf("own", { knight: "maud" }, npcs);
+		const maud = person("maud", "npcKnight", {}, own);
+		maud.name = "Maud the Bold";
+		hooks.get("updateActor")(maud, { name: maud.name });
+		await settled();
+		expect(own.name).toBe("Maud the Bold");
+	});
+
+	it("moves nobody when a Domain is gained, neither it nor a Squire the Referee filed elsewhere", async () => {
+		const own = folderOf("own", { knight: "maud" }, npcs);
+		const squires = folderOf("squires", {});
+		const domains = folderOf("domains", { domainFolder: true });
+		const maud = person("maud", "npcKnight", { squire: "Actor.ned", domain: "Actor.skep" }, own);
+		person("ned", "knight", { isSquire: true }, squires);
+		person("skep", "domain", {}, domains);
+		hooks.get("updateActor")(maud, { system: { domain: "Actor.skep" } });
+		await settled();
+		expect([folderIn("ned"), folderIn("skep")]).toEqual([squires, domains]);
+	});
+
+	it("isn't needed for a Squire taken on to join them where the Referee keeps them, and nothing else moves one", async () => {
+		const villains = folderOf("villains", {});
+		const squires = folderOf("squires", {});
+		const maud = person("maud", "npcKnight", { squire: "Actor.ned", steed: "Actor.horse", domain: "Actor.skep" }, villains);
+		person("ned", "knight", { isSquire: true, steed: "Actor.pony" }, squires);
+		person("pony", "npc", {}, squires);
+		person("horse", "npc", {}, null);
+		person("skep", "domain", {}, null);
+		hooks.get("updateActor")(maud, { system: { domain: "Actor.skep" } });
+		hooks.get("updateActor")(maud, { system: { steed: "Actor.horse" } });
+		await settled();
+		expect([folderIn("ned"), folderIn("pony")]).toEqual([squires, squires]);
+		hooks.get("updateActor")(maud, { system: { squire: "Actor.ned" } });
+		await settled();
+		expect([folderIn("ned"), folderIn("pony")]).toEqual([villains, villains]);
+	});
+
+	it("is the one they had in the Company, moved across, and moved back if they rejoin it", async () => {
+		const company = folderOf("company", { company: true });
+		const own = folderOf("own", { knight: "tal" }, company);
+		const tal = person("tal", "npcKnight", { steed: "Actor.horse", squire: "Actor.ned" }, own);
+		person("horse", "npc", {}, own);
+		person("ned", "knight", { isSquire: true, steed: "Actor.pony" }, own);
+		person("pony", "npc", {}, own);
+		hooks.get("updateActor")(tal, { type: "npcKnight" });
+		await settled();
+		expect(own.update).toHaveBeenLastCalledWith({ folder: "npcs" });
+		for (const id of ["tal", "horse", "ned", "pony"]) expect(folderIn(id)).toBe(own);
+		tal.type = "knight";
+		own.folder = npcs;
+		hooks.get("updateActor")(tal, { type: "knight" });
+		await settled();
+		expect(own.update).toHaveBeenLastCalledWith({ folder: "company" });
+		expect(create).not.toHaveBeenCalled();
+	});
+
+	it("is given once to those from before, loose in the NPCs folder, and to nobody the Referee moved", async () => {
+		const villains = folderOf("villains", {});
+		const maud = person("maud", "npcKnight", { steed: "Actor.horse", domain: "Actor.skep" });
+		const warin = person("warin", "npcKnight");
+		const rival = person("rival", "npcKnight", {}, villains);
+		const seer = person("seer", "npc");
+		person("horse", "npc");
+		person("skep", "domain");
+		world = [maud, warin, rival];
+		expect(await fileLooseNpcKnights()).toBe(true);
+		expect(create).toHaveBeenCalledTimes(2);
+		expect(maud.folder.getFlag(SYSTEM_ID, "knight")).toBe("maud");
+		expect([folderIn("horse"), folderIn("skep")]).toEqual([maud.folder, npcs]);
+		expect(warin.folder.getFlag(SYSTEM_ID, "knight")).toBe("warin");
+		expect([rival.folder, seer.folder]).toEqual([villains, npcs]);
+	});
+
+	it("is tried again next load for one who couldn't be filed", async () => {
+		world = [person("maud", "npcKnight")];
+		create.mockRejectedValueOnce(new Error("refused"));
+		expect(await fileLooseNpcKnights()).toBe(false);
 	});
 });
 

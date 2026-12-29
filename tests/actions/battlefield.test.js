@@ -179,6 +179,15 @@ afterEach(() => {
 });
 
 describe("the window that asks who fights", () => {
+	it("lists NPC Knights and their steeds among the NPCs, not each under their own folder", async () => {
+		const flagged = (name, key, folder = null) => ({ id: name, name, folder, getFlag: (_scope, asked) => (asked === key ? "k1" : undefined) });
+		const npcs = flagged("NPCs", "npcFolder");
+		const own = flagged("Maud", "knight", npcs);
+		game.actors.push(actor("Maud", { type: "npcKnight", folder: own }), actor("Modest steed", { folder: own }), actor("Seer", { folder: npcs }));
+		await newBattlefield();
+		expect(asked.context.sections.map(drawn)).toEqual([["battlefield.world", [], [["NPCs", ["Maud", "Modest steed", "Seer"]]]]]);
+	});
+
 	it("lists the Company ticked, Squires under their Knight, and everybody else of the world to be fought", async () => {
 		const alys = knight("Alys");
 		const wat = knight("Wat", { system: { isSquire: true, serves: "Actor.Alys" } });

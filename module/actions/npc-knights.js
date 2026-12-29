@@ -9,7 +9,7 @@ import { findByRef } from "../rules/knight-refs.js";
 import { oncePerKey } from "../rules/queue.js";
 import { escapeHTML } from "../rules/text.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { findFlaggedFolder, flaggedFolder } from "./folders.js";
+import { NPC_FOLDER_FLAG, findFlaggedFolder, flaggedFolder } from "./folders.js";
 import { bookKnightItems } from "./knight-gear.js";
 import { COMPANY_KNIGHT_FLAG, worldKnights } from "./knights.js";
 import { kindSight, retinueSight } from "./knights-seen.js";
@@ -22,11 +22,9 @@ import { registerQuery } from "../queries.js";
  * the book's Knights is made into one for a part in the Realm, such as ruling
  * a Holding, rather than for a player. They're made as the Knight chooser
  * makes one, rolled with the Ruler Start's dice (p6), and kept in the Actors
- * directory's NPCs folder, apart from the Company.
+ * directory's NPCs folder, apart from the Company, each in a folder of their
+ * own there (knight-folders.js).
  */
-
-/** The flag that marks the Actors folder NPCs are kept in, so renaming or moving it is safe. */
-export const NPC_FOLDER_FLAG = "npcFolder";
 
 /** The world setup step that made the Referee's Knights from before into NPC Knights. */
 export const NPC_KNIGHTS_STEP = "npcKnightActors";
