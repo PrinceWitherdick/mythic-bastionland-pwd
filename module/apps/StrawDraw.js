@@ -9,7 +9,9 @@
  * one is plain to see beside the long ones.
  *
  * Plain DOM on the body, as the Phase banner is, since it is no window: it
- * can't be moved, and only the Referee can put it away while a draw is on.
+ * can't be moved, and only the Referee can put it away while a draw is on. With no
+ * Referee connected nobody can pull a straw or call the draw off, so each player
+ * may hide it on their own screen until one is back.
  */
 import { STRAWS_HOOK, STRAW_LIFT_HOOK, clearDraw, getDraw, mayPullHere, pullStraw, sendLift } from "../actions/straws.js";
 import { t } from "../chat/cards.js";
@@ -45,6 +47,9 @@ let shown = null;
 
 /** @type {string|null} An ended draw this user has put away, so it isn't shown to them again. */
 let putAway = null;
+
+/** @type {string|null} A draw this player has hidden while no Referee is connected, shown again once one is. */
+let hidden = null;
 
 /** @type {{slot: number, node: HTMLElement, grip: HTMLElement, pointer: number, x: number, y: number, unit: number, sin: number, cos: number}|null} The straw in hand. */
 let held = null;
@@ -239,10 +244,19 @@ function pulledNode({ short, drawer }) {
 	return node;
 }
 
-/** The Referee's button, or a player's once the draw has ended. */
+/** @returns {boolean} Whether a Referee is connected, without whom a draw can't go on. */
+const refereeHere = () => Boolean(game.users?.activeGM);
+
+/** The Referee's button, or a player's once the draw has ended or while there's no Referee to go on with it. */
 function actionButtons(draw) {
 	if (game.user.isGM) return [button(t(draw.ended ? "straws.close" : "straws.callOff"), "fa-solid fa-xmark", () => clearDraw())];
-	if (!draw.ended) return [];
+	if (!draw.ended) {
+		if (refereeHere()) return [];
+		return [button(t("straws.hide"), "fa-solid fa-eye-slash", () => {
+			hidden = draw.id;
+			closeStrawDraw();
+		})];
+	}
 	return [button(t("straws.close"), "fa-solid fa-xmark", () => {
 		putAway = draw.id;
 		closeStrawDraw();
@@ -363,8 +377,8 @@ export function closeStrawDraw() {
 function onDraw(draw) {
 	clearTimeout(leaving);
 	leaving = null;
-	if (!draw || (draw.ended && putAway === draw.id)) {
-		if (!draw) putAway = null;
+	if (!draw || (draw.ended && putAway === draw.id) || (hidden === draw.id && !refereeHere())) {
+		if (!draw) putAway = hidden = null;
 		closeStrawDraw();
 		return;
 	}
@@ -402,9 +416,22 @@ function onLift({ id, slot, lift }) {
 	setLift(node, Math.min(Math.max(lift, 0), STRAW_SIZES.take));
 }
 
+/**
+ * Somebody has connected or gone. A draw hidden for want of a Referee comes back
+ * with one; a card still up is given its Hide button, or has it taken away,
+ * with nothing else on it drawn again, since a straw may be in hand.
+ */
+function onUserConnected() {
+	if (hidden && refereeHere()) {
+		hidden = null;
+		onDraw(getDraw());
+	} else if (shown) parts.actions.replaceChildren(...actionButtons(shown));
+}
+
 /** Show a draw whenever there is one, on this screen. Called once the game is ready. */
 export function showStrawDraw() {
 	Hooks.on(STRAWS_HOOK, onDraw);
 	Hooks.on(STRAW_LIFT_HOOK, onLift);
+	Hooks.on("userConnected", onUserConnected);
 	onDraw(getDraw());
 }

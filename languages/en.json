@@ -4801,6 +4801,7 @@
       },
       "callOff": "Call It Off",
       "close": "Put the Cup Away",
+      "hide": "Hide Until the Referee Is Back",
       "start": {
         "who": "Who draws? Each Knight ticked is called upon in a random order to pull a straw from the cup, until someone pulls the short straw.",
         "hint": "Agree aloud what the short straw means before you start.",

@@ -64,7 +64,7 @@ When the Company has to settle who is stuck with something, such as the night wa
 4. **Each straw pulled stands beside the cup at its full length.** The draw ends when someone pulls the short one, and a card in chat records who it was, their name large in a red band.
 
 - **You can pull for anyone.** If a player is away, drag a straw yourself on their Knight's turn.
-- **Call It Off** ends a draw early, with no card. Starting Draw Straws again while a draw is under way offers to call that one off first. Once a draw has ended, **Put the Cup Away** clears the cup from every screen. A player can put it away on their own screen too.
+- **Call It Off** ends a draw early, with no card. Starting Draw Straws again while a draw is under way offers to call that one off first. Once a draw has ended, **Put the Cup Away** clears the cup from every screen. A player can put it away on their own screen too. If the Referee drops out in the middle of a draw, each player can press **Hide Until the Referee Is Back**; the cup comes back when a Referee does.
 - From the keyboard, Tab to a straw and press Enter or Space to take it.
 - A browser that loads or reloads in the middle of a draw joins it where it stands.
 

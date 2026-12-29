@@ -67,8 +67,9 @@ let head = null;
  * @param {object} [options]
  * @param {string|null} [options.cupHeight] The cup's height as the page's stylesheets have it: "" without the
  *   card's own stylesheet loaded, or null where styles can't be read at all.
+ * @param {boolean} [options.referee] Whether a Referee is connected.
  */
-function installWorld({ isGM = false, now = draw(), cupHeight = "9rem" } = {}) {
+function installWorld({ isGM = false, now = draw(), cupHeight = "9rem", referee = true } = {}) {
 	body = fakeElement("body");
 	head = fakeElement("head");
 	kept = now;
@@ -77,7 +78,7 @@ function installWorld({ isGM = false, now = draw(), cupHeight = "9rem" } = {}) {
 	if (cupHeight !== null) globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => (name === "--h" ? cupHeight : "") });
 	globalThis.foundry = { utils: { escapeHTML: (text) => text } };
 	globalThis.Hooks = { on: (name, handler) => { hooks[name] = handler; } };
-	globalThis.game = { user: { isGM } };
+	globalThis.game = { user: { isGM }, users: { activeGM: referee ? { id: "gm" } : null } };
 	showStrawDraw();
 	return body.children[0] ?? null;
 }
@@ -498,7 +499,7 @@ describe("putting the cup away", () => {
 	const ended = () => draw({ straws: [{ by: 0, short: true }, null, null], ended: true });
 	const button = (root) => root.one("bastionland-straws__actions").children[0];
 
-	it("gives a player no way to put it away during a draw", () => {
+	it("gives a player no way to put it away during a draw, while a Referee is there", () => {
 		const root = installWorld();
 		expect(root.one("bastionland-straws__actions").children).toHaveLength(0);
 	});
@@ -528,6 +529,48 @@ describe("putting the cup away", () => {
 		// The next draw comes up as any does.
 		hooks.strawDraw(draw({ id: "draw2" }));
 		expect(body.children).toHaveLength(1);
+	});
+
+	/** A Referee connects, or the last of them goes. */
+	const refereeIs = (here) => {
+		game.users.activeGM = here ? { id: "gm" } : null;
+		hooks.userConnected({ isGM: true }, here);
+	};
+
+	// Nobody can pull a straw or call the draw off then, and the wash covers everything, after a reload too.
+	it("lets a player hide a draw left with no Referee, on their own screen, until one is back", () => {
+		const root = installWorld({ referee: false });
+		expect(button(root).children[1].textContent).toBe("straws.hide");
+		button(root).listeners.click();
+		expect(clearDraw).not.toHaveBeenCalled();
+		expect(body.children).toHaveLength(0);
+		// Another player coming or going brings nothing back.
+		hooks.userConnected({ isGM: false }, true);
+		hooks.strawDraw(draw());
+		expect(body.children).toHaveLength(0);
+		refereeIs(true);
+		expect(body.children).toHaveLength(1);
+		expect(body.children[0].one("bastionland-straws__actions").children).toHaveLength(0);
+	});
+
+	it("offers that as the Referee goes and takes it away as they return, leaving a straw in hand", () => {
+		const root = installWorld();
+		const straw = strawAt(root, 1);
+		press(straw);
+		moveTo(straw, 470);
+		refereeIs(false);
+		expect(button(root).children[1].textContent).toBe("straws.hide");
+		expect(strawAt(root, 1)).toBe(straw);
+		expect(liftOf(straw)).toBeCloseTo(0.1, 3);
+		refereeIs(true);
+		expect(root.one("bastionland-straws__actions").children).toHaveLength(0);
+	});
+
+	it("brings nothing back where the hidden draw was called off meanwhile", () => {
+		button(installWorld({ referee: false })).listeners.click();
+		kept = null;
+		refereeIs(true);
+		expect(body.children).toHaveLength(0);
 	});
 
 	it("draws every glyph so a screen reader passes over it", () => {
