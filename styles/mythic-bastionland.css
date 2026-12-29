@@ -3408,6 +3408,40 @@ a.button:focus:not(:focus-visible) {
 	margin-bottom: 0.75rem;
 }
 
+/* The Attack dialog, in two columns so it's half as tall: what's fought with and how the turn stands
+   on the left, what's added to this one blow on the right. Each column is as tall as it needs, and a
+   window drawn too narrow for both stacks them. */
+.bastionland-attack__columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	align-items: start;
+	gap: 0.5rem 1rem;
+}
+
+.bastionland-attack__column {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+/* The browser sets a fieldset in by 2px, off the edges of the boxes over and under it. */
+.bastionland-dialog .bastionland-attack fieldset {
+	min-inline-size: 0;
+	margin: 0;
+}
+
+/* A label of a few words beside a short box, as Improvised weapon's is, and one set in under the tick
+   it belongs to: it keeps its one line, and the box takes what's left. */
+.bastionland-dialog .bastionland-attack :is(.bastionland-attack__improvised, .bastionland-check--nested) > label {
+	flex: none;
+}
+
+.bastionland-dialog .bastionland-attack :is(.bastionland-attack__improvised, .bastionland-check--nested) > .form-fields {
+	flex: 1 1 5rem;
+	min-width: 0;
+}
+
 /* The Attack dialog's fold of what seldom comes up: a quiet line until opened. */
 .bastionland-attack__more > summary {
 	color: var(--bastionland-ink-soft);
@@ -3417,6 +3451,14 @@ a.button:focus:not(:focus-visible) {
 
 .bastionland-attack__more[open] > summary {
 	margin-bottom: 0.3rem;
+}
+
+/* Opened, its boxes run across in as many columns as the window has room for. */
+.bastionland-attack__rare {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	align-items: center;
+	gap: 0.25rem 1rem;
 }
 
 /* The Landmarks in the Domain's lands, one to a line under the sentence that leads into them. */

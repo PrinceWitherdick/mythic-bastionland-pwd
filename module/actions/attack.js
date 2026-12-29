@@ -53,6 +53,7 @@ import { leaderCandidates } from "./leading.js";
 import { structureHarm } from "../rules/structures.js";
 import { causedBy } from "./ledger.js";
 import { isKnight } from "../rules/knight-types.js";
+import { titleKnightType } from "../rules/creation.js";
 import { EXERT_FLAG, KNIGHTLY_GRIND_SETTING } from "../rules/knightly-grind.js";
 import { ruleFlag } from "../blog-setting.js";
 import { handsLeft } from "./scars.js";
@@ -979,6 +980,21 @@ function watchWielding(dialog, actor, sources, marks, aim, { mount, leaders }) {
 }
 
 /**
+ * Offer to keep the bonus dice for the rest of the fight only once some are
+ * typed: with none, there's nothing to keep, and the box would be one more to read.
+ * @param {foundry.applications.api.DialogV2} dialog
+ */
+function offerKeepWithBonus(dialog) {
+	const form = dialog.element?.querySelector?.("form");
+	const bonus = form?.querySelector("input[name='bonus']");
+	const keep = form?.querySelector("[data-keep-bonus]");
+	if (!bonus || !keep) return;
+	const show = () => (keep.hidden = !bonus.value.trim());
+	bonus.addEventListener("input", show);
+	show();
+}
+
+/**
  * Which weapons the dialog opens ticked: the ones this actor last rolled with,
  * and the hardest-hitting of anything they've taken up since. A remembered set
  * that can't be held together any more — a shield beside a weapon since made
@@ -1123,6 +1139,8 @@ function whyCantAttack(actor) {
  */
 function attackDialogContext({ actor, joining, sources, armed, wielded, remembered, ticks, individuals, mounted, duel, mount, chargeBarred, startsImpaired, marks, aimedAt, said, spearwall, weaknesses, offers, sides, lasting, combatant, warband, leaders }) {
 	const { conditions } = actor.system;
+	// The Knight they are, a player's or the Referee's: nothing for a Squire, or anybody who is no Knight.
+	const knightType = titleKnightType(actor.system);
 	return {
 		// Who the blow is at, said before it's rolled.
 		aim: aimLine(aimedAt),
@@ -1141,6 +1159,9 @@ function attackDialogContext({ actor, joining, sources, armed, wielded, remember
 		// Worn or wielded, but broken or all used up, so not offered.
 		unavailable: unavailableNames(armed),
 		moved: movedThisTurn(actor),
+		// Beginning the turn engaged sets aside only a purely ranged weapon (p10), so only somebody
+		// offered one is asked whether they did.
+		ranged: sources.some((item) => item.system.ranged),
 		// Read off the world rather than remembered, so it follows the steed.
 		mounted,
 		// A sparring bout says so, since its Damage is shaken off afterwards (p188).
@@ -1173,6 +1194,9 @@ function attackDialogContext({ actor, joining, sources, armed, wielded, remember
 		// The fold of what seldom comes up opens on its own where a tick in it was remembered,
 		// or a remembered charge, which runs onto the spearwall in it (p10), opens ticked.
 		moreOpen: ticks.confined || spearwall || Boolean(mount && !chargeBarred && ticks.chargeChecked),
+		// Whose the Abilities are, over their box: a Knight's own comes with the Knight they are, so it's
+		// plain where a die such as Punitive Stroke's comes from.
+		abilityLegend: knightType ? t("attack.abilityOf", { type: knightType }) : t("attack.ability"),
 		abilityOffers: offers.map((offer) => ({
 			id: offer.id,
 			label: t("attack.useAbility", {
@@ -1414,8 +1438,11 @@ async function planAttack(actor, joining = null, { weapon = null } = {}) {
 					startsImpaired, marks, aimedAt, said, spearwall, weaknesses, offers, sides, lasting, combatant, warband, leaders
 				}),
 				ok: { label: t(joining ? "attack.joinRoll" : "attack.roll"), icon: "fa-solid fa-dice" },
+				// Wide enough for its two columns side by side; drawn narrower, they stack.
+				position: { width: 660 },
 				render: (_event, dialog) => {
 					if (prefill) refillAttackForm(dialog, prefill);
+					offerKeepWithBonus(dialog);
 					watchWielding(dialog, actor, sources, marks, aim, { mount, leaders });
 					// A joined Attack's targets are its card's; a blow of one's own follows the targeting, or the duel while it's ticked.
 					if (!joining) stopFollowingAim = followAim(dialog, duel);

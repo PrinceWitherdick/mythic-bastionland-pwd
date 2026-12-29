@@ -14,16 +14,19 @@ A Slain or Mortally Wounded Knight can't Attack; you're told why. Nobody can Att
 
 ### The Attack dialog
 
+The dialog stands in two columns: what you fight with and how your turn stands on the left, what you add to this one blow on the right. Hover a tick, or the name beside a box or a list, for what it does.
+
 - **Weapons and shields** lists everything you wear or wield, each with its dice and tags. Tick the ones this blow uses. Broken or used-up weapons are left out and named under the list. The dialog refuses an impossible grip (two Hefty items, a Long weapon with anything else, more than two hands' worth) and says why. A Knight who has lost an arm to a Scar holds fewer items, and no Long weapon, until the next Season.
-- **Improvised weapon**, under the list: for a barrel, a stool or anything else grabbed and swung or thrown. Type what it is and the die the Referee rules for it, such as `barrel d8`. It counts as a weapon, so the blow isn't unarmed, and its name shows on the card. Clear the box to fight with nothing.
+- **Improvised weapon**, at the foot of the list: for a barrel, a stool or anything else grabbed and swung or thrown. Type what it is and the die the Referee rules for it, such as `barrel d8`. It counts as a weapon, so the blow isn't unarmed, and its name shows on the card. Clear the box to fight with nothing.
 - A **specialist** weapon has a second tick under it: tick it when the situation it's made for comes up, to add its die.
-- **This turn**: **Moved this turn** (ticked for you when your Token has moved this turn in a Combat), **Began the turn engaged in melee**, and **Mounted**. Hover each for what it changes.
+- **This turn**: **Moved this turn** (ticked for you when your Token has moved this turn in a Combat) and **Mounted**. **Began the turn engaged in melee** joins them only while you carry a ranged weapon, since all it does is set that weapon aside.
 - **Charging on (your steed) at enemies on foot** appears when you ride a steed: tick it to add its trample. It is greyed out when nobody targeted is on foot. An NPC with a mount among its own attacks, such as the Knights Warband's charger, has the same tick.
-- **Bonus dice**: type extra dice the Referee gives you, such as `d8`, or several as `d6, d12`. In a Combat you can tick **Keep the bonus dice for the rest of the fight**.
+- **Declared for this blow**, the right-hand column, holds what you add to this one blow: bonus dice and Smite.
+- **Bonus dice**: type extra dice the Referee gives you, such as `d8`, or several as `d6, d12`. In a Combat, **Keep them for the rest of the fight** appears under the box once dice are typed.
 - **Smite**: pick **Smite for +d12**, **Blast**, or **Smite for a lasting mark**. The VIG Save is made when you roll. The menu is greyed out while you're Fatigued or Impaired.
-- **Declared for this blow** lists what your Ability can lend this one blow. One with limited uses comes unticked and spends a use when you tick it. One that fits only some blows comes unticked too: tick it for the blows it fits. One made only for a ranged Attack, a melee Attack with a shield, or a melee Attack without moving is refused for any other blow.
+- **Your Knight's Ability** has a box of its own under that, headed with the Knight you are, such as **True Knight's Ability**, so it's plain where its die comes from. Each Ability there is a tick named for what it lends. One with limited uses comes unticked and spends a use when you tick it. One that fits only some blows comes unticked too: tick it for the blows it fits. One made only for a ranged Attack, a melee Attack with a shield, or a melee Attack without moving is refused for any other blow.
 - **Wait for allies to join before rolling**: nothing is rolled yet. A card waits for the others attacking the same target to bring their dice, and then they all roll together. See [Gathering before the roll](#gathering-before-the-roll).
-- **More for this blow** (folded): **In a confined space**, **Charged a spearwall this turn**, and anything else to declare. When a target stands on the map in a line of three or more with spears, the dialog says so, and ticking your charge ticks the spearwall too. Untick it if they've formed no wall.
+- **Confined, a spearwall, and more to declare** (folded, under the columns): **In a confined space**, **Charged a spearwall this turn**, and anything else to declare. When a target stands on the map in a line of three or more with spears, the dialog says so, and ticking your charge ticks the spearwall too. Untick it if they've formed no wall.
 - A foe's known weakness, a die you keep for the fight, and a Gambit that has Impaired you show as their own lines.
 
 The dialog remembers, per character, the weapons you ticked, your specialist ticks, the situation boxes and **Wait for allies**, and opens on them next time. Bonus dice and Smite are never remembered: each is for one blow.

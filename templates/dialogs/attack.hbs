@@ -1,4 +1,4 @@
-<div class="bastionland-dialog__body">
+<div class="bastionland-dialog__body bastionland-attack">
 	<p class="bastionland-dialog__aim" data-attack-aim>{{aim}}</p>
 
 	{{#if duel}}
@@ -16,218 +16,232 @@
 	</ul>
 	{{/if}}
 
-	<fieldset>
-		<legend>{{localize "bastionland.attack.weapons"}}</legend>
-		{{#each sources}}
-		<label class="bastionland-check">
-			<input type="checkbox" name="source.{{id}}" {{checked checked}}>
-			<span class="bastionland-check__label">{{name}}</span>
-			<span class="bastionland-tag">{{tags}}</span>
-		</label>
-		{{#if specialist}}
-		<label class="bastionland-check bastionland-check--nested" data-tooltip="{{localize 'bastionland.attack.specialistHint'}}">
-			<input type="checkbox" name="specialist.{{id}}" {{checked specialistChecked}}>
-			<span class="bastionland-check__label">{{specialist}}</span>
-		</label>
-		{{/if}}
-		{{else}}
-		<p class="hint">{{localize "bastionland.attack.noWeapons"}}</p>
-		{{/each}}
-		{{!-- What the weapons ticked together can't do, such as more than two hands hold, said beside their boxes. --}}
-		<ul class="bastionland-dialog__problems" data-weapon-problems hidden></ul>
-		{{!-- Something grabbed and swung, whose die the Referee rules (p194): a weapon, so not unarmed (p10).
-		     The words typed beside its die name it on the card. --}}
-		<div class="form-group">
-			<label for="bastionland-attack-improvised">{{localize "bastionland.attack.improvised"}}</label>
-			<div class="form-fields">
-				<input id="bastionland-attack-improvised" type="text" name="improvised" placeholder="{{localize 'bastionland.attack.improvisedPlaceholder'}}" autocomplete="off">
-			</div>
-			<p class="hint">{{localize "bastionland.attack.improvisedHint"}}</p>
-		</div>
-		{{#if unavailable}}
-		<p class="hint">{{unavailable}}</p>
-		{{/if}}
-	</fieldset>
+	{{!-- Two columns: what's fought with and how the turn stands, then what's added to this one blow.
+	     What a box is for is said as its name is pointed at, so the window stays short. --}}
+	<div class="bastionland-attack__columns">
+		<div class="bastionland-attack__column">
+			<fieldset>
+				<legend>{{localize "bastionland.attack.weapons"}}</legend>
+				{{#each sources}}
+				<label class="bastionland-check">
+					<input type="checkbox" name="source.{{id}}" {{checked checked}}>
+					<span class="bastionland-check__label">{{name}}</span>
+					<span class="bastionland-tag">{{tags}}</span>
+				</label>
+				{{#if specialist}}
+				<label class="bastionland-check bastionland-check--nested" data-tooltip="{{localize 'bastionland.attack.specialistHint'}}">
+					<input type="checkbox" name="specialist.{{id}}" {{checked specialistChecked}}>
+					<span class="bastionland-check__label">{{specialist}}</span>
+				</label>
+				{{/if}}
+				{{else}}
+				<p class="hint">{{localize "bastionland.attack.noWeapons"}}</p>
+				{{/each}}
+				{{!-- What the weapons ticked together can't do, such as more than two hands hold, said beside their boxes. --}}
+				<ul class="bastionland-dialog__problems" data-weapon-problems hidden></ul>
+				{{!-- Something grabbed and swung, whose die the Referee rules (p194): a weapon, so not unarmed (p10).
+				     The words typed beside its die name it on the card. --}}
+				<div class="form-group bastionland-attack__improvised">
+					<label for="bastionland-attack-improvised" data-tooltip="{{localize 'bastionland.attack.improvisedHint'}}">{{localize "bastionland.attack.improvised"}}</label>
+					<div class="form-fields">
+						<input id="bastionland-attack-improvised" type="text" name="improvised" placeholder="{{localize 'bastionland.attack.improvisedPlaceholder'}}" autocomplete="off">
+					</div>
+				</div>
+				{{#if unavailable}}
+				<p class="hint">{{unavailable}}</p>
+				{{/if}}
+			</fieldset>
 
-	<fieldset>
-		<legend>{{localize "bastionland.attack.situation"}}</legend>
-		<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.movedHint'}}">
-			<input type="checkbox" name="moved" {{checked moved}}>
-			<span class="bastionland-check__label">{{localize "bastionland.attack.moved"}}</span>
-		</label>
-		<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.engagedHint'}}">
-			<input type="checkbox" name="engaged" {{checked engaged}}>
-			<span class="bastionland-check__label">{{localize "bastionland.attack.engaged"}}</span>
-		</label>
-		<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.mountedHint'}}">
-			<input type="checkbox" name="mounted" {{checked mounted}}>
-			<span class="bastionland-check__label">{{localize "bastionland.attack.mounted"}}</span>
-		</label>
-		{{#if charge}}
-		{{!-- A steed tramples only enemies on foot (p10), so a charge at riders alone has nothing to add. --}}
-		<label class="bastionland-check" data-tooltip="{{#if chargeBarred}}{{chargeBarred}}{{else}}{{localize 'bastionland.attack.chargeHint'}}{{/if}}">
-			<input type="checkbox" name="charge" {{#if chargeBarred}}disabled{{else}}{{checked chargeChecked}}{{/if}}>
-			<span class="bastionland-check__label">{{charge}}</span>
-		</label>
-		{{/if}}
-		{{#if exhausted}}
-		<p class="hint">{{localize "bastionland.conditions.exhausted.hint"}}</p>
-		{{/if}}
-		{{#if impaired}}
-		<p class="hint">{{localize "bastionland.attack.impaired"}}</p>
-		{{/if}}
-	</fieldset>
+			<fieldset>
+				<legend>{{localize "bastionland.attack.situation"}}</legend>
+				<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.movedHint'}}">
+					<input type="checkbox" name="moved" {{checked moved}}>
+					<span class="bastionland-check__label">{{localize "bastionland.attack.moved"}}</span>
+				</label>
+				{{!-- All it changes is a purely ranged weapon, set aside (p10): asked only of somebody who has one. --}}
+				{{#if ranged}}
+				<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.engagedHint'}}">
+					<input type="checkbox" name="engaged" {{checked engaged}}>
+					<span class="bastionland-check__label">{{localize "bastionland.attack.engaged"}}</span>
+				</label>
+				{{/if}}
+				<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.mountedHint'}}">
+					<input type="checkbox" name="mounted" {{checked mounted}}>
+					<span class="bastionland-check__label">{{localize "bastionland.attack.mounted"}}</span>
+				</label>
+				{{#if charge}}
+				{{!-- A steed tramples only enemies on foot (p10), so a charge at riders alone has nothing to add. --}}
+				<label class="bastionland-check" data-tooltip="{{#if chargeBarred}}{{chargeBarred}}{{else}}{{localize 'bastionland.attack.chargeHint'}}{{/if}}">
+					<input type="checkbox" name="charge" {{#if chargeBarred}}disabled{{else}}{{checked chargeChecked}}{{/if}}>
+					<span class="bastionland-check__label">{{charge}}</span>
+				</label>
+				{{/if}}
+				{{#if exhausted}}
+				<p class="hint">{{localize "bastionland.conditions.exhausted.hint"}}</p>
+				{{/if}}
+				{{#if impaired}}
+				<p class="hint">{{localize "bastionland.attack.impaired"}}</p>
+				{{/if}}
+			</fieldset>
+		</div>
+
+		<div class="bastionland-attack__column">
+			<fieldset>
+				<legend>{{localize "bastionland.attack.declared"}}</legend>
+				{{!-- A foe's weakness the Knights have learned gives every Attack that uses it a die (p188). --}}
+				{{#each weaknesses}}
+				<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.weaknessHint'}}">
+					<input type="checkbox" name="weakness.{{index}}" checked>
+					<span class="bastionland-check__label">{{label}}</span>
+				</label>
+				{{/each}}
+				{{!-- Dice kept for the rest of the fight, as an Ability may give them. Untick one to leave it out of this blow. --}}
+				{{#each lasting}}
+				<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.lastingHint'}}">
+					<input type="checkbox" name="lasting.{{index}}" checked>
+					<span class="bastionland-check__label">{{label}}</span>
+				</label>
+				{{/each}}
+
+				<div class="form-group">
+					<label for="bastionland-attack-bonus" data-tooltip="{{localize 'bastionland.attack.bonusHint'}}">{{localize "bastionland.attack.bonus"}}</label>
+					<div class="form-fields">
+						<input id="bastionland-attack-bonus" type="text" name="bonus" placeholder="d8" autocomplete="off">
+					</div>
+				</div>
+				{{!-- Only in a Combat is there a rest of the fight to keep them for, and only once some are typed
+				     is there anything to keep: it shows as they are (offerKeepWithBonus). --}}
+				{{#if canKeep}}
+				<label class="bastionland-check bastionland-check--nested" data-keep-bonus hidden data-tooltip="{{localize 'bastionland.attack.keepBonusHint'}}">
+					<input type="checkbox" name="keepBonus">
+					<span class="bastionland-check__label">{{localize "bastionland.attack.keepBonus"}}</span>
+				</label>
+				{{/if}}
+
+				{{!-- Only somebody who knows the Feat is offered it; a Fatigued or Impaired one sees why they can't. --}}
+				{{#if smiteKnown}}
+				<div class="form-group">
+					<label for="bastionland-attack-smite" data-tooltip="{{localize 'bastionland.attack.smiteHint'}}">{{localize "bastionland.feats.smite.name"}}</label>
+					<div class="form-fields">
+						<select id="bastionland-attack-smite" name="smite" {{disabled smiteDisabled}}>
+							<option value="">—</option>
+							<option value="d12">{{localize "bastionland.attack.smite"}}</option>
+							<option value="blast">{{localize "bastionland.attack.blast"}}</option>
+							<option value="mark">{{localize "bastionland.attack.smiteMark"}}</option>
+						</select>
+					</div>
+				</div>
+				{{/if}}
+
+				{{!-- What a Knight paid to Exert for: one Gambit of this Attack counts as Strong (actions/knightly-grind.js). --}}
+				{{#if exerted}}
+				<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.exertHint'}}">
+					<input type="checkbox" name="exert" checked>
+					<span class="bastionland-check__label">{{localize "bastionland.attack.exert"}}</span>
+				</label>
+				{{/if}}
+
+				{{!-- A Strange Knight's own Feat for an Attack, in Smite's place (actions/strange-knights.js). --}}
+				{{#if strangeFeat}}
+				<label class="bastionland-check" data-tooltip="{{strangeFeat.hint}}">
+					<input type="checkbox" name="strange" {{disabled strangeFeat.disabled}}>
+					<span class="bastionland-check__label">{{strangeFeat.label}}</span>
+				</label>
+				{{/if}}
+
+				{{#if warband}}
+				{{!-- Ticked when everybody targeted is an individual, rather than a Warband, a swarm or a structure (p11). --}}
+				<label class="bastionland-check"{{#if againstIndividualsTip}} data-tooltip="{{againstIndividualsTip}}"{{/if}}>
+					<input type="checkbox" name="againstIndividuals" {{checked againstIndividuals}}>
+					<span class="bastionland-check__label">{{localize "bastionland.attack.againstIndividuals"}}</span>
+				</label>
+				<p class="hint">{{localize "bastionland.attack.againstIndividualsHint"}}</p>
+
+				<div class="form-group">
+					<label for="bastionland-attack-leader" data-tooltip="{{localize 'bastionland.attack.leaderHint'}}">{{localize "bastionland.attack.leader"}}</label>
+					<div class="form-fields">
+						<select id="bastionland-attack-leader" name="leader">
+							<option value="">{{localize "bastionland.attack.leaderNone"}}</option>
+							{{#each leaders}}
+							<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+							{{/each}}
+						</select>
+					</div>
+				</div>
+				{{/if}}
+			</fieldset>
+
+			{{!-- What an Ability lends this one blow, named for it, in a box headed with whose it is:
+			     a Knight's own, by the Knight they are. Never carried to the next. --}}
+			{{#if abilityOffers.length}}
+			<fieldset>
+				<legend>{{abilityLegend}}</legend>
+				{{#each abilityOffers}}
+				<label class="bastionland-check" data-tooltip="{{hint}}">
+					<input type="checkbox" name="ability.{{id}}" {{checked checked}}>
+					<span class="bastionland-check__label">{{label}}</span>
+				</label>
+				{{#if effects.length}}
+				{{!-- What a Wound from it does, picked before the blow (p166). --}}
+				<div class="form-group bastionland-check--nested">
+					<label for="bastionland-attack-effect-{{id}}">{{localize "bastionland.attack.onWoundPick"}}</label>
+					<div class="form-fields">
+						<select id="bastionland-attack-effect-{{id}}" name="effect.{{id}}">
+							{{#each effects}}
+							<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+							{{/each}}
+						</select>
+					</div>
+				</div>
+				{{/if}}
+				{{/each}}
+			</fieldset>
+			{{/if}}
+
+			{{!-- Everybody attacking the same target rolls at the same time (p8): nothing rolls until the allies have joined. --}}
+			{{#if canWait}}
+			<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.waitHint'}}">
+				<input type="checkbox" name="wait" {{checked wait}}>
+				<span class="bastionland-check__label">{{localize "bastionland.attack.wait"}}</span>
+			</label>
+			{{/if}}
+		</div>
+	</div>
 
 	<ul class="bastionland-dialog__problems" data-wielding-problems hidden></ul>
-
-	{{!-- A foe's weakness the Knights have learned gives every Attack that uses it a die (p188). --}}
-	{{#each weaknesses}}
-	<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.weaknessHint'}}">
-		<input type="checkbox" name="weakness.{{index}}" checked>
-		<span class="bastionland-check__label">{{label}}</span>
-	</label>
-	{{/each}}
-
-	<div class="form-group">
-		<label for="bastionland-attack-bonus">{{localize "bastionland.attack.bonus"}}</label>
-		<div class="form-fields">
-			<input id="bastionland-attack-bonus" type="text" name="bonus" placeholder="d8" autocomplete="off">
-		</div>
-		<p class="hint">{{localize "bastionland.attack.bonusHint"}}</p>
-	</div>
-	{{!-- Dice kept for the rest of the fight, as an Ability may give them. Untick one to leave it out of this blow. --}}
-	{{#each lasting}}
-	<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.lastingHint'}}">
-		<input type="checkbox" name="lasting.{{index}}" checked>
-		<span class="bastionland-check__label">{{label}}</span>
-	</label>
-	{{/each}}
-	{{!-- Only in a Combat is there a rest of the fight to keep them for. --}}
-	{{#if canKeep}}
-	<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.keepBonusHint'}}">
-		<input type="checkbox" name="keepBonus">
-		<span class="bastionland-check__label">{{localize "bastionland.attack.keepBonus"}}</span>
-	</label>
-	{{/if}}
-
-	{{!-- Only somebody who knows the Feat is offered it; a Fatigued or Impaired one sees why they can't. --}}
-	{{#if smiteKnown}}
-	<div class="form-group">
-		<label for="bastionland-attack-smite">{{localize "bastionland.feats.smite.name"}}</label>
-		<div class="form-fields">
-			<select id="bastionland-attack-smite" name="smite" {{disabled smiteDisabled}}>
-				<option value="">—</option>
-				<option value="d12">{{localize "bastionland.attack.smite"}}</option>
-				<option value="blast">{{localize "bastionland.attack.blast"}}</option>
-				<option value="mark">{{localize "bastionland.attack.smiteMark"}}</option>
-			</select>
-		</div>
-		<p class="hint">{{localize "bastionland.attack.smiteHint"}}</p>
-	</div>
-	{{/if}}
-
-	{{!-- What a Knight paid to Exert for: one Gambit of this Attack counts as Strong (actions/knightly-grind.js). --}}
-	{{#if exerted}}
-	<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.exertHint'}}">
-		<input type="checkbox" name="exert" checked>
-		<span class="bastionland-check__label">{{localize "bastionland.attack.exert"}}</span>
-	</label>
-	{{/if}}
-
-	{{!-- A Strange Knight's own Feat for an Attack, in Smite's place (actions/strange-knights.js). --}}
-	{{#if strangeFeat}}
-	<label class="bastionland-check" data-tooltip="{{strangeFeat.hint}}">
-		<input type="checkbox" name="strange" {{disabled strangeFeat.disabled}}>
-		<span class="bastionland-check__label">{{strangeFeat.label}}</span>
-	</label>
-	{{/if}}
-
-	{{!-- What an Ability lends this one blow, named for it. Never carried to the next. --}}
-	{{#if abilityOffers.length}}
-	<fieldset>
-		<legend>{{localize "bastionland.attack.declared"}}</legend>
-		{{#each abilityOffers}}
-		<label class="bastionland-check" data-tooltip="{{hint}}">
-			<input type="checkbox" name="ability.{{id}}" {{checked checked}}>
-			<span class="bastionland-check__label">{{label}}</span>
-		</label>
-		{{#if effects.length}}
-		{{!-- What a Wound from it does, picked before the blow (p166). --}}
-		<div class="form-group bastionland-check--nested">
-			<label for="bastionland-attack-effect-{{id}}">{{localize "bastionland.attack.onWoundPick"}}</label>
-			<div class="form-fields">
-				<select id="bastionland-attack-effect-{{id}}" name="effect.{{id}}">
-					{{#each effects}}
-					<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-					{{/each}}
-				</select>
-			</div>
-		</div>
-		{{/if}}
-		{{/each}}
-	</fieldset>
-	{{/if}}
-
-	{{!-- Everybody attacking the same target rolls at the same time (p8): nothing rolls until the allies have joined. --}}
-	{{#if canWait}}
-	<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.waitHint'}}">
-		<input type="checkbox" name="wait" {{checked wait}}>
-		<span class="bastionland-check__label">{{localize "bastionland.attack.wait"}}</span>
-	</label>
-	{{/if}}
 
 	{{!-- What seldom comes up, folded away: open as it's drawn where a remembered tick is in it. --}}
 	<details class="bastionland-attack__more" {{#if moreOpen}}open{{/if}}>
 		<summary>{{localize "bastionland.attack.more"}}</summary>
-		<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.confinedHint'}}">
-			<input type="checkbox" name="confined" {{checked confined}}>
-			<span class="bastionland-check__label">{{localize "bastionland.attack.confined"}}</span>
-		</label>
-		<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.spearwallHint'}}">
-			<input type="checkbox" name="spearwall" {{#if spearwallFound}}data-found{{/if}} {{checked spearwall}}>
-			<span class="bastionland-check__label">{{localize "bastionland.attack.spearwall"}}</span>
-		</label>
-		{{#each declarations}}
-		<label class="bastionland-check" data-tooltip="{{hint}}">
-			<input type="checkbox" name="declare.{{key}}">
-			<span class="bastionland-check__label">{{label}}</span>
-		</label>
-		{{/each}}
-		{{#if woundEffects.length}}
-		{{!-- What a Wound does besides, one thing or none (p166). --}}
-		<div class="form-group">
-			<label for="bastionland-attack-on-wound">{{localize "bastionland.attack.onWoundPick"}}</label>
-			<div class="form-fields">
-				<select id="bastionland-attack-on-wound" name="declare.onWound">
-					<option value="">{{localize "bastionland.attack.onWoundNone"}}</option>
-					{{#each woundEffects}}
-					<option value="{{key}}">{{label}}</option>
-					{{/each}}
-				</select>
+		<div class="bastionland-attack__rare">
+			<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.confinedHint'}}">
+				<input type="checkbox" name="confined" {{checked confined}}>
+				<span class="bastionland-check__label">{{localize "bastionland.attack.confined"}}</span>
+			</label>
+			<label class="bastionland-check" data-tooltip="{{localize 'bastionland.attack.spearwallHint'}}">
+				<input type="checkbox" name="spearwall" {{#if spearwallFound}}data-found{{/if}} {{checked spearwall}}>
+				<span class="bastionland-check__label">{{localize "bastionland.attack.spearwall"}}</span>
+			</label>
+			{{#each declarations}}
+			<label class="bastionland-check" data-tooltip="{{hint}}">
+				<input type="checkbox" name="declare.{{key}}">
+				<span class="bastionland-check__label">{{label}}</span>
+			</label>
+			{{/each}}
+			{{#if woundEffects.length}}
+			{{!-- What a Wound does besides, one thing or none (p166). --}}
+			<div class="form-group">
+				<label for="bastionland-attack-on-wound">{{localize "bastionland.attack.onWoundPick"}}</label>
+				<div class="form-fields">
+					<select id="bastionland-attack-on-wound" name="declare.onWound">
+						<option value="">{{localize "bastionland.attack.onWoundNone"}}</option>
+						{{#each woundEffects}}
+						<option value="{{key}}">{{label}}</option>
+						{{/each}}
+					</select>
+				</div>
 			</div>
+			{{/if}}
 		</div>
-		{{/if}}
 	</details>
-
-	{{#if warband}}
-	{{!-- Ticked when everybody targeted is an individual, rather than a Warband, a swarm or a structure (p11). --}}
-	<label class="bastionland-check"{{#if againstIndividualsTip}} data-tooltip="{{againstIndividualsTip}}"{{/if}}>
-		<input type="checkbox" name="againstIndividuals" {{checked againstIndividuals}}>
-		<span class="bastionland-check__label">{{localize "bastionland.attack.againstIndividuals"}}</span>
-	</label>
-	<p class="hint">{{localize "bastionland.attack.againstIndividualsHint"}}</p>
-
-	<div class="form-group">
-		<label for="bastionland-attack-leader">{{localize "bastionland.attack.leader"}}</label>
-		<div class="form-fields">
-			<select id="bastionland-attack-leader" name="leader">
-				<option value="">{{localize "bastionland.attack.leaderNone"}}</option>
-				{{#each leaders}}
-				<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>
-				{{/each}}
-			</select>
-		</div>
-		<p class="hint">{{localize "bastionland.attack.leaderHint"}}</p>
-	</div>
-	{{/if}}
 </div>

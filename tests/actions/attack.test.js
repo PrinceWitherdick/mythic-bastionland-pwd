@@ -112,6 +112,53 @@ afterEach(() => {
 /** @returns {object} What the Attack dialog opened on. */
 const opened = () => inputDialog.mock.calls[0][0].context;
 
+describe("what the Attack dialog leaves out until it's wanted", () => {
+	it("asks whether the turn began engaged only where a purely ranged weapon is offered", async () => {
+		await attack(combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] }));
+		expect(opened().ranged).toBe(false);
+		inputDialog.mockClear();
+		await attack(combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8"), weapon("bow", "Bow", "d6", { ranged: true })] }));
+		expect(opened().ranged).toBe(true);
+	});
+
+	it("offers to keep the bonus dice only while some are typed", async () => {
+		const bonus = { value: "", addEventListener: (_event, listener) => (bonus.typed = listener) };
+		const keep = { hidden: true };
+		const form = { querySelector: (selector) => ({ "input[name='bonus']": bonus, "[data-keep-bonus]": keep })[selector] ?? null, addEventListener() {} };
+		inputDialog.mockImplementationOnce(async (options) => {
+			options.render(null, { element: { querySelector: (selector) => (selector === "form" ? form : null) } });
+			return null;
+		});
+		await attack(combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] }));
+		expect(keep.hidden).toBe(true);
+		bonus.value = "d8";
+		bonus.typed();
+		expect(keep.hidden).toBe(false);
+		bonus.value = "  ";
+		bonus.typed();
+		expect(keep.hidden).toBe(true);
+	});
+
+	it("heads the Abilities' box with the Knight they are, and plainly for anybody else", async () => {
+		const tal = combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] });
+		tal.system.knightType = "The True Knight";
+		await attack(tal);
+		expect(opened().abilityLegend).toBe("bastionland.attack.abilityOf");
+		inputDialog.mockClear();
+		tal.system.isSquire = true;
+		await attack(tal);
+		expect(opened().abilityLegend).toBe("bastionland.attack.ability");
+		inputDialog.mockClear();
+		await attack(combatant({ uuid: "Actor.brute", name: "Brute", items: [weapon("club", "Club", "d6")] }));
+		expect(opened().abilityLegend).toBe("bastionland.attack.ability");
+	});
+
+	it("opens wide enough for its two columns", async () => {
+		await attack(combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] }));
+		expect(inputDialog.mock.calls[0][0].position.width).toBeGreaterThanOrEqual(600);
+	});
+});
+
 describe("who the Attack dialog says the blow is at", () => {
 	const tal = () => combatant({ uuid: "Actor.tal", name: "Tal", type: "knight", items: [weapon("sword", "Sword", "d8")] });
 
