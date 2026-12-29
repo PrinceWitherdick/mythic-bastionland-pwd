@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { INK, PAGE_PAPER } from "../../module/rules/colour.js";
 import { holdingArmsBadge } from "../../module/rules/holding-arms.js";
 import { REALM_FLAG } from "../../module/rules/realm.js";
 import { hexAt, hexKey, realmGeometry } from "../../module/rules/realm-geometry.js";
@@ -64,7 +65,7 @@ class FakeBaseTexture {
 function fakeCanvas() {
 	const calls = [];
 	const context = new Proxy({}, {
-		get: (target, name) => (name in target ? target[name] : (...args) => calls.push([name, ...args])),
+		get: (target, name) => (name in target ? target[name] : (...args) => calls.push([name, ...args, ...(name === "fill" ? [target.fillStyle] : [])])),
 		set: (target, name, value) => { target[name] = value; return true; }
 	});
 	return { width: 0, height: 0, calls, getContext: () => context };
@@ -163,6 +164,18 @@ describe("drawHoldingArms", () => {
 		const image = source.calls.find(([name]) => name === "drawImage");
 		expect(image[1]).toBe("image:arms.webp");
 		expect(names.indexOf("drawImage")).toBeGreaterThan(names.indexOf("clip"));
+	});
+
+	it("lays paper under the arms, so what they leave unpainted isn't the border's ink", async () => {
+		const drawn = drawHoldingArms();
+		await finishLoads();
+		await drawn;
+		const { calls } = layer().children[0].children[0].texture.baseTexture.source;
+		const names = calls.map(([name]) => name);
+		const paper = names.lastIndexOf("fill");
+		expect(calls.filter(([name]) => name === "fill").map((call) => call.at(-1))).toEqual([INK, PAGE_PAPER]);
+		expect(paper).toBeGreaterThan(names.indexOf("clip"));
+		expect(paper).toBeLessThan(names.indexOf("drawImage"));
 	});
 
 	it("flies none in a hex the Fog of War hides, unless the Holdings show through it", async () => {

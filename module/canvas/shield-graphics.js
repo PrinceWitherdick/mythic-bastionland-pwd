@@ -1,4 +1,4 @@
-import { INK } from "../rules/colour.js";
+import { INK, PAGE_PAPER } from "../rules/colour.js";
 import { PAINT_MARGIN, PAINTING_HEIGHT, PAINTING_WIDTH, SHIELD_BORDER, SHIELD_OUTLINE_PATH, SHIELD_PATH, coverFit } from "../rules/heraldry.js";
 import { shrinkSteps } from "../rules/token-heraldry.js";
 
@@ -24,6 +24,7 @@ const MAX_PAINT_HEIGHT = 1024;
 
 /**
  * Paint a shield, its ink border and its field painted with a picture, into a 2D canvas.
+ * What the picture leaves clear shows paper, as it does on the sheet, not the ink beneath.
  * @param {PIXI.Texture} texture The picture.
  * @param {ReturnType<import("../rules/token-heraldry.js").heraldryBadge>} badge Its size.
  * @param {"fill"|"cover"} fit
@@ -45,7 +46,10 @@ function paintShield(texture, badge, fit) {
 	const source = texture.baseTexture?.resource?.source;
 	if (source) {
 		context.translate(SHIELD_BORDER, SHIELD_BORDER);
-		context.clip(new Path2D(SHIELD_PATH));
+		const field = new Path2D(SHIELD_PATH);
+		context.clip(field);
+		context.fillStyle = PAGE_PAPER;
+		context.fill(field);
 		const area = { width: PAINTING_WIDTH, height: PAINTING_HEIGHT };
 		const box = fit === "cover" ? coverFit(texture, area) : { ...area, x: 0, y: 0 };
 		const frame = texture.frame ?? { x: 0, y: 0, width: texture.width, height: texture.height };

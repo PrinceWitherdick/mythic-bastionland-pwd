@@ -3176,9 +3176,17 @@ a.button:focus:not(:focus-visible) {
 	height: 100%;
 }
 
-/* The Knight to take arms from, under the choice it belongs to. */
-.bastionland-domain-arms__knight {
+/* The Knight to take arms from, under the choice it belongs to. Foundry's fields are as wide as
+   their box, which with the step in ran past its edge: this one takes the width that's left. */
+.form-fields.bastionland-domain-arms__knight {
+	width: auto;
 	margin-inline-start: 1.6rem;
+}
+
+/* However long a Knight's name, the list and the box around it keep to the window. */
+.bastionland-choice-list:has(> .bastionland-domain-arms__knight),
+.bastionland-domain-arms__knight > select {
+	min-width: 0;
 }
 
 .bastionland-npc-header__text {
