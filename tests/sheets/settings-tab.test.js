@@ -143,6 +143,14 @@ describe("a group turned on or off as a whole", () => {
 		expect(groups.filter((group) => group.id !== "blog").every((group) => group.all === null)).toBe(true);
 	});
 
+	it("links each rule's post, and says once in its note that it's for the whole table", () => {
+		const groups = tab.settingGroupsView({ isGM: true });
+		const { rows } = groups.find((group) => group.id === "blog");
+		expect(rows.find((row) => row.key === "seerbones").posts).toEqual([{ title: "Seerbones", url: "https://www.bastionland.com/2025/06/seerbones.html" }]);
+		expect(rows.every((row) => row.posts.length && !row.forTable)).toBe(true);
+		expect(groups.find((group) => group.id === "referee").rows.every((row) => !row.posts.length && row.forTable)).toBe(true);
+	});
+
 	it("writes each that isn't so already, and nothing else", async () => {
 		game.user.isGM = true;
 		expect(await tab.changeWholeGroup("blog", true)).toBe(2);

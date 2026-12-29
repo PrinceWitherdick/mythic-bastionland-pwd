@@ -25,8 +25,10 @@ export const SETTINGS_FOLDS = "settingsFolds";
  * anyone else. `picks` gather tick boxes that belong together into one
  * drop-down of tick boxes under the group's rows, so a long run of them
  * doesn't fill the page. `menus` are registered settings windows, offered as
- * buttons under the rest. A `note` is a line under the heading. A group marked
- * `all` holds tick boxes only, and can be turned on or off as a whole.
+ * buttons under the rest. A `note` is a line under the heading, and
+ * `notesTable` marks one that says the group is for the whole table, so its
+ * rows needn't each say it. A group marked `all` holds tick boxes only, and can
+ * be turned on or off as a whole.
  *
  * Each group folds under its heading. One marked `open` is drawn open until
  * its reader folds it, and the rest shut until opened; see groupOpen.
@@ -72,6 +74,7 @@ export const SETTING_GROUPS = Object.freeze([
 		id: "blog",
 		title: "bastionland.settingsTab.groups.blog",
 		note: "bastionland.settingsTab.blogNote",
+		notesTable: true,
 		keys: ["oneSessionRealms", "blogLandmarks", "mythicRivers", "holdingThreads", "feastPursuits", "monthNames", "betweenEvents", "howTheyDied", "seerbones", "squireDetails", "strangeKnights", "raiderMode", "sceptres", "knightlyGrind", "rookieKnights", "noGambitStacking", "naturalWeaponsResist", "uncertainInitiative"],
 		all: true,
 		gmOnly: true

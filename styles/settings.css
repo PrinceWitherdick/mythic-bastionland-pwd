@@ -248,6 +248,23 @@ label.bastionland-settings__label:has(input[type="checkbox"]) {
 	font-weight: normal;
 }
 
+/* The posts a rule from the author's blog follows, on a line of their own, linked as a blog Landmark's is. */
+.bastionland-settings__posts {
+	grid-column: 1 / -1;
+	margin: 0;
+	color: var(--bastionland-ink-soft);
+	font-size: var(--bastionland-font-note);
+}
+
+.bastionland-settings__posts a {
+	color: var(--bastionland-rubric);
+	text-decoration: none;
+}
+
+.bastionland-settings__posts a:hover {
+	text-decoration: underline;
+}
+
 .bastionland-settings__more {
 	margin: 0.2rem 0 0;
 }

@@ -1,6 +1,7 @@
 import { t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
 import { SETTINGS_FOLDS, SETTINGS_TAB, foldsAfter, formatRange, groupOpen, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../rules/settings-tab.js";
+import { BLOG_POSTS } from "../rules/blog-posts.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /**
@@ -59,7 +60,7 @@ const rowsFor = (settings, keys) => keys.map((key) => {
 	const config = settings.get(`${SYSTEM_ID}.${key}`);
 	const row = settingRow(key, config, currentValue(key));
 	// The rest are this person's own; these change the game for everyone.
-	return row && { ...row, forTable: config.scope === "world" };
+	return row && { ...row, forTable: config.scope === "world", posts: BLOG_POSTS[key] ?? [] };
 }).filter(Boolean);
 
 /** @returns {Record<string, boolean>} The groups the reader has folded or opened by hand, by id. */
@@ -105,7 +106,7 @@ export function settingGroupsView(user = game.user) {
 	if (!settings) return [];
 	const kept = keptFolds();
 	return groupsFor(Boolean(user?.isGM))
-		.map((group) => ({ group, rows: rowsFor(settings, group.keys) }))
+		.map((group) => ({ group, rows: rowsFor(settings, group.keys).map((row) => ({ ...row, forTable: row.forTable && !group.notesTable })) }))
 		.map(({ group, rows: shown }) => ({
 			id: group.id,
 			title: group.title,

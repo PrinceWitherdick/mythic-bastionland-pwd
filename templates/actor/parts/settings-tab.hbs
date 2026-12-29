@@ -46,6 +46,10 @@
 			{{#if hint}}
 			<p class="bastionland-hint">{{#if forTable}}<strong class="bastionland-settings__table">{{localize "bastionland.settingsTab.forTable"}}</strong> {{/if}}{{localize hint}}</p>
 			{{/if}}
+			{{!-- The author's posts that a rule from his blog follows. --}}
+			{{#if posts}}
+			<p class="bastionland-settings__posts">{{localize "bastionland.settingsTab.blogPosts"}} {{#each posts}}<a href="{{url}}" target="_blank" rel="noopener">{{title}}</a>{{#unless @last}}, {{/unless}}{{/each}}</p>
+			{{/if}}
 		</div>
 		{{/each}}
 

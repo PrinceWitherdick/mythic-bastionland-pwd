@@ -83,13 +83,13 @@
     "blogLandmarks": {
       "setting": {
         "name": "More Landmarks (Blog)",
-        "hint": "Adds the Bridge, Pond, Chapel, Grotto, Fountain and Willow to new Realms and to the Referee’s pickers. These aren’t from the book: they come from More Landmarks, a post on the blog of Chris McDowall, who made Mythic Bastionland. Landmarks already placed stay either way."
+        "hint": "Adds the Bridge, Pond, Chapel, Grotto, Fountain and Willow to new Realms and your Landmark pickers. Any already placed stay either way."
       }
     },
     "knightlyGrind": {
       "setting": {
         "name": "The Knightly Grind (Blog)",
-        "hint": "Wears the Knights down harder: Burdens the Referee calls on from the Referee Toolkit’s Time page, a toll for finding a Curse or a Ruin, and three costly actions in a Knight’s sheet menu. Each costs a d6 from one Virtue. None of it is from the book: it comes from The Knightly Grind, a post on the blog of Chris McDowall, who made Mythic Bastionland, who calls it mostly untested and likely to break."
+        "hint": "Burdens, tolls and costly actions that each cost a Knight a d6 from a Virtue. On the Time page and in a Knight’s sheet menu. Mostly untested, says the author."
       },
       "title": "The Knightly Grind",
       "buttonHint": "Call on a Burden, or take the toll of a Curse or a Ruin the Company has found.",
@@ -135,15 +135,15 @@
       "settings": {
         "betweenEvents": {
           "name": "Between the Seasons and Ages (Blog)",
-          "hint": "Gives the card of a Season’s or an Age’s turn a button for the Referee, and Referee Rolls two tables: each Knight rolls a d66 for something that befell them meanwhile, to talk over as the new Season or Age begins. An entry that calls for something, such as a Save or a thing taken, has a button for it. Not from the book: the tables are Between the Seasons and Between the Ages, posts on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
+          "hint": "Each Knight rolls a d66 for what befell them as a Season or an Age turned. On the turn’s card and in Referee Rolls."
         },
         "howTheyDied": {
           "name": "How Did They Die? (Blog)",
-          "hint": "Says how anybody who dies of old age as an Age turns met their end, on a d66, and adds the table to Referee Rolls. Not from the book: the table is How Did they Die?, a post on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
+          "hint": "A d66 says how anybody who dies of old age as an Age turns met their end. Also in Referee Rolls."
         },
         "squireDetails": {
           "name": "d72 Squires (Blog)",
-          "hint": "Rolls a d6 and a d12 for each new Squire, for something more about them: a thing they brought, a knack, their home, a companion, what sets them apart, or a prophecy. It is written on their sheet as an Ability, and what it gives that a sheet can hold is put there: a piece of armour, a crossbow, a Remedy, a Virtue raised to 12, a Feat, a pony that tramples, a Scar, a hound, kestrel or family who follows them. One hardened to Winter or to the night is spared that hardship’s loss. Not from the book: the table is d72 Squires, a post on the blog of Chris McDowall, who made Mythic Bastionland, in his words."
+          "hint": "Each new Squire rolls a d6 and a d12 for something more about them, such as a knack or a companion, written on their sheet."
         }
       },
       "between": {
@@ -511,7 +511,7 @@
     "mythicRivers": {
       "setting": {
         "name": "Mythic Rivers (Blog)",
-        "hint": "Adds River Travel, River Crossing and Rough Crossing to Referee Rolls, for rivers that are harder to ride and to cross than the book’s. A Rough Crossing takes its VIG from whoever makes it, steeds too, and says where the river leaves anybody it sweeps away: the drowned are marked Slain, and what the river keeps is rolled and taken off. A holed boat is remembered until it’s mended. Which way each river flows, and where its known crossings are, is yours to say. None of it is from the book: it comes from Mythic Rivers, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "Rivers harder to ride and to cross than the book’s. Adds River Travel, River Crossing and Rough Crossing to Referee Rolls."
       },
       "credit": "From Mythic Rivers, on the author’s blog.",
       "rolled": "Then a {d6}: {text}",
@@ -594,32 +594,32 @@
       "naturalNote": "Their weapons are natural ones, which the Impair Gambit can’t take. A Strong Gambit’s Greater effect may try it, and they Save as usual.",
       "noGambitStacking": {
         "name": "No Gambit Stacking (Blog)",
-        "hint": "A foe is the target of each kind of Gambit once a turn: once an Attack has tried to Impair, Stop, Trap, Repel or Dismount them, that kind isn’t offered against them again that round, on that card or another. Bolster and Move are never limited. Not from the book: a lever from Impairing Impairing, a post on the blog of Chris McDowall, who made Mythic Bastionland, for Companies of four or more."
+        "hint": "For Companies of four or more. Each kind of Gambit is aimed at a foe only once a round, Bolster and Move aside."
       },
       "naturalWeaponsResist": {
         "name": "Natural Weapons Resist Impair (Blog)",
-        "hint": "The Impair Gambit isn’t offered against a foe whose every weapon is a natural one: a trample, a weapon named for a part of the body such as Bite, Claws or Horns, or anything wielded by an NPC whose sheet has Wields set to All at once. A Strong Gambit’s Greater effect may still try it, with a Save. The same post advises giving a lone great foe with a single attack a second, weaker one, such as a d8 slam: their sheet’s menu gains Give a Second Attack for that. Not from the book: a lever from Impairing Impairing, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "The Impair Gambit isn’t offered against a foe with only natural weapons, such as claws or horns. An NPC with one attack can be given a second in their sheet menu."
       },
       "uncertainInitiative": {
         "name": "Uncertain Initiative (Blog)",
-        "hint": "In a fight where both sides see each other coming, each Knight makes a CLA Save or misses the first turn. As a Combat begins, Roll Surprise opens for the Referee with the players’ own ticked: untick them all where the Knights have the drop on their foe, and roll nothing. Not from the book: a lever from Impairing Impairing, a post on the blog of Chris McDowall, who made Mythic Bastionland.",
+        "hint": "Each Knight makes a CLA Save as a Combat begins, or misses the first turn. Untick them in Roll Surprise where they have the drop on their foe.",
         "window": "Initiative is uncertain in this world, so the players’ own come ticked for a plain fight. Untick them all where they have the drop on their foe."
       },
       "rookieKnights": {
         "name": "Rookie Knights (Blog)",
-        "hint": "For a Company of five or more: a new Young Knight, or a new Raider, rolls each Virtue on 2d6 in place of d12+d6, and any one Attack may aim a single Gambit at its foe, however many made it. Bolster and Move don’t count. Knights already made keep their Virtues. Not from the book: it comes from Big Companies, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "For Companies of five or more. New Young Knights and Raiders roll each Virtue on 2d6, and any one Attack aims a single Gambit at its foe."
       }
     },
     "oneSessionRealms": {
       "setting": {
         "name": "One-session Realms (Blog)",
-        "hint": "Gives New Realm’s Custom Realm page a Start from list, with three Realms made to last one session: a small one with a single Myth, one with a little more room, and a full Realm with two Myths. A Realm already made stays as it is either way. Not from the book: they come from Mythic One-Shots, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "Adds a “Start from” list to New Realm’s Custom Realm page, with three Realms sized for one session."
       }
     },
     "seerbones": {
       "setting": {
         "name": "Seerbones (Blog)",
-        "hint": "Lets anybody at the table ask others to a game of Seerbones, a pastime of the Realm played with five small pieces hidden in the hands. It comes up on every screen, with the whole table watching. Start one from the menu of a character’s sheet, or from Referee Rolls. The Referee can seat NPCs, and make their moves or leave them to play by their Clarity. Nothing in it touches a sheet: what’s wagered is said aloud. Not from the book: it comes from Seerbones, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "A game of pieces hidden in the hands, played on every screen. Start one from a character’s sheet menu or Referee Rolls."
       },
       "title": "Seerbones",
       "menu": "Play Seerbones",
@@ -775,7 +775,7 @@
     "sceptres": {
       "setting": {
         "name": "The d6 Sceptres (Blog)",
-        "hint": "Adds A Sceptre to Referee Rolls, which gives a Knight one of six great weapons, named or rolled on a d6. Each betters one Feat for whoever wields it and bars another: a Smite with both its d12 and its Blast, or one that strikes past Armour; a Focus that buys a Strong Gambit, or two Gambits; a Deny that destroys the attacker’s weapon, or gives a Move at once. None of it is from the book: they come from The d6 Sceptres, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "Six great weapons, each bettering one Feat for its wielder and barring another. Adds A Sceptre to Referee Rolls."
       },
       "credit": "One of the d6 Sceptres, from the author’s blog.",
       "barred": "Whoever wields it cannot {feat}.",
@@ -828,7 +828,7 @@
     "strangeKnights": {
       "setting": {
         "name": "Strange Knights (Blog)",
-        "hint": "Lets a Knight be of one of three far realms, the Fens, the Isles or the Tundra, chosen from the Knight’s sheet menu. Their sheet then lists that realm’s three Feats in place of Smite, Focus and Deny: one is ticked in the Attack window, and the others are used from the sheet. What a Feat costs is taken off the sheet. In a running fight a Curse or a Roar counts by itself and ends on its turn, and Gust moves the Knight’s token to a spot they click. Each realm’s Oath is in the post, and is written onto the sheet by hand. None of it is from the book: it comes from Strange Knights, a post on the blog of Chris McDowall, who made Mythic Bastionland, who calls them neither polished nor tested."
+        "hint": "A Knight can be of the Fens, the Isles or the Tundra, with that realm’s Feats in place of Smite, Focus and Deny. Chosen in their sheet menu. Untested, says the author."
       },
       "menu": "Strange Knights",
       "orders": {
@@ -924,7 +924,7 @@
     "raiders": {
       "setting": {
         "name": "Raider Mode (Blog)",
-        "hint": "Adds Make Them a Raider to a Knight’s sheet menu, for playing a Raider come from over the sea in place of a Knight: three choices in place of a Knight’s page, Feats only where a choice gives one, and Gold counted where a Knight counts Glory. The Referee Toolkit’s Time page gains Raider Mode, which launches the Longship they serve on and draws a Grand Company’s lots. None of it is from the book: it comes from Raider Mode, a post on the blog of Chris McDowall, who made Mythic Bastionland, written before the book was finished and called untested by him, and from his later post Big Companies."
+        "hint": "Play a Raider from over the sea in place of a Knight, with Gold in place of Glory. Chosen in a Knight’s sheet menu, with more on the Time page. Untested, says the author."
       },
       "new": {
         "button": "Make Them a Raider",
@@ -1029,7 +1029,7 @@
     "feastPursuits": {
       "setting": {
         "name": "Feast Pursuits (Blog)",
-        "hint": "Adds Feast Pursuits to the Referee Toolkit’s Time page: each Knight says what they gave a feast to, Mirth, Whispers or Charm, and a d6 says how it went. These aren’t from the book: they come from Mythic Feasts, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "Each Knight gives a feast to Mirth, Whispers or Charm, and a d6 says how it went. On the Time page."
       },
       "title": "Feast Pursuits",
       "buttonHint": "Once the feast’s great moments are played, ask what each Knight gave the rest of it to, and roll how it went.",
@@ -1075,7 +1075,7 @@
     "holdingThreads": {
       "setting": {
         "name": "Holding Threads (Blog)",
-        "hint": "Gives each Holding a Thread of its own: up to six Omens you write, which come to pass in order while the Company is at court. A Thread Roll is offered as a Morning ends in a Holding, and a Progress Roll when the Company comes back after more than a few days away. These aren’t from the book: they come from Holding Threads, a post on the blog of Chris McDowall, who made Mythic Bastionland."
+        "hint": "Each Holding can have a Thread: up to six Omens you write, which come to pass while the Company is at court."
       },
       "label": "Thread",
       "none": "No Thread is written for this Holding.",
@@ -2990,7 +2990,7 @@
       "months": {
         "setting": {
           "name": "Name the Months (Blog)",
-          "hint": "Names the three months of each Season beside its events, such as Sprouts for the month Spring begins in, and says on the Referee Toolkit’s Time page which month the Season has reached. The book names no months: these come from A Mythic Calendar, a post on the blog of Chris McDowall, who made Mythic Bastionland. A month has no set length, as a Season has none."
+          "hint": "Names the three months of each Season on the Time page, such as Sprouts for the month Spring begins in."
         },
         "stage": "{month} · {stage}",
         "now": "It is {month}.",
@@ -7696,7 +7696,8 @@
         "weather": "Weather on the Map"
       },
       "forTable": "For the whole table.",
-      "blogNote": "Rules Chris McDowall, who made Mythic Bastionland, has posted on his blog. None is from the book. Tick the ones you want, or turn them all on or off together.",
+      "blogNote": "Rules from the blog of Chris McDowall, who made Mythic Bastionland. None is from the book, and each is for the whole table.",
+      "blogPosts": "On the blog:",
       "all": {
         "on": "Turn All On",
         "off": "Turn All Off"

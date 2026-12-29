@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SETTING_GROUPS, foldsAfter, formatRange, groupKeys, groupOpen, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../../module/rules/settings-tab.js";
+import { BLOG_POSTS } from "../../module/rules/blog-posts.js";
 import { WEATHER_PARTS } from "../../module/rules/weather.js";
 
 describe("the Settings page's groups", () => {
@@ -180,5 +181,21 @@ describe("the rules from the author's blog", () => {
 		walk(JSON.parse(readFileSync(join(import.meta.dirname, "../../languages/en.json"), "utf8")));
 		expect(named).toContain("One-session Realms (Blog)");
 		expect(blog.keys).toHaveLength(named.length);
+	});
+
+	it("each link the post they follow, as the wiki does", () => {
+		expect(Object.keys(BLOG_POSTS).sort()).toEqual([...blog.keys].sort());
+		const wiki = readFileSync(join(import.meta.dirname, "../../wiki/World-Settings-Reference.md"), "utf8");
+		for (const { title, url } of Object.values(BLOG_POSTS).flat()) expect(wiki).toContain(`[${title}](${url})`);
+	});
+
+	it("are each described in a line or two, with the rest left to the post and the wiki", () => {
+		const hints = [];
+		const walk = (value) => {
+			if (typeof value?.name === "string" && value.name.endsWith("(Blog)")) hints.push(value.hint);
+			for (const each of Object.values(value ?? {})) if (each && typeof each === "object") walk(each);
+		};
+		walk(JSON.parse(readFileSync(join(import.meta.dirname, "../../languages/en.json"), "utf8")));
+		for (const hint of hints) expect(hint.split(/\s+/).length, hint).toBeLessThanOrEqual(35);
 	});
 });
