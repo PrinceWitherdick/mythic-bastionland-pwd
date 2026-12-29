@@ -20,6 +20,7 @@ vi.mock("../../module/canvas/hex-prompt.js", () => ({ forgetHexArrivals: vi.fn()
 vi.mock("../../module/actions/time-capture.js", () => ({ writeAdvanceRecords: vi.fn(async () => {}) }));
 
 const { expandRealm, getRealm, putRealmBack, resumeExpansion, forgetRealm, sceneGeometry } = await import("../../module/actions/realm.js");
+const { onSessionSocket } = await import("../../module/live-session.js");
 const { applyNested, fakeScene } = await import("../mocks/realm-scene.js");
 const { warn } = await import("../../module/chat/cards.js");
 const { writeAdvanceRecords } = await import("../../module/actions/time-capture.js");
@@ -54,6 +55,7 @@ beforeEach(() => {
 	globalThis.Hooks = { callAll: vi.fn(), once: vi.fn(), on: vi.fn() };
 	globalThis.foundry = {
 		utils: {
+			randomID: () => "this-tab",
 			isEmpty: (value) => !value || Object.keys(value).length === 0,
 			flattenObject: (object, prefix = "") => Object.fromEntries(Object.entries(object).flatMap(([key, value]) => (value && typeof value === "object" && !Array.isArray(value)
 				? Object.entries(globalThis.foundry.utils.flattenObject(value, `${prefix}${key}.`))
@@ -184,6 +186,15 @@ const snapshot = (target) => ({
 });
 
 describe("resumeExpansion", () => {
+	it("leaves an expansion to the same Referee's other tab while that one is still writing it", async () => {
+		const plan = { by: "gm", session: "other-tab" };
+		scene.flags[SYSTEM_ID][EXPANDING_FLAG] = plan;
+		game.socket = { emit: vi.fn((_event, { sessionAsked }) => queueMicrotask(() => onSessionSocket({ sessionOpen: sessionAsked }, "gm"))) };
+		expect(await resumeExpansion(scene)).toBe(false);
+		expect(scene.flags[SYSTEM_ID][EXPANDING_FLAG]).toEqual(plan);
+		expect(scene.updateEmbeddedDocuments).not.toHaveBeenCalled();
+	});
+
 	it("finishes an expansion cut short where it would have landed", async () => {
 		const whole = fakeScene({ realm, g });
 		game.scenes.push(whole);

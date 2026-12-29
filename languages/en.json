@@ -6878,7 +6878,8 @@
         "courtiers": "If the Company stands at the Seat of Power, they move to the new one.",
         "button": "Re-roll",
         "buttonHint": "Roll this Realm again. The one you have is kept to go back to.",
-        "lookedOver": "Another Referee is still choosing between rolls of this Realm."
+        "lookedOver": "Another Referee is still choosing between rolls of this Realm.",
+        "lookedOverInTab": "You're still choosing between rolls of this Realm in another tab."
       },
       "keep": {
         "title": "Keep this Realm?",

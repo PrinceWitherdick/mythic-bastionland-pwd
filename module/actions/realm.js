@@ -63,6 +63,7 @@ import {
 	shiftHex,
 	shiftedHexFlags
 } from "../rules/realm-growth.js";
+import { askAnotherTab, inAnotherTab, thisSession } from "../live-session.js";
 import { learntWallNow } from "../server-now.js";
 import { relayCutBack, relayRealm } from "../rules/realm-edits.js";
 import { serialWrites } from "../rules/queue.js";
@@ -744,7 +745,7 @@ export async function syncRealmScene(scene) {
 /**
  * @param {Scene|null} scene
  * @returns {boolean} Whether the Re-roll button over the map has anything to offer: a Referee's Realm with some
- *   part of it left to the dice, done being drawn by hand, and no Keep this Realm? window open over it already, here or on another Referee's screen.
+ *   part of it left to the dice, done being drawn by hand, and no Keep this Realm? window open over it already, here, in another tab or on another Referee's screen.
  */
 export function canRerollRealm(scene) {
 	if (!game.user?.isGM || !isRealmScene(scene) || isDrawingRealm(scene) || lookingOver.has(scene.id) || anotherLooksOver(scene)) return false;
@@ -754,12 +755,13 @@ export function canRerollRealm(scene) {
 
 /**
  * @param {Scene} scene
- * @returns {boolean} Whether a Keep this Realm? window is open over it already, saying so where it's another Referee's.
+ * @returns {boolean} Whether a Keep this Realm? window is open over it already, saying so where it's another
+ *   Referee's, or in another of this one's tabs.
  */
 function rerollBarred(scene) {
 	if (lookingOver.has(scene.id)) return true;
 	if (!anotherLooksOver(scene)) return false;
-	warn("realm.reroll.lookedOver");
+	warn(rerollPending(scene).by === game.user.id ? "realm.reroll.lookedOverInTab" : "realm.reroll.lookedOver");
 	return true;
 }
 
@@ -774,7 +776,10 @@ function rerollBarred(scene) {
  * @returns {Promise<Scene|null>}
  */
 export async function rerollRealm(scene, { unasked = false } = {}) {
-	if (!game.user.isGM || !isRealmScene(scene) || rerollBarred(scene)) return null;
+	if (!game.user.isGM || !isRealmScene(scene)) return null;
+	await askAnotherTab(rerollPending(scene));
+	// Nothing but the question is waited on from here until the Scene is marked as looked over, and this is asked again after it.
+	if (rerollBarred(scene)) return null;
 	const { setup } = getRealm(scene).realm;
 	const kept = SETUP_PARTS.filter((part) => setup?.roll?.[part] === false);
 	// Domains keep the Holdings they ruled, which the new roll replaces, so the Referee hears of them first.
@@ -834,8 +839,8 @@ export async function rerollRealm(scene, { unasked = false } = {}) {
 
 /**
  * The Scene flag on a Realm rolled again whose Referee is still looking the
- * rolls over: who they are, where the old Seat of Power stood, and whether the
- * Realm on the map is the one they had. It stands from before the first roll
+ * rolls over: who they are and in which tab, where the old Seat of Power stood,
+ * and whether the Realm on the map is the one they had. It stands from before the first roll
  * until the window closes, so no other Referee rolls or expands the Realm under
  * them. What waits on the window closing is done from it where the window never
  * closed, as with a browser reloaded (resumeReroll).
@@ -844,17 +849,19 @@ const REROLLING_FLAG = "rerolling";
 
 /**
  * @param {Scene|null|undefined} scene
- * @returns {{by: string, seat: {col: number, row: number}|null, back?: boolean}|null} A re-roll not yet done with, if there is one.
+ * @returns {{by: string, session?: string, seat: {col: number, row: number}|null, back?: boolean}|null} A re-roll not yet done with, if there is one.
  */
 const rerollPending = (scene) => scene?.flags?.[SYSTEM_ID]?.[REROLLING_FLAG] ?? null;
 
 /**
  * @param {Scene} scene
- * @returns {boolean} Whether another Referee, still here, is looking over this Realm's rolls.
+ * @returns {boolean} Whether another Referee, still here, is looking over this Realm's rolls, or this one is in
+ *   another tab, so far as is known still open (askAnotherTab finds out).
  */
 function anotherLooksOver(scene) {
 	const pending = rerollPending(scene);
-	return Boolean(pending) && pending.by !== game.user.id && Boolean(game.users.get(pending.by)?.active);
+	if (!pending) return false;
+	return pending.by === game.user.id ? inAnotherTab(pending) : Boolean(game.users.get(pending.by)?.active);
 }
 
 /**
@@ -879,7 +886,7 @@ function rerollTurns(scene, seat) {
 			console.error(`${SYSTEM_ID} | Couldn't bring the players' marks in line with the Realm on ${scene.name}`, error);
 		}
 	};
-	const mark = (back) => scene.update({ [`flags.${SYSTEM_ID}.${REROLLING_FLAG}`]: { by: game.user.id, seat, back } });
+	const mark = (back) => scene.update({ [`flags.${SYSTEM_ID}.${REROLLING_FLAG}`]: { by: game.user.id, session: thisSession(), seat, back } });
 	return {
 		isBack: () => atOld,
 		begin: () => quietly(() => mark(true)),
@@ -924,13 +931,17 @@ async function finishReroll(scene, seat) {
  * Finish a re-roll whose window was never closed, as when the Referee's
  * browser was reloaded over it: the Realm on the map is the one kept. Run as a
  * Realm Scene is drawn, by whoever rolled it, or the active GM once they've gone.
+ * One still open in another of their tabs is left to that tab.
  * @param {Scene|null} scene
  * @returns {Promise<boolean>} Whether one was finished.
  */
 export async function resumeReroll(scene) {
+	if (!rerollPending(scene) || !game.user.isGM || !isRealmScene(scene)) return false;
+	await askAnotherTab(rerollPending(scene));
+	// Read again, as it may have been done with while the other tab was asked.
 	const pending = rerollPending(scene);
-	if (!pending || !game.user.isGM || !isRealmScene(scene) || lookingOver.has(scene.id)) return false;
-	if (pending.by !== game.user.id && (!isActiveGM() || anotherLooksOver(scene))) return false;
+	if (!pending || lookingOver.has(scene.id) || anotherLooksOver(scene)) return false;
+	if (pending.by !== game.user.id && !isActiveGM()) return false;
 	// Left at the Realm they had, there's nothing to finish but the flag itself.
 	if (pending.back) {
 		await scene.unsetFlag(SYSTEM_ID, REROLLING_FLAG);
@@ -1540,6 +1551,7 @@ async function expansionPlan(scene, growth, { keepNumbers, land = (grown) => gro
 	return {
 		version: 1,
 		by: game.user.id,
+		session: thisSession(),
 		growth,
 		from: { size: from.size, cols: from.cols, rows: from.rows, layout: from.layout },
 		shift,
@@ -1662,6 +1674,7 @@ async function expansionRefused(scene) {
 	if (!game.user.isGM) return "gm";
 	if (!isRealmScene(scene)) return "realm";
 	if (expansionUnderWay(scene)) return "underWay";
+	await askAnotherTab(rerollPending(scene));
 	if (lookingOver.has(scene.id) || anotherLooksOver(scene)) return "lookingOver";
 	if (previews.has(scene.id)) return "preview";
 	const { liningUpMap } = await import("../canvas/map-alignment.js");
@@ -1741,6 +1754,8 @@ export async function resumeExpansion(scene) {
 	if (!plan || !game.user.isGM || !isActiveGM()) return false;
 	// Still being written by the Referee who began it, in a browser still open.
 	if (plan.by !== game.user.id && game.users.get(plan.by)?.active) return false;
+	// Or in another of this Referee's tabs: the map growing redraws the canvas in each, part way through.
+	if (await askAnotherTab(plan)) return false;
 	return queueRealmWrite(async () => {
 		if (!expansionUnderWay(scene)) return false;
 		if (plan.restoring) return resumePutBack(scene, plan);
@@ -1800,6 +1815,7 @@ async function putBackPlan(scene, backup) {
 	const { outsideShifts } = await import("./realm-expand.js");
 	return {
 		by: game.user.id,
+		session: thisSession(),
 		restoring: true,
 		kept: scene.flags?.[SYSTEM_ID]?.[REALM_BACKUP_FLAG] ?? null,
 		outside: outsideShifts(scene.id, reverseOffset(offset), g),

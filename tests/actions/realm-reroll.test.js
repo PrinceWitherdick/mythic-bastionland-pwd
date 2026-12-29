@@ -23,8 +23,10 @@ vi.mock("../../module/chat/cards.js", async (importOriginal) => ({ ...(await imp
 vi.mock("../../module/book-art/art-index.js", async (importOriginal) => ({ ...(await importOriginal()), loadArtIndex: async () => null }));
 
 const { canRerollRealm, expandRealm, forgetRealm, getRealm, putRealmBack, rerollRealm, resumeReroll } = await import("../../module/actions/realm.js");
+const { SESSION_WAIT, onSessionSocket } = await import("../../module/live-session.js");
 const { fakeScene } = await import("../mocks/realm-scene.js");
 const { postCard, warn } = await import("../../module/chat/cards.js");
+const { confirmDialog } = await import("../../module/apps/ui.js");
 
 const g = realmGeometry();
 const settings = new Map();
@@ -56,10 +58,11 @@ beforeEach(() => {
 	globalThis.canvas = { scene: null };
 	globalThis.ui = { notifications: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
 	globalThis.Hooks = { callAll: vi.fn(), once: vi.fn(), on: vi.fn(), off: vi.fn() };
-	globalThis.foundry = { utils: { isEmpty: (value) => !value || Object.keys(value).length === 0, deepClone: (value) => structuredClone(value) } };
+	globalThis.foundry = { utils: { randomID: () => "this-tab", isEmpty: (value) => !value || Object.keys(value).length === 0, deepClone: (value) => structuredClone(value) } };
 	forgetRealm();
 	vi.mocked(postCard).mockClear();
 	vi.mocked(warn).mockClear();
+	vi.mocked(confirmDialog).mockClear();
 });
 
 afterEach(() => {
@@ -217,7 +220,7 @@ describe("a re-roll whose window never closed", () => {
 
 	it("is finished as the Scene is next drawn: the Company moved with its Seat, and the key posted", async () => {
 		const [oldSeat] = realmSeats(getRealm(scene).realm);
-		expect(await reloaded()).toEqual({ by: "gm", seat: oldSeat.hex, back: false });
+		expect(await reloaded()).toEqual({ by: "gm", session: "this-tab", seat: oldSeat.hex, back: false });
 		const company = scene.tokens.get("company")._source;
 		const [newSeat] = realmSeats(getRealm(scene).realm);
 		expect(hexKey(newSeat.hex)).not.toBe(hexKey(oldSeat.hex));
@@ -245,6 +248,61 @@ describe("a re-roll whose window never closed", () => {
 		expect(await resumeReroll(scene)).toBe(false);
 		expect(flags().rerolling).toBeUndefined();
 		expect(postCard).not.toHaveBeenCalled();
+	});
+
+	it("is left to another of the same Referee's tabs while that one is open, and barred to this one", async () => {
+		// The other tab answers, as its socket listener would.
+		const emit = vi.fn((_event, { sessionAsked }) => queueMicrotask(() => onSessionSocket({ sessionOpen: sessionAsked }, "gm")));
+		game.socket = { emit };
+		for (const back of [false, true]) {
+			const theirs = { by: "gm", session: "other-tab", seat: null, back };
+			flags().rerolling = theirs;
+			expect(await resumeReroll(scene)).toBe(false);
+			expect(flags().rerolling).toEqual(theirs);
+		}
+		expect(postCard).not.toHaveBeenCalled();
+		expect(canRerollRealm(scene)).toBe(false);
+		expect(await rerollRealm(scene, { unasked: true })).toBeNull();
+		expect(warn).toHaveBeenCalledWith("realm.reroll.lookedOverInTab");
+		expect(await expandRealm(scene, { east: 1 })).toBe(false);
+		expect(warn).toHaveBeenCalledWith("realm.expand.refused.lookingOver");
+	});
+
+	it("is finished once the tab it was in is gone, as after a reload", async () => {
+		await reloaded();
+		flags().rerolling.session = "closed-tab";
+		vi.useFakeTimers();
+		try {
+			game.socket = { emit: vi.fn() };
+			const resumed = resumeReroll(scene);
+			await vi.advanceTimersByTimeAsync(SESSION_WAIT);
+			expect(await resumed).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(postCard).toHaveBeenCalledTimes(1);
+		expect(flags().rerolling).toBeUndefined();
+	});
+
+	it("opens one window where Re-roll is pressed twice while the other tab is asked after", async () => {
+		flags().rerolling = { by: "gm", session: "gone-tab", seat: null, back: true };
+		// No Company in play, so neither press is asked anything first.
+		scene.tokens.splice(0);
+		let opened = 0;
+		inWindow = async () => {
+			opened += 1;
+		};
+		vi.useFakeTimers();
+		try {
+			game.socket = { emit: vi.fn() };
+			const both = Promise.all([rerollRealm(scene, { unasked: true }), rerollRealm(scene, { unasked: true })]);
+			await vi.advanceTimersByTimeAsync(SESSION_WAIT);
+			await both;
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(opened).toBe(1);
+		expect(confirmDialog).not.toHaveBeenCalled();
 	});
 
 	it("isn't finished under a window still open here", async () => {

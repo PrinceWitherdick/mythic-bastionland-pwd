@@ -656,7 +656,8 @@ describe("a Realm rolled again from the map's tools", () => {
 	});
 
 	it("opens one window to a Scene, however often the tool is pressed", () => {
-		expect(reroll).toContain("|| rerollBarred(scene)) return null;");
+		// Asked after in another tab first, so nothing is waited on between the check and the question or the window.
+		expect(reroll).toMatch(/await askAnotherTab\(rerollPending\(scene\)\);\s*(?:\/\/[^\n]*\s*)?if \(rerollBarred\(scene\)\) return null;/);
 		expect(source).toMatch(/function rerollBarred\(scene\) \{\r?\n\s*if \(lookingOver\.has\(scene\.id\)\) return true;/);
 		expect(reroll).toContain("await lookOver(scene, async () => {");
 	});
