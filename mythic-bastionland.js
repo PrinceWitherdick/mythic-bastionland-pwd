@@ -13,6 +13,7 @@ import { registerFeastPursuits } from "./module/actions/feast-pursuits.js";
 import { registerKnightlyGrind } from "./module/actions/knightly-grind.js";
 import { registerRaiders } from "./module/actions/raiders.js";
 import { registerBlogTables } from "./module/actions/blog-tables.js";
+import { registerBlogPreview } from "./module/blog-setting.js";
 import { registerBigCompanies } from "./module/actions/big-companies.js";
 import { registerMythicRivers } from "./module/actions/mythic-rivers.js";
 import { registerSceptres } from "./module/actions/sceptres.js";
@@ -684,6 +685,8 @@ Hooks.once("init", () => {
 	registerDuplicateKnights();
 	// Squires are for a Company of 2 Knights or fewer (p7), unless the Referee says any may take them.
 	registerSquiresAnyCompany();
+	// The rules from the author's blog, most of them out of sight until they're ready: this says whether, so it comes first.
+	registerBlogPreview();
 	registerBlogLandmarks();
 	registerOneSessionRealms();
 	registerHoldingThreads();

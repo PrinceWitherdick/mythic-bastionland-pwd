@@ -6,7 +6,36 @@
  */
 import { renderOpenWindows } from "./apps/ui.js";
 import { read } from "./client-settings.js";
+import { RELEASED_BLOG_RULES } from "./rules/settings-tab.js";
 import { SYSTEM_ID } from "./system-id.js";
+
+/**
+ * The blog's rules are still being tried, so they're kept out of sight until
+ * they're ready: only a world where this hidden setting is on has them. A
+ * Referee turns it on from the browser's console, and everybody's page reloads:
+ *
+ *   game.settings.set("mythic-bastionland-pwd", "blogRulesPreview", true)
+ *
+ * With it off, a rule's own setting isn't registered. So it's in no settings
+ * window and reads as off, while what the world had chosen stays stored for
+ * when it's on again. Those already released (RELEASED_BLOG_RULES) never wait.
+ */
+export const BLOG_PREVIEW_SETTING = "blogRulesPreview";
+
+/** @returns {boolean} Whether this world has the blog's rules that aren't released yet. */
+export const blogRulesShown = () => read(BLOG_PREVIEW_SETTING, false) === true;
+
+/** Called during init, before any rule's own setting is registered. In no settings window, since it isn't for a Referee to come across. */
+export function registerBlogPreview() {
+	game.settings.register(SYSTEM_ID, BLOG_PREVIEW_SETTING, {
+		scope: "world",
+		config: false,
+		type: Boolean,
+		default: false,
+		// The rules' settings are registered as the world loads.
+		onChange: () => foundry.utils.debouncedReload()
+	});
+}
 
 /**
  * @param {string} key The rule's setting.
@@ -41,7 +70,7 @@ function redrawSoon(classNames) {
 }
 
 /**
- * Register a rule's setting. Called during init.
+ * Register a rule's setting, unless it's one still kept out of sight. Called during init.
  * @param {string} key
  * @param {string} words Where its `name` and `hint` are, below `bastionland.`.
  * @param {object} [options]
@@ -49,6 +78,7 @@ function redrawSoon(classNames) {
  * @param {(on: boolean) => void} [options.onChange] Anything else to do then.
  */
 export function registerBlogRule(key, words, { windows = [], onChange } = {}) {
+	if (!RELEASED_BLOG_RULES.includes(key) && !blogRulesShown()) return;
 	game.settings.register(SYSTEM_ID, key, {
 		name: `bastionland.${words}.name`,
 		hint: `bastionland.${words}.hint`,

@@ -123,7 +123,7 @@ Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows 
 | **The Land** | Everything rolled for the land, each go side by side with its date. **Roll the Land** rolls the land, its weather and one feature on the Nature Spark Tables, keeps them, and whispers you a short card of what they gave. Then **Wilderness Roll here**, **Ask Somebody**, **Search the Hex** and **Find a Vantage Point**. |
 | **Landmark** (named by its kind) | The Landmark's **Name**, with a die to rename it, and what the Landmark offers. A Sanctum also has its Seer. |
 | **Myth** | The Myth and its page, the Omens seen with **-** and **+**, its Cast, **Open in the Toolkit**, and **Revealed** or **Hidden**. |
-| **Holding** | Who rules it, how things stood when **Local Mood** was last rolled here and when that was (for the Referee only), the Holding's rolls, **Roll Up This Holding**, **Local Mood**, **Make a Domain** or **Open the Domain**, and **Grant to a Knight**. With **Holding Threads (Blog)** on, its Thread too: see [Holding Threads](Time-Phases-and-Seasons#holding-threads). |
+| **Holding** | Who rules it, how things stood when **Local Mood** was last rolled here and when that was (for the Referee only), the Holding's rolls, **Roll Up This Holding**, **Local Mood**, **Make a Domain** or **Open the Domain**, and **Grant to a Knight**. |
 
 **Roll a Person**, **Roll the Land** and **Roll Up This Holding** appear once Import PDF has read the Spark Tables from your book; until then a line says so.
 

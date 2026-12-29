@@ -137,6 +137,7 @@ describe("Rookie Knights", () => {
 describe("the settings", () => {
 	it("are four, each off until the Referee turns it on, each with its words", () => {
 		globalThis.Hooks = { on: vi.fn() };
+		on = ["blogRulesPreview"];
 		registerBigCompanies();
 		delete globalThis.Hooks;
 		const registered = vi.mocked(game.settings.register).mock.calls.map(([, key, data]) => [key, data.default, data.scope]);

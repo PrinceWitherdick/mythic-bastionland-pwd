@@ -336,6 +336,12 @@ Kept out of sight until it's finished. To try these, turn it on for the world as
 ### Who drew the short straw 2026-12-27
 - [ ] **T-371** **The winner at Seerbones stands out**: finish a game of each kind. The card in chat has the game's name under its title, the winner's name large in a red band with how they won under it, and who lost below. Give up in a game for two: it says the winner was the last one left playing. *(2026-12-27, seen live in part: The Apprentice's Game played to its end and the Hunter's Game given up both pass. Still to try: the Hunter's Game played to its end.)*
 
+### The blog's rules kept out of sight 2026-12-29
+
+All of them but More Landmarks, which 1.0.4 has, wait until they've been tried more. To have them in a world, turn them on as its Referee, in the browser's console (F12); every page reloads: `game.settings.set("mythic-bastionland-pwd", "blogRulesPreview", true)`. What the README and wiki said of them waits in [docs/unreleased](docs/unreleased/The-Blog-Rules.md), with where to put it back.
+
+- [ ] **T-408** **Out of sight, and back**: with the setting off, the Toolkit's **Settings** tab has no **From the Author's Blog**, and **More Landmarks (Blog)** is the last tick under **For the Referee**. Foundry's own settings window lists no other **(Blog)** setting. **Referee Rolls** has no **Seerbones**, and a Knight's sheet menu no **Play Seerbones**. Turn it on: every page reloads, the section is back with 18 ticks, and each rule is on or off as it was before.
+
 ### The Lay of the Land's card 2026-12-27
 - [ ] **T-366** **A shorter card**: in Places, press **Roll the Land** in a wilderness hex. The card is headed **The Lay of the Land** beside a map, with the hex as a chip under it, and has **Land**, **Weather** and **Feature** on a line each, the name in bold and what it gave in plain type, then the Spark Table and its page once in italics. Letting the Company rest in a new hex posts the same card without the weather. **Tell the players** posts one headed **What the Referee Told You**, with the hex as a chip under it too, then its terrain and what stands there. *(2026-12-27, seen live in part: The three cards say what they should, with the weather left out on a first arrival. Still to look at: the picture and the type.)*
 

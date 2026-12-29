@@ -1,7 +1,8 @@
+import { blogRulesShown } from "../blog-setting.js";
 import { t } from "../chat/cards.js";
 import { read } from "../client-settings.js";
-import { SETTINGS_FOLDS, SETTINGS_TAB, foldsAfter, formatRange, groupOpen, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../rules/settings-tab.js";
 import { BLOG_POSTS } from "../rules/blog-posts.js";
+import { SETTINGS_FOLDS, SETTINGS_TAB, drawnGroups, foldsAfter, formatRange, groupOpen, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../rules/settings-tab.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /**
@@ -105,7 +106,7 @@ export function settingGroupsView(user = game.user) {
 	const settings = registered();
 	if (!settings) return [];
 	const kept = keptFolds();
-	return groupsFor(Boolean(user?.isGM))
+	return drawnGroups(Boolean(user?.isGM), blogRulesShown())
 		.map((group) => ({ group, rows: rowsFor(settings, group.keys).map((row) => ({ ...row, forTable: row.forTable && !group.notesTable })) }))
 		.map(({ group, rows: shown }) => ({
 			id: group.id,

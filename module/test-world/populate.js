@@ -44,6 +44,7 @@ import { addThread, keepThreadRoll } from "../actions/threads.js";
 import { nameSuccessor } from "../actions/succession.js";
 import { deleteHexJournals } from "../actions/hex-journals.js";
 import { HOLDING_THREADS_SETTING, setHoldingThread } from "../actions/holding-threads.js";
+import { blogRulesShown } from "../blog-setting.js";
 import { SITE_JOURNALS_SETTING, deleteSiteJournals, keepSiteJournal } from "../actions/site-journals.js";
 import { writeSightings } from "../actions/sighted.js";
 import { TEST_FLAG } from "../actions/test-world-macro.js";
@@ -385,6 +386,9 @@ const SIGHTINGS = Object.freeze(["Smoke, and a tower behind it", "Something tall
 /** The world settings the story changes, to put back as they were. */
 const SETTINGS = Object.freeze(["weather", "cityQuest", "sessionEnd", SITE_JOURNALS_SETTING, HOLDING_THREADS_SETTING]);
 
+/** Whether the world has one of those settings: Holding Threads is only there with the rest of the blog's rules. */
+const hasSetting = (key) => key !== HOLDING_THREADS_SETTING || blogRulesShown();
+
 /** The weather the Company is left in. */
 const WEATHER_NOW = "rain";
 
@@ -506,7 +510,7 @@ async function removeTestWorld() {
 		await setCalendar(before.calendar);
 		await removeTimelineRows(before);
 		// A test world made before the settings were kept leaves them as they are.
-		for (const [key, value] of Object.entries(before.settings ?? {})) await game.settings.set(SYSTEM_ID, key, value);
+		for (const [key, value] of Object.entries(before.settings ?? {}).filter(([kept]) => hasSetting(kept))) await game.settings.set(SYSTEM_ID, key, value);
 		if (before.settings) await drawWeather();
 		await toolkit.update(Object.fromEntries([
 			["system.notes", before.notes ?? ""],
@@ -573,7 +577,7 @@ async function buildTestWorld() {
 			notes: toolkit.system.notes,
 			seasons: foundry.utils.deepClone(toolkit.system.seasons ?? {}),
 			threads: foundry.utils.deepClone(toolkit.system.threads ?? {}),
-			settings: Object.fromEntries(SETTINGS.map((key) => [key, foundry.utils.deepClone(game.settings.get(SYSTEM_ID, key))])),
+			settings: Object.fromEntries(SETTINGS.filter(hasSetting).map((key) => [key, foundry.utils.deepClone(game.settings.get(SYSTEM_ID, key))])),
 			timeline: timelineBefore()
 		}
 	});
@@ -582,7 +586,7 @@ async function buildTestWorld() {
 	// So its Sites get their Journal entries, whatever this world had chosen. Removing it puts the setting back.
 	await game.settings.set(SYSTEM_ID, SITE_JOURNALS_SETTING, true);
 	// And so the Seat's Thread shows, a rule from the author's blog that is off until a world asks for it.
-	await game.settings.set(SYSTEM_ID, HOLDING_THREADS_SETTING, true);
+	if (hasSetting(HOLDING_THREADS_SETTING)) await game.settings.set(SYSTEM_ID, HOLDING_THREADS_SETTING, true);
 
 	const hook = Hooks.on("preCreateChatMessage", tagMessage);
 	try {

@@ -101,7 +101,6 @@ The system's functions for macros are on `game.system.api`. Most of them are for
 | `openHexLore({ scene, hex })` | Opens one hex of a Realm in Places, with its Lay of the Land for the Referee. |
 | `openTimeline()` | Opens the Campaign Timeline window, when the Timeline is on. |
 | `openSessionEnd()` | Opens the end-of-session window. |
-| `openSeerbones()` | Asks others to a game of Seerbones, or shows the one being played, while **Seerbones (Blog)** is on. |
 | `drawStraws()` | Asks which Knights draw, then starts a draw of straws on every screen (Referee). See [Draw Straws](The-Referee-Toolkit#draw-straws). |
 | `newSite({ scene, hex })` | Starts a new Site, in that hex of a Realm. With nothing given, `newSite()` starts one in no hex. |
 | `newOwnMyth()` | Starts a homebrew Myth. See [Myths and Omens](Myths-and-Omens#homebrew-myths). |

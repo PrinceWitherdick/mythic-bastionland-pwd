@@ -82,6 +82,8 @@ describe("system boot", () => {
 	// past Vitest's 10s hook limit while the full suite fills every thread, so it gets a minute.
 	beforeAll(async () => {
 		hooks = installFoundryStubs();
+		// With the blog's rules in sight, as they are only where a Referee has turned them on (module/blog-setting.js).
+		game.settings.get.mockImplementation((_namespace, key) => (key === "blogRulesPreview" ? true : undefined));
 		await import("../mythic-bastionland.js");
 		hooks.init();
 	}, 60_000);
@@ -410,6 +412,10 @@ describe("system boot", () => {
 		const marked = game.settings.register.mock.calls.filter(([, , config]) => String(words(config.name)).endsWith("(Blog)"));
 		expect(marked.map(([, key]) => key).sort()).toEqual([...SETTING_GROUPS.find(({ id }) => id === "blog").keys].sort());
 		for (const [, , config] of marked) expect([config.default, words(config.hint)]).toEqual([false, expect.any(String)]);
+		// The setting that says whether they're in sight is there to be read before the first of them.
+		const order = game.settings.register.mock.calls.map(([, key]) => key);
+		expect(order).toContain("blogRulesPreview");
+		expect(order.indexOf("blogRulesPreview")).toBeLessThan(Math.min(...marked.map(([, key]) => order.indexOf(key))));
 	});
 
 	it("has words for every roll and button an optional rule adds, and puts each button somewhere there is", async () => {
