@@ -162,6 +162,56 @@ describe("system boot", () => {
 		delete game.scenes;
 	});
 
+	it("keeps the size Places is dragged to, but not one it opens at, is minimized to, or is shrunk to by a smaller browser", async () => {
+		const { TravelsPlaces } = await import("../module/apps/TravelsPlaces.js");
+		const Base = foundry.applications.api.ApplicationV2.prototype;
+		Object.assign(Base, { _attachFrameListeners() {}, _onClose() {}, _initializeApplicationOptions: () => ({ position: { width: 800, height: 640 } }) });
+		const { on, off } = Hooks;
+		const { get, set } = game.settings;
+		const stored = {};
+		Object.assign(Hooks, { on: vi.fn(), off: vi.fn() });
+		Object.assign(game.settings, { get: (_scope, key) => stored[key], set: vi.fn((_scope, key, value) => { stored[key] = value; }) });
+		game.world = { id: "world-a" };
+		foundry.applications.instances = new Map();
+		try {
+			const app = new TravelsPlaces();
+			// The window's corner, which captures the pointer only while it's dragged.
+			app.window = { resize: new EventTarget() };
+			app._attachFrameListeners();
+			const moveTo = (position) => {
+				app.position = { ...app.position, ...position };
+				app._onPosition?.(app.position);
+			};
+			const dragTo = (position) => {
+				moveTo(position);
+				app.window.resize.dispatchEvent(new Event("lostpointercapture"));
+			};
+			moveTo({ width: 800, height: 640 });
+			moveTo({ left: 40 });
+			app._onClose({});
+			expect(game.settings.set).not.toHaveBeenCalled();
+			expect(app._initializeApplicationOptions({}).position).toEqual({ width: 800, height: 640 });
+
+			dragTo({ width: 700.4, height: 900 });
+			// Minimized, then the browser made too short for it: the size is still kept.
+			moveTo({ width: 200, height: 36 });
+			moveTo({ width: 700, height: 900 });
+			moveTo({ width: 700, height: 600 });
+			app._onClose({});
+			expect(stored.placesSizes).toEqual({ "world-a": { window: { width: 700, height: 900 } } });
+			// For a Referee too, whose window otherwise opens at least 960 wide.
+			game.user.isGM = true;
+			expect(app._initializeApplicationOptions({}).position).toEqual({ width: 700, height: 900 });
+		} finally {
+			game.user.isGM = false;
+			Object.assign(Hooks, { on, off });
+			Object.assign(game.settings, { get, set });
+			for (const name of ["_attachFrameListeners", "_onClose", "_initializeApplicationOptions"]) delete Base[name];
+			delete game.world;
+			delete foundry.applications.instances;
+		}
+	});
+
 	it("reopens a Knight's Travels page on the Realm it showed, searched, narrowed and folded as it was", async () => {
 		const { KnightSheet } = await import("../module/sheets/KnightSheet.js");
 		foundry.utils = { debounce: (fn) => fn };

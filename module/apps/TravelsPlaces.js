@@ -23,6 +23,7 @@ import { PLACES_ID } from "../window-ids.js";
 import { holdChartPlace, wireChartZoom } from "./chart-zoom.js";
 import { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, restoreHexGmTab, wireHexGmPart } from "./hex-gm-part.js";
 import { wireHexRename } from "./hex-rename.js";
+import { keepWindowSize, keptWindowSize, savePlacesSizes, shiftBoxes, stretchBoxes, watchBoxes } from "./places-sizes.js";
 import { refreshBookFlip } from "./BookFlip.js";
 import { refreshSparkKeep } from "./SparkTables.js";
 import { confirmDelete, hangHeaderButtons, pictureOf, renderWhenIdle } from "./ui.js";
@@ -481,6 +482,9 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @type {import("./hex-gm-part.js").HexGmState} How the GM left the Lay of the Land, kept from hex to hex. */
 	hexGm = hexGmState();
 
+	/** Stops watching the hex's note boxes for being dragged taller. */
+	#unwatchBoxes = () => {};
+
 	/** @type {object|null|undefined} The art index, read once for a GM: it names the Myths and Seers in the GM's part of the chosen hex. */
 	#index;
 
@@ -523,7 +527,24 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		const initial = super._initializeApplicationOptions(options);
 		// A GM's hex holds the Lay of the Land as well, so the window opens wider for them.
 		if (game.user?.isGM) initial.position.width = Math.max(initial.position.width ?? 0, 960);
+		// However it was last left, over either.
+		Object.assign(initial.position, keptWindowSize());
 		return initial;
+	}
+
+	/**
+	 * Keep the size the window is dragged to, for the next time it opens. Only
+	 * the end of a drag on its corner counts, which is all the corner captures
+	 * the pointer for: Foundry also shrinks a window to fit a smaller browser,
+	 * and minimizes it, and the size stays kept through both.
+	 * @override
+	 */
+	_attachFrameListeners() {
+		super._attachFrameListeners();
+		this.window.resize?.addEventListener("lostpointercapture", () => {
+			const { width, height } = this.position;
+			keepWindowSize({ width: Math.round(width), height: Math.round(height) });
+		});
 	}
 
 	/** @override */
@@ -593,6 +614,22 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		return Object.assign(context, list);
 	}
 
+	/**
+	 * Stretch the note boxes before the page is scrolled back to where it was,
+	 * or a page still short of its height would stop above it.
+	 * @override
+	 */
+	_syncPartState(partId, newElement, priorElement, state) {
+		this.#stretchBoxes(newElement);
+		super._syncPartState(partId, newElement, priorElement, state);
+	}
+
+	/** @param {HTMLElement} root What the chosen hex is drawn in. */
+	#stretchBoxes(root) {
+		const at = this.chosen();
+		if (at) stretchBoxes(root.querySelector(".bastionland-travels-detail"), at.scene.id, hexKey(at.hex));
+	}
+
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
@@ -631,6 +668,8 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** Write the Company's note when its box is left, not at every key. */
 	#wireDetail() {
+		this.#unwatchBoxes();
+		this.#unwatchBoxes = () => {};
 		this.element.querySelector(".bastionland-travels-detail textarea[name='party']")?.addEventListener("change", (event) => {
 			const scene = game.scenes.get(this.state.realm);
 			const hex = parseHexKey(event.target.dataset.hex ?? "");
@@ -649,6 +688,9 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		const { scene, hex } = at;
 		const detail = this.element.querySelector(".bastionland-travels-detail");
 		wireHexRename(detail, (name) => renameHex(scene, hex, name));
+		// Each note box opens as tall as it was last dragged on this hex.
+		this.#stretchBoxes(this.element);
+		this.#unwatchBoxes = watchBoxes(detail, scene.id, hexKey(hex));
 		if (game.user.isGM) wireHexGmPart(detail, { scene, hex, state: this.hexGm });
 	}
 
@@ -717,6 +759,8 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @override */
 	_onClose(options) {
 		super._onClose(options);
+		this.#unwatchBoxes();
+		savePlacesSizes();
 		for (const [name, id] of this.#hooks) Hooks.off(name, id);
 		this.#hooks = [];
 		// Rolls on the Spark Tables go back to the Company's hex, and Flip the Book to a hex clicked on the map.
@@ -809,10 +853,12 @@ export function refreshPlaces(sceneId) {
  * @param {{cols: number, rows: number}} offset
  */
 export function followMovedPlaces(sceneId, offset) {
+	const realm = realmFlag(game.scenes?.get(sceneId));
+	// The note boxes' heights go with their hexes, whether or not the window is open.
+	shiftBoxes(sceneId, offset, realm);
 	const app = foundry.applications.instances.get(TravelsPlaces.DEFAULT_OPTIONS.id);
 	if (!app || app.state.realm !== sceneId) return;
 	// A hex of land taken away again, as a Realm put back from its backup takes it, is chosen no longer.
-	const realm = realmFlag(game.scenes?.get(sceneId));
 	app.state.selected = realm ? shiftHexKey(app.state.selected ?? "", offset, realm) : null;
 	if (app.rendered) renderWhenIdle(app);
 }

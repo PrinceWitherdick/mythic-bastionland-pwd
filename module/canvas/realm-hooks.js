@@ -30,6 +30,7 @@ import { refreshRealmPanel } from "../apps/RealmPanel.js";
 import { closeRealmDrawing, refreshRealmDrawing, showRealmDrawing } from "../apps/RealmDrawing.js";
 import { closeTravelRules, showTravelRules } from "../apps/TravelRules.js";
 import { followMovedHexes, refreshHexEditor } from "../apps/HexEditor.js";
+import { registerPlacesSizes } from "../apps/places-sizes.js";
 import { followMovedPlaces, refreshPlaces, registerTravelsViewSetting } from "../apps/TravelsPlaces.js";
 import { registerVisitedMarksMenu } from "../apps/VisitedMarks.js";
 import { refreshRealmFog } from "../apps/RealmFog.js";
@@ -176,6 +177,8 @@ export function registerRealmHooks() {
 	registerTravelsClick();
 	// Which page of the Company's places this browser opens on.
 	registerTravelsViewSetting();
+	// How large the Places window and its note boxes were left.
+	registerPlacesSizes();
 
 	// A Company coming to rest in a hex nothing has been written down for.
 	registerHexPrompt();

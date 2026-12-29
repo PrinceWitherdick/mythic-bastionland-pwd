@@ -13,6 +13,8 @@ This page is the Referee's side. What players see is on [Travels and Places](Tra
 - **A hex's row** on the Referee Toolkit's Places page. See [The Referee Toolkit](The-Referee-Toolkit).
 - When the Company comes to rest in a hex, Places opens on it for you. The **Reaching a New Hex** setting (per browser) turns this off: choose **Nothing** instead of **Open the hex in Places**. An arrival on a Realm you aren't looking at waits until you look at it.
 
+The window opens at the size you last left it, and a note box you drag taller stays that tall for its hex. Both are remembered in your browser.
+
 The window is the same one players have, wider for a Referee. A hint at the top reminds you that players see these same pages, and that only the Lay of the Land is yours alone.
 
 ![The Places window on Gravenmoor, the Places page on the left with a count on each Show only pill, By Kind, and the Places of Note gathered under folding Holdings, Landmarks and Other Finds headings, and on the right Merrow Tower with the Company's Note, then the Lay of the Land with the Referee's Notes first, open on its Holding tab](images/places-and-the-lay-of-the-land-window.webp)
