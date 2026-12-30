@@ -7,6 +7,9 @@ const field = (name, value, defaultValue = value) => ({ name, value, defaultValu
 	this.selectionEnd = end;
 } });
 
+/** A box of prose, scrolled to its top. */
+const prose = (name, value, defaultValue) => ({ ...field(name, value, defaultValue), localName: "textarea", scrollTop: 0 });
+
 /** A part holding these fields and folds, one of the fields in use. */
 function part({ fields = [], focused = null, folds = [] } = {}) {
 	return {
@@ -42,6 +45,35 @@ describe("a draft kept across a sheet's own redraw", () => {
 		const state = {};
 		noteDraft(part({ fields: [idle], focused: idle }), state);
 		expect(state.draft).toBeUndefined();
+	});
+
+	it("puts the cursor back in a box of prose its own save drew again, with the box scrolled as it was", () => {
+		// The box saved itself as the typing rested: nothing in it is unsaved, and the redraw would send the cursor to its end.
+		const box = { ...prose("notes", "A long tale"), selectionStart: 2, selectionEnd: 6, scrollTop: 40 };
+		const state = {};
+		noteDraft(part({ fields: [box], focused: box }), state);
+		expect(state.draft).toBeUndefined();
+		const drawn = prose("notes", "A long tale");
+		putBackDraft(part({ fields: [drawn] }), state);
+		expect([drawn.selectionStart, drawn.selectionEnd, drawn.scrollTop]).toEqual([2, 6, 40]);
+		expect(drawn.value).toBe("A long tale");
+	});
+
+	it("keeps the cursor inside a box someone else's words made shorter", () => {
+		const box = prose("notes", "A long tale");
+		const state = {};
+		noteDraft(part({ fields: [box], focused: box }), state);
+		const drawn = prose("notes", "Short");
+		putBackDraft(part({ fields: [drawn] }), state);
+		expect([drawn.selectionStart, drawn.selectionEnd]).toEqual([5, 5]);
+		expect(drawn.value).toBe("Short");
+	});
+
+	it("moves no cursor in a one-line field, where a number has none to move", () => {
+		const idle = { ...field("gold", "3"), localName: "input" };
+		const state = {};
+		noteDraft(part({ fields: [idle], focused: idle }), state);
+		expect(state).toEqual({});
 	});
 
 	it("keeps each fold open or shut on v13, which doesn't itself", () => {

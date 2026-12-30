@@ -186,6 +186,8 @@ describe("system boot", () => {
 			const app = new TravelsPlaces();
 			// The window's corner, which captures the pointer only while it's dragged.
 			app.window = { resize: new EventTarget() };
+			// The frame, which hears what's typed in the window's boxes of plain text.
+			app.element = new EventTarget();
 			app._attachFrameListeners();
 			const moveTo = (position) => {
 				app.position = { ...app.position, ...position };

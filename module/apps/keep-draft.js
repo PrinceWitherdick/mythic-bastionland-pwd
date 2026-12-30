@@ -5,6 +5,11 @@ import { isV13 } from "../compat.js";
  * and drawing puts every field back to its saved value. Foundry puts the focus
  * back, but not what was being typed in the next field meanwhile. These keep
  * that, from a part's `_preSyncPartState` to its `_syncPartState`.
+ *
+ * A box of prose saves as it's typed in (save-as-typed.js), and the redraw its
+ * own save makes waits until it's left. Someone else's change still draws the
+ * sheet again under the cursor, maybe with nothing unsaved in the box: the
+ * cursor is put back where it was all the same, and the box scrolled as it was.
  */
 
 /**
@@ -16,8 +21,12 @@ import { isV13 } from "../compat.js";
 export function noteDraft(priorElement, state) {
 	if (isV13()) state.folds = Object.fromEntries([...priorElement.querySelectorAll("details[data-sync]")].map((fold) => [fold.dataset.sync, fold.open]));
 	const field = priorElement.querySelector(":is(input, textarea):focus");
-	if (field?.name && field.value !== field.defaultValue) {
+	if (!field?.name) return;
+	if (field.value !== field.defaultValue) {
 		state.draft = { name: field.name, value: field.value, start: field.selectionStart, end: field.selectionEnd };
+	}
+	if (field.localName === "textarea") {
+		state.caret = { name: field.name, start: field.selectionStart, end: field.selectionEnd, scroll: field.scrollTop };
 	}
 }
 
@@ -31,11 +40,15 @@ export function putBackDraft(newElement, state) {
 		const fold = newElement.querySelector(`details[data-sync="${id}"]`);
 		if (fold) fold.open = open;
 	}
-	if (!state.draft) return;
-	const field = [...newElement.querySelectorAll(":is(input, textarea)[name]")].find(({ name }) => name === state.draft.name);
+	// Both are of the one field that was in use.
+	const kept = state.caret ?? state.draft;
+	const field = kept && [...newElement.querySelectorAll(":is(input, textarea)[name]")].find(({ name }) => name === kept.name);
 	if (!field) return;
-	field.value = state.draft.value;
-	field.setSelectionRange?.(state.draft.start, state.draft.end);
+	if (state.draft) field.value = state.draft.value;
+	// Someone else's words may have made it shorter meanwhile.
+	const within = (place) => Math.min(place, field.value.length);
+	field.setSelectionRange?.(within(kept.start), within(kept.end));
+	if (state.caret) field.scrollTop = state.caret.scroll;
 }
 
 /**

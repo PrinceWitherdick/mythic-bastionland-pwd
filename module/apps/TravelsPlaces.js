@@ -25,6 +25,7 @@ import { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, restoreHe
 import { wireHexRename } from "./hex-rename.js";
 import { keepWindowSize, keptWindowSize, savePlacesSizes, shiftBoxes, stretchBoxes, watchBoxes } from "./places-sizes.js";
 import { refreshBookFlip } from "./BookFlip.js";
+import { SaveAsTypedMixin } from "./save-as-typed.js";
 import { refreshSparkKeep } from "./SparkTables.js";
 import { confirmDelete, hangHeaderButtons, pictureOf, renderWhenIdle } from "./ui.js";
 
@@ -480,7 +481,7 @@ export function wireTravelsList(root, state, redraw) {
  * is the one place it's read and changed: any hex of the Realm can be chosen,
  * and the Lay of the Land under it holds what the GM keeps there.
  */
-export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
+export class TravelsPlaces extends SaveAsTypedMixin(HandlebarsApplicationMixin(ApplicationV2)) {
 	static DEFAULT_OPTIONS = {
 		id: PLACES_ID,
 		classes: [SYSTEM_ID, "bastionland", "bastionland-travels-window"],

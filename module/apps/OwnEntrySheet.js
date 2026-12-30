@@ -2,6 +2,7 @@ import { pickImage } from "../book-art/files.js";
 import { HeaderMenuMixin } from "../sheets/header-menu.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { KeepDraftMixin } from "./keep-draft.js";
+import { SaveAsTypedMixin } from "./save-as-typed.js";
 
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -25,8 +26,10 @@ const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api
  * sheet sets its kind as `static KIND`.
  */
 // Each change saves the entry and draws the sheet again, so what's typed meanwhile
-// in the next field, and the folds as they were left, are kept.
-export class OwnEntrySheet extends KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2))) {
+// in the next field, and the folds as they were left, are kept. A box of prose is
+// a change once the typing in it rests, as well as when it's left, and is drawn
+// again only once it's left.
+export class OwnEntrySheet extends SaveAsTypedMixin(KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2)))) {
 	static DEFAULT_OPTIONS = {
 		window: { resizable: true },
 		sheetConfig: false,

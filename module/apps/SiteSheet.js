@@ -58,6 +58,7 @@ import { ViewableMixin } from "../sheets/viewable.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { askForHex } from "./ask-hex.js";
 import { KeepDraftMixin } from "./keep-draft.js";
+import { SaveAsTypedMixin } from "./save-as-typed.js";
 import { openHex } from "./TravelsPlaces.js";
 import { confirmDelete, confirmDialog, pictureOf, renderWhenIdle, undoRedoKey } from "./ui.js";
 
@@ -92,7 +93,7 @@ const STATE_ICONS = Object.freeze({
  * disables every control for someone who can't change the Site, so those are
  * marked `data-viewable`.
  */
-export class SiteSheet extends ViewableMixin(KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2)))) {
+export class SiteSheet extends ViewableMixin(SaveAsTypedMixin(KeepDraftMixin(HandlebarsApplicationMixin(HeaderMenuMixin(DocumentSheetV2))))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "bastionland", "bastionland-site-window"],
 		position: { width: 1040, height: 800 },

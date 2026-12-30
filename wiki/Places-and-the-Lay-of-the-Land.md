@@ -55,7 +55,7 @@ The right side shows the hex chosen, first as the players know it, then its Lay 
 
 - **The heading** is the hex's name, with its column and row under it. **Click the heading** to name the hex: **Enter** keeps the name, **Escape** leaves it as it was, and a blank name takes it away. Players see a name only for hexes in their own Places.
 - **The visits line** says how often and when the Company came. **Count a Visit** marks an unvisited hex as visited. The **eraser** opens **Forget What's Kept Here** (see below).
-- **The Company's Note** is the players' shared note on the hex. You can read and edit it.
+- **The Company's Note** is the players' shared note on the hex. You can read and edit it. It saves when you pause typing and when you leave the box.
 - **Sites**, in the players' windows only, lists the Sites in the hex that you've shared with them. **Open** shows their map of one. Yours are in the Lay of the Land.
 
 Three buttons sit in the window's title bar:
@@ -76,7 +76,7 @@ Under the players' part, **The Lay of the Land** is yours alone. It opens with y
 
 ### Referee's Notes, and telling the players
 
-**Referee's Notes** is where to write your own notes on a place. Any hex of the Realm can hold them, visited or not: **double-click it** on the map (or open it any other way), and they are first under The Lay of the Land. There are two boxes, and each saves as you leave it:
+**Referee's Notes** is where to write your own notes on a place. Any hex of the Realm can hold them, visited or not: **double-click it** on the map (or open it any other way), and they are first under The Lay of the Land. There are two boxes, and each saves when you pause typing and when you leave it:
 
 - **To Tell the Players**: what the Company can learn here, such as how the place looks. It stays with you until you press **Tell the players**.
 - **Secrets**: what you want to remember and they shouldn't know. **Tell the players** never sends it.

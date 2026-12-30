@@ -40,6 +40,7 @@ import { changeCompanyPicture } from "../apps/company-picture.js";
 import { openHex } from "../apps/TravelsPlaces.js";
 import { spinTable } from "../apps/roll-spin.js";
 import { askForHex } from "../apps/ask-hex.js";
+import { SaveAsTypedMixin } from "../apps/save-as-typed.js";
 import { IN_USE, filterBySearch, renderWhenIdle } from "../apps/ui.js";
 import { TIME_ACTIONS, setCalendarByHand, timeContext } from "../apps/time-controls.js";
 import { loadArtIndex, mythLookup, pageNote, seerEntry } from "../book-art/art-index.js";
@@ -187,7 +188,7 @@ function cityWorthyContext() {
  * sends them to the Actor: each is written where it lives, on the Realm's Scene,
  * by `#onToolkitField`. Only the notes are the Actor's.
  */
-export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(ViewableMixin(HandlebarsApplicationMixin(WritingMixin(HeaderMenuMixin(ActorSheetV2)))))), { board: true }) {
+export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(ViewableMixin(HandlebarsApplicationMixin(SaveAsTypedMixin(WritingMixin(HeaderMenuMixin(ActorSheetV2))))))), { board: true }) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "bastionland", "bastionland-sheet", "bastionland-gm-toolkit"],
 		position: { width: 820, height: 820 },
