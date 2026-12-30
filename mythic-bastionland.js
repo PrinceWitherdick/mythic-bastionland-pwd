@@ -97,8 +97,8 @@ import { openWildernessTables, registerWildernessTablesMenu } from "./module/app
 import { WELCOME_STEP, greetGM, openWelcome, registerWelcome, welcomeOnlyNewWorlds, welcomesThisWorld } from "./module/apps/Welcome.js";
 import { addSoloTag } from "./module/apps/solo-tag.js";
 import { addDirectoryButton } from "./module/apps/ui.js";
-import { GOODS_FOLDERS_STEP, seedGoodsFolders } from "./module/book-art/goods-folders.js";
-import { BORROWED_ATTACKS_STEP, CAST_DETAILS_STEP, CAST_LEADERS_AND_BOWS_STEP, CAST_MISREADINGS_STEP, CAST_WEAPON_NAMES_STEP, LINGERING_CAST_STEP, NPC_PACK_STEP, OR_ATTACKS_STEP, TOOLKIT_CAST_MARKS_STEP, fillCastDetails, fillOwedNpcPack, lendBorrowedAttacks, markLingeringAttacks, markOrAttacks, markToolkitCast, mendCastLeadersAndBows, mendCastMisreadings, nameCastWeapons, openNpcPack, seedNpcPack } from "./module/book-art/npc-pack.js";
+import { GOODS_FOLDERS_STEP, GOODS_THROWN_STEP, markThrownGoods, seedGoodsFolders } from "./module/book-art/goods-folders.js";
+import { BORROWED_ATTACKS_STEP, CAST_DETAILS_STEP, CAST_LEADERS_AND_BOWS_STEP, CAST_MISREADINGS_STEP, CAST_THROWN_STEP, CAST_WEAPON_NAMES_STEP, LINGERING_CAST_STEP, NPC_PACK_STEP, OR_ATTACKS_STEP, TOOLKIT_CAST_MARKS_STEP, fillCastDetails, fillOwedNpcPack, lendBorrowedAttacks, markLingeringAttacks, markOrAttacks, markThrownCast, markToolkitCast, mendCastLeadersAndBows, mendCastMisreadings, nameCastWeapons, openNpcPack, seedNpcPack } from "./module/book-art/npc-pack.js";
 import { importBookArt } from "./module/book-art/importer.js";
 import { squareKnightTokens } from "./module/book-art/square-tokens.js";
 import { ensureImportMacro, registerBookArtSettings } from "./module/book-art/macro.js";
@@ -868,6 +868,9 @@ const WORLD_SETUP = Object.freeze([
 	{ key: TOOLKIT_CAST_MARKS_STEP, run: markToolkitCast },
 	// Worlds that imported the book before the rest of the Cast's stat blocks were read rightly.
 	{ key: CAST_MISREADINGS_STEP, run: mendCastMisreadings },
+	// Worlds that imported the book before the Cast's javelins and throwing axes, and those bought, were ranged.
+	{ key: CAST_THROWN_STEP, run: markThrownCast },
+	{ key: GOODS_THROWN_STEP, run: markThrownGoods },
 	// After it, so the older steeds it finds are drawn the same as the new.
 	{ key: GOODS_PICTURES_STEP, run: pictureExistingGoods },
 	// Knights made while their Tokens showed their name to no one.

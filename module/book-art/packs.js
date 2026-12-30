@@ -64,6 +64,8 @@ function idsKept(pack, entries) {
 /**
  * Empty a world compendium, creating it first if needed, then fill it folder
  * by folder. What it held before under the same name and folder keeps its id.
+ * One the Referee has locked is filled all the same: left unfilled, its world
+ * would read the whole book again on every load.
  * @param {{name: string, type: string, label: string, ownership?: object}} metadata
  *   `ownership` is set only when the compendium is created, so a GM's own choice stays.
  * @param {PackFolder[]} folders
@@ -75,6 +77,33 @@ export async function fillPack({ name, type, label, ownership }, folders) {
 		pack = await CompendiumCollection.createCompendium({ name, label, type });
 		if (ownership) await pack.configure({ ownership: { ...ownership } });
 	}
+	await whileUnlocked(pack, () => refillPack(pack, type, folders));
+}
+
+/**
+ * Write to a compendium the Referee may have locked: it's unlocked for the
+ * writing, then locked again.
+ * @param {CompendiumCollection} pack
+ * @param {() => Promise<void>} write
+ * @returns {Promise<void>}
+ */
+export async function whileUnlocked(pack, write) {
+	const { locked } = pack;
+	if (locked) await pack.configure({ locked: false });
+	try {
+		await write();
+	} finally {
+		if (locked) await pack.configure({ locked: true });
+	}
+}
+
+/**
+ * Empty a compendium and fill it again.
+ * @param {CompendiumCollection} pack
+ * @param {string} type
+ * @param {PackFolder[]} folders
+ */
+async function refillPack(pack, type, folders) {
 	const operation = { pack: pack.collection };
 	const documentClass = foundry.utils.getDocumentClass(type);
 	const folderClass = foundry.utils.getDocumentClass("Folder");

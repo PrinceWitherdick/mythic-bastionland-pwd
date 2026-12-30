@@ -6,10 +6,9 @@
  */
 import { keepsOnFrom } from "./afflictions.js";
 import { effectOf } from "./possession-effects.js";
-import { THROWN_NAME } from "./arms-and-goods.js";
 import { looksWooden } from "./armour.js";
 import { ALTERNATE_QUALITIES, SPECIALIST_DICE } from "./attack.js";
-import { countsAsHeftyMounted, parseAttacks, parseStatLine, RANGED_NAME } from "./stat-blocks.js";
+import { countsAsHeftyMounted, parseAttacks, parseStatLine, RANGED_NAME, THROWN_NAME } from "./stat-blocks.js";
 import { capitalise, paragraphs, parentheticals, splitOutside } from "./text.js";
 import { VIRTUES, track } from "./virtues.js";
 import { isKnight } from "./knight-types.js";

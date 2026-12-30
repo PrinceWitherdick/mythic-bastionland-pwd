@@ -148,12 +148,28 @@ async function importFrom(file, options) {
 
 	const { pdf, OPS } = opened;
 	try {
-		// Read again by the system, it's the book the Referee already took, and isn't asked about each load.
-		if (!options.again && !(await looksLikeTheRulebook(pdf, OPS))) return null;
+		// Read again by the system, the book the Referee already took isn't asked about each load.
+		if (!(options.again && (await readBefore(pdf))) && !(await looksLikeTheRulebook(pdf, OPS))) {
+			// Turned down, though it may be kept to read: a load doesn't take it for a book owed another reading.
+			if (game.user.isGM) await setImportedVersion(INDEX_VERSION);
+			return null;
+		}
 		return await extractArt(pdf, OPS, options);
 	} finally {
 		await pdf.destroy();
 	}
+}
+
+/**
+ * Whether the index was read from a PDF of this one's length, so a book read
+ * again is the one the Referee took. The index is every world's, so a world
+ * may have another's index beside a PDF its own Referee turned down.
+ * @param {object} pdf
+ * @returns {Promise<boolean>}
+ */
+async function readBefore(pdf) {
+	const pages = (await loadArtIndex())?.pdfPages;
+	return !pages || pages === pdf.numPages;
 }
 
 /**

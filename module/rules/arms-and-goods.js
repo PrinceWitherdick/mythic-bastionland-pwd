@@ -9,7 +9,7 @@ import { ARMOUR_KINDS } from "../config.js";
 import { looksWooden } from "./armour.js";
 import { ALTERNATE_QUALITIES } from "./attack.js";
 import { textLines } from "./book-art.js";
-import { RANGED_NAME, countsAsHeftyMounted, npcFromStatBlock, parseArmour, parseStatLine } from "./stat-blocks.js";
+import { RANGED_NAME, THROWN_NAME, countsAsHeftyMounted, npcFromStatBlock, parseArmour, parseStatLine } from "./stat-blocks.js";
 import { builtOfStone, carriesFrom, structureKind } from "./structures.js";
 import { capitalise, joinLines, logicalLines, paragraphs } from "./text.js";
 
@@ -110,12 +110,6 @@ const DICE = /^(\d*d\d+)\b\s*(.*)$/i;
 
 const WEAPON_QUALITIES = Object.freeze(["hefty", "long", "slow", "blast"]);
 
-/**
- * Weapons a Knight's Property names as thrown: javelins, darts, throwing axes.
- * They strike at a distance as their page prints them, with no quality added.
- */
-export const THROWN_NAME = /javelin|\bdarts?\b|\bthrow(?:n|ing)\b/i;
-
 const TRAMPLE = /\btrample\b/i;
 
 /** @returns {string|null} The first rarity a text names, such as "uncommon" in "REMEDIES (All Uncommon)". */
@@ -210,7 +204,8 @@ function readWeapons(entry, rarity, { siege = false } = {}) {
 	const weapon = (name) => ({
 		name,
 		damage: dice[1].toLowerCase(),
-		qualities: RANGED_NAME.test(name) ? [...qualities, "ranged"] : qualities,
+		// A javelin bought is thrown as one on a Knight's Property is.
+		qualities: RANGED_NAME.test(name) || THROWN_NAME.test(name) ? [...qualities, "ranged"] : qualities,
 		note,
 		rarity,
 		group: examples.length ? entry.name : null,

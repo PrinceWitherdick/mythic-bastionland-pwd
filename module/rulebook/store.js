@@ -53,7 +53,8 @@ const FORGOTTEN_SETTING = "rulebookForgotten";
 /**
  * World setting: the version of Import PDF (INDEX_VERSION) that last read the
  * book for this world, 0 for none since it was first kept. A world behind the
- * system's reads its book again on load, as its compendiums are its own.
+ * system's reads its book again on load, as its compendiums are its own. A PDF
+ * the Referee turned down counts as read, so it isn't read or asked about on load.
  */
 const IMPORTED_SETTING = "rulebookImportVersion";
 

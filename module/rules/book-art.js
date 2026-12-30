@@ -31,8 +31,9 @@ export const INDEX_FILE = "index.json";
  * 19 added the book's words for the Basic Rules shown while the game is paused. 20 files everything in the
  * compendiums under its own folder, where some had been given each other's. 21 added what a page says above a
  * Myth's Omens about all of them, and kept a Cast's line whole where it runs on after a parenthesis.
+ * 22 made the Arms page's Javelin a ranged weapon in the compendium.
  */
-export const INDEX_VERSION = 21;
+export const INDEX_VERSION = 22;
 
 /** The first index version with the prompts along the foot of each Knight's page, kept on their Seer. */
 export const SEER_PROMPTS_VERSION = 7;

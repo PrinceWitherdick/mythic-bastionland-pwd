@@ -5,6 +5,7 @@ import { lingeringUpdates } from "../rules/afflictions.js";
 import { CAST_FLAG, castId } from "../rules/myth-cast.js";
 import { rereadDue } from "../rulebook/reread-due.js";
 import { seerFolders } from "../rules/seer-npcs.js";
+import { THROWN_NAME } from "../rules/stat-blocks.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { loadArtIndex, mendedIndex } from "./art-index.js";
 import { fillPack } from "./packs.js";
@@ -216,6 +217,20 @@ export function mendCastLeadersAndBows() {
 		const { items, theirs } = leaderLines(actor, data, entry, attackName);
 		return { items: rangedUpdates(items, data.items), ...theirs };
 	});
+}
+
+/** The world setup step giving the Cast's javelins and throwing axes their reach. */
+export const CAST_THROWN_STEP = "castThrown";
+
+/**
+ * A world setup step for a world that imported the book before a thrown weapon
+ * on a Cast stat block was ranged, as a Knight's is. The NPCs compendium is
+ * filled again, and each of a Cast already in the world has those weapons
+ * marked, keeping everything else as it is.
+ * @returns {Promise<boolean>} Always done: a world without the book's text has none to mark.
+ */
+export function markThrownCast() {
+	return patchWorldCast((actor, data) => ({ items: rangedUpdates([...actor.items].filter((item) => THROWN_NAME.test(item.name)), data.items) }));
 }
 
 /** The world setup step giving the Cast's weapons their own names, where they had the sentence the book has them in. */

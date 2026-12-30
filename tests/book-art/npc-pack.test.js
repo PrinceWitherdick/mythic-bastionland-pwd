@@ -10,7 +10,7 @@ const rereadDue = vi.fn(() => false);
 vi.mock("../../module/rulebook/reread-due.js", () => ({ rereadDue: () => rereadDue() }));
 
 const { updateActors } = await import("../../module/actions/actor-updates.js");
-const { NPC_PACK, fillNpcPack, lendBorrowedAttacks, markToolkitCast, mendCastLeadersAndBows, mendCastMisreadings, nameCastWeapons, seedNpcPack } = await import("../../module/book-art/npc-pack.js");
+const { NPC_PACK, fillNpcPack, lendBorrowedAttacks, markThrownCast, markToolkitCast, mendCastLeadersAndBows, mendCastMisreadings, nameCastWeapons, seedNpcPack } = await import("../../module/book-art/npc-pack.js");
 
 // Names here are invented so no book text lives in the repository.
 
@@ -139,6 +139,30 @@ describe("filling it again as a world's Cast is mended", () => {
 		await pack.nameCastWeapons();
 		await pack.fillOwedNpcPack();
 		expect(world.documents).toHaveLength(3);
+	});
+});
+
+describe("markThrownCast", () => {
+	it("marks the javelins of a Cast already in the world ranged, and nothing else of theirs", async () => {
+		installWorld();
+		const hunters = { name: "Marsh Hunters", stats: { vig: 10, cla: 10, spi: 7, guard: 3 }, lines: ["Shortbow (d6), javelins (d6), axe (d6)"] };
+		artIndex = { seers: [], knights: [], myths: [{ roll: "6-01", name: "The Fog", cast: [hunters] }] };
+		const item = (id, name) => ({ id, type: "weapon", name, system: { damage: "d6", ranged: false } });
+		const flag = { myth: "6-01", from: hunters.name };
+		const actor = {
+			type: "npc",
+			system: { notes: "" },
+			// The Referee took the bow's reach away since, which stays so.
+			items: [item("b1", "Shortbow"), item("j1", "Javelins"), item("a1", "Axe")],
+			getFlag: (scope, key) => (scope === SYSTEM_ID && key === CAST_FLAG ? flag : null),
+			updateEmbeddedDocuments: vi.fn(async () => []),
+			update: vi.fn(async () => {})
+		};
+		game.actors = [actor];
+		await expect(markThrownCast()).resolves.toBe(true);
+		expect(actor.updateEmbeddedDocuments.mock.calls).toEqual([["Item", [{ _id: "j1", "system.ranged": true }]]]);
+		expect(actor.update).not.toHaveBeenCalled();
+		artIndex = null;
 	});
 });
 

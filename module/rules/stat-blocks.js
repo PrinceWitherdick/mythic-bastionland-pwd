@@ -151,6 +151,12 @@ const QUALITIES = Object.freeze({
 export const RANGED_NAME = /bow\b|sling|thrower|launcher|catapult|trebuchet/i;
 
 /**
+ * Weapons the book names as thrown: javelins, darts, throwing axes.
+ * They strike at a distance as their page prints them, with no quality added.
+ */
+export const THROWN_NAME = /javelin|\bdarts?\b|\bthrow(?:n|ing)\b/i;
+
+/**
  * @param {string} text Such as a weapon's note.
  * @returns {boolean} Whether it says the weapon counts as Hefty when mounted, as a lance does.
  */
@@ -576,8 +582,8 @@ function alternateFrom(part) {
 function weaponData(attack, fallbackName) {
 	const system = { damage: attack.damage, equipped: true };
 	for (const key of Object.keys(QUALITIES)) system[key] = attack.qualities.includes(key);
-	// A bow or a sling strikes at a distance though the book doesn't print it ranged, as on a Knight's Property.
-	if (RANGED_NAME.test(attack.name)) system.ranged = true;
+	// A bow or a javelin strikes at a distance though the book doesn't print it ranged, as on a Knight's Property.
+	if (RANGED_NAME.test(attack.name) || THROWN_NAME.test(attack.name)) system.ranged = true;
 
 	const parts = splitOutside(attack.note, /^,/);
 	const alternateAt = parts.findIndex((part) => alternateFrom(part));

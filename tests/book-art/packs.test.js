@@ -60,6 +60,21 @@ describe("fillPack", () => {
 		expect(fake.createDocuments).toHaveBeenCalledTimes(1);
 	});
 
+	it("unlocks one the Referee locked while it's filled, and locks it again even where filling it fails", async () => {
+		const locks = [];
+		fake.pack.locked = true;
+		fake.pack.configure = vi.fn(async ({ locked }) => locks.push(fake.pack.locked = locked));
+		fake.createDocuments.mockImplementationOnce(async () => {
+			expect(fake.pack.locked).toBe(false);
+			throw new Error("refused");
+		});
+		const folders = [{ name: "City", documents: [{ name: "Ada" }] }];
+		await expect(fillPack({ name: "test", type: "Actor", label: "Test" }, folders)).rejects.toThrow("refused");
+		expect(locks).toEqual([false, true]);
+		await fillPack({ name: "test", type: "Actor", label: "Test" }, folders);
+		expect(locks).toEqual([false, true, false, true]);
+	});
+
 	it("keeps the places given inside a folder, and lists by name what has none", async () => {
 		await fillPack({ name: "test", type: "Actor", label: "Test" }, [
 			{ name: "Myths", documents: [], folders: [{ name: "One", documents: [{ name: "Wade", sort: 100 }, { name: "Ada", sort: 200 }] }, { name: "Two", documents: [{ name: "Bea" }] }] }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GOODS_FOLDERS_STEP, GOODS_PACKS, GOODS_REFILED_STEP, copyGoodsToWorld, refileGoodsOnce, seedGoodsFolders } from "../../module/book-art/goods-folders.js";
+import { GOODS_FOLDERS_STEP, GOODS_PACKS, GOODS_REFILED_STEP, copyGoodsToWorld, markThrownGoods, refileGoodsOnce, seedGoodsFolders } from "../../module/book-art/goods-folders.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 
 /**
@@ -146,5 +146,43 @@ describe("seedGoodsFolders", () => {
 		await expect(seedGoodsFolders()).resolves.toBe(false);
 		expect(created.Item).toHaveLength(0);
 		expect(setSetting).not.toHaveBeenCalled();
+	});
+});
+
+describe("markThrownGoods", () => {
+	const from = `Compendium.world.${GOODS_PACKS.items.name}.Item.j`;
+	const weapon = (id, name, { source = from, ranged = false } = {}) => ({ id, name, type: "weapon", system: { ranged }, _stats: { compendiumSource: source } });
+
+	it("makes a javelin bought from Arms & Goods ranged, in the Items tab or in somebody's hands", async () => {
+		const { moved } = installWorld();
+		const knight = { items: [weapon("k1", "Javelin")], updateEmbeddedDocuments: vi.fn(async () => []) };
+		// A Squire's own, or one the Referee made, came from no compendium.
+		const squire = { items: [weapon("s1", "Javelins", { source: null })], updateEmbeddedDocuments: vi.fn(async () => []) };
+		game.items = [weapon("w1", "Javelin"), weapon("w2", "Spear"), weapon("w3", "Javelin", { source: null }), weapon("w4", "Javelin", { ranged: true })];
+		game.actors = [knight, squire];
+		await markThrownGoods();
+		expect(moved).toEqual([{ _id: "w1", "system.ranged": true }]);
+		expect(knight.updateEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ _id: "k1", "system.ranged": true }]);
+		expect(squire.updateEmbeddedDocuments).not.toHaveBeenCalled();
+	});
+
+	it("makes a hireling's javelin ranged, in the world and in their compendium, locked or not", async () => {
+		installWorld();
+		const hireling = (source) => ({ items: [weapon("h1", "Javelin", { source: null }), weapon("h2", "Handaxe", { source: null })], _stats: { compendiumSource: source }, updateEmbeddedDocuments: vi.fn(async () => []) });
+		const guide = hireling(`Compendium.world.${GOODS_PACKS.actors.name}.Actor.g`);
+		// One the Referee wrote themselves.
+		const own = hireling(null);
+		const printed = hireling(null);
+		const pack = game.packs.get(`world.${GOODS_PACKS.actors.name}`);
+		const locks = [];
+		Object.assign(pack, { visible: true, locked: true, configure: vi.fn(async ({ locked }) => locks.push(locked)), getDocuments: async () => [printed] });
+		printed.updateEmbeddedDocuments.mockImplementation(async () => locks.push("written"));
+		game.items = [];
+		game.actors = [guide, own];
+		await markThrownGoods();
+		expect(guide.updateEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ _id: "h1", "system.ranged": true }]);
+		expect(own.updateEmbeddedDocuments).not.toHaveBeenCalled();
+		expect(printed.updateEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ _id: "h1", "system.ranged": true }]);
+		expect(locks).toEqual([false, "written", true]);
 	});
 });

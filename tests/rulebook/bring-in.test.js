@@ -48,8 +48,9 @@ describe("bringInRulebook", () => {
 	it("keeps the copy to read before importing the art and tables", async () => {
 		const file = pdf();
 		await expect(bringInRulebook(file)).resolves.toEqual({ imported: true });
-		expect(keepRulebook).toHaveBeenCalledWith(file);
-		expect(importBookArt).toHaveBeenCalledWith(file);
+		const [[kept]] = keepRulebook.mock.calls;
+		expect(importBookArt).toHaveBeenCalledWith(kept);
+		expect([kept.name, await kept.text()]).toEqual([file.name, "%PDF"]);
 		expect(keepRulebook.mock.invocationCallOrder[0]).toBeLessThan(importBookArt.mock.invocationCallOrder[0]);
 		expect(openReader).toHaveBeenCalled();
 		expect(chooseRulebookPdf).not.toHaveBeenCalled();
@@ -59,8 +60,35 @@ describe("bringInRulebook", () => {
 		const file = pdf();
 		chooseRulebookPdf.mockResolvedValueOnce(file);
 		await bringInRulebook();
-		expect(keepRulebook).toHaveBeenCalledWith(file);
-		expect(importBookArt).toHaveBeenCalledWith(file);
+		expect(keepRulebook.mock.calls[0][0].name).toBe(file.name);
+		expect(importBookArt.mock.calls[0][0].name).toBe(file.name);
+	});
+
+	it("reads the PDF whole before keeping it, as it may be the server's own copy, which keeping it writes over", async () => {
+		const file = pdf();
+		let written = false;
+		const read = file.arrayBuffer.bind(file);
+		file.arrayBuffer = async () => {
+			if (written) throw new Error("NotReadableError");
+			return read();
+		};
+		keepRulebook.mockImplementationOnce(async () => {
+			written = true;
+			return "book/rulebook.pdf";
+		});
+		await bringInRulebook(file);
+		expect(await importBookArt.mock.calls[0][0].text()).toBe("%PDF");
+	});
+
+	it("leaves a PDF that can't be read for the import to say so", async () => {
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		const file = pdf();
+		file.arrayBuffer = async () => {
+			throw new Error("NotReadableError");
+		};
+		await bringInRulebook(file);
+		expect(importBookArt.mock.calls[0][0]).toBe(file);
+		error.mockRestore();
 	});
 
 	it("does nothing at all when the GM backs out", async () => {

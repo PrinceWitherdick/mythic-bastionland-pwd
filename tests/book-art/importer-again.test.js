@@ -71,9 +71,25 @@ describe("reading the book again after an update", () => {
 		expect(confirmDialog).not.toHaveBeenCalled();
 	});
 
-	it("still asks when the Referee imports a book themselves", async () => {
+	it("still asks when the Referee imports a book themselves, and a load doesn't ask again about one turned down", async () => {
 		expect(await importBookArt(pdf())).toBeNull();
 		expect(confirmDialog).toHaveBeenCalled();
+		expect(setImportedVersion).toHaveBeenCalledOnce();
+	});
+
+	it("asks about a book the index wasn't read from, as one turned down beside another world's index, and writes nothing", async () => {
+		vi.mocked(loadArtIndex).mockResolvedValueOnce({ pdfPages: 212 });
+		expect(await importBookArt(pdf(), { again: true })).toBeNull();
+		expect(confirmDialog).toHaveBeenCalledOnce();
+		expect(uploadFile).not.toHaveBeenCalled();
+		expect(setImportedVersion).toHaveBeenCalledOnce();
+	});
+
+	it("asks nothing where the index was read from a book of the same length", async () => {
+		vi.mocked(loadArtIndex).mockResolvedValue({ pdfPages: 3 });
+		expect(await importBookArt(pdf(), { again: true })).not.toBeNull();
+		expect(confirmDialog).not.toHaveBeenCalled();
+		vi.mocked(loadArtIndex).mockResolvedValue(null);
 	});
 });
 

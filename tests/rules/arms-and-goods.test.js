@@ -91,7 +91,7 @@ describe("goodsFromPages", () => {
 		expect(goods.weapons.map((weapon) => weapon.name)).toEqual(["Catapult", "Scythe", "Flail", "Throwing Stick", "Hunting Bow", "Pike"]);
 		const [catapult, scythe, , stick, bow, pike] = goods.weapons;
 		expect(scythe).toEqual({ name: "Scythe", damage: "d6", qualities: ["hefty"], note: "", rarity: "common", group: "Farm Tools", siege: false });
-		expect(stick).toMatchObject({ damage: "d4", qualities: [], group: null });
+		expect(stick).toMatchObject({ damage: "d4", qualities: ["ranged"], group: null });
 		expect(bow.qualities).toEqual(["long", "ranged"]);
 		expect(pike).toMatchObject({ rarity: "uncommon", qualities: ["long"], note: "count as hefty when braced" });
 		expect(catapult).toMatchObject({ damage: "2d12", qualities: ["blast", "ranged"], note: "immobile", rarity: null, siege: true });

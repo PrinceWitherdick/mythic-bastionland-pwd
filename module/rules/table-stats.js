@@ -5,12 +5,11 @@
  * reader as the Property line itself. Pure, so it can be tested without Foundry.
  */
 import { PROPERTY_TYPES } from "../config.js";
-import { THROWN_NAME } from "./arms-and-goods.js";
 import { ALTERNATE_QUALITIES, SPECIALIST_DICE } from "./attack.js";
 import { withoutSeeBelow } from "./knight-tables.js";
 import { effectFields, effectOf } from "./possession-effects.js";
 import { lossOf, propertyItems, SPECIALIST_NOTE } from "./property.js";
-import { RANGED_NAME } from "./stat-blocks.js";
+import { RANGED_NAME, THROWN_NAME } from "./stat-blocks.js";
 
 /** A weapon's stats a result sets, every one written so a reroll leaves none behind. */
 const WEAPON_KEYS = Object.freeze(["damage", "hefty", "long", "slow", "blast", "ignoresArmour", "heftyMounted"]);

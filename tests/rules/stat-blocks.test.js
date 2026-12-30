@@ -356,9 +356,13 @@ describe("ranged Cast weapons", () => {
 		expect(knife.system.ranged).toBe(false);
 	});
 
-	it("leaves javelins as they're printed", () => {
-		expect(weapons("Javelins (d6)")[0].system.ranged).toBe(false);
+	it("makes javelins and throwing axes ranged, as a Knight's are", () => {
+		expect(weapons("Javelins (d6), throwing axes (d6), axe (d6)").map(({ system }) => system.ranged)).toEqual([true, true, false]);
 		expect(weapons("2 javelins (d6 ranged)")[0].system.ranged).toBe(true);
+	});
+
+	it("leaves a weapon that's only sometimes thrown to be used in melee", () => {
+		expect(weapons("Grey harpoon (d10 long, may also be thrown)")[0].system.ranged).toBe(false);
 	});
 });
 

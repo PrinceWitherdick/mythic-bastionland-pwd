@@ -34,11 +34,27 @@ const AHEAD_MS = 60 * 1000;
  * @returns {Promise<object|null>} The art index, or null if nothing was brought in.
  */
 export async function bringInRulebook(given) {
+	const chosen = given instanceof File ? given : await chooseRulebookPdf();
+	if (!chosen) return null;
+	const file = await readWhole(chosen);
 	// The copy goes first, as the import ends on a report the GM has to close.
-	const file = given instanceof File ? given : await chooseRulebookPdf();
-	if (!file) return null;
 	if (await keepRulebook(file)) openReader()?.reload();
 	return importBookArt(file);
+}
+
+/**
+ * The PDF read into memory, so it can still be read once it's been kept: the
+ * one chosen may be the server's own kept copy, which keeping it writes over.
+ * @param {File} file
+ * @returns {Promise<File>} The file itself where it can't be read, for the import to say so.
+ */
+async function readWhole(file) {
+	try {
+		return new File([await file.arrayBuffer()], file.name, { type: file.type });
+	} catch (error) {
+		console.error(`${SYSTEM_ID} | Couldn't read ${file.name}`, error);
+		return file;
+	}
 }
 
 /**

@@ -1,7 +1,9 @@
 import { t } from "../chat/cards.js";
 import { GOODS_ACTOR_KINDS, GOODS_ITEM_KINDS } from "../rules/arms-and-goods.js";
+import { THROWN_NAME } from "../rules/stat-blocks.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { isSetupDone, markSetupDone } from "../world-setup.js";
+import { whileUnlocked } from "./packs.js";
 
 /** The world compendiums filled from Arms & Goods, by what they hold, and the tint of their world folders. */
 export const GOODS_PACKS = Object.freeze({
@@ -140,6 +142,39 @@ async function refileCopies(pack, { type, name }) {
 		.map(({ document, folder }) => ({ _id: document.id, folder }));
 	if (updates.length) await foundry.utils.getDocumentClass(type).updateDocuments(updates);
 	return updates.length;
+}
+
+/** The world setup step giving the javelins bought from the Arms page, and its hirelings', their reach. */
+export const GOODS_THROWN_STEP = "goodsThrown";
+
+/**
+ * A world setup step for a world that imported the book before a javelin
+ * bought was ranged: each one brought from the Arms & Goods compendium, in the
+ * Items directory or carried by anybody in the world, strikes at a distance
+ * now. So do those of the page's hirelings, as the Guide's, in their compendium
+ * and brought into the world. One the Referee made is left as it is.
+ * @returns {Promise<void>}
+ */
+export async function markThrownGoods() {
+	const isFrom = (document, { name }) => String(document._stats?.compendiumSource ?? "").startsWith(`Compendium.world.${name}.`);
+	const owed = (items, isOurs = () => true) => [...items]
+		.filter((item) => item.type === "weapon" && !item.system.ranged && THROWN_NAME.test(item.name) && isOurs(item))
+		.map((item) => ({ _id: item.id, "system.ranged": true }));
+	const bought = (item) => isFrom(item, GOODS_PACKS.items);
+	const mark = async (actor, items) => {
+		if (items.length) await actor.updateEmbeddedDocuments("Item", items);
+	};
+
+	const loose = owed(game.items, bought);
+	if (loose.length) await foundry.utils.getDocumentClass("Item").updateDocuments(loose);
+	// What a hireling carries came with them, so has no source of its own.
+	for (const actor of game.actors) await mark(actor, owed(actor.items, isFrom(actor, GOODS_PACKS.actors) ? undefined : bought));
+
+	const hirelings = (await goodsDocuments(GOODS_PACKS.actors)).filter((actor) => owed(actor.items ?? []).length);
+	if (!hirelings.length) return;
+	await whileUnlocked(game.packs.get(`world.${GOODS_PACKS.actors.name}`), async () => {
+		for (const actor of hirelings) await mark(actor, owed(actor.items));
+	});
 }
 
 /**
