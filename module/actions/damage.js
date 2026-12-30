@@ -256,7 +256,8 @@ const UNHORSED_SELECTOR = "[data-unhorsed]";
 
 /**
  * A steed brought down throws its riders: off it, and being dismounted causes
- * d6 Damage (p10), which their card offers to whoever can deal it.
+ * d6 Damage (p10), which their card offers to whoever can deal it. A player's
+ * rider's card is posted for all to see, so a private roll doesn't hide its button from them.
  * @param {Actor} steed
  * @returns {Promise<Actor[]>} The riders thrown.
  */
@@ -274,7 +275,7 @@ async function unhorseRiders(steed) {
 		icon: "fa-solid fa-horse",
 		text: t("damage.unhorsed", { name: rider.name, steed: steed.name }),
 		action: { data: "unhorsed", icon: "fa-solid fa-dice-d6", label: t("damage.unhorsedRoll") }
-	}, { flags: { [SYSTEM_ID]: { unhorsed: rider.uuid } } })));
+	}, { ...(rider.hasPlayerOwner ? { mode: "public" } : {}), flags: { [SYSTEM_ID]: { unhorsed: rider.uuid } } })));
 	return riders;
 }
 

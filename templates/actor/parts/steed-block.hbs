@@ -29,11 +29,12 @@
 					</div>
 					{{else}}
 					<p class="bastionland-empty">{{localize "bastionland.steed.empty"}}</p>
-					{{#if editable}}
+					{{/if}}
+					{{!-- A Slain steed leaves them on foot, so another is offered under it. --}}
+					{{#if (and editable (or (not steed) steed.slain))}}
 					<div class="bastionland-adds">
 						<button type="button" class="bastionland-button" data-action="takeSteed"><i class="fa-solid fa-horse" inert></i> {{localize "bastionland.steed.take"}}</button>
 					</div>
-					{{/if}}
 					{{/if}}
 				</section>
 

@@ -512,6 +512,22 @@ describe("a steed brought down (p10)", () => {
 		expect(Object.values(thrown[3].flags)[0].unhorsed).toBe("Actor.kay");
 	});
 
+	it("shows a player's rider their button however the Referee rolls, and keeps an unowned rider's to the roll's own mode", async () => {
+		inputDialog.mockResolvedValue({ damage: "20", armour: "0" });
+		const modeFor = async (hasPlayerOwner) => {
+			const horse = character({ uuid: "Actor.horse", name: "Bayard", vig: 4, guard: 0, armour: 0 });
+			const rider = character({ uuid: "Actor.kay", name: "Ser Kay", type: "knight" });
+			Object.assign(rider, { hasPlayerOwner });
+			Object.assign(rider.system, { steed: "Actor.horse", mounted: true });
+			game.actors.contents.splice(0, Infinity, rider);
+			postCard.mockClear();
+			await takeDamage(horse, { damage: 20 });
+			return postCard.mock.calls.find(([actor, template]) => actor === rider && template === "note")[3].mode;
+		};
+		expect(await modeFor(true)).toBe("public");
+		expect(await modeFor(false)).toBeUndefined();
+	});
+
 	it("leaves a rider on foot, or a steed only hurt, alone", async () => {
 		const horse = character({ uuid: "Actor.horse", name: "Bayard", vig: 12, guard: 0, armour: 0 });
 		const rider = character({ uuid: "Actor.kay", name: "Ser Kay", type: "knight" });

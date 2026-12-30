@@ -1,7 +1,7 @@
 import { isActiveGM } from "../active-gm.js";
 import { askActiveGM } from "../ask-gm.js";
 import { gmAsker } from "../gm-asker.js";
-import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
+import { isCardButtonSpent, postCard, registerCardButtons, spendCardButton, t, warn } from "../chat/cards.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { updateActors } from "./actor-updates.js";
 import { servingSquire } from "./belonging.js";
@@ -9,6 +9,7 @@ import { companionsOf, worldCompanions } from "./fallen.js";
 import { inCompany, worldKnights } from "./knights.js";
 import { causedBy } from "./ledger.js";
 import { acceptAfterTelling } from "./saves.js";
+import { splitName } from "../rules/text.js";
 import { VIRTUES, isDying, needsRest } from "../rules/virtues.js";
 import { advancePhase, chooseCompany } from "./time.js";
 import { askReferee } from "./ask-referee.js";
@@ -203,15 +204,45 @@ export async function acceptRestAfterCombat(uuids) {
 	return actors;
 }
 
+/** How far back in the chat a Combat's offer of rest is still looked for. */
+const REST_OFFERS_WITHIN = 50;
+
+/** What a rest changes about somebody, or puts it past helping them. */
+const REST_FIELDS = Object.freeze(["guard", "fatigued", "exposed", "slain"]);
+
+/**
+ * Take the button off a Combat's offer of rest once nobody it names still
+ * needs it, as when each has rested from their own sheet. The active GM's
+ * client does it, for everybody.
+ * @returns {Promise<void>}
+ */
+export async function settleRestOffers() {
+	if (!isActiveGM()) return;
+	for (const message of [...(game.messages ?? [])].slice(-REST_OFFERS_WITHIN)) {
+		const offered = message.flags?.[SYSTEM_ID]?.[REST_OFFER_FLAG];
+		if (!offered || isCardButtonSpent(message, REST_OFFER_SELECTOR)) continue;
+		if (!offered.some((uuid) => restsAfterCombat(fromUuidSync(uuid)))) await spendCardButton(message, REST_OFFER_SELECTOR);
+	}
+}
+
 /** Wire the card a Combat's end offers the Referee. Called during init. */
 export function registerRestAfterCombat() {
 	registerCardButtons({
 		selector: REST_OFFER_SELECTOR,
 		gmOnly: true,
-		// A second press would only find nobody left to rest, so the button goes once it has done its work.
 		once: true,
-		handler: async (_button, message) => Boolean(await acceptRestAfterCombat(message?.flags?.[SYSTEM_ID]?.[REST_OFFER_FLAG]))
+		handler: async (_button, message) => {
+			await acceptRestAfterCombat(message?.flags?.[SYSTEM_ID]?.[REST_OFFER_FLAG]);
+			// With nobody left to rest, the offer is done with too.
+			return true;
+		}
 	});
+	// A Token's own copy of somebody changes by its delta.
+	for (const hook of ["updateActor", "updateActorDelta"]) {
+		Hooks.on(hook, (_actor, changes) => {
+			if (REST_FIELDS.some((field) => foundry.utils.hasProperty(changes, `system.${field}`))) settleRestOffers().catch((error) => console.error(`${SYSTEM_ID} | Couldn't settle a Combat's offer of rest`, error));
+		});
+	}
 }
 
 /**
@@ -368,8 +399,10 @@ export async function useRemedy(actor, item) {
 	if (!VIRTUES.includes(virtue)) return null;
 
 	const abbr = t(`virtues.${virtue}.abbr`);
+	// Without what the book says after it, as the possession's row shows it.
+	const name = splitName(item.name).nameHead || item.name;
 	const company = await chooseCompany({
-		title: item.name,
+		title: name,
 		icon: "fa-solid fa-flask",
 		intro: t("remedy.intro", { virtue: abbr }),
 		ok: t("remedy.use", { virtue: abbr }),
@@ -379,7 +412,6 @@ export async function useRemedy(actor, item) {
 	});
 	if (!company?.length) return null;
 
-	const name = item.name;
 	const members = company.map(({ actor: member }) => member);
 	const mine = game.user.isGM ? members : members.filter((member) => member.isOwner);
 	// The Referee checks the Remedy and spends it as they restore whoever's theirs to restore.

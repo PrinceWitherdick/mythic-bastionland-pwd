@@ -91,7 +91,9 @@ describe("rolling a Pack card into an Attack card (p8, p56)", () => {
 		]);
 		const state = packAttackState(pack, dice, [9, 2], { combat: "c", round: 2, turn: 1 });
 		expect(state.dice.map((die) => [die.faces, die.result, die.by])).toEqual([[12, 9, "Horde"], [6, 2, "Horde"]]);
-		expect(state.dice.some((die) => "joined" in die || "share" in die || "trample" in die)).toBe(false);
+		expect(state.dice.some((die) => "joined" in die || "share" in die)).toBe(false);
+		// Which die the steed rolled is kept, since a Wound it deals tempers no weapon (p98).
+		expect(state.dice.map((die) => Boolean(die.trample))).toEqual([false, true]);
 		expect(state.place).toEqual({ combat: "c", round: 2, turn: 1 });
 		// Anne's dice all went into the Knight's, but she made the Attack too, and may Focus on it.
 		expect(state.joined.map((entry) => entry.name)).toEqual(["Anne"]);

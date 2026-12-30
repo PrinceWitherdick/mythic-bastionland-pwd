@@ -59,6 +59,14 @@ describe("useRemedy", () => {
 		expect(chooseCompany).toHaveBeenCalledWith(expect.objectContaining({ present: [alys], companions: true }));
 	});
 
+	it("is titled with the Remedy's name alone, without the book's words after it", async () => {
+		const alys = knight("Alys");
+		company = [{ actor: alys }];
+		await useRemedy(alys, { ...sustenance(), name: "Soothing salve (one use each day, see below)" });
+		expect(chooseCompany).toHaveBeenCalledWith(expect.objectContaining({ title: "Soothing salve" }));
+		expect(postCard).toHaveBeenCalledWith(alys, "report", expect.objectContaining({ title: "Soothing salve" }));
+	});
+
 	it("has a player ask the Referee to move the Phase on", async () => {
 		game.user.isGM = false;
 		const alys = knight("Alys");

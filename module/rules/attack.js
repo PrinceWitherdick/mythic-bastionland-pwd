@@ -1170,13 +1170,14 @@ export function poolShare(attack, change) {
 		structureHarm: change.structureHarm && typeof change.structureHarm === "object" ? change.structureHarm : null
 	};
 	// A die keeps the weapon it was rolled for, so a foe can Impair what the joiner showed (p186).
-	const fresh = dice.map(({ faces, result, label, weakness, item }) => ({
+	const fresh = dice.map(({ faces, result, label, weakness, item, trample }) => ({
 		faces,
 		result,
 		label,
 		deniedBy: null,
 		...(typeof item === "string" && item ? { item } : {}),
-		...(weakness ? { weakness: true } : {})
+		...(weakness ? { weakness: true } : {}),
+		...(trample ? { trample: true } : {})
 	}));
 	const pooled = [...attack.dice.map((die) => stamp(die, first)), ...fresh.map((die) => stamp(die, joiner))];
 	const setAside = (Array.isArray(change.setAside) ? change.setAside : [])

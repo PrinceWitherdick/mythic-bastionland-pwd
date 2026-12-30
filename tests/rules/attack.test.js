@@ -825,6 +825,11 @@ describe("a joint Attack", () => {
 		expect(joint.dice.filter((die) => die.by === "Tal").map((die) => die.item ?? null)).toEqual(["hammer", null]);
 	});
 
+	it("keeps which of the joiner's dice a steed's trample rolled, since a Wound it deals tempers no weapon (p98)", () => {
+		const joint = changeAttack(moss(), tal({ dice: [{ faces: 8, result: 5, label: "Hookhammer" }, { faces: 6, result: 3, label: "Bayard", trample: true }] }));
+		expect(joint.dice.filter((die) => die.by === "Tal").map((die) => Boolean(die.trample))).toEqual([false, true]);
+	});
+
 	it("takes the highest single die as the Damage, and lets another's die Bolster it, as Tal's 5 does (p185)", () => {
 		const joint = changeAttack(moss(), tal());
 		const five = joint.dice.findIndex((die) => die.result === 5);

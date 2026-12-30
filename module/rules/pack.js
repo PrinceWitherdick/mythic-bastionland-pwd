@@ -307,7 +307,7 @@ export function packPreview(pack, groups, joinedLabel, target = {}) {
  * @returns {import("./attack.js").AttackState}
  */
 export function packAttackState(pack, dice, results, place = null) {
-	const rolled = dice.map(({ share, trample: _trample, joined: _joined, ...die }, index) => ({ share, die: { ...die, result: results[index], deniedBy: null } }));
+	const rolled = dice.map(({ share, joined: _joined, ...die }, index) => ({ share, die: { ...die, result: results[index], deniedBy: null } }));
 	const diceOf = (share) => rolled.filter((entry) => entry.share === share).map((entry) => entry.die);
 	const [first, ...others] = pack.shares;
 	let state = {

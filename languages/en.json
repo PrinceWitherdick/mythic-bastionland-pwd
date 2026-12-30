@@ -5004,6 +5004,7 @@
       "crowdMet": "Ticked: at least {count} stand on each side of this Combat.",
       "crowdShort": "Fewer than {count} stand on one side of this Combat. Tick it if more are fighting than the Combat Tracker shows.",
       "crowdUnknown": "Outside a Combat the sides can’t be counted. Tick it when at least {count} fight on each side.",
+      "crowdSideless": "A Neutral or Secret Token is on no side, so the sides can’t be counted. Tick it when at least {count} fight on each side.",
       "lastingHint": "Kept for the rest of the fight. Untick it to leave it out of this blow alone.",
       "lastingDrop": "A die for the rest of the fight. Click to drop it.",
       "keepBonus": "Keep them for the rest of the fight",

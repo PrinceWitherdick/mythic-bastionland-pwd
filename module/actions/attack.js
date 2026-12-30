@@ -1207,7 +1207,7 @@ function attackDialogContext({ actor, joining, sources, armed, wielded, remember
 					offer.needs && t(`attack.needs.${offer.needs}Tag`)
 				].filter(Boolean).join(", ")
 			}),
-			hint: crowdHint(offer, sides) ?? t(offer.counted ? "attack.useAbilityHint" : offer.chosen ? "attack.useAbilityChosenHint" : "attack.useAbilityFreeHint"),
+			hint: crowdHint(offer, sides, combatant) ?? t(offer.counted ? "attack.useAbilityHint" : offer.chosen ? "attack.useAbilityChosenHint" : "attack.useAbilityFreeHint"),
 			// One used blow by blow, such as a bite that drinks, waits to be ticked like one with uses,
 			// unless it's only for a crowd and the crowd is there (p38).
 			checked: offer.active || crowdMet(offer, sides) || (!offer.counted && !offer.chosen),
@@ -1656,11 +1656,12 @@ const crowdMet = (offer, sides) => Boolean(offer.crowd && sides && sides.ours >=
  * What an Ability that needs a crowd says of the one there (p38).
  * @param {import("../rules/ability-uses.js").AbilityOffer} offer
  * @param {{ours: number, theirs: number}|null} sides
+ * @param {Combatant|null} combatant Their place in a Combat, where a Neutral or Secret Token is on no side.
  * @returns {string|null} Null for any other Ability.
  */
-function crowdHint(offer, sides) {
+function crowdHint(offer, sides, combatant) {
 	if (!offer.crowd) return null;
-	if (!sides) return t("attack.crowdUnknown", { count: offer.crowd });
+	if (!sides) return t(combatant?.combat && combatant.token ? "attack.crowdSideless" : "attack.crowdUnknown", { count: offer.crowd });
 	return t(crowdMet(offer, sides) ? "attack.crowdMet" : "attack.crowdShort", { count: offer.crowd });
 }
 
@@ -1769,7 +1770,9 @@ async function rollAt(plan, group) {
 		result: roll.dice[i].total,
 		deniedBy: null,
 		...(die.item ? { item: die.item } : {}),
-		...(die.weakness ? { weakness: true } : {})
+		...(die.weakness ? { weakness: true } : {}),
+		// A Wound a steed's trample dealt tempers no weapon (p98).
+		...(die.trample ? { trample: true } : {})
 	}));
 	return { roll, dice: sortDice(rolled), ...made };
 }

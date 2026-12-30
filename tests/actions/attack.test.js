@@ -648,6 +648,14 @@ describe("a joust (p10)", () => {
 		expect((await faces({ kind: "duel" })).sort()).toEqual([6, 8]);
 	});
 
+	it("marks the die a steed's trample rolled, since a Wound it deals tempers no weapon (p98)", async () => {
+		postCard.mockClear();
+		inputDialog.mockResolvedValue({ "source.lance": true, charge: true, duel: true });
+		await attack(setUp({ kind: "duel" }));
+		const { dice } = postCard.mock.calls[0][3].flags[SYSTEM_ID].attack;
+		expect(dice.map((die) => [die.faces, Boolean(die.trample)]).sort()).toEqual([[6, true], [8, false]]);
+	});
+
 	it("leaves a rider thrown in an earlier exchange on foot, to be trampled", async () => {
 		await attack(setUp({ exchanges: 1, kayMounted: false }));
 		expect(opened().chargeBarred).toBeNull();
@@ -1496,6 +1504,13 @@ describe("an Ability that needs a crowd (p38)", () => {
 	it("waits to be ticked with fewer, bystanders not counted", async () => {
 		await attack(fight(2, 2));
 		expect(opened().abilityOffers[0]).toMatchObject({ checked: false, hint: "bastionland.attack.crowdShort" });
+	});
+
+	it("says a Neutral or Secret Token is on no side, though it's in a Combat", async () => {
+		const actor = fight(3, 3);
+		game.combats[0].combatants[0].token.disposition = 0;
+		await attack(actor);
+		expect(opened().abilityOffers[0]).toMatchObject({ checked: false, hint: "bastionland.attack.crowdSideless" });
 	});
 
 	it("waits to be ticked outside a Combat", async () => {

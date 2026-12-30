@@ -57,6 +57,11 @@ describe("the Squire's page", () => {
 		expect(squire).toContain('data-action="openSquire"');
 	});
 
+	it("offers another steed to somebody on foot, or whose steed is Slain (p10)", () => {
+		expect(parts["steed-block"]).toMatch(/\{\{#if \(and editable \(or \(not steed\) steed\.slain\)\)\}\}\s*<div class="bastionland-adds">\s*<button[^>]*data-action="takeSteed"/);
+		expect(sheet).toContain("slain: Boolean(steed.system.slain),");
+	});
+
 	it("shows their Knight's arms on the shield till they paint their own", () => {
 		expect(squire).toContain('data-tooltip="{{arms.tooltip}}"');
 		expect(squire).toContain('<img src="{{arms.src}}"');

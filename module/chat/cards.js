@@ -300,6 +300,22 @@ async function markButtons(message, keys, { release = false } = {}) {
 }
 
 /**
+ * Take a card's once-only button off it, as if pressed, where what it offers
+ * has been done some other way.
+ * @param {ChatMessage} message
+ * @param {string} selector The button's, as registered, for the first of its kind on the card.
+ * @returns {Promise<boolean>} False when it was off already.
+ */
+export const spendCardButton = (message, selector) => markButtons(message, [`${selector}#0`]);
+
+/**
+ * @param {ChatMessage} message
+ * @param {string} selector
+ * @returns {boolean} Whether the first such button on the card has done its work.
+ */
+export const isCardButtonSpent = (message, selector) => spentButtons(message).includes(`${selector}#0`);
+
+/**
  * Mark buttons spent on the card, in its queue, unless one of them is already;
  * or, released, take the mark off them.
  * @param {ChatMessage} message

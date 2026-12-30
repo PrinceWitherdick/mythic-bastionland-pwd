@@ -285,6 +285,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 				img: steed.img,
 				breed: steedBreed(steed),
 				renamable: steed.isOwner,
+				slain: Boolean(steed.system.slain),
 				trample: trampleOf(steed),
 				// Its scores, and what's on it, under its row.
 				...this.#glance(steed)

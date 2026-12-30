@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // What comes back to a ship, structure or creature that counts as one once it's
 // destroyed at 0GD (p11): a day of repairs, asked about first, and no short rest.
 vi.mock("../../module/apps/ui.js", () => ({ confirmDialog: vi.fn(async () => true), inputDialog: vi.fn() }));
-vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), t: (key) => key, warn: vi.fn() }));
+vi.mock("../../module/chat/cards.js", () => ({ isCardButtonSpent: (message) => Boolean(message.spent), postCard: vi.fn(async () => ({})), registerCardButtons: vi.fn(), spendCardButton: vi.fn(async (message) => (message.spent = true)), t: (key) => key, warn: vi.fn() }));
 vi.mock("../../module/actions/actor-updates.js", () => import("../mocks/actor-updates.js"));
 vi.mock("../../module/actions/ledger.js", () => ({ causedBy: () => ({}) }));
 vi.mock("../../module/actions/saves.js", () => ({ acceptAfterTelling: vi.fn() }));
@@ -13,8 +13,8 @@ vi.mock("../../module/actions/damage.js", () => ({ takeDamage: vi.fn() }));
 vi.mock("../../module/book-art/goods-folders.js", () => ({ GOODS_PACKS: {} }));
 
 const { confirmDialog } = await import("../../module/apps/ui.js");
-const { postCard, warn } = await import("../../module/chat/cards.js");
-const { acceptRestAfterCombat, restAfterCombat } = await import("../../module/actions/recovery.js");
+const { postCard, registerCardButtons, spendCardButton, warn } = await import("../../module/chat/cards.js");
+const { acceptRestAfterCombat, registerRestAfterCombat, restAfterCombat, settleRestOffers } = await import("../../module/actions/recovery.js");
 const { repair } = await import("../../module/actions/structures.js");
 
 const fighter = (name, system = {}) => ({
@@ -63,6 +63,35 @@ describe("restAfterCombat", () => {
 		expect(await acceptRestAfterCombat(["Actor.fresh", "Actor.dead"])).toBeNull();
 		expect(warn).toHaveBeenCalledWith("recovery.afterCombatNobody");
 		delete globalThis.fromUuidSync;
+	});
+
+	it("takes the card's button off once everybody it names has rested some other way", async () => {
+		const boar = fighter("Boar", { fatigued: true });
+		const owl = fighter("Owl");
+		globalThis.fromUuidSync = (uuid) => ({ "Actor.boar": boar, "Actor.owl": owl })[uuid] ?? null;
+		await restAfterCombat({ started: true, combatants: [{ actor: { ...boar, uuid: "Actor.boar" } }, { actor: { ...owl, uuid: "Actor.owl" } }] });
+		const offer = { flags: postCard.mock.calls[0][3].flags };
+		game.messages = [{ flags: {} }, offer];
+		owl.system.guard.value = 6;
+		await settleRestOffers();
+		expect(spendCardButton).not.toHaveBeenCalled();
+		Object.assign(boar.system, { fatigued: false, guard: { value: 6, max: 6 } });
+		game.users.activeGM.isSelf = false;
+		await settleRestOffers();
+		expect(spendCardButton).not.toHaveBeenCalled();
+		game.users.activeGM.isSelf = true;
+		await settleRestOffers();
+		await settleRestOffers();
+		expect(spendCardButton).toHaveBeenCalledExactlyOnceWith(offer, "[data-rest-after-combat]");
+		delete globalThis.fromUuidSync;
+	});
+
+	it("is done with once pressed, even where nobody was left to rest", async () => {
+		globalThis.Hooks = { on: vi.fn() };
+		registerRestAfterCombat();
+		expect(await registerCardButtons.mock.calls[0][0].handler(null, { flags: {} })).toBe(true);
+		expect(warn).toHaveBeenCalledWith("recovery.afterCombatNobody");
+		delete globalThis.Hooks;
 	});
 
 	it("passes over a Knight sworn to a quest whose only lack is GD, which the oath holds back (p94)", async () => {
