@@ -97,6 +97,13 @@ describe("CHARGES", () => {
 		expect(new Set(keys).size).toBe(keys.length);
 	});
 
+	it("takes each of the Book's drawings once, so no charge is offered twice under two names", () => {
+		for (const field of ["svg", "href"]) {
+			const taken = CHARGES.map((charge) => charge[field].toLowerCase());
+			expect(taken.filter((value, index) => taken.indexOf(value) !== index)).toEqual([]);
+		}
+	});
+
 	it("offers some charges in every group", () => {
 		for (const group of CHARGE_GROUPS) expect(CHARGES.some((charge) => charge.group === group)).toBe(true);
 	});
