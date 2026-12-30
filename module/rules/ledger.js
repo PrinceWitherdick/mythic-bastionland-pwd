@@ -19,6 +19,9 @@ export const LEDGER_MAX_ENTRIES = 300;
 /** Changes to one thing by one person this close together are one line: HP clicked down 6, 5, 4 reads 6 to 4. */
 export const MERGE_WINDOW_MS = 60_000;
 
+/** Notes save themselves as they're written, so an evening's writing of one thing is one line. */
+export const PROSE_MERGE_WINDOW_MS = 30 * 60_000;
+
 /** How many names one "added" line gathers before the next starts a line of its own. */
 const LIST_MAX_ITEMS = 24;
 
@@ -96,12 +99,18 @@ function valueEntry(t, { subject, category, key, from, to, merges = false }) {
 }
 
 /** Rich text: whether it was written, rewritten or cleared, never the text itself. */
-function proseEntry(t, { subject, category, from, to }) {
+function proseEntry(t, { subject, category, key, from, to }) {
 	const had = stripHTML(from);
 	const has = stripHTML(to);
 	if (had === has) return null;
+	const merge = { kind: "prose", key, subject, had: Boolean(had), has: Boolean(has) };
+	return { subject, category, action: prosePhrase(t, merge), merge };
+}
+
+/** @returns {string} A run of writing's line, from whether there was any text before it and is any after. */
+function prosePhrase(t, { subject, had, has }) {
 	const phrase = !had ? "written" : !has ? "cleared" : "rewritten";
-	return { subject, category, action: t(`ledger.phrases.${phrase}`, { subject }) };
+	return t(`ledger.phrases.${phrase}`, { subject });
 }
 
 /** A picture: that it changed, never the file or the painted data it holds. */
@@ -177,7 +186,7 @@ export function knightChanges(knight, flat, context) {
 		const to = flat[field.path];
 		const { subject, category } = field;
 		let entry;
-		if (field.kind === "prose") entry = proseEntry(t, { subject, category, from, to });
+		if (field.kind === "prose") entry = proseEntry(t, { subject, category, key: field.path, from, to });
 		else if (field.kind === "picture") entry = pictureEntry(t, { subject, category, from, to });
 		else if (field.kind === "mark") entry = markEntry(t, { subject, category, from, to });
 		else {
@@ -312,7 +321,7 @@ export function itemChanges(item, flat, context) {
 		entries.push({ subject, category, action: t(flat["system.resolved"] ? "ledger.phrases.settled" : "ledger.phrases.unsettled", { subject }) });
 	}
 	if (has("system.description")) {
-		const entry = proseEntry(t, { subject: field(t("ledger.subjects.description")), category, from: item.system?.description, to: flat["system.description"] });
+		const entry = proseEntry(t, { subject: field(t("ledger.subjects.description")), category, key: `${item._id ?? item.id}.description`, from: item.system?.description, to: flat["system.description"] });
 		if (entry) entries.push(entry);
 	}
 	// Filed under the item's name, so its lines can be found together.
@@ -337,7 +346,7 @@ function mergeInto(previous, entry, t) {
 	if (!a || !b || a.kind !== b.kind || a.key !== b.key) return null;
 	if ((previous.cause ?? null) !== (entry.cause ?? null)) return null;
 	if ((previous.userId ?? null) !== (entry.userId ?? null)) return null;
-	if (Math.abs((entry.timestamp ?? 0) - (previous.timestamp ?? 0)) > MERGE_WINDOW_MS) return null;
+	if (Math.abs((entry.timestamp ?? 0) - (previous.timestamp ?? 0)) > (a.kind === "prose" ? PROSE_MERGE_WINDOW_MS : MERGE_WINDOW_MS)) return null;
 
 	if (a.kind === "value") {
 		// Only a run that picks up where the last left off: 5 to 6 then 6 to 7, not 5 to 6 then 9 to 10.
@@ -345,6 +354,12 @@ function mergeInto(previous, entry, t) {
 		if (a.from === b.to) return DROP_PAIR;
 		const merge = { ...a, to: b.to };
 		return { ...previous, timestamp: entry.timestamp, merge, action: changePhrase(t, a.subject, merge.from, merge.to) };
+	}
+	if (a.kind === "prose") {
+		// Begun and struck out again, nothing was written.
+		if (!a.had && !b.has) return DROP_PAIR;
+		const merge = { ...a, has: b.has };
+		return { ...previous, timestamp: entry.timestamp, merge, action: prosePhrase(t, merge) };
 	}
 	if (a.kind === "list") {
 		if (a.items.length >= LIST_MAX_ITEMS) return null;

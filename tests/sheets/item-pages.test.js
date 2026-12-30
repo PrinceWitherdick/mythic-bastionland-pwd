@@ -61,7 +61,7 @@ describe("an item's window, split into pages on a rail", () => {
 
 	it("shows the page last chosen when a change draws the window again", () => {
 		expect(sections(draw("weapon", "stock")).filter(([, , hidden]) => !hidden).map(([, key]) => key)).toEqual(["stock"]);
-		expect(sheet).toContain("wireDialogRail(this.element, { onShow: (key) => (this.#page = key) });");
+		expect(sheet).toMatch(/wireDialogRail\(this\.element, \{\s*onShow: \(key\) => \{[^}]*this\.#page = key;/);
 	});
 
 	it("opens on the first page where the one asked for isn't the type's", () => {

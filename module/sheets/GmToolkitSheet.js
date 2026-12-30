@@ -84,6 +84,7 @@ import { SETTINGS_TAB_ENTRY, SettingsTabMixin } from "./settings-tab.js";
 import { TabRailMixin } from "./tab-rail.js";
 import { TimelineTabMixin } from "./timeline-tab.js";
 import { ViewableMixin } from "./viewable.js";
+import { WritingMixin } from "./writing.js";
 import { landmarkLabelKey, landmarkName } from "../rules/landmarks.js";
 import { hexNumberWords, hexNumbering } from "../rules/hex-numbers.js";
 
@@ -186,7 +187,7 @@ function cityWorthyContext() {
  * sends them to the Actor: each is written where it lives, on the Realm's Scene,
  * by `#onToolkitField`. Only the notes are the Actor's.
  */
-export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(ViewableMixin(HandlebarsApplicationMixin(HeaderMenuMixin(ActorSheetV2))))), { board: true }) {
+export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(ViewableMixin(HandlebarsApplicationMixin(WritingMixin(HeaderMenuMixin(ActorSheetV2)))))), { board: true }) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "bastionland", "bastionland-sheet", "bastionland-gm-toolkit"],
 		position: { width: 820, height: 820 },

@@ -18,6 +18,7 @@ import { isKnight } from "../rules/knight-types.js";
 import { KIT_FLAG } from "../rules/ability-kits.js";
 import { HeaderMenuMixin } from "./header-menu.js";
 import { ViewableMixin } from "./viewable.js";
+import { WritingMixin } from "./writing.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -30,7 +31,7 @@ const railedWindow = (type) => ({ width: 640, height: type === "ability" ? 640 :
  * Opened by `openNew`, it writes an item the actor doesn't have yet and only
  * adds it when the player saves.
  */
-export class BastionlandItemSheet extends ViewableMixin(HandlebarsApplicationMixin(HeaderMenuMixin(ItemSheetV2))) {
+export class BastionlandItemSheet extends ViewableMixin(HandlebarsApplicationMixin(WritingMixin(HeaderMenuMixin(ItemSheetV2)))) {
 	static DEFAULT_OPTIONS = {
 		// Not "bastionland-item": that is the class on an item's row in a sheet's
 		// list, and its padding and rule would be painted around this window.
@@ -166,7 +167,12 @@ export class BastionlandItemSheet extends ViewableMixin(HandlebarsApplicationMix
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
-		wireDialogRail(this.element, { onShow: (key) => (this.#page = key) });
+		wireDialogRail(this.element, {
+			onShow: (key) => {
+				if (key !== this.#page) this._finishWriting();
+				this.#page = key;
+			}
+		});
 	}
 
 	/** @override */

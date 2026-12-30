@@ -25,6 +25,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { HeaderMenuMixin } from "./header-menu.js";
 import { TabRailMixin } from "./tab-rail.js";
 import { TimelineTabMixin } from "./timeline-tab.js";
+import { WritingMixin } from "./writing.js";
 import { isKnight } from "../rules/knight-types.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -34,7 +35,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
  * A Domain's sheet: the Holding, its ruler, the Council and the tasks it has in
  * hand, the Court, and the Crises the Domain faces.
  */
-export class DomainSheet extends TimelineTabMixin(TabRailMixin(HandlebarsApplicationMixin(HeaderMenuMixin(ActorSheetV2)))) {
+export class DomainSheet extends TimelineTabMixin(TabRailMixin(HandlebarsApplicationMixin(WritingMixin(HeaderMenuMixin(ActorSheetV2))))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "bastionland", "bastionland-sheet", "bastionland-domain"],
 		position: { width: 780, height: 780 },

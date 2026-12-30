@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEDGER_MAX_ENTRIES, MERGE_WINDOW_MS, itemChanges, itemListEntry, knightChanges, ledgerGroups, mergeRuns, shortValue, writeIntoLedger } from "../../module/rules/ledger.js";
+import { LEDGER_MAX_ENTRIES, MERGE_WINDOW_MS, PROSE_MERGE_WINDOW_MS, itemChanges, itemListEntry, knightChanges, ledgerGroups, mergeRuns, shortValue, writeIntoLedger } from "../../module/rules/ledger.js";
 
 /** Words as their key and data, so a test reads what was asked for. */
 const t = (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key);
@@ -135,6 +135,25 @@ describe("mergeRuns", () => {
 		const many = Array.from({ length: 25 }, (_, index) => added(`W${index}`, 1000 + index)).reverse();
 		const folded = mergeRuns(many, t);
 		expect(folded.map((line) => line.merge.items.length)).toEqual([1, 24]);
+	});
+});
+
+describe("notes that save themselves as they're written", () => {
+	const wrote = (from, to, timestamp) => ({ ...knightChanges(knight({ notes: from }), { "system.notes": to }, context)[0], id: `n${timestamp}`, timestamp, userId: "a" });
+
+	it("are one line for the whole writing, by what was there before it", () => {
+		const fresh = mergeRuns([wrote("<p>One two</p>", "<p>One two three</p>", 120_000), wrote("<p>One</p>", "<p>One two</p>", 60_000), wrote("", "<p>One</p>", 0)], t);
+		expect(fresh.map(({ action }) => action)).toEqual(["ledger.phrases.written"].map((key) => expect.stringContaining(key)));
+		const again = mergeRuns([wrote("<p>B</p>", "<p>C</p>", 60_000), wrote("<p>A</p>", "<p>B</p>", 0)], t);
+		expect(again.map(({ action }) => action)).toEqual([expect.stringContaining("ledger.phrases.rewritten")]);
+	});
+
+	it("leave no line when begun and struck out again", () => {
+		expect(mergeRuns([wrote("<p>One</p>", "<p></p>", 5000), wrote("", "<p>One</p>", 0)], t)).toEqual([]);
+	});
+
+	it("start another line once left alone a good while", () => {
+		expect(mergeRuns([wrote("<p>A</p>", "<p>B</p>", PROSE_MERGE_WINDOW_MS + 1), wrote("", "<p>A</p>", 0)], t)).toHaveLength(2);
 	});
 });
 
