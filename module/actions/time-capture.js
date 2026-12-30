@@ -16,7 +16,7 @@ import { storedWorldSetting } from "../client-settings.js";
 import { queryAsker } from "../compat.js";
 import { LEDGER_FLAG } from "../rules/ledger.js";
 import { normalizeCalendar } from "../rules/time.js";
-import { asFound, changedPaths, copyData, finishFields, joinParts, keepRecord, noteFields, sameValue } from "../rules/time-undo.js";
+import { BY_HAND_OPTION, asFound, changedPaths, copyData, finishFields, joinParts, keepRecord, noteFields, noteLeft, sameValue } from "../rules/time-undo.js";
 import { serverNow } from "../server-now.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getCalendar, setTurningScope } from "./calendar.js";
@@ -27,6 +27,9 @@ export const RECORDS_SETTING = "timeUndo";
 
 /** Set under the system's key in a write's options by the Undo itself, which is never noted. */
 export const UNDOING_OPTION = "undoingTime";
+
+/** Set under the system's key in the options of a write an advance notes: the advance's id. It comes back with the write. */
+const NOTED_OPTION = "notedBy";
 
 /** Marks a card as posted by an advance, under the system's flags: the advance's id. */
 export const ADVANCE_FLAG = "timeAdvance";
@@ -102,7 +105,6 @@ const PAUSE_ASK_MS = SETTLE_CAP_MS + 1000;
  * @property {number} answers How many writes of the advance's are being answered here, such as the calendar's turning.
  * @property {number} turns For the active GM's part, how many turns of the event loop are under way that a write of
  *   theirs, or one answering it, began: what Foundry's hooks set off at once is theirs.
- * @property {Set<string>} inFlight For that part, what holds a write answering theirs not yet heard back.
  * @property {string|null} scene The active Scene's UUID as it began.
  */
 
@@ -149,7 +151,6 @@ const newCapture = (id, kind, asker = null) => ({
 	timer: null,
 	answers: 0,
 	turns: 0,
-	inFlight: new Set(),
 	scene: asker ? null : activeScene()
 });
 
@@ -201,10 +202,10 @@ const hear = (userId) => {
 
 /**
  * A write of this client's own answering that Referee is heard back: what its hooks set off answers them too.
- * @param {ClientDocument} doc
+ * @param {object} options The write's.
  */
-const heardBack = (doc) => {
-	if (capture?.kind === "remote" && capture.inFlight.delete(doc.uuid)) answerThisTurn(capture);
+const heardBack = (options) => {
+	if (capture?.kind === "remote" && notedHere(options)) answerThisTurn(capture);
 };
 
 /**
@@ -249,6 +250,27 @@ export const capturing = () => Boolean(capture);
  * @returns {boolean} Whether the Undo made it, which nothing notes.
  */
 const byUndo = (options) => Boolean(options?.[SYSTEM_ID]?.[UNDOING_OPTION]);
+
+/**
+ * @param {object} options A write's options.
+ * @returns {boolean} Whether someone made it by hand, such as notes that save themselves as an advance runs.
+ */
+const byHand = (options) => Boolean(options?.[SYSTEM_ID]?.[BY_HAND_OPTION]);
+
+/**
+ * Mark a write as the advance's as it's asked for. By the time it's heard back
+ * this client may be answering someone else, or a window may be open.
+ * @param {object} options The write's, changed in place.
+ */
+const markNoted = (options) => {
+	options[SYSTEM_ID] = { ...options[SYSTEM_ID], [NOTED_OPTION]: capture.id };
+};
+
+/**
+ * @param {object} options A write's options, as it's heard back.
+ * @returns {boolean} Whether it's one the advance under way noted.
+ */
+const notedHere = (options) => Boolean(capture) && options?.[SYSTEM_ID]?.[NOTED_OPTION] === capture.id;
 
 /**
  * @param {ClientDocument} doc
@@ -310,22 +332,13 @@ function onCreate(doc, options, userId) {
 	capture.created.set(doc.uuid, { uuid: doc.uuid, documentName: doc.documentName, name: nameOf(doc) });
 }
 
-/**
- * A write being noted on the active GM's part of another Referee's advance, so what its hooks set off once
- * it's heard back is theirs too.
- * @param {ClientDocument} doc
- */
-const sendingAnswer = (doc) => {
-	if (capture.kind === "remote") capture.inFlight.add(doc.uuid);
-};
-
 function onPreUpdate(doc, changes, options) {
 	if (!capture || byUndo(options)) return;
 	touch();
 	if (changesNothing(doc, changes)) return;
 	capture.pending++;
-	if (!noting()) return;
-	sendingAnswer(doc);
+	if (!noting() || byHand(options)) return;
+	markNoted(options);
 	if (madeHere(doc)) return;
 	const entry = capture.docs.get(doc.uuid) ?? { uuid: doc.uuid, name: nameOf(doc), fields: {} };
 	noteFields(entry.fields, changedPaths(changes, doc._source), doc._source, leftOutOf(doc), serverNow());
@@ -337,19 +350,26 @@ function onPreDelete(doc, options) {
 	touch();
 	capture.pending++;
 	if (!noting()) return;
-	sendingAnswer(doc);
+	markNoted(options);
 	// Made and gone again within the advance: there's nothing to take back.
 	if (capture.created.delete(doc.uuid) || madeHere(doc)) return;
 	capture.deleted.push({ parentUuid: doc.parent?.uuid ?? null, documentName: doc.documentName, name: nameOf(doc), data: copyData(doc.toObject()), at: serverNow() });
 }
 
-function onWritten(doc, ...rest) {
-	const userId = rest.at(-1);
+function onWritten(_doc, ...rest) {
+	const [options, userId] = rest.slice(-2);
 	hear(userId);
 	if (!capture || userId !== game.user.id) return;
 	touch();
 	capture.pending = Math.max(0, capture.pending - 1);
-	heardBack(doc);
+	heardBack(options);
+}
+
+function onUpdated(doc, changes, options, userId) {
+	onWritten(doc, changes, options, userId);
+	if (userId !== game.user.id || !notedHere(options)) return;
+	const entry = capture.docs.get(doc.uuid);
+	if (entry) noteLeft(entry.fields, changedPaths(changes, doc._source), doc._source, serverNow());
 }
 
 /**
@@ -622,7 +642,7 @@ export function watchWrites() {
 		Hooks.on(`preCreate${name}`, onPreCreate);
 		Hooks.on(`create${name}`, onCreate);
 		Hooks.on(`preUpdate${name}`, onPreUpdate);
-		Hooks.on(`update${name}`, onWritten);
+		Hooks.on(`update${name}`, onUpdated);
 		Hooks.on(`preDelete${name}`, onPreDelete);
 		Hooks.on(`delete${name}`, onWritten);
 	}

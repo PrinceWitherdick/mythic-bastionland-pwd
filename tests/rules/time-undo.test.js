@@ -7,6 +7,7 @@ import {
 	joinParts,
 	keepRecord,
 	noteFields,
+	noteLeft,
 	planChanges,
 	readPath,
 	sameValue,
@@ -97,6 +98,17 @@ describe("noting what a place held", () => {
 		after.system.virtues.vig.value = 4;
 		const done = finishFields(fields, after);
 		expect(done).toEqual({ "system.virtues.vig.value": { had: true, before: 9, has: true, after: 4 } });
+	});
+
+	it("ends on what the advance itself left at a place, not on what was written there since", () => {
+		const source = knight();
+		const fields = noteFields({}, ["system.glory", "system.virtues.vig.value"], source);
+		source.system.virtues.vig.value = 4;
+		// Glory was written as it stood, so the write that's heard back doesn't name it.
+		noteLeft(fields, ["system.virtues.vig.value"], source);
+		source.system.virtues.vig.value = 7;
+		source.system.glory += 1;
+		expect(finishFields(fields, source)).toEqual({ "system.virtues.vig.value": { had: true, before: 9, has: true, after: 4 } });
 	});
 });
 
@@ -245,6 +257,21 @@ describe("joining two clients' notes of one advance", () => {
 		const later = { docs: [{ uuid: "Actor.ash", name: "Sir Ash", fields: { "system.virtues.vig.value": { had: true, before: 1, has: true, after: 1, at: 30 } } }] };
 		expect(Object.keys(joinParts(mine, later).docs[0].fields)).toEqual(["system.virtues"]);
 		expect(joinParts(mine, later).docs[0].fields["system.virtues"].before).toEqual({ vig: { value: 4 } });
+	});
+
+	it("ends on whichever client left a place last, by when each did", () => {
+		const glory = (after, until) => ({ uuid: "Actor.ash", name: "Sir Ash", fields: { "system.glory": { had: true, before: after - 1, has: true, after, at: until - 1, until } } });
+		const ended = (mine, theirs) => joinParts(bare([mine]), { docs: [theirs] }).docs[0].fields["system.glory"];
+		expect(ended(glory(2, 10), glory(3, 20))).toEqual({ had: true, before: 1, has: true, after: 3, at: 9, until: 20 });
+		expect(ended(glory(3, 20), glory(2, 10))).toEqual({ had: true, before: 1, has: true, after: 3, at: 9, until: 20 });
+	});
+
+	it("ends a larger place on what the other client left inside it since", () => {
+		const whole = bare([{ uuid: "Actor.ash", name: "Sir Ash", fields: { "system.virtues": { had: true, before: { vig: { value: 9 } }, has: true, after: { vig: { value: 6 }, cla: { value: 2 } }, at: 10, until: 11 } } }]);
+		const inside = (until) => ({ docs: [{ uuid: "Actor.ash", name: "Sir Ash", fields: { "system.virtues.vig.value": { had: true, before: 6, has: true, after: 4, at: until - 1, until } } }] });
+		expect(joinParts(whole, inside(21)).docs[0].fields["system.virtues"]).toMatchObject({ after: { vig: { value: 4 }, cla: { value: 2 } }, until: 11 });
+		// Written before the larger place was, it's in there already.
+		expect(joinParts(whole, inside(6)).docs[0].fields["system.virtues"].after).toEqual({ vig: { value: 6 }, cla: { value: 2 } });
 	});
 
 	it("puts the deletions of both in the order they were made", () => {

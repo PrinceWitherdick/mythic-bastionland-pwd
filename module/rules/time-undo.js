@@ -11,6 +11,9 @@ import { changedKey } from "../compat.js";
 /** How many advances are kept to be taken back, newest last. */
 export const UNDO_KEEP = 5;
 
+/** Set under the system's key in a write's options for one made by hand, which an advance under way never notes. */
+export const BY_HAND_OPTION = "byHand";
+
 /**
  * @typedef {object} FieldNote One place a document was written, as it stood before the advance and after it.
  * @property {boolean} had   Whether it held anything before.
@@ -18,6 +21,8 @@ export const UNDO_KEEP = 5;
  * @property {boolean} [has] Whether it holds anything after.
  * @property {*} [after]     What it holds after, when it does.
  * @property {number} [at]   When it was noted, by the server's clock, so two clients' notes can be put in order.
+ * @property {{has: boolean, value: *, at?: number}} [left] While the advance runs, what its own last write left there, and when.
+ * @property {number} [until] When `after` was left, by the server's clock. Without it, it was read as the advance ended.
  */
 
 /**
@@ -191,6 +196,24 @@ function restoreInside(target, path, note) {
 export const asLeft = (now, note) => now.has === Boolean(note.has) && (!now.has || sameValue(now.value, note.after));
 
 /**
+ * Note what the advance's own write left at the places noted on a document,
+ * once it's heard back. A place written by hand afterwards, as one of the
+ * advance's windows waits, then still shows as changed since.
+ * @param {Record<string, FieldNote>} fields The document's notes so far, changed in place.
+ * @param {string[]} paths The places the write changed, from changedPaths. One it was asked to write and
+ *   didn't change, as it held that already, isn't among them, and is noted the first time.
+ * @param {object} source The document's data after the write.
+ * @param {number} [at] When, to put the ends of two clients' notes in order (joinParts).
+ */
+export function noteLeft(fields, paths, source, at = undefined) {
+	for (const [path, note] of Object.entries(fields)) {
+		if (note.left && !paths.some((written) => written === path || within(written, path) || within(path, written))) continue;
+		const { has, value } = readPath(source, path);
+		note.left = { has, value: copyData(value), ...(at === undefined ? {} : { at }) };
+	}
+}
+
+/**
  * Whether a place already holds what it held before the advance.
  * @param {{has: boolean, value: *}} now
  * @param {{had: boolean, before: *}} note
@@ -199,18 +222,19 @@ export const asLeft = (now, note) => now.has === Boolean(note.has) && (!now.has 
 export const asFound = (now, note) => now.has === note.had && (!now.has || sameValue(now.value, note.before));
 
 /**
- * Finish a document's notes with what each place holds now the advance is
- * over, dropping any it left as it found them.
+ * Finish a document's notes with what the advance left at each place, dropping
+ * any it left as it found them. One it never heard its own write to back from
+ * is taken as it stands now.
  * @param {Record<string, FieldNote>} fields
  * @param {object} source The document's data now.
  * @returns {Record<string, FieldNote>} Only the places the advance changed.
  */
 export function finishFields(fields, source) {
 	const done = {};
-	for (const [path, note] of Object.entries(fields)) {
-		const now = readPath(source, path);
-		if (asFound(now, note)) continue;
-		done[path] = { ...note, has: now.has, after: now.has ? copyData(now.value) : null };
+	for (const [path, { left, ...note }] of Object.entries(fields)) {
+		const after = left ?? readPath(source, path);
+		if (asFound(after, note)) continue;
+		done[path] = { ...note, has: after.has, after: after.has ? copyData(after.value) : null, ...(left?.at === undefined ? {} : { until: left.at }) };
 	}
 	return done;
 }
@@ -380,9 +404,31 @@ export function undoable(records, calendar, same) {
 }
 
 /**
+ * What an advance two clients noted left at a place: the last either left
+ * there whole, with what was left inside it since. An end read as the advance
+ * finished is later than any write's, and on a tie the record's is the last.
+ * @param {string} path
+ * @param {{path: string, note: FieldNote, mine: boolean}[]} notes Both clients', of one document.
+ * @returns {Pick<FieldNote, "has"|"after"|"until">}
+ */
+function endOf(path, notes) {
+	const until = ({ note }) => note.until ?? Infinity;
+	const ends = notes
+		.filter((each) => each.path === path || within(each.path, path))
+		.sort((a, b) => (until(a) === until(b) ? Number(a.mine) - Number(b.mine) : until(a) - until(b)));
+	const whole = ends.findLastIndex((each) => each.path === path);
+	const { has, after, until: left } = ends[whole].note;
+	const end = { has, after: copyData(after), ...(left === undefined ? {} : { until: left }) };
+	if (has && isPlainObject(end.after)) {
+		for (const { path: inner, note } of ends.slice(whole + 1)) restoreInside(end.after, inner.slice(path.length + 1), { had: note.has, before: note.after });
+	}
+	return end;
+}
+
+/**
  * Join what two clients noted of one advance: the Referee who pressed it, and
  * the active GM whose client answers the calendar. A place both wrote keeps
- * whichever note was made first, and the record's end, as it was read last.
+ * whichever note was made first, and whichever end was left last (endOf).
  * A place inside another noted is folded into it, as on one client.
  * @param {AdvanceRecord} record
  * @param {Partial<AdvanceRecord>|null} part
@@ -406,10 +452,7 @@ export function joinParts(record, part) {
 		].sort((a, b) => byWhen(a.note, b.note));
 		const fields = {};
 		for (const { path, note } of notes) addNote(fields, path, copyData(note));
-		// The record's end is the latest read of a place both noted.
-		for (const [path, note] of Object.entries(mine.fields)) {
-			if (fields[path]) Object.assign(fields[path], { has: note.has, after: copyData(note.after) });
-		}
+		for (const [path, note] of Object.entries(fields)) Object.assign(note, endOf(path, notes));
 		docs.set(doc.uuid, { ...mine, fields });
 	}
 	const settings = new Map(record.settings.map((note) => [note.key, note]));

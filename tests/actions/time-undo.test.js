@@ -196,6 +196,7 @@ beforeEach(() => {
 	game.settings.register(SYS, "weather", { scope: "world", default: null });
 	// Queries other users ask of this client: a player's Spend, and one that waits on the Referee's answer.
 	CONFIG.queries[`${SYS}.spend`] = async ({ uuid, changes }) => docs.get(uuid).update(changes);
+	CONFIG.queries[`${SYS}.slow`] = async ({ until }) => until;
 	CONFIG.queries[`${SYS}.ask`] = async ({ until }) => aDialog(() => until);
 	CONFIG.queries[`${SYS}.askOpened`] = async ({ opened, until }) => aDialog(() => {
 		opened();
@@ -242,8 +243,8 @@ describe("noting a time advance", () => {
 		expect(record).toMatchObject({ kind: "phase", before: { phase: "afternoon" }, after: { phase: "night" } });
 		const ash = record.docs.find(({ uuid }) => uuid === "Actor.ash");
 		// Each note says when it was made, to put two clients' notes in order.
-		expect(ash.fields["system.virtues.vig.value"]).toEqual({ had: true, before: 9, has: true, after: 4, at: expect.any(Number) });
-		expect(ash.fields["system.court.fool"]).toEqual({ had: false, before: null, has: true, after: { name: "Fool" }, at: expect.any(Number) });
+		expect(ash.fields["system.virtues.vig.value"]).toEqual({ had: true, before: 9, has: true, after: 4, at: expect.any(Number), until: expect.any(Number) });
+		expect(ash.fields["system.court.fool"]).toEqual({ had: false, before: null, has: true, after: { name: "Fool" }, at: expect.any(Number), until: expect.any(Number) });
 		// The Ledger keeps its lines.
 		expect(Object.keys(ash.fields).some((path) => path.includes("ledger"))).toBe(false);
 		expect(record.created).toHaveLength(1);
@@ -598,6 +599,61 @@ describe("what isn't part of the advance", () => {
 		expect(record.docs.map(({ uuid }) => uuid)).toEqual(["Actor.ash"]);
 		await undoAdvance();
 		expect(world.torch._source.system.quantity.value).toBe(2);
+	});
+
+	it("keeps what's changed by hand, as one of its windows waits, at a place the advance had written itself", async () => {
+		const world = await aWorld();
+		await captureAdvance("age", async () => {
+			await world.ash.update({ "system.virtues.vig.value": 4 });
+			await aDialog(() => world.ash.update({ "system.virtues.vig.value": 7 }));
+			await game.settings.set(SYS, "calendar", { phase: "night", day: 3 });
+		});
+		await undoAdvance();
+		expect(world.ash._source.system.virtues.vig.value).toBe(7);
+	});
+
+	it("takes that place back where the advance writes it again afterwards", async () => {
+		const world = await aWorld();
+		await captureAdvance("age", async () => {
+			await world.ash.update({ "system.virtues.vig.value": 4 });
+			await aDialog(() => world.ash.update({ "system.virtues.vig.value": 7 }));
+			await world.ash.update({ "system.virtues.vig.value": 6 });
+			await game.settings.set(SYS, "calendar", { phase: "night", day: 3 });
+		});
+		await undoAdvance();
+		expect(world.ash._source.system.virtues.vig.value).toBe(9);
+	});
+
+	it("takes back a place the advance wrote again, though it's heard back as a player's query is answered", async () => {
+		const world = await aWorld();
+		await captureAdvance("phase", async () => {
+			await world.ash.update({ "system.virtues.vig.value": 6 });
+			// Asked for by the advance, then landing while the query's handler waits.
+			const changes = { "system.virtues.vig.value": 4 };
+			const options = {};
+			fire("preUpdateActor", world.ash, changes, options, "gm");
+			let answer;
+			const answering = CONFIG.queries[`${SYS}.slow`]({ until: new Promise((resolve) => (answer = resolve)) }, { user: { id: "player" } });
+			apply(world.ash._source, changes);
+			fire("updateActor", world.ash, changes, options, "gm");
+			answer();
+			await answering;
+			await game.settings.set(SYS, "calendar", { phase: "night", day: 3 });
+		});
+		await undoAdvance();
+		expect(world.ash._source.system.virtues.vig.value).toBe(9);
+	});
+
+	it("keeps notes that save themselves by hand as the advance runs", async () => {
+		const world = await aWorld();
+		await captureAdvance("phase", async () => {
+			await world.ash.update({ "system.virtues.vig.value": 4 });
+			await world.ash.update({ "system.notes": "<p>Written</p>" }, { [SYS]: { byHand: true } });
+			await game.settings.set(SYS, "calendar", { phase: "night", day: 3 });
+		});
+		await undoAdvance();
+		expect(world.ash._source.system.notes).toBe("<p>Written</p>");
+		expect(world.ash._source.system.virtues.vig.value).toBe(9);
 	});
 
 	it("leaves out what this client writes answering another user's query, such as a player's Spend", async () => {
