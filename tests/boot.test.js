@@ -115,6 +115,15 @@ describe("system boot", () => {
 		expect(app.reveal).toBe(true);
 		expect(app.keptView).toMatchObject(view);
 
+		// A chart brought closer stays where it was brought to; a chart shown whole, and a list, go to the hex.
+		const zoom = { realm: "realm", box: { x: 400, y: 200, width: 300, height: 350 } };
+		for (const [page, list, reveal] of [["chart", { zoom }, false], ["chart", {}, true], ["places", { zoom }, true]]) {
+			const chart = reopenablePlaces();
+			chart.state.view = page;
+			chart.takeUpView({ ...view, list });
+			expect(chart.reveal, page).toBe(reveal);
+		}
+
 		expect(reopened(reopenablePlaces, { realm: "gone", selected: "3,4" }).state).toMatchObject({ realm: null, selected: null });
 		expect(reopenablePlaces().keptView).toBeNull();
 
@@ -522,6 +531,35 @@ describe("system boot", () => {
 		game.user.isGM = false;
 		expect(realm.layerClass.prepareSceneControls()).toBeNull();
 		canvas.scene = null;
+	});
+
+	it("picks up the Tokens where its Realm is left for another Scene, and stands till then where it was deleted", () => {
+		const { layerClass } = CONFIG.Canvas.layers.realm;
+		const had = globalThis.ui;
+		const hold = (controls) => { globalThis.ui = { controls }; };
+		canvas.tokens = { activate: vi.fn(() => "tokens") };
+		game.user.isGM = true;
+		try {
+			// Foundry wakes the layer last in hand on the next Scene, and draws its controls after.
+			canvas.scene = { flags: {} };
+			expect(layerClass.prototype.activate.call({})).toBe("tokens");
+			hold({ controls: {}, control: { name: "tokens" } });
+			expect(layerClass.prepareSceneControls()).toBeNull();
+
+			canvas.scene = null;
+			expect(layerClass.prepareSceneControls()).toBeNull();
+			hold({ controls: {}, control: { name: "realm" } });
+			expect(Object.keys(layerClass.prepareSceneControls().tools)).toEqual(["inspect"]);
+			// As the world loads there are none to read.
+			hold({ controls: undefined, get control() { throw new TypeError("read too soon"); } });
+			expect(layerClass.prepareSceneControls()).toBeNull();
+		} finally {
+			if (had) globalThis.ui = had;
+			else delete globalThis.ui;
+			delete canvas.tokens;
+			canvas.scene = null;
+			game.user.isGM = false;
+		}
 	});
 
 	it("gives everyone the Company's places: marks they can hide, a window, a double-click and a way to write", () => {

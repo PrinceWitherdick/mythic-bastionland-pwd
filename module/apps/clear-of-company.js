@@ -59,12 +59,16 @@ export function companyOnScreen() {
 
 /**
  * Move a window that has just opened off the Company's Token, if it covers it.
- * Called once it's first drawn, so Foundry has put it where it goes.
+ * Called once it's first drawn, before Foundry has put it where it goes, so
+ * it's put there first. One brought back after a reload stays where it was left.
  * @param {foundry.applications.api.ApplicationV2} app
+ * @param {{broughtBack?: boolean}} [options] What it was drawn with.
  */
-export function keepClearOfCompany(app) {
-	const token = companyOnScreen();
-	const box = token ? app.element?.getBoundingClientRect() : null;
+export function keepClearOfCompany(app, { broughtBack = false } = {}) {
+	const token = broughtBack ? null : companyOnScreen();
+	if (!token) return;
+	app.setPosition();
+	const box = app.element?.getBoundingClientRect();
 	if (!box?.width) return;
 	const place = clearOfToken({ left: box.left, top: box.top, width: box.width, height: box.height }, token, panelScreen(), viewport());
 	if (place) app.setPosition(place);

@@ -28,7 +28,7 @@ vi.mock("../../module/actions/realm.js", () => ({
 	getRealm: (scene) => ({ realm: scene.realm })
 }));
 // A point is the hex it names.
-vi.mock("../../module/rules/realm-geometry.js", async (importOriginal) => ({ ...(await importOriginal()), hexAt: (_g, point) => point }));
+vi.mock("../../module/rules/realm-geometry.js", async (importOriginal) => ({ ...(await importOriginal()), hexAt: (_g, point) => point, tokenHex: (_g, token) => token.getCenterPoint() }));
 
 const { FOUNDED_OPTION, holdingChoices, holdingOptions, markLongAbsences, oneDomainPerHolding, registerHomecoming, seatFollowsCrown, seatWithHolding, welcomeHome } = await import("../../module/actions/homecoming.js");
 const { crisisRoll } = await import("../../module/actions/dominion.js");

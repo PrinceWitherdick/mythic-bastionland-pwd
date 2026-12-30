@@ -145,8 +145,13 @@ export class RealmLayer extends foundry.canvas.layers.InteractionLayer {
 	 * @override
 	 */
 	static prepareSceneControls() {
-		if (!game.user.isGM || !isRealmScene(canvas.scene)) return null;
-		const tools = Object.fromEntries(realmToolNames({ fogOn: realmFogOn(canvas.scene) }).map((name, index) => {
+		if (!game.user.isGM) return null;
+		// With the Realm in view deleted there's no Scene at all. Foundry can't draw its controls without the ones
+		// in hand, so these stay, with only the tool that lays nothing, till another Scene is viewed.
+		const left = !canvas.scene && RealmLayer.#controlsHeld();
+		if (!left && !isRealmScene(canvas.scene)) return null;
+		const names = left ? ["inspect"] : realmToolNames({ fogOn: realmFogOn(canvas.scene) });
+		const tools = Object.fromEntries(names.map((name, index) => {
 			const tool = { name, order: index + 1, title: `bastionland.realm.tools.${name}`, icon: REALM_TOOL_ICONS[name] };
 			if (REALM_BUTTONS.includes(name)) Object.assign(tool, { button: true, onChange: () => canvas.realm?.runButton(name) });
 			return [name, tool];
@@ -172,6 +177,12 @@ export class RealmLayer extends foundry.canvas.layers.InteractionLayer {
 			tools,
 			activeTool: "inspect"
 		};
+	}
+
+	/** @returns {boolean} Whether the Realm controls are the ones in hand. As the world loads there are none, and Foundry's `control` can't be read. */
+	static #controlsHeld() {
+		const { controls } = globalThis.ui ?? {};
+		return Boolean(controls?.controls) && controls.control?.name === "realm";
 	}
 
 	/**
@@ -348,6 +359,17 @@ export class RealmLayer extends foundry.canvas.layers.InteractionLayer {
 		this.hovered = null;
 		this.hoveredEdge = null;
 		return super._tearDown(options);
+	}
+
+	/**
+	 * Foundry keeps the layer in hand from Scene to Scene. Leaving a Realm for
+	 * a Scene that isn't one, its tools go, and the controls can't be drawn
+	 * with none in hand, so the Tokens are picked up instead.
+	 * @override
+	 */
+	activate(options) {
+		if (!isRealmScene(canvas.scene)) return canvas.tokens.activate();
+		return super.activate(options);
 	}
 
 	/** @override */

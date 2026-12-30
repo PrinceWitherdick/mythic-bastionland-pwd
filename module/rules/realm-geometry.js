@@ -292,6 +292,17 @@ export function hexAt(g, { x, y }) {
 }
 
 /**
+ * The hex a Token stands in, or is on its way to. While a long move plays out,
+ * Foundry reads the Token at each point it slides through, so its place is
+ * taken as it's saved: a Phase ended before the Company is seen to arrive is
+ * spent where it went, not in a hex along the way.
+ * @param {object} g
+ * @param {TokenDocument} token
+ * @returns {{col: number, row: number}|null} Null off the Realm.
+ */
+export const tokenHex = (g, token) => hexAt(g, token.getCenterPoint(token._source ? { x: token._source.x, y: token._source.y } : undefined));
+
+/**
  * @param {object} g
  * @param {{col: number, row: number}} hex
  * @param {number} direction Index into DIRECTIONS.

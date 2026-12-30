@@ -70,6 +70,8 @@ function storedView() {
  * @property {string} group One of TRAVELS_GROUPS: the places of note by kind, or as one list.
  * @property {string} kind What the journey is narrowed to: one of JOURNEY_KINDS, or "" for every line.
  * @property {Record<string, boolean>} folds What was folded (true) or opened (false) by hand, by key; the rest keep to how they start.
+ * @property {Set<string>} shut The keys of what was folded by hand on a narrowed page, which opens every fold; let go once it's narrowed some other way.
+ * @property {string} narrowing What `shut` was folded under.
  * @property {Set<string>} more The keys of the lists whose cap was lifted.
  * @property {string|null} selected
  * @property {boolean} route
@@ -78,7 +80,7 @@ function storedView() {
  */
 
 /** @returns {TravelsListState} A list's state as it first opens. */
-export const travelsState = () => ({ realm: null, search: "", view: storedView(), filter: "", sort: TRAVELS_SORTS[0], group: TRAVELS_GROUPS[0], kind: "", folds: {}, more: new Set(), selected: null, route: false, charted: false, zoom: null });
+export const travelsState = () => ({ realm: null, search: "", view: storedView(), filter: "", sort: TRAVELS_SORTS[0], group: TRAVELS_GROUPS[0], kind: "", folds: {}, shut: new Set(), narrowing: "", more: new Set(), selected: null, route: false, charted: false, zoom: null });
 
 /** How much of what was typed in the search is kept over a reload. */
 const MAX_KEPT_SEARCH = 200;
@@ -196,6 +198,22 @@ function setFold(button, state, folded) {
 }
 
 /**
+ * Show each fold as it stands: on a narrowed page, open unless it was folded
+ * there by hand; on any other, as it's kept.
+ * @param {HTMLElement} list
+ * @param {TravelsListState} state
+ */
+function showFolds(list, state) {
+	for (const button of list.querySelectorAll("[data-travels-fold]")) {
+		const section = button.closest("[data-search-section]");
+		const narrowed = Boolean(button.closest("[data-narrowed]"));
+		const shut = narrowed && state.shut.has(button.dataset.travelsFold);
+		section?.toggleAttribute("data-shut", shut);
+		button.setAttribute("aria-expanded", String(narrowed ? !shut : !section?.hasAttribute("data-folded")));
+	}
+}
+
+/**
  * Bring a row out from under whatever keeps it from sight: every fold over it
  * opened, and its list's cap lifted if it waits behind that.
  * @param {TravelsListState} state
@@ -207,6 +225,13 @@ function revealRow(state, row) {
 		const button = [...fold.querySelectorAll("[data-travels-fold]")].find((each) => each.closest("[data-search-section]") === fold);
 		if (button) setFold(button, state, false);
 		else fold.removeAttribute("data-folded");
+	}
+	const shut = row.closest("[data-shut]");
+	if (shut) {
+		const button = shut.querySelector("[data-travels-fold]");
+		state.shut.delete(button?.dataset.travelsFold);
+		shut.removeAttribute("data-shut");
+		button?.setAttribute("aria-expanded", "true");
 	}
 	const capped = row.hasAttribute("data-over") ? row.closest("[data-capped]") : null;
 	if (!capped) return;
@@ -220,7 +245,8 @@ function revealRow(state, row) {
  * lines of the journey go, and hexes of the chart fade. The places and the
  * chart are narrowed by what a hex holds, the journey by what happened.
  * A page that's narrowed says so, and its folds open and its caps lift by
- * themselves (the stylesheet's doing) until it's narrowed no longer.
+ * themselves (the stylesheet's doing) until it's narrowed no longer. What's
+ * folded by hand meanwhile stays so until it's narrowed some other way.
  * @param {HTMLElement} list
  * @param {TravelsListState} state
  */
@@ -234,6 +260,10 @@ function applyTravelsFilter(list, state) {
 		return !tag || (element.dataset.tags ?? "").split(" ").includes(tag);
 	};
 	for (const page of list.querySelectorAll("[data-view]")) page.toggleAttribute("data-narrowed", Boolean(words || (page === journey ? state.kind : tag)));
+	const narrowing = JSON.stringify([words, tag, state.kind]);
+	if (narrowing !== state.narrowing) state.shut.clear();
+	state.narrowing = narrowing;
+	showFolds(list, state);
 	const shown = new Set();
 	for (const element of list.querySelectorAll("[data-search]")) {
 		element.hidden = !kept(element);
@@ -372,8 +402,13 @@ export function wireTravelsList(root, state, redraw) {
 		}
 		const fold = event.target.closest?.("[data-travels-fold]");
 		if (fold) {
-			// A narrowed page shows everything that matches, folded or not, so there's nothing to fold.
-			if (!fold.closest("[data-narrowed]")) setFold(fold, state, fold.getAttribute("aria-expanded") === "true");
+			const open = fold.getAttribute("aria-expanded") === "true";
+			if (!fold.closest("[data-narrowed]")) setFold(fold, state, open);
+			else {
+				// A narrowed page opens every fold, so one folded there is kept apart from how it stands otherwise.
+				state.shut[open ? "add" : "delete"](fold.dataset.travelsFold);
+				showFolds(list, state);
+			}
 			return;
 		}
 		const more = event.target.closest?.("[data-travels-more]");
@@ -582,8 +617,9 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (!game.scenes.has(realm)) return;
 		this.state.realm = realm;
 		this.state.selected = selected;
-		this.reveal = Boolean(selected);
 		restoreListChoices(this.state, list);
+		// A chart brought closer comes back where it was, not moved to the hex chosen.
+		this.reveal = Boolean(selected) && !(this.state.view === "chart" && this.state.zoom);
 		restoreHexGmTab(this.hexGm, gm, selected);
 	}
 
@@ -720,7 +756,7 @@ export class TravelsPlaces extends HandlebarsApplicationMixin(ApplicationV2) {
 	 */
 	_onFirstRender(context, options) {
 		super._onFirstRender(context, options);
-		keepClearOfCompany(this);
+		keepClearOfCompany(this, options);
 		const redraw = (sceneId) => {
 			if (!sceneId || sceneId === this.state.realm) renderWhenIdle(this);
 		};

@@ -344,10 +344,14 @@ export async function askToKeepRealm({ realm, roll, show, sketch, current, chang
 				if (tile?.matches?.(":focus-visible")) point(tile);
 			});
 			row.addEventListener("focusout", hideLarger);
-			// Placed again now it has been laid out, so the guess above is only ever a moment's worth.
-			const measured = element.getBoundingClientRect();
-			const place = placement({ width: measured.width || UNMEASURED.width, height: measured.height || UNMEASURED.height });
-			if (place) dialog.setPosition(place);
+			// Placed again once it has been laid out, so the guess above is only ever a moment's worth. Foundry
+			// puts a window where it was opened once its render hooks have run, so this waits until after that.
+			setTimeout(() => {
+				if (element.isConnected === false) return;
+				const measured = element.getBoundingClientRect();
+				const place = placement({ width: measured.width || UNMEASURED.width, height: measured.height || UNMEASURED.height });
+				if (place) dialog.setPosition(place);
+			}, 0);
 		}
 	});
 	// A Realm set going as the window was closed is still being written: the Company

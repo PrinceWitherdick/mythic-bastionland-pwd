@@ -63,9 +63,26 @@ describe("companyOnScreen", () => {
 		expect(companyOnScreen()).toBeNull();
 	});
 
-	it("moves a window just opened over the Token", () => {
-		const app = { element: { getBoundingClientRect: () => ({ left: 0, top: 100, width: 400, height: 600 }) }, setPosition: vi.fn() };
+	/** A window as Foundry first draws it: a strip in the corner, till it's put where it goes. */
+	const opening = () => {
+		let box = { left: 0, top: 0, width: 200, height: 1000 };
+		return {
+			element: { getBoundingClientRect: () => box },
+			setPosition: vi.fn((place) => {
+				box = place ? { ...box, ...place } : { left: 0, top: 100, width: 400, height: 600 };
+			})
+		};
+	};
+
+	it("moves a window just opened over the Token, once Foundry has put it where it goes", () => {
+		const app = opening();
 		keepClearOfCompany(app);
-		expect(app.setPosition).toHaveBeenCalledWith({ left: 362 });
+		expect(app.setPosition.mock.calls).toEqual([[], [{ left: 362 }]]);
+	});
+
+	it("leaves one brought back after a reload where it was left", () => {
+		const app = opening();
+		keepClearOfCompany(app, { broughtBack: true });
+		expect(app.setPosition).not.toHaveBeenCalled();
 	});
 });

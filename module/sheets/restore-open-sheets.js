@@ -123,7 +123,7 @@ export async function restoreOpenSheets() {
 				if (kept) sheet.takeUpView?.(kept);
 				// A page deleted since gives way to the journal's first. Core keeps the position on
 				// screen, so a sheet saved on a larger monitor stays reachable.
-				await sheet.render({ force: true, position, ...(kept?.pageId ? { pageId: kept.pageId } : {}) });
+				await sheet.render({ force: true, broughtBack: true, position, ...(kept?.pageId ? { pageId: kept.pageId } : {}) });
 				if (minimized) sheet.minimize();
 			} catch (error) {
 				console.warn(`${SYSTEM_ID} | Couldn't reopen the sheet for ${key}`, error);

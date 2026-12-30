@@ -292,7 +292,7 @@ export class BastionlandActorSheet extends ViewableMixin(ArtPreviewMixin(Handleb
 	 */
 	async _onFirstRender(context, options) {
 		await super._onFirstRender(context, options);
-		keepClearOfCompany(this);
+		keepClearOfCompany(this, options);
 		const theirs = (combatant) => combatant.actor?.uuid === this.actor.uuid;
 		this._watchHooks(["createCombatant", "deleteCombatant"], (combatant) => {
 			if (theirs(combatant)) renderWhenIdle(this);

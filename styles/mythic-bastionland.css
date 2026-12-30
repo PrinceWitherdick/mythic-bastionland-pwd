@@ -8374,10 +8374,11 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 
 /* Folded, the body goes; capped, so do the rows past the cap. A page narrowed by a
    search or a filter opens every fold and lifts every cap by itself, and puts them
-   back when it's narrowed no longer. Never done with `hidden`, which is the
+   back when it's narrowed no longer; only what's folded by hand there (data-shut) stays shut. Never done with `hidden`, which is the
    filter's alone: the chart fades the hexes whose rows are hidden. */
 .bastionland-travels__view:not([data-narrowed]) [data-folded] > [data-fold-body],
 .bastionland-travels__view:not([data-narrowed]) [data-capped] > [data-over],
+.bastionland-travels__view[data-narrowed] [data-shut] > [data-fold-body],
 .bastionland-travels__view[data-narrowed] [data-travels-more] {
 	display: none;
 }
@@ -8412,7 +8413,6 @@ body[data-map-slide="crosshair"] #board { cursor: crosshair !important; }
 }
 
 .bastionland-travels__fold[aria-expanded="true"] > i,
-.bastionland-travels__view[data-narrowed] .bastionland-travels__fold > i,
 .bastionland-travels__view:not([data-narrowed]) .bastionland-travels-journey__unfold[aria-expanded="true"] > i {
 	rotate: 90deg;
 }

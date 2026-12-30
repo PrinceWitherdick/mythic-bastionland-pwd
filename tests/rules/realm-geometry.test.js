@@ -28,7 +28,8 @@ import {
 	normaliseLayout,
 	parseEdgeKey,
 	parseHexKey,
-	realmGeometry
+	realmGeometry,
+	tokenHex
 } from "../../module/rules/realm-geometry.js";
 
 const g = realmGeometry();
@@ -140,6 +141,20 @@ describe("hex positions", () => {
 		expect(parseHexKey(hexKey({ col: 5, row: 7 }))).toEqual({ col: 5, row: 7 });
 		expect(parseHexKey("five,seven")).toBeNull();
 		expect(inRealm(g, { col: 13, row: 1 })).toBe(false);
+	});
+});
+
+describe("tokenHex", () => {
+	const g = realmGeometry();
+	/** A Token as Foundry reads it: at a point along its slide, or where it's asked about. */
+	const token = (shown, saved) => ({ _source: saved, getCenterPoint: (at) => at ?? shown });
+
+	it("is where a Token is going while it's still sliding there", () => {
+		expect(tokenHex(g, token(hexCentre(g, { col: 6, row: 5 }), hexCentre(g, { col: 12, row: 1 })))).toEqual({ col: 12, row: 1 });
+	});
+
+	it("is where it stands, for one with no saved place to read", () => {
+		expect(tokenHex(g, token(hexCentre(g, { col: 3, row: 4 })))).toEqual({ col: 3, row: 4 });
 	});
 });
 

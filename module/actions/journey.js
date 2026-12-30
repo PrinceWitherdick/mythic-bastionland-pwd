@@ -1,7 +1,7 @@
 import { isActiveGM } from "../active-gm.js";
 import { t } from "../chat/cards.js";
 import { JOURNEY_VERSION, WALKED_METHODS, forgetVisit, hexesEntered, lastOfEach, normaliseJourney, normaliseVisits, recordVisits, stepsWalked } from "../rules/journey.js";
-import { barrierEdges, hexAt, hexKey, parseHexKey, sameHex } from "../rules/realm-geometry.js";
+import { barrierEdges, hexAt, hexKey, parseHexKey, sameHex, tokenHex } from "../rules/realm-geometry.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { calendarLabel, getCalendar } from "./calendar.js";
 import { COMPANY_FLAG, NOT_A_MOVE, findCompanyToken, forcedMove, returnedMove, wentSomewhere } from "./company.js";
@@ -435,7 +435,7 @@ function noticeUndo(token, movement, operation) {
 function noticeCompanyPlaced(token, options) {
 	const scene = token?.parent;
 	if (!isRealmScene(scene) || !keepsTheJourney() || !token.getFlag(SYSTEM_ID, COMPANY_FLAG) || options?.[NOT_A_MOVE]) return;
-	const hex = hexAt(sceneGeometry(scene), token.getCenterPoint());
+	const hex = tokenHex(sceneGeometry(scene), token);
 	if (hex) gather(scene, [hex]);
 }
 

@@ -9,7 +9,7 @@ import { advancePhase } from "../actions/time.js";
 import { askActiveGM } from "../ask-gm.js";
 import { t, warn } from "../chat/cards.js";
 import { setBarrier } from "../rules/realm-edits.js";
-import { barrierEdges, hexAt, hexKey, inRealm, parseEdgeKey, sameHex } from "../rules/realm-geometry.js";
+import { barrierEdges, hexKey, inRealm, parseEdgeKey, sameHex, tokenHex } from "../rules/realm-geometry.js";
 import { barriersMet, realmMoveProblem } from "../rules/realm-movement.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerQuery } from "../queries.js";
@@ -104,7 +104,7 @@ function turnedBackFor(scene, user, data) {
 		// Whoever may move it: on v13 a Token with no Actor, such as the Company's, may be moved by anyone without being
 		// anyone's to own, so ownership would turn every player's report of the Company away.
 		if (!token.canUserModify?.(user, "update") || (company && !movesAsCompany(token))) return false;
-		const here = hexAt(g, token.getCenterPoint());
+		const here = tokenHex(g, token);
 		return inRealm(g, here) && realmMoveProblem(g, barriers, here, ahead[0]) === null;
 	};
 	if (!scene.tokens?.some(setOff)) return null;

@@ -2,7 +2,7 @@ import { UNDOES_MOVE } from "../canvas/undone-moves.js";
 import { t } from "../chat/cards.js";
 import { companyStart } from "../rules/company.js";
 import { COMPANY_IMAGE } from "../rules/company-icons.js";
-import { hexAt, hexTopLeft } from "../rules/realm-geometry.js";
+import { hexTopLeft, tokenHex } from "../rules/realm-geometry.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { getRealm, isRealmScene, sceneGeometry } from "./realm.js";
 
@@ -114,7 +114,7 @@ export async function restandCompany(scene, hex) {
 export function companyTokenHex(scene) {
 	const token = findCompanyToken(scene);
 	if (!token || !isRealmScene(scene)) return null;
-	return hexAt(sceneGeometry(scene), token.getCenterPoint());
+	return tokenHex(sceneGeometry(scene), token);
 }
 
 /**
@@ -136,7 +136,7 @@ export function lastCompanyHex(scene) {
  */
 export async function rememberCompany(scene, token) {
 	if (!game.user.isGM || !isRealmScene(scene)) return;
-	const hex = hexAt(sceneGeometry(scene), token.getCenterPoint());
+	const hex = tokenHex(sceneGeometry(scene), token);
 	const img = token.texture?.src;
 	await scene.update({
 		[`flags.${SYSTEM_ID}.${COMPANY_LAST_HEX_FLAG}`]: hex,

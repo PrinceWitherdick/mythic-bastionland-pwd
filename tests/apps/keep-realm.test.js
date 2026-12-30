@@ -106,7 +106,9 @@ beforeEach(() => {
 	};
 });
 
-afterEach(() => {
+afterEach(async () => {
+	// The window is placed a moment after it opens, so that comes while there is still a browser to place it in.
+	await new Promise((resolve) => { setTimeout(resolve, 0); });
 	for (const name of ["canvas", "document", "window", "game", "ui", "foundry", "Hooks"]) delete globalThis[name];
 });
 
@@ -280,6 +282,9 @@ describe("keeping a rolled Realm", () => {
 		// Centred on the map, and as low as the window's own height allows.
 		expect(options.position).toMatchObject({ width: 340, left: 430 });
 		expect(options.position.top).toBeLessThan(900);
+		// Foundry puts it back where it was opened once its render hooks have run, so nothing is moved before then.
+		expect(window_.setPosition).not.toHaveBeenCalled();
+		await new Promise((resolve) => { setTimeout(resolve, 0); });
 		// Placed again once it has been laid out and its height is known.
 		expect(window_.setPosition).toHaveBeenCalledWith({ left: 430, top: 678 });
 		keep();

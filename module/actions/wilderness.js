@@ -4,7 +4,7 @@ import { chooseDialog } from "../apps/ui.js";
 import { loadArtIndex, mythEntry, seerEntry } from "../book-art/art-index.js";
 import { postCard, t } from "../chat/cards.js";
 import { OMEN_COUNT, REALM_FLAG, TERRAIN, terrainAt } from "../rules/realm.js";
-import { hexAt, hexKey, sameHex } from "../rules/realm-geometry.js";
+import { hexKey, sameHex, tokenHex } from "../rules/realm-geometry.js";
 import {
 	WILDERNESS_MODES,
 	companyHex,
@@ -51,11 +51,11 @@ export function findCompany(scene, g, { selected: useSelected = true } = {}) {
 	// One Token stands for the whole Company where the Realm has one (p7), so
 	// there is nothing to work out and no way for the Company to be split.
 	const company = findCompanyToken(scene);
-	if (company) return { hex: hexAt(g, company.getCenterPoint()), split: false };
+	if (company) return { hex: tokenHex(g, company), split: false };
 
 	const selected = useSelected && scene.id === canvas.scene?.id ? canvas.tokens.controlled.map((token) => token.document) : [];
 	const tokens = selected.length ? selected : scene.tokens.filter((token) => sidesWithCompany(token.actor));
-	return companyHex(tokens.map((token) => hexAt(g, token.getCenterPoint())));
+	return companyHex(tokens.map((token) => tokenHex(g, token)));
 }
 
 /**

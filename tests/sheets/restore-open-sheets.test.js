@@ -156,7 +156,7 @@ describe("reopening sheets", () => {
 		const sheet = fakeSheet("Actor.knight");
 		settings.openSheets = { "world-a": { "Actor.knight": { left: 10, top: 20, width: 700, height: 800, zIndex: 105 } } };
 		await restoreOpenSheets();
-		expect(sheet.render).toHaveBeenCalledWith({ force: true, position: { left: 10, top: 20, width: 700, height: 800 } });
+		expect(sheet.render).toHaveBeenCalledWith({ force: true, broughtBack: true, position: { left: 10, top: 20, width: 700, height: 800 } });
 		expect(sheet.minimize).not.toHaveBeenCalled();
 	});
 
@@ -182,7 +182,7 @@ describe("reopening sheets", () => {
 		sheet.render.mockImplementation(async () => expect(sheet.tabGroups.primary).toBe("seer"));
 		settings.openSheets = { "world-a": { "Actor.knight": { left: 10, top: 20, tabs: { primary: "seer" } } } };
 		await restoreOpenSheets();
-		expect(sheet.render).toHaveBeenCalledWith({ force: true, position: { left: 10, top: 20 } });
+		expect(sheet.render).toHaveBeenCalledWith({ force: true, broughtBack: true, position: { left: 10, top: 20 } });
 	});
 
 	it("reopens a journal on the page it was open at", async () => {
@@ -193,7 +193,7 @@ describe("reopening sheets", () => {
 		unload();
 		expect(savedHere()["JournalEntry.notes"].view).toEqual({ pageId: "third" });
 		await restoreOpenSheets();
-		expect(sheet.render).toHaveBeenCalledWith({ force: true, position: { left: 100, top: 50, width: 860, height: 920 }, pageId: "third" });
+		expect(sheet.render).toHaveBeenCalledWith({ force: true, broughtBack: true, position: { left: 100, top: 50, width: 860, height: 920 }, pageId: "third" });
 	});
 
 	it("hands a sheet what it was showing before it's drawn, unless it's open already", async () => {
@@ -206,7 +206,7 @@ describe("reopening sheets", () => {
 		await restoreOpenSheets();
 		expect(sheet.takeUpView).toHaveBeenCalledExactlyOnceWith(view);
 		expect(open.takeUpView).not.toHaveBeenCalled();
-		expect(open.render).toHaveBeenCalledWith({ force: true, position: { left: 1 } });
+		expect(open.render).toHaveBeenCalledWith({ force: true, broughtBack: true, position: { left: 1 } });
 	});
 
 	it("opens on the default page when the saved one is gone", async () => {
@@ -222,7 +222,7 @@ describe("reopening sheets", () => {
 		const sheet = fakeSheet("Actor.knight");
 		settings.openSheets = { "world-a": { "Actor.knight": { left: 10, top: 20, minimized: true } } };
 		await restoreOpenSheets();
-		expect(sheet.render).toHaveBeenCalledWith({ force: true, position: { left: 10, top: 20 } });
+		expect(sheet.render).toHaveBeenCalledWith({ force: true, broughtBack: true, position: { left: 10, top: 20 } });
 		expect(sheet.minimize).toHaveBeenCalled();
 	});
 
@@ -310,7 +310,7 @@ describe("windows that aren't sheets", () => {
 		registerRestorableWindow("rulebook", "BookReader", () => app);
 		settings.openSheets = { "world-a": { "Actor.front": { zIndex: 110 }, "window:rulebook": { left: 7, top: 8, zIndex: 101 } } };
 		await restoreOpenSheets();
-		expect(app.render).toHaveBeenCalledWith({ force: true, position: { left: 7, top: 8 } });
+		expect(app.render).toHaveBeenCalledWith({ force: true, broughtBack: true, position: { left: 7, top: 8 } });
 		expect(opened).toEqual(["window:rulebook", "Actor.front"]);
 	});
 
@@ -328,7 +328,7 @@ describe("windows that aren't sheets", () => {
 
 		await restoreOpenSheets();
 		expect(app.takeUpView).toHaveBeenCalledExactlyOnceWith({ realm: "realm", selected: "3,4" });
-		expect(app.render).toHaveBeenCalledWith({ force: true, position: { left: 40, top: 30, width: 900, height: 820 } });
+		expect(app.render).toHaveBeenCalledWith({ force: true, broughtBack: true, position: { left: 40, top: 30, width: 900, height: 820 } });
 	});
 
 	it("leaves it shut when it says it can't open", async () => {
