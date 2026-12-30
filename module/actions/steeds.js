@@ -399,8 +399,9 @@ export async function gallop() {
  */
 export function registerSteedNames() {
 	Hooks.on("preUpdateActor", (actor, changes) => {
-		if (typeof changes.name !== "string" || foundry.utils.hasProperty(changes, "system.epithet")) return;
-		if (!("epithet" in actor.system) || actor.system.epithet) return;
+		// Its own sheet sends every field it holds, so a name unchanged and a line left blank say nothing.
+		if (typeof changes.name !== "string" || changes.name === actor.name) return;
+		if (!("epithet" in actor.system) || actor.system.epithet || foundry.utils.getProperty(changes, "system.epithet")) return;
 		const epithet = steedBreedShown(changes.name, actor.getFlag(SYSTEM_ID, BREED_FLAG));
 		if (epithet) foundry.utils.setProperty(changes, "system.epithet", epithet);
 	});

@@ -361,6 +361,48 @@ describe("a player's write the Referee makes for them", () => {
 		expect(warn).toHaveBeenCalledWith("timeline.needsReferee", undefined);
 	});
 
+	it("tells the player once while no Referee is here, and again when one has been and gone", async () => {
+		const lose = () => store.mutateTrack({ trackId: "k9" }, { rows: [{ entry: { title: "x" } }] }, { create: true });
+		asPlayer();
+		await lose();
+		vi.mocked(warn).mockClear();
+		const referee = game.users.activeGM;
+		game.users.activeGM = null;
+		for (let i = 0; i < 5; i++) expect(await lose()).toBeNull();
+		expect(warn).toHaveBeenCalledOnce();
+		game.users.activeGM = referee;
+		await lose();
+		game.users.activeGM = null;
+		await lose();
+		expect(vi.mocked(warn).mock.calls.filter(([key]) => key === "timeline.needsReferee")).toHaveLength(2);
+	});
+
+	it("tells the player again after a Referee came and went with nothing asked of them", async () => {
+		const lose = () => store.mutateTrack({ trackId: "k9" }, { rows: [{ entry: { title: "x" } }] }, { create: true });
+		asPlayer();
+		await lose();
+		const hooks = {};
+		vi.stubGlobal("Hooks", { on: (name, fn) => (hooks[name] = fn) });
+		vi.stubGlobal("CONFIG", { queries: {} });
+		store.registerTimelineStoreHooks();
+		vi.unstubAllGlobals();
+		const connected = hooks.userConnected;
+		vi.mocked(warn).mockClear();
+		const referee = game.users.activeGM;
+		game.users.activeGM = null;
+		await lose();
+		// Another player coming on is no Referee.
+		connected();
+		await lose();
+		expect(warn).toHaveBeenCalledOnce();
+		game.users.activeGM = referee;
+		connected();
+		game.users.activeGM = null;
+		connected();
+		await lose();
+		expect(warn).toHaveBeenCalledTimes(2);
+	});
+
 	it("tells the player when the Referee refuses to write it", async () => {
 		asPlayer();
 		vi.mocked(askActiveGM).mockResolvedValueOnce(false);

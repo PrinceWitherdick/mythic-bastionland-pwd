@@ -302,6 +302,19 @@ describe("Drama in Court's leverage (p21)", () => {
 
 	const court = { c1: { role: "courtier", name: "Wren", leverage: "Letters", note: "Wants a seat", at: 1 } };
 
+	it("says who the Court has where the drama falls to nobody: no one at all, or only the Company's own Knights", async () => {
+		const hinted = () => postCard.mock.calls.findLast(([, template]) => template === "report")[2].hint;
+		rolled = [4];
+		await dominion.dramaInCourt(domain("d1", "Ashford"));
+		expect(hinted()).toContain("domain.court.emptyHint");
+		const tal = knight("k1", "Tal");
+		const ashford = domain("d1", "Ashford", { court: { c1: { role: "courtier", name: "Tal", knight: "k1", at: 1 } } });
+		world(tal, ashford);
+		rolled = [4];
+		await dominion.dramaInCourt(ashford);
+		expect(hinted()).toContain("domain.court.companyHint");
+	});
+
 	it("posts the courtier without their leverage, and whispers that to the Referee", async () => {
 		rolled = [4, 1];
 		const ashford = domain("d1", "Ashford", { court });

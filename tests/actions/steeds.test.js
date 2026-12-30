@@ -18,7 +18,7 @@ beforeEach(() => {
 	globalThis.Hooks = { on: (name, fn) => (hooks[name] = fn) };
 	globalThis.foundry = {
 		utils: {
-			hasProperty: (object, key) => key.split(".").reduce((node, part) => node?.[part], object) !== undefined,
+			getProperty: (object, key) => key.split(".").reduce((node, part) => node?.[part], object),
 			setProperty: (object, key, value) => {
 				const parts = key.split(".");
 				const last = parts.pop();
@@ -65,6 +65,16 @@ describe("a steed given a name of its own", () => {
 		const damage = { system: { virtues: { vig: { value: 3 } } } };
 		hooks.preUpdateActor(fakeSteed("Charger", { breed: "Charger" }), damage);
 		expect(damage).toEqual({ system: { virtues: { vig: { value: 3 } } } });
+	});
+
+	it("keeps it when the sheet sends its blank line along, and says nothing while the name stands", () => {
+		const renamed = { name: "Bucephalus", system: { epithet: "" } };
+		hooks.preUpdateActor(fakeSteed("Charger", { breed: "Charger" }), renamed);
+		expect(renamed.system.epithet).toBe("Charger");
+
+		const cleared = { name: "Bucephalus", system: { epithet: "" } };
+		hooks.preUpdateActor(fakeSteed("Bucephalus", { breed: "Charger" }), cleared);
+		expect(cleared.system.epithet).toBe("");
 	});
 
 	it("leaves alone an actor with no line under its name", () => {

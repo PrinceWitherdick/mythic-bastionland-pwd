@@ -125,7 +125,9 @@ export class WeaponModel extends PossessionModel {
 		const allowed = await super._preUpdate(changes, options, user);
 		if (allowed === false) return false;
 		const die = changes.system?.specialist?.die;
-		if (!die || this.specialist.die || changes.system.rarity !== undefined) return;
+		// Its sheet sends the rarity along unchanged, which says nothing.
+		const rarity = changes.system?.rarity;
+		if (!die || this.specialist.die || (rarity !== undefined && rarity !== this.rarity)) return;
 		const rarer = specialistRarity(this.rarity);
 		if (rarer) changes.system.rarity = rarer;
 	}

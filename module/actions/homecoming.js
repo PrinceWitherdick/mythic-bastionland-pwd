@@ -11,7 +11,7 @@ import { escapeHTML } from "../rules/text.js";
 import { crisisRoll, worldDomains } from "./dominion.js";
 import { findCompany } from "./wilderness.js";
 import { hexesReached } from "./held-back.js";
-import { COMPANY_MOVED_HOOK } from "./journey.js";
+import { COMPANY_MOVED_HOOK, realmKnownToPlayers } from "./journey.js";
 import { getRealm, hexHiddenByHand, isRealmScene, sceneGeometry } from "./realm.js";
 import { OWN_LANDMARK, REALM_FLAG, TERRAIN, holdingName, terrainAt } from "../rules/realm.js";
 import { realmFlag } from "../rules/realm-documents.js";
@@ -101,7 +101,8 @@ export const openToFound = (domain, knights = worldKnights()) => isVacant({ doma
  * more than one. One Domain rules a Holding, and giving it to another takes it
  * from the first, which only the Referee may do: a player isn't offered a
  * Holding another Domain rules, unless it's the one this Domain has already, or
- * they're founding one, and could take on the Domain there (openToFound).
+ * they're founding one, and could take on the Domain there (openToFound). Nor is
+ * a player told of a Realm the Referee hasn't shown them, but for their Domain's own Holding.
  * @param {string} selected From holdingRef.
  * @param {import("../rules/dominion.js").RealmHoldings[]} [realms]
  * @param {object} [options]
@@ -111,13 +112,14 @@ export const openToFound = (domain, knights = worldKnights()) => isVacant({ doma
 export function holdingOptions(selected, realms = realmHoldings(), { domain = null } = {}) {
 	// The Tutorial's practice Realm has none of the campaign's Holdings, though one chosen there already is still listed.
 	const chosenIn = parseHoldingRef(selected)?.sceneId;
-	const offered = realms.filter(({ sceneId }) => sceneId === chosenIn || !isPractice(game.scenes.get(sceneId)));
+	const known = new Set(realms.map(({ sceneId }) => sceneId).filter((id) => game.user.isGM || realmKnownToPlayers(game.scenes.get(id))));
+	const offered = realms.filter(({ sceneId }) => sceneId === chosenIn || (known.has(sceneId) && !isPractice(game.scenes.get(sceneId))));
 	const many = offered.length > 1;
 	const own = domain?.system.holding ?? "";
 	const domains = game.user.isGM ? [] : worldDomains();
 	const knights = game.user.isGM || domain ? [] : worldKnights();
 	const open = ({ sceneId, holding }) => game.user.isGM || (own && holdingRef(sceneId, holding.id) === own)
-		|| holdingRulers(realms, domains, sceneId, holding.id).every((ruler) => (domain ? ruler === domain : openToFound(ruler, knights)));
+		|| (known.has(sceneId) && holdingRulers(realms, domains, sceneId, holding.id).every((ruler) => (domain ? ruler === domain : openToFound(ruler, knights))));
 	return offered.flatMap(({ sceneId, holdings }) => holdings.filter((holding) => holding.id && open({ sceneId, holding })).map((holding) => {
 		const value = holdingRef(sceneId, holding.id);
 		const label = `${holdingName(holding, t)} ${hexPointWords(holding.hex, hexNumbering(game.scenes.get(sceneId)), t)}`;
@@ -232,7 +234,11 @@ function noticeMove(scene, move) {
  * @param {import("../rules/dominion.js").RealmHoldings[]} [realms]
  */
 export function seatWithHolding(actor, changes, realms) {
-	if (actor?.type !== "domain" || foundry.utils.hasProperty(changes, "system.seat") || !foundry.utils.hasProperty(changes, "system.holding")) return;
+	if (actor?.type !== "domain" || !foundry.utils.hasProperty(changes, "system.holding")) return;
+	// The sheet sends every field it holds, changed or not, so only one that differs says anything.
+	if (foundry.utils.getProperty(changes, "system.holding") === actor.system?.holding) return;
+	const seat = foundry.utils.getProperty(changes, "system.seat");
+	if (seat !== undefined && Boolean(seat) !== Boolean(actor.system?.seat)) return;
 	const find = (ref) => (realms ??= realmHoldings()).find((realm) => realm.sceneId === ref.sceneId)?.holdings.find((each) => each.id === ref.holdingId);
 	const ref = parseHoldingRef(foundry.utils.getProperty(changes, "system.holding"));
 	if (ref) {

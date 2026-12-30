@@ -342,7 +342,7 @@ export async function passTime(company, { newAge, before }) {
 		updates.push([actor, update]);
 		entries.push({ name: actor.name, actorId: actor.id, pursuit: pursuit ? t(`time.pursuits.${pursuit}.label`) : null, lines });
 	}
-	await updateActors(updates, causedBy("season"));
+	await updateActors(updates, causedBy(newAge ? "age" : "season"));
 	// Written once the Glory is, as adjustGlory does, which the Age's turn doesn't go through.
 	await Promise.all(ranks.map(([actor, change]) => recordRankReached(actor, change, { when: ended })));
 	// After the Company's own updates, so a successor who is also in the Company
@@ -429,7 +429,7 @@ async function restoreOthers(company, newAge, ended) {
 		if (lines.length) entries.push({ name: actor.name, actorId: actor.id, pursuit: null, lines });
 		if (Object.keys(update).length) updates.push([actor, update]);
 	}
-	await updateActors(updates, causedBy("season"));
+	await updateActors(updates, causedBy(newAge ? "age" : "season"));
 	// Written once the Glory is, as passTime does for the Company.
 	await Promise.all(ranks.map(([actor, change]) => recordRankReached(actor, change, { when: ended })));
 	return { rolls, entries };
@@ -757,7 +757,7 @@ async function npcsOldAge(company) {
 		entries.push({ name: actor.name, lines });
 	}
 	// Every one a world actor, so one write takes them all.
-	await Actor.updateDocuments(updates, causedBy("season"));
+	await Actor.updateDocuments(updates, causedBy("age"));
 	await postCard(null, "report", { title: t("time.aging.oldNpcs"), tagline: calendarLabel(getCalendar()), entries }, { rolls });
 	return entries;
 }

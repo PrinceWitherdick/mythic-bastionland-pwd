@@ -342,8 +342,11 @@ export const LATER_KITS_STEP = "abilityKitsLater";
 /** A world setup step: fillAbilityKits for LATER_KIT_PAGES. */
 export const fillLaterKits = () => fillAbilityKits({ pages: LATER_KIT_PAGES });
 
-/** The world setup step giving Knights made from an older import the list of choices their Ability ends on. */
-export const ABILITY_LISTS_STEP = "abilityLists";
+/**
+ * The world setup step giving Knights made from an older import the list of choices their Ability ends on. Named
+ * anew since it was first "abilityLists", which passed over every Knight once the book had been imported again.
+ */
+export const ABILITY_LISTS_STEP = "abilityListsFromIndex";
 
 /**
  * A world setup step. An import from before the lists of choices some
@@ -358,13 +361,15 @@ export async function fillAbilityLists() {
 	if (!index) return;
 	let waiting = false;
 	for (const actor of writableKnights()) {
-		const stale = knightEntryByType(index, actor.system.knightType);
-		if (!stale || !["ability", "passion"].some((part) => wantsList(stale[part]))) continue;
-		if (!rulebookPath()) {
+		const known = knightEntryByType(index, actor.system.knightType);
+		if (!known) continue;
+		// The lists of a book imported again since are in the index already, and its Knights may still lack them.
+		const unread = ["ability", "passion"].some((part) => wantsList(known[part]));
+		if (unread && !rulebookPath()) {
 			waiting = true;
 			continue;
 		}
-		const entry = await knightWithLists(index, stale);
+		const entry = unread ? await knightWithLists(index, known) : known;
 		const updates = ["ability", "passion"].map((type) => bookListUpdate(actor.items.contents, type, entry[type])).filter(Boolean);
 		try {
 			if (updates.length) await actor.updateEmbeddedDocuments("Item", updates);

@@ -21,7 +21,7 @@ vi.mock("../../module/actions/company.js", () => ({
 	findCompanyToken: (scene) => (companyAt[scene.id] ? { getCenterPoint: () => companyAt[scene.id] } : null),
 	wentSomewhere: () => true
 }));
-vi.mock("../../module/actions/journey.js", () => ({ COMPANY_MOVED_HOOK: "mythic-bastionland.companyMoved" }));
+vi.mock("../../module/actions/journey.js", () => ({ COMPANY_MOVED_HOOK: "mythic-bastionland.companyMoved", realmKnownToPlayers: (scene) => !scene?.unshown }));
 vi.mock("../../module/actions/realm.js", () => ({
 	isRealmScene: (scene) => Boolean(scene?.realm),
 	sceneGeometry: () => ({}),
@@ -146,6 +146,22 @@ describe("holdingChoices", () => {
 		game.user.isGM = true;
 		expect(holdingOptions("", realms)).toHaveLength(3);
 	});
+
+	it("tells a player nothing of a Realm the Referee hasn't shown them, but for their own Domain's Holding there", () => {
+		game.user.isGM = false;
+		const drawn = { id: "s2", name: "A Secret Realm", unshown: true };
+		game.scenes = Object.assign([realm, drawn], { get: (id) => [realm, drawn].find((scene) => scene.id === id) });
+		const realms = [{ sceneId: "s1", holdings: [{ id: "t1", hex: HOME, name: "Hollowmere" }] }, { sceneId: "s2", holdings: [{ id: "t8", hex: HOME, name: "Hid" }, { id: "t9", hex: HOME, name: "Mine" }] }];
+		const founding = holdingOptions("", realms);
+		expect(founding.map(({ value }) => value)).toEqual(["Scene.s1.Tile.t1"]);
+		// With one Realm to choose from, it isn't named, which would hint at another.
+		expect(founding[0].label).not.toContain("The Realm");
+		const mine = { ...makeDomain({ holding: "Scene.s2.Tile.t9" }), name: "Mine" };
+		game.actors.push(mine);
+		expect(holdingOptions("Scene.s2.Tile.t9", realms, { domain: mine }).map(({ value }) => value)).toEqual(["Scene.s1.Tile.t1", "Scene.s2.Tile.t9"]);
+		game.user.isGM = true;
+		expect(holdingOptions("", realms)).toHaveLength(3);
+	});
 });
 
 describe("a Holding whose Domain stands ready with nobody to rule it", () => {
@@ -226,6 +242,20 @@ describe("a Holding chosen on the Domain's sheet (p20–21)", () => {
 		const knight = { system: { holding: "Scene.s1.Tile.t1" } };
 		seatWithHolding({ type: "knight" }, knight, [seatRealm]);
 		expect(knight.system.seat).toBeUndefined();
+	});
+
+	it("reads a sheet's whole form, where the Seat is sent along with whatever was changed", () => {
+		const other = { type: "domain", system: { holding: "Scene.s1.Tile.t2", seat: false } };
+		const crowned = { name: "Hollowmere", system: { holding: "Scene.s1.Tile.t1", seat: false } };
+		seatWithHolding(other, crowned, [seatRealm]);
+		expect(crowned.system.seat).toBe(true);
+		// Ticked by hand on a Holding that isn't the Realm's Seat, it stays, then and with the next field changed.
+		const ticked = { system: { holding: "Scene.s1.Tile.t2", seat: true } };
+		seatWithHolding(other, ticked, [seatRealm]);
+		expect(ticked.system.seat).toBe(true);
+		const noted = { system: { holding: "Scene.s1.Tile.t2", seat: true, notes: "A cold hall." } };
+		seatWithHolding({ type: "domain", system: { holding: "Scene.s1.Tile.t2", seat: true } }, noted, [seatRealm]);
+		expect(noted.system.seat).toBe(true);
 	});
 
 	it("has a Domain whose Seat is taken away stop being a Seat of Power, but keeps one ticked by hand", () => {

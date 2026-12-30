@@ -1708,6 +1708,7 @@
         "gambit": "a Gambit",
         "landmark": "a Landmark",
         "season": "the Season's turn",
+        "age": "the Age's turn",
         "aging": "growing older",
         "book": "the rulebook",
         "ability": "an Ability",
@@ -3478,6 +3479,7 @@
         "holdsLeverage": "Holds leverage over the ruler: {leverage}",
         "noLeverage": "Holds no leverage over the ruler, which is the ruler’s good fortune.",
         "emptyHint": "Nobody serves in the Court yet, so there is nobody for the drama to fall to.",
+        "companyHint": "Only the Company’s own Knights serve in the Court, so there is nobody for the drama to fall to.",
         "leverageNeedsReferee": "The Referee isn’t here to be told what leverage {name}’s courtier holds. Tell them when they’re back.",
         "leverageRefused": "The Referee couldn’t be told what leverage {name}’s courtier holds. Tell them yourself."
       },
@@ -4097,7 +4099,7 @@
       "noJournal": "The Timeline is made the next time a Referee joins the game.",
       "writeFailed": "Couldn't write on the Timeline.",
       "refereeKeeps": "Only the Referee can change the entries on this thread.",
-      "needsReferee": "Something that happened couldn't go on the Timeline. The Referee needs to be here to write it.",
+      "needsReferee": "What happens now can’t go on the Timeline. The Referee needs to be here to write it.",
       "writeRefused": "Something that happened couldn't go on the Timeline, as only the Referee can write on that thread.",
       "readOnly": "This thread is written from the Timeline window.",
       "entry": {

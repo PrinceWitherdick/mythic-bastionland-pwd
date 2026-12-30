@@ -864,6 +864,30 @@ describe("GearModel", () => {
 	});
 });
 
+describe("a specialist weapon", () => {
+	it("is one category rarer once made one, though its sheet sends its rarity along", async () => {
+		const { weapon: WeaponModel } = CONFIG.Item.dataModels;
+		const spear = () => Object.assign(new WeaponModel(), { rarity: "common", specialist: { die: "" }, parent: {} });
+		const change = async (system) => {
+			const changes = { system };
+			await spear()._preUpdate(changes, {}, {});
+			return changes.system.rarity;
+		};
+
+		expect(await change({ specialist: { die: "d10" } })).toBe("uncommon");
+		expect(await change({ specialist: { die: "d10" }, rarity: "common" })).toBe("uncommon");
+		expect(await change({ specialist: { die: "d10" }, rarity: "rare" })).toBe("rare");
+		expect(await change({ specialist: { die: "" }, rarity: "common" })).toBe("common");
+	});
+
+	it("can be renamed, which writes nothing below its system data", async () => {
+		const { weapon: WeaponModel } = CONFIG.Item.dataModels;
+		const changes = { name: "Boar spear" };
+		await Object.assign(new WeaponModel(), { rarity: "common", specialist: { die: "" }, parent: {} })._preUpdate(changes, {}, {});
+		expect(changes).toEqual({ name: "Boar spear" });
+	});
+});
+
 describe("Wounded", () => {
 	it("goes once an update makes a Knight's or an NPC's VIG whole", async () => {
 		const { knight: KnightModel, npc: NpcModel } = CONFIG.Actor.dataModels;

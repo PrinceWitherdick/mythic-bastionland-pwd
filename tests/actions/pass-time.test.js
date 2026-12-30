@@ -8,7 +8,7 @@ vi.mock("../../module/apps/ui.js", () => ({ chooseDialog: vi.fn(), inputDialog: 
 vi.mock("../../module/book-art/art-index.js", () => ({ loadArtIndex: async () => null, mythEntry: () => null }));
 vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => null), t: (key) => key }));
 vi.mock("../../module/actions/calendar.js", () => ({ calendarLabel: () => "", getCalendar: () => ({ age: 1, year: 1, season: "winter" }), setCalendar: vi.fn() }));
-vi.mock("../../module/actions/ledger.js", () => ({ causedBy: () => ({}) }));
+vi.mock("../../module/actions/ledger.js", () => ({ causedBy: vi.fn(() => ({})) }));
 vi.mock("../../module/actions/glory.js", () => ({ adjustGlory: vi.fn(), gloryLines: () => [], recordRankReached: vi.fn(async () => null) }));
 vi.mock("../../module/actions/scars.js", () => ({ settleScars: vi.fn(async (actor, items, guardMax) => ({ rolls: [], lines: items.map(() => "settled"), guardMax })) }));
 vi.mock("../../module/actions/squires.js", () => ({ knightSquire: vi.fn() }));
@@ -17,6 +17,7 @@ vi.mock("../../module/actions/fallen.js", () => ({ announceFallenKnight: vi.fn(a
 vi.mock("../../module/actions/timeline-events.js", () => ({ timelineAged: vi.fn(), timelineSeasonTurn: vi.fn() }));
 
 const { passTime } = await import("../../module/actions/time.js");
+const { causedBy } = await import("../../module/actions/ledger.js");
 const { recordRankReached } = await import("../../module/actions/glory.js");
 const { settleScars } = await import("../../module/actions/scars.js");
 const { announceFallenKnight } = await import("../../module/actions/fallen.js");
@@ -39,6 +40,14 @@ const knight = () => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe("passTime", () => {
+	it("gives the Ledger the Age's turn as the cause as an Age turns, and the Season's as a Season does", async () => {
+		await passTime([{ actor: knight(), pursuit: null }], { newAge: true, before: { age: 1, year: 1, season: "winter" } });
+		expect(vi.mocked(causedBy).mock.calls).toEqual([["age"]]);
+		vi.mocked(causedBy).mockClear();
+		await passTime([{ actor: knight(), pursuit: null }], { newAge: false, before: { age: 1, year: 1, season: "spring" } });
+		expect(vi.mocked(causedBy).mock.calls).toEqual([["season"]]);
+	});
+
 	it("dates the Scars it settles and the Rank it reaches in the Season that ended", async () => {
 		const actor = knight();
 		await passTime([{ actor, pursuit: null }], { newAge: true, before: { age: 1, year: 1, season: "harvest" } });

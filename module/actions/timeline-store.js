@@ -354,9 +354,14 @@ export function mutateTrack(track, write, { create = false } = {}) {
 	});
 }
 
+/** Whether this player has been told that nothing goes on the Timeline while no Referee is here. */
+let toldAbsent = false;
+
 /**
  * Ask the active Referee to write on a thread for this browser. Edits by id
  * are the thread's keeper's alone, so a write with them is refused here, aloud.
+ * With no Referee here the player is told once, not for every row lost, until
+ * a Referee has been here since.
  * @param {Track} track
  * @param {TrackWrite} write
  * @returns {Promise<{page: null}|null>}
@@ -368,6 +373,9 @@ async function askToWrite(track, { rows = [], forget = [], edits = [] } = {}) {
 	}
 	// The Timeline's keeper asking itself would be no help. With no Referee here, or refused, the player is told it's lost.
 	if (keepsTheTimeline() || (!rows.length && !forget.length)) return null;
+	const absent = !game.users.activeGM;
+	if (absent && toldAbsent) return null;
+	toldAbsent = absent;
 	const notice = { absent: "timeline.needsReferee", refused: "timeline.writeRefused" };
 	const written = await askActiveGMOrWarn(TRACK_WRITE_QUERY, { trackId: track.trackId, rows, forget }, "Couldn't ask the Referee to write on the Timeline", notice);
 	return written ? { page: null } : null;
@@ -608,6 +616,10 @@ function refusePlayerDelete(journal, warning) {
  */
 export function registerTimelineStoreHooks() {
 	registerQuery(TRACK_WRITE_QUERY, onTrackWriteQuery);
+	// A Referee back at the table, even one who leaves with nothing asked of them, makes the next loss news again.
+	Hooks.on("userConnected", () => {
+		if (game.users.activeGM) toldAbsent = false;
+	});
 	Hooks.on("preDeleteJournalEntry", refuseTimelineDelete);
 	Hooks.on("preDeleteJournalEntryPage", refuseTimelinePageDelete);
 	Hooks.on("createActor", (actor) => {

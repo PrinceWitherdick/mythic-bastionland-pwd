@@ -302,6 +302,7 @@ export async function dramaInCourt(domain) {
 	// The Court is where the drama breeds (p21), so one of them is at the heart of it.
 	// Never one of the Company's own Knights, whom their players play.
 	const candidates = dramaCandidates(domain.system.court, worldKnights());
+	const companyAlone = !candidates.length && courtMembers(domain.system.court).some((each) => each.name);
 	const entries = [];
 	let member = null;
 	if (candidates.length) {
@@ -326,7 +327,7 @@ export async function dramaInCourt(domain) {
 			tagline: t(`domain.results.drama.${result}`),
 			d6: roll.total,
 			entries,
-			hint: [prompt, candidates.length ? null : t("domain.court.emptyHint")].filter(Boolean).join(" ") || null
+			hint: [prompt, candidates.length ? null : t(companyAlone ? "domain.court.companyHint" : "domain.court.emptyHint")].filter(Boolean).join(" ") || null
 		}, { rolls }),
 		timelineDrama(domain, {
 			said: t(`domain.results.drama.${result}`),

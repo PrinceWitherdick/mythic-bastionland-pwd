@@ -14,7 +14,8 @@ const { confirmDialog, inputDialog } = await import("../../module/apps/ui.js");
 const { postCard } = await import("../../module/chat/cards.js");
 const { announceFallenKnight } = await import("../../module/actions/fallen.js");
 const { takeDamage } = await import("../../module/actions/damage.js");
-const { etchRune, rollChance, sufferLoss, throwToChance, watchSunsets } = await import("../../module/actions/abilities.js");
+const { loadArtIndex } = await import("../../module/book-art/art-index.js");
+const { etchRune, fillAbilityLists, rollChance, sufferLoss, throwToChance, watchSunsets } = await import("../../module/actions/abilities.js");
 const { sufferAffliction } = await import("../../module/actions/afflictions.js");
 
 /** Somebody whose updates land on them. */
@@ -262,5 +263,41 @@ describe("an affliction that deals Damage (p173)", () => {
 		tal.system.afflictions = [{ id: "a1", name: "Lye", loss: "1d6", virtue: "vig", when: "round", damage: true }];
 		expect(await sufferAffliction(tal, "a1")).toBeNull();
 		expect(takeDamage).not.toHaveBeenCalled();
+	});
+});
+
+describe("fillAbilityLists", () => {
+	const ability = { name: "Iron Grip", text: "Choose one of these:", list: ["Hold on", "Let go"] };
+	/** A Knight of the Iron Knight's, holding their Ability with this description. */
+	const holder = (description) => {
+		const knight = character({ uuid: "Actor.iron", name: "Bo", items: [{ id: "i1", type: "ability", name: ability.name, system: { description } }] });
+		knight.system.knightType = "The Iron Knight";
+		knight.canUserModify = () => true;
+		game.actors = Object.assign([knight], { contents: [knight] });
+		return knight;
+	};
+	const indexWith = (part) => vi.mocked(loadArtIndex).mockResolvedValue({ version: 21, knights: [{ d6: 4, d12: 8, name: "The Iron Knight", ability: part, passion: null }] });
+
+	afterEach(() => vi.mocked(loadArtIndex).mockResolvedValue(null));
+
+	it("gives a Knight from an older import the list once the book has been imported again", async () => {
+		indexWith(ability);
+		const knight = holder("<p>Choose one of these:</p>");
+		await fillAbilityLists();
+		expect(knight.updateEmbeddedDocuments).toHaveBeenCalledWith("Item", [{ _id: "i1", "system.description": "<p>Choose one of these:</p><ul><li>Hold on</li><li>Let go</li></ul>" }]);
+	});
+
+	it("leaves a description edited by hand alone", async () => {
+		indexWith(ability);
+		const knight = holder("<p>Mine: grip hard.</p>");
+		await fillAbilityLists();
+		expect(knight.updateEmbeddedDocuments).not.toHaveBeenCalled();
+	});
+
+	it("waits for a later load while neither the index nor a kept rulebook has the list", async () => {
+		indexWith({ ...ability, list: undefined });
+		const knight = holder("<p>Choose one of these:</p>");
+		expect(await fillAbilityLists()).toBe(false);
+		expect(knight.updateEmbeddedDocuments).not.toHaveBeenCalled();
 	});
 });
