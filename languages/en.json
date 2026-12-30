@@ -8278,7 +8278,7 @@
             },
             "lone": {
               "title": "One Knight against many",
-              "text": "Now target the Rival Pikemen and press Attack on your Knight’s sheet. Leave Smite alone and roll. The card strikes the dice through and says the blows can’t harm them: one person’s ordinary Attack does nothing to a Warband."
+              "text": "Now target the Rival Pikemen and press Attack on your Knight’s sheet. Leave Smite alone, roll, and press Apply Damage on the card. A new card says the Attack can’t harm them: one person’s ordinary Attack does nothing to a Warband."
             },
             "blast": {
               "title": "A Blast gets through",
@@ -8463,6 +8463,7 @@
         "busy": "Knighting…",
         "waiting": "Waiting for a Knight: {names}. Each is given one, which opens on their screen.",
         "nobody": "No players are signed in yet. Spare Knights wait in the Actors tab; use Played by on the sheet to give one to a player.",
+        "everyoneHasOne": "Every player signed in has a Knight. Spare Knights wait in the Actors tab; use Played by on the sheet to give one to a player.",
         "made": "Knighted {count}.",
         "given": "Given to {names}.",
         "left": "Still in the Actors tab for a player: {count}.",

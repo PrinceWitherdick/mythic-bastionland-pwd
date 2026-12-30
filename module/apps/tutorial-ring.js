@@ -36,6 +36,15 @@ export function ringBox(box) {
 }
 
 /**
+ * @param {Element} element
+ * @returns {boolean} Whether it takes up any room: one on a page not in view, or in a folded window, takes none.
+ */
+export function isLaidOut(element) {
+	const { width, height } = element.getBoundingClientRect();
+	return Boolean(width || height);
+}
+
+/**
  * Ring an element, following it as its window is dragged or its page
  * scrolls, until it leaves the page, another is ringed, or a while passes.
  * @param {HTMLElement} target
@@ -52,10 +61,9 @@ export function ringAround(target) {
 	shown = ring;
 	const place = () => {
 		if (shown !== ring) return;
-		const box = target.getBoundingClientRect();
 		// Gone from the page, or folded away with its window: nothing left to point at.
-		if (!target.isConnected || (!box.width && !box.height)) return clearRing();
-		const { left, top, width, height } = ringBox(box);
+		if (!target.isConnected || !isLaidOut(target)) return clearRing();
+		const { left, top, width, height } = ringBox(target.getBoundingClientRect());
 		Object.assign(element.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
 		ring.frame = requestAnimationFrame(place);
 	};

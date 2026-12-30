@@ -88,7 +88,7 @@
 			</button>
 		</div>
 		<p class="hint">
-			{{#if company.waiting}}{{localize "bastionland.welcome.company.waiting" names=company.waiting}}{{else}}{{localize "bastionland.welcome.company.nobody"}}{{/if}}
+			{{#if company.waiting}}{{localize "bastionland.welcome.company.waiting" names=company.waiting}}{{else if company.playersHere}}{{localize "bastionland.welcome.company.everyoneHasOne"}}{{else}}{{localize "bastionland.welcome.company.nobody"}}{{/if}}
 		</p>
 		{{#if company.done}}
 		<p class="bastionland-welcome__done">

@@ -372,10 +372,10 @@ export const LESSONS = Object.freeze([
 		steps: [
 			{ id: "field", show: { scene: "field", token: "warband" }, done: { on: "scene", scene: "field" } },
 			{ id: "individuals", show: { scene: "field", open: "rival", selector: ATTACK }, done: { on: "attack", who: "rival", at: "knight", blast: true } },
-			{ id: "lone", show: { scene: "field", open: "knight", selector: ATTACK }, done: { on: "attack", who: "knight", at: "rival", blast: false } },
+			// It's the card that comes of applying the blow that says it can't harm them.
+			{ id: "lone", show: { scene: "field", open: "knight", selector: ATTACK }, done: { on: "damage", who: "rival", harmed: false } },
 			{ id: "blast", show: { scene: "field", open: "knight", selector: ATTACK }, done: { on: "attack", who: "knight", at: "rival", blast: true } },
 			{ id: "lead", show: { scene: "field", open: "warband", selector: ATTACK }, done: { on: "attack", who: "warband", at: "rival", led: true } },
-			// Applying the lone Knight's card first tells of Damage that did them no harm.
 			{ id: "harm", show: APPLY_DAMAGE, done: { on: "damage", who: "rival", harmed: true } },
 			{ id: "shared", show: { scene: "field", open: "rival", selector: ATTACK }, done: { on: "damage", who: "warband" } },
 			{ id: "morale", show: { open: "rival", selector: "[data-action='rollMorale']" }, done: { on: "save", who: "rival" } },

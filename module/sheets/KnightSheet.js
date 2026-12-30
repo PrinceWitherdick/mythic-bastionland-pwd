@@ -579,7 +579,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	_processFormData(event, form, formData) {
 		const data = super._processFormData(event, form, formData);
 		const typed = data.system?.knightType;
-		if (typed === undefined || allowsDuplicateKnights() || knightTypeKey(typed) === knightTypeKey(this.actor.system.knightType)) return data;
+		if (typed === undefined || allowsDuplicateKnights(this.actor) || knightTypeKey(typed) === knightTypeKey(this.actor.system.knightType)) return data;
 		const takenBy = knightTypeTakenBy(knightRows(), typed, this.actor.id);
 		if (!takenBy) return data;
 		ui.notifications.warn(t("sheet.knightTypeTaken", { name: takenBy, type: knightTypeFromName(typed) }));

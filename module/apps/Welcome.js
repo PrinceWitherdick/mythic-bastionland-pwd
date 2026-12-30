@@ -161,6 +161,8 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 				fewest: company <= COMPANY_MIN,
 				most: company >= COMPANY_MAX,
 				waiting: waiting.map((user) => user.name).join(", "),
+				// With nobody waiting: whether players are here with a Knight each, or none is signed in.
+				playersHere: game.users.some((user) => user.active && !user.isGM),
 				busy: this.#knighting,
 				done: this.#knighted && {
 					made: this.#knighted.made,

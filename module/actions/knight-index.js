@@ -54,9 +54,10 @@ export function knightEntries(index) {
  * Who already is which of the Knights there are to choose.
  * @param {{book: KnightEntry[], own: KnightEntry[]}} entries From knightEntries.
  * @param {string|null} [exceptId] The Knight being chosen for, who is never in their own way.
- * @returns {Map<string, string>} From takenKnights; empty where the Referee lets two characters be the same Knight.
+ * @returns {Map<string, string>} From takenKnights; empty where the Referee lets two characters be the same Knight,
+ *   and for a practice Knight, who may be anybody.
  */
 export function takenEntries({ book, own }, exceptId = null) {
-	if (allowsDuplicateKnights()) return new Map();
+	if (allowsDuplicateKnights(exceptId ? game.actors?.get(exceptId) : null)) return new Map();
 	return takenKnights(knightRows(), [...book, ...own].map((entry) => entry.knight).filter(Boolean), exceptId);
 }

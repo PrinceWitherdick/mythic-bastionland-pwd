@@ -203,13 +203,13 @@ describe("the lessons", () => {
 		const by = (signal) => stepsFinishedBy(warfare, {}, { kind: "attack", blast: false, led: false, ...signal });
 		expect(by({ who: "rival", at: "knight", blast: true })).toEqual(["individuals"]);
 		expect(by({ who: "rival", at: "warband" })).toEqual([]);
-		expect(by({ who: "knight", at: "rival" })).toEqual(["lone"]);
+		expect(by({ who: "knight", at: "rival" })).toEqual([]);
 		expect(by({ who: "knight", at: "rival", blast: true })).toEqual(["blast"]);
 		expect(by({ who: "knight", at: "foe" })).toEqual([]);
 		expect(by({ who: "warband", at: "rival" })).toEqual([]);
 		expect(by({ who: "warband", at: "rival", led: true })).toEqual(["lead"]);
-		// The lone Knight's card applied does them no harm, and isn't the blow the step is after.
-		expect(stepsFinishedBy(warfare, {}, { kind: "damage", who: "rival", harmed: false })).toEqual([]);
+		// The lone Knight's card says it can't harm them only once it's applied.
+		expect(stepsFinishedBy(warfare, {}, { kind: "damage", who: "rival", harmed: false })).toEqual(["lone"]);
 		expect(stepsFinishedBy(warfare, {}, { kind: "damage", who: "rival", harmed: true })).toEqual(["harm"]);
 	});
 

@@ -6,7 +6,7 @@ let rows;
 let duplicates;
 
 vi.mock("../../module/actions/own-knights.js", () => ({ ownKnightIndexEntries: () => ({ knights: written, seers: [] }) }));
-vi.mock("../../module/actions/knights.js", () => ({ allowsDuplicateKnights: () => duplicates, knightRows: () => rows }));
+vi.mock("../../module/actions/knights.js", () => ({ allowsDuplicateKnights: (actor) => duplicates || actor?.practice === true, knightRows: () => rows }));
 vi.mock("../../module/book-art/art-index.js", () => ({
 	findByRoll: (list, roll) => list?.find((entry) => entry.roll === roll) ?? null,
 	loadArtIndex: async () => null
@@ -28,6 +28,7 @@ beforeEach(() => {
 	written = [{ own: "abc", roll: null, name: "Wyrmslayer" }, { own: "def", roll: null, name: "Bell" }];
 	rows = [{ id: "a", name: "Dame Brin", knightType: "Bell" }, { id: "b", name: "Sir Aled", knightType: "Wyrmslayer" }];
 	duplicates = false;
+	globalThis.game = { actors: new Map([["p", { practice: true }]]) };
 });
 
 describe("the Knights a blank Knight can be set to be", () => {
@@ -47,5 +48,10 @@ describe("the Knights a blank Knight can be set to be", () => {
 	it("are all free where the Referee lets two characters be the same Knight", () => {
 		duplicates = true;
 		expect(takenEntries(knightEntries(index)).size).toBe(0);
+	});
+
+	it("are all free to a practice Knight, whoever the Company already are", () => {
+		expect(takenEntries(knightEntries(index), "p").size).toBe(0);
+		expect(takenEntries(knightEntries(index), "c").size).toBe(2);
 	});
 });

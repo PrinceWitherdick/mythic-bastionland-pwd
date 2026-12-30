@@ -5,7 +5,7 @@
  * the progress through them are rules/tutorial.js; the practice ground they
  * are played on is tutorial/ground.js; the window is apps/Tutorial.js.
  */
-import { clearRing, ringAround } from "../apps/tutorial-ring.js";
+import { clearRing, isLaidOut, ringAround } from "../apps/tutorial-ring.js";
 import { showSidebarTab } from "../apps/realm-tour.js";
 import { placesChosenHex } from "../apps/places-hex.js";
 import { drawSparkTables } from "../apps/SparkTables.js";
@@ -430,7 +430,8 @@ export async function showStep(step) {
 		}
 	}
 	if (show.selector) {
-		const found = [...(root?.querySelectorAll?.(show.selector) ?? [])];
+		// A sheet's other pages are in it unseen, and may hold the same button first.
+		const found = [...(root?.querySelectorAll?.(show.selector) ?? [])].filter(isLaidOut);
 		const target = show.last ? found.at(-1) : found[0];
 		if (!target) return notShown();
 		ringAround(target);

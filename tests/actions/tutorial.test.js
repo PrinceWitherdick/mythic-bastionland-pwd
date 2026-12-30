@@ -5,7 +5,7 @@ import { UNCHOSEN_FLAG } from "../../module/rules/unchosen-knight.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { PLACES_ID, SESSION_END_ID } from "../../module/window-ids.js";
 
-vi.mock("../../module/apps/tutorial-ring.js", () => ({ clearRing: vi.fn(), ringAround: vi.fn() }));
+vi.mock("../../module/apps/tutorial-ring.js", () => ({ clearRing: vi.fn(), isLaidOut: vi.fn((element) => !element.unseen), ringAround: vi.fn() }));
 vi.mock("../../module/apps/realm-tour.js", () => ({ showSidebarTab: vi.fn(async () => {}) }));
 vi.mock("../../module/apps/SparkTables.js", () => ({ drawSparkTables: vi.fn() }));
 vi.mock("../../module/apps/TravelsPlaces.js", () => ({ openHex: vi.fn(async () => {}) }));
@@ -313,12 +313,12 @@ describe("warfare played through", () => {
 	it("hears whom a blow was at, whether it was a Blast, and whether a Warband was led", () => {
 		attack("rival", ["knight"], { blast: true });
 		attack("knight", ["rival"]);
-		expect(done("warfare")).toEqual(["individuals", "lone"]);
+		expect(done("warfare")).toEqual(["individuals"]);
 		attack("warband", ["rival"]);
-		expect(done("warfare")).toHaveLength(2);
+		expect(done("warfare")).toHaveLength(1);
 		attack("warband", ["rival"], { leader: { uuid: "Actor.knight", name: "Knight" } });
 		attack("knight", ["rival"], { blast: true });
-		expect(done("warfare")).toEqual(["individuals", "lone", "lead", "blast"]);
+		expect(done("warfare")).toEqual(["individuals", "lead", "blast"]);
 	});
 
 	it("hears a blow at several, or at nobody, as one at none of them", () => {
@@ -330,14 +330,15 @@ describe("warfare played through", () => {
 	it("hears Damage only where it could harm them, and the Upkeep rolled", () => {
 		fire(PLAYED_HOOK, "damage", { actor: actors.rival, outcome: "unharmed" });
 		fire(PLAYED_HOOK, "damage", { actor: actors.gate, outcome: "unharmed" });
-		expect(done("warfare")).toEqual([]);
+		// One Knight's blow that can't harm a Warband is a step of its own.
+		expect(done("warfare")).toEqual(["lone"]);
 		fire(PLAYED_HOOK, "damage", { actor: actors.rival, outcome: "wounded" });
 		// Turned aside by its Armour, the engine's blow was still made.
 		fire(PLAYED_HOOK, "damage", { actor: actors.gate, outcome: "none" });
 		fire(PLAYED_HOOK, "damage", { actor: actors.warband, outcome: "evaded" });
 		fire(PLAYED_HOOK, "save", { actor: actors.rival });
 		fire(PLAYED_HOOK, "upkeep", { actor: actors.warband });
-		expect(done("warfare")).toEqual(["harm", "siege", "shared", "morale", "upkeep"]);
+		expect(done("warfare")).toEqual(["lone", "harm", "siege", "shared", "morale", "upkeep"]);
 	});
 });
 
@@ -489,6 +490,22 @@ describe("Show Me", () => {
 		expect(sheet.render).toHaveBeenCalledWith({ force: true, tab: "property" });
 		expect(sheet.element.querySelectorAll).toHaveBeenCalledWith("[data-action='postItem']");
 		expect(ringAround).toHaveBeenCalledWith(button);
+	});
+
+	it("passes over the same button on a page of the sheet not in view", async () => {
+		const buttons = [{ unseen: true }, { id: "seen" }];
+		const sheet = { render: vi.fn(async () => {}), element: { querySelectorAll: () => buttons } };
+		ground.practiceActor.mockReturnValue({ sheet });
+		expect(await tutorial.showStep(step({ open: "knight", tab: "property", selector: "[data-action='postItem']" }))).toBe(true);
+		expect(ringAround).toHaveBeenCalledWith(buttons[1]);
+	});
+
+	it("says so where the only such button is on a page not in view", async () => {
+		const sheet = { render: vi.fn(async () => {}), element: { querySelectorAll: () => [{ unseen: true }] } };
+		ground.practiceActor.mockReturnValue({ sheet });
+		expect(await tutorial.showStep(step({ open: "knight", selector: "[data-action='postItem']" }))).toBe(false);
+		expect(warn).toHaveBeenCalledWith("tutorial.notShown");
+		expect(ringAround).not.toHaveBeenCalled();
 	});
 
 	it("goes to the field before opening the sheet of what stands on it", async () => {

@@ -181,8 +181,12 @@ export const knightRows = (keep) => worldKnights(keep).map((actor) => ({
 /** The world setting that lets more than one character be the same Knight from the book. */
 export const DUPLICATE_KNIGHTS_SETTING = "duplicateKnights";
 
-/** @returns {boolean} Whether the Referee lets two characters be the same Knight. */
-export const allowsDuplicateKnights = () => read(DUPLICATE_KNIGHTS_SETTING, false) === true;
+/**
+ * @param {Actor|null} [actor] Who would be one.
+ * @returns {boolean} Whether they may be a Knight someone else already is: where the Referee lets two characters be
+ *   the same one, and always for a practice Knight.
+ */
+export const allowsDuplicateKnights = (actor = null) => isPractice(actor) || read(DUPLICATE_KNIGHTS_SETTING, false) === true;
 
 /** Register the setting. Called during init. */
 export function registerDuplicateKnights() {
@@ -210,7 +214,7 @@ const warnTaken = (name, knightType) => ui.notifications?.warn(t("sheet.knightTy
 export function registerDuplicateKnightGuard() {
 	const getProperty = (object, key) => foundry.utils.getProperty(object, key);
 	Hooks.on("preCreateActor", (actor, _data, _options, userId) => {
-		if (userId !== game.user?.id || !isKnight(actor) || isPractice(actor) || allowsDuplicateKnights()) return;
+		if (userId !== game.user?.id || !isKnight(actor) || allowsDuplicateKnights(actor)) return;
 		const { knightType, slain, isSquire } = actor.system;
 		if (slain || isSquire) return;
 		const takenBy = knightTypeTakenBy(knightRows(), knightType);
@@ -219,7 +223,7 @@ export function registerDuplicateKnightGuard() {
 		actor.updateSource({ "system.knightType": "" });
 	});
 	Hooks.on("preUpdateActor", (actor, changes, _options, userId) => {
-		if (userId !== game.user?.id || !isKnight(actor) || isPractice(actor) || allowsDuplicateKnights()) return;
+		if (userId !== game.user?.id || !isKnight(actor) || allowsDuplicateKnights(actor)) return;
 		const typed = getProperty(changes, "system.knightType");
 		if (typed === undefined || knightTypeKey(typed) === knightTypeKey(actor.system.knightType)) return;
 		if (getProperty(changes, "system.slain") ?? actor.system.slain) return;
