@@ -1,11 +1,16 @@
+import { isActiveGM } from "../active-gm.js";
+import { askActiveGM } from "../ask-gm.js";
 import { loadArtIndex, mythLookup, pageNote } from "../book-art/art-index.js";
 import { postCard, registerCardButtons, t, warn } from "../chat/cards.js";
 import { hexTarget } from "../chat/hex-target.js";
+import { gmAsker } from "../gm-asker.js";
+import { registerQuery } from "../queries.js";
 import { placeFeature } from "../rules/realm-edits.js";
 import { resolvedMyths } from "../rules/gm-toolkit.js";
 import { mythGloryFor, mythNoteFor } from "../rules/myth-notes.js";
-import { oncePerKey } from "../rules/queue.js";
+import { keyedSerialWrites, oncePerKey } from "../rules/queue.js";
 import { completedMythId } from "../rules/season-log.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { awardGloryTo, takeBackGlory } from "./glory.js";
 import { rollFreeMyth } from "./gm-toolkit.js";
 import { editMythNote, getMythNotes } from "./myth-notes.js";
@@ -24,9 +29,10 @@ const awarding = oncePerKey();
 
 /**
  * Ask the Referee who gains a Myth's Glory (p27), and give it them.
+ * @param {(knights: Actor[]) => Promise<boolean>} mayGive Asked just before it's given.
  * @returns {Promise<Actor[]>} Those given it.
  */
-const awardToChosen = async () => (await awardGloryTo("myth"))?.knights ?? [];
+const awardToChosen = async (mayGive) => (await awardGloryTo("myth", { mayGive }))?.knights ?? [];
 
 /**
  * @param {Scene} scene
@@ -34,6 +40,58 @@ const awardToChosen = async () => (await awardGloryTo("myth"))?.knights ?? [];
  * @returns {boolean} Whether the Myth is marked resolved on its Realm.
  */
 const isResolved = (scene, myth) => Boolean(mythNoteFor(getMythNotes(scene), myth).resolved);
+
+/** The GM query that marks a Myth resolved, or its Glory given, for another GM. */
+const CLAIM_QUERY = `${SYSTEM_ID}.claimMyth`;
+
+/** Each Myth's claims, one at a time. */
+const claiming = keyedSerialWrites();
+
+/**
+ * Mark a Myth resolved, or its Glory given, unless it is already.
+ * @param {Scene} scene
+ * @param {object} myth
+ * @param {{glory?: string[], note?: string}} claim With `glory`, the ids of those about to be given it; without, resolving it.
+ * @returns {Promise<boolean>} Whether it was marked here and now.
+ */
+const writeClaim = (scene, myth, { glory, note }) => claiming(completedMythId(scene.id, myth))(async () => {
+	const resolved = isResolved(scene, myth);
+	if (glory ? !resolved || mythGloryFor(getMythNotes(scene), myth).length : resolved) return false;
+	await editMythNote(scene, myth, glory ? { glory } : { ...(note === undefined ? {} : { note }), resolved: true, glory: [] });
+	return true;
+});
+
+/**
+ * Claim a Myth's resolving, or its Glory, for this Referee. The active GM's
+ * client keeps every claim, so of two Referees pressing at once only one has it.
+ * @param {Scene} scene
+ * @param {object} myth
+ * @param {{glory?: string[], note?: string}} claim As writeClaim's.
+ * @returns {Promise<boolean>}
+ */
+async function claimMyth(scene, myth, claim) {
+	if (game.users?.activeGM && !isActiveGM()) {
+		const { number, d6, d12 } = myth;
+		const answer = await askActiveGM(CLAIM_QUERY, { ...claim, sceneId: scene.id, myth: { number, d6, d12 } }, "Couldn't ask the active GM to keep a Myth's Glory");
+		if (answer) return answer === "yours";
+	}
+	// Nobody to ask, or no answer: kept from here, if nobody has it yet.
+	return writeClaim(scene, myth, claim);
+}
+
+/**
+ * @param {{sceneId: string, myth: object, glory?: string[], note?: string}} data
+ * @param {object} context
+ * @returns {Promise<"yours"|"taken"|false>} False when the asker isn't a GM, or the Realm is gone.
+ */
+async function onClaimQuery({ sceneId, myth, glory, note } = {}, context) {
+	const scene = game.scenes.get(sceneId ?? "");
+	if (!gmAsker(context)?.isGM || !isRealmScene(scene) || !myth) return false;
+	return (await writeClaim(scene, myth, { glory, note })) ? "yours" : "taken";
+}
+
+/** Answer another GM's claims on a Myth. Called during init. */
+export const registerMythClaims = () => registerQuery(CLAIM_QUERY, onClaimQuery);
 
 /**
  * The group feels the Myth is resolved (p27): mark it so, keep it in this
@@ -52,8 +110,7 @@ const isResolved = (scene, myth) => Boolean(mythNoteFor(getMythNotes(scene), myt
 export async function resolveMyth(scene, myth, { name, award = awardToChosen, note }) {
 	const completed = { id: completedMythId(scene.id, myth), name };
 	const resolved = await awarding(completed.id, async () => {
-		if (isResolved(scene, myth)) return false;
-		await editMythNote(scene, myth, { ...(note === undefined ? {} : { note }), resolved: true, glory: [] });
+		if (isResolved(scene, myth) || !(await claimMyth(scene, myth, { note }))) return false;
 		// The Season's record needs nobody's name, so it's kept while the Glory is given.
 		const recorded = recordMythCompleted(completed);
 		const knights = await giveMythGlory(scene, myth, award);
@@ -90,15 +147,21 @@ export async function awardMythGlory(scene, myth, award = awardToChosen) {
  * Ask who gains a resolved Myth's Glory, and keep them with the Myth, so it can
  * be taken back if the Myth is unresolved. Unresolved while the window was
  * open, the Myth keeps nobody's name, and the Referee is offered to take back
- * the Glory just given, as Unresolve would have.
+ * the Glory just given, as Unresolve would have. An award that asks first
+ * whether it may be given gives none then, nor where another Referee has.
  * @param {Scene} scene
  * @param {object} myth
- * @param {() => Promise<Actor[]>} award
+ * @param {(mayGive: (knights: Actor[]) => Promise<boolean>) => Promise<Actor[]>} award
  * @returns {Promise<Actor[]>}
  */
 async function giveMythGlory(scene, myth, award) {
-	const knights = (await award()) ?? [];
-	if (!knights.length) return knights;
+	let kept = false;
+	const knights = (await award(async (chosen) => {
+		kept = await claimMyth(scene, myth, { glory: chosen.map((knight) => knight.id) });
+		if (!kept) warn("gmToolkit.myths.gloryGiven");
+		return kept;
+	})) ?? [];
+	if (!knights.length || kept) return knights;
 	if (!isResolved(scene, myth)) {
 		await takeBackGlory("myth", knights);
 		return [];

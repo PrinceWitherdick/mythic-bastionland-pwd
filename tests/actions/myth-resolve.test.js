@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../module/actions/myth-notes.js", () => ({ editMythNote: vi.fn(async () => {}), getMythNotes: vi.fn(() => ({ version: 1, myths: {} })) }));
 vi.mock("../../module/actions/season-log.js", () => ({ recordMythCompleted: vi.fn(async () => {}), forgetMythCompleted: vi.fn(async () => {}) }));
 vi.mock("../../module/actions/timeline-events.js", () => ({ timelineMythCompleted: vi.fn(async () => {}), timelineMythUndone: vi.fn(async () => {}) }));
-vi.mock("../../module/actions/glory.js", () => ({ takeBackGlory: vi.fn(async () => []) }));
+vi.mock("../../module/ask-gm.js", () => ({ askActiveGM: vi.fn(async () => false) }));
+vi.mock("../../module/gm-asker.js", () => ({ gmAsker: (context) => context?.user ?? null }));
+vi.mock("../../module/actions/glory.js", () => ({ awardGloryTo: vi.fn(), takeBackGlory: vi.fn(async () => []) }));
 vi.mock("../../module/actions/gm-toolkit.js", () => ({ rollFreeMyth: vi.fn() }));
 vi.mock("../../module/actions/realm.js", () => ({ editRealm: vi.fn(async () => true), getRealm: vi.fn(), isRealmScene: vi.fn(() => true) }));
 vi.mock("../../module/actions/solo.js", () => ({ keptFromMe: () => false }));
@@ -12,11 +14,12 @@ vi.mock("../../module/chat/cards.js", () => ({ postCard: vi.fn(async () => {}), 
 vi.mock("../../module/actions/hex-names.js", () => ({ hexLabel: () => "0304" }));
 vi.mock("../../module/chat/hex-target.js", () => ({ hexTarget: () => ({ label: "0304" }) }));
 
-const { awardMythGlory, registerReplaceMyth, resolveMyth, unresolveMyth } = await import("../../module/actions/myth-resolve.js");
+const { awardMythGlory, registerMythClaims, registerReplaceMyth, resolveMyth, unresolveMyth } = await import("../../module/actions/myth-resolve.js");
 const { editMythNote, getMythNotes } = await import("../../module/actions/myth-notes.js");
 const { forgetMythCompleted, recordMythCompleted } = await import("../../module/actions/season-log.js");
 const { timelineMythCompleted, timelineMythUndone } = await import("../../module/actions/timeline-events.js");
-const { takeBackGlory } = await import("../../module/actions/glory.js");
+const { askActiveGM } = await import("../../module/ask-gm.js");
+const { awardGloryTo, takeBackGlory } = await import("../../module/actions/glory.js");
 const { rollFreeMyth } = await import("../../module/actions/gm-toolkit.js");
 const { editRealm, getRealm } = await import("../../module/actions/realm.js");
 const { postCard, registerCardButtons, warn } = await import("../../module/chat/cards.js");
@@ -136,6 +139,60 @@ describe("a resolved Myth's Glory given afterwards", () => {
 		game.user.isGM = false;
 		expect(await awardMythGlory(scene, myth, award)).toEqual([]);
 		expect(award).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("two Referees pressing at once (p6)", () => {
+	const knight = { id: "k1" };
+	const referee = { user: { isGM: true } };
+
+	/** The query as the active GM's browser answers it. */
+	const answers = () => {
+		globalThis.CONFIG = { queries: {} };
+		registerMythClaims();
+		return Object.values(CONFIG.queries)[0];
+	};
+
+	beforeEach(() => {
+		game.users = { activeGM: { isSelf: true } };
+	});
+
+	it("has the active GM's browser keep who resolved it, so only one is asked about its Glory", async () => {
+		const answer = answers();
+		const asked = { sceneId: "s1", myth: { number: 3, d6: 2, d12: 7 } };
+		const award = vi.fn(async () => []);
+		const [mine, theirs] = await Promise.all([resolveMyth(scene, myth, { name: "The Hollow Bell", award }), answer(asked, referee)]);
+		expect([mine, theirs]).toEqual([true, "taken"]);
+		expect(await answer(asked, { user: { isGM: false } })).toBe(false);
+	});
+
+	it("opens no window on another Referee's browser where the active GM's says it's taken", async () => {
+		game.users.activeGM = { isSelf: false };
+		vi.mocked(askActiveGM).mockResolvedValueOnce("taken");
+		const award = vi.fn(async () => []);
+		expect(await resolveMyth(scene, myth, { name: "The Hollow Bell", award })).toBe(false);
+		expect(award).not.toHaveBeenCalled();
+		expect(editMythNote).not.toHaveBeenCalled();
+	});
+
+	it("resolves it all the same when the active GM's browser never answers", async () => {
+		game.users.activeGM = { isSelf: false };
+		expect(await resolveMyth(scene, myth, { name: "The Hollow Bell", award: async () => [] })).toBe(true);
+	});
+
+	it("gives a resolved Myth's Glory once, though both have the window open", async () => {
+		vi.mocked(getMythNotes)().myths[3] = withMythNote(emptyMythNotes(), myth, { resolved: true }).myths[3];
+		const given = [];
+		vi.mocked(awardGloryTo).mockImplementation(async (_key, { mayGive }) => {
+			// The other Referee gives it while this window is open.
+			expect(await answers()({ sceneId: "s1", myth, glory: ["k2"] }, referee)).toBe("yours");
+			if (!(await mayGive([knight]))) return null;
+			given.push(knight);
+			return { knights: [knight] };
+		});
+		expect(await awardMythGlory(scene, myth)).toEqual([]);
+		expect(given).toEqual([]);
+		expect(warn).toHaveBeenCalledWith("gmToolkit.myths.gloryGiven");
 	});
 });
 

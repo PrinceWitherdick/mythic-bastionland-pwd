@@ -63,7 +63,7 @@ import { advancePhase, turnAge, turnSeason, weeksPass } from "./module/actions/t
 import { registerTurnOrder } from "./module/actions/turn-order.js";
 import { registerAskReferee } from "./module/actions/ask-referee.js";
 import { registerSeatingLater } from "./module/actions/starts.js";
-import { registerReplaceMyth } from "./module/actions/myth-resolve.js";
+import { registerMythClaims, registerReplaceMyth } from "./module/actions/myth-resolve.js";
 import { registerTimeCapture, watchWrites } from "./module/actions/time-capture.js";
 import { registerTimeUndo, undoAdvance, undoOffer } from "./module/actions/time-undo.js";
 import { registerRulerDeaths } from "./module/actions/dominion.js";
@@ -664,6 +664,7 @@ Hooks.once("init", () => {
 	registerSeatingLater();
 	// The Season card's buttons that roll a new Myth for each resolved one (p27).
 	registerReplaceMyth();
+	registerMythClaims();
 	// A time advance's cards carry the Referee's Undo.
 	registerTimeUndo();
 	// A ruling Knight's death passes their Domain on (p21).

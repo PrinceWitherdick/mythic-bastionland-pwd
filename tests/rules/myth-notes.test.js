@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MYTH_NOTES_VERSION, emptyMythNotes, mythGloryFor, mythNoteFor, mythRoll, mythScenesFor, normaliseMythNotes, withMythNote, withoutResolved } from "../../module/rules/myth-notes.js";
+import { MYTH_NOTES_VERSION, emptyMythNotes, mythGloryFor, mythNoteFor, mythRoll, mythScenesFor, normaliseMythNotes, withMythNote, withNumbersSwapped, withoutResolved } from "../../module/rules/myth-notes.js";
 import { emptyOmenScenes, withOmenScene } from "../../module/rules/omen-scenes.js";
 
 const wyvern = { number: 3, d6: 1, d12: 5 };
@@ -156,5 +156,20 @@ describe("withoutResolved", () => {
 		const notes = withMythNote(emptyMythNotes(), myths[1], { resolved: true });
 		const replaced = { myths: [myths[0], { number: 2, d6: 3, d12: 4 }] };
 		expect(withoutResolved(replaced, notes)).toBe(replaced);
+	});
+});
+
+describe("withNumbersSwapped", () => {
+	it("carries notes and linked Scenes with each Myth through a shuffle, whatever number it lands on", () => {
+		const heron = { number: 1, d6: 2, d12: 3 };
+		const crane = { number: 2, d6: 3, d12: 8 };
+		let notes = withMythNote(emptyMythNotes(), heron, { note: "By the weir.", scenes: withOmenScene(emptyOmenScenes(), 2, "sceneHeron") });
+		notes = withMythNote(notes, wyvern, { scenes: withOmenScene(emptyOmenScenes(), 5, "sceneWyvern") });
+		// 1 to 2, then 2 to 3: the Heron ends third, the Crane first and the Wyvern second.
+		const shuffled = [[1, 2], [2, 3]].reduce((kept, [from, to]) => withNumbersSwapped(kept, from, to), notes);
+		expect(mythNoteFor(shuffled, { ...heron, number: 3 }).note).toBe("By the weir.");
+		expect(mythScenesFor(shuffled, { ...heron, number: 3 })).toEqual(mythScenesFor(notes, heron));
+		expect(mythScenesFor(shuffled, { ...wyvern, number: 2 })).toEqual(mythScenesFor(notes, wyvern));
+		expect(mythScenesFor(shuffled, { ...crane, number: 1 })).toEqual(emptyOmenScenes());
 	});
 });

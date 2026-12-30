@@ -41,6 +41,16 @@ describe("awardGloryTo", () => {
 		expect(timelineGloryAwarded).toHaveBeenCalledWith("battle", [{ actor, lines: ["time.glory"] }]);
 	});
 
+	it("asks whether it may still be given once they're chosen, and gives none where it may not", async () => {
+		const actor = knight(4);
+		const mayGive = vi.fn(async () => false);
+		vi.mocked(chooseCompany).mockResolvedValueOnce([{ actor }]);
+		expect(await awardGloryTo("myth", { mayGive })).toBeNull();
+		expect(mayGive).toHaveBeenCalledWith([actor]);
+		expect(actor.update).not.toHaveBeenCalled();
+		expect(timelineGloryAwarded).not.toHaveBeenCalled();
+	});
+
 	it("writes nothing when nobody is given it", async () => {
 		vi.mocked(chooseCompany).mockResolvedValueOnce(null);
 		await awardGloryTo("battle");

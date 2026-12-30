@@ -98,9 +98,12 @@ async function chooseWinner(title, key) {
  * one winner; a battle ticks the Company's Knights riding with it, and lists
  * the Referee's NPC Knights after them, unticked (p6).
  * @param {string} key One of GLORY_AWARDS.
+ * @param {object} [options]
+ * @param {(knights: Actor[]) => Promise<boolean>} [options.mayGive] Asked once they're chosen, just before
+ *   it's given: false gives none, as where another Referee gave it while the window was open.
  * @returns {Promise<{knights: Actor[], entries: object[]}|null>} Null if nobody was given it.
  */
-export async function awardGloryTo(key) {
+export async function awardGloryTo(key, { mayGive } = {}) {
 	if (!game.user.isGM || !GLORY_AWARDS.includes(key)) return null;
 	const title = t(`glory.awards.${key}.label`);
 	const company = key === "tournament" ? await chooseWinner(title, key) : await chooseCompany({
@@ -115,6 +118,7 @@ export async function awardGloryTo(key) {
 		ui.notifications.info(t("glory.nobody"));
 		return null;
 	}
+	if (mayGive && !(await mayGive(company.map(({ actor }) => actor)))) return null;
 
 	const entries = await Promise.all(company.map(async ({ actor }) => ({ name: actor.name, lines: await adjustGlory(actor, 1) })));
 	await Promise.all([
