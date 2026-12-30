@@ -1324,11 +1324,16 @@
         "groups": {
           "beasts": "Beasts",
           "birds": "Birds",
+          "fishes": "Fish, shells and insects",
           "monsters": "Monsters",
+          "people": "People",
           "arms": "Arms and armour",
           "castles": "Castles and crowns",
-          "heavens": "Sun, moon and stars",
+          "heavens": "Heavens and earth",
           "plants": "Plants",
+          "tools": "Tools and trades",
+          "household": "Hearth and hall",
+          "dress": "Dress and cloth",
           "symbols": "Crosses and symbols"
         }
       },

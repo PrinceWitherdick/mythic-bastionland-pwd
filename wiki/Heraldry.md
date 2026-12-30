@@ -1,6 +1,6 @@
 # Heraldry
 
-Every Knight and Squire has a shield in the top right of their sheet, and you paint its arms yourself in the heraldry painter: paint by hand, divide the field, place charges from a gallery of over four hundred public-domain drawings, roll random arms, or drop in a picture of your own. The finished shield shows on the sheet and as a small badge on the Knight's Token, and flies over any Holding their Domain rules on the Realm map.
+Every Knight and Squire has a shield in the top right of their sheet, and you paint its arms yourself in the heraldry painter: paint by hand, divide the field, place charges from a gallery of over twelve hundred public-domain drawings, roll random arms, or drop in a picture of your own. The finished shield shows on the sheet and as a small badge on the Knight's Token, and flies over any Holding their Domain rules on the Realm map.
 
 ## Opening the painter
 
@@ -26,7 +26,7 @@ The window has three parts:
 
 ## Charges
 
-- **Click Add a charge** to open the gallery. Pick a group from the **Show** menu (Beasts, Birds, Monsters, Arms and armour, Castles and crowns, Sun, moon and stars, Plants, Crosses and symbols) and click a charge to place it in the colour in hand. Hover a charge to see its name and the book it was drawn after.
+- **Click Add a charge** to open the gallery. Pick a group from the **Show** menu (Beasts, Birds, Fish, shells and insects, Monsters, People, Arms and armour, Castles and crowns, Heavens and earth, Plants, Tools and trades, Hearth and hall, Dress and cloth, Crosses and symbols) and click a charge to place it in the colour in hand. Hover a charge to see its name and the book it was drawn after.
 - **Click Back** or press `Esc` to put the gallery away.
 
 A placed charge is live until you're done with it:

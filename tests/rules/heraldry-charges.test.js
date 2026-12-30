@@ -104,6 +104,11 @@ describe("CHARGES", () => {
 		}
 	});
 
+	it("offers no swastika, which the Book draws as a fylfot", () => {
+		const swastika = /fylfot|swastika|gammadion/i;
+		expect(CHARGES.filter(({ key, name, svg, href }) => [key, name, svg, href].some((text) => swastika.test(text)))).toEqual([]);
+	});
+
 	it("offers some charges in every group", () => {
 		for (const group of CHARGE_GROUPS) expect(CHARGES.some((charge) => charge.group === group)).toBe(true);
 	});
