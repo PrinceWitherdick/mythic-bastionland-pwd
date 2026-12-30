@@ -62,6 +62,23 @@ describe("figures, capitals and marks centred on their ink", () => {
 		expect(rule("mythic-bastionland.css", ".bastionland-page .bastionland-scores--card .bastionland-box")).toMatchObject({ height: "2rem", "padding-bottom": "1px", "line-height": "1" });
 	});
 
+	it("letters the disc of each who writes in a note together at the system's smallest size, on a whole-pixel line of its own", () => {
+		// Foundry's are 14px by 15px with a 10px letter. Measured on drawn pixels at 1x, 1.25x, 1.5x and 2x: within a pixel.
+		const writers = ".bastionland-page prose-mirror.collaborating menu .concurrent-users";
+		const disc = rule("mythic-bastionland.css", `${writers} .scene-player`);
+		expect(disc).toMatchObject({ "box-sizing": "border-box", "font-family": "var(--bastionland-font-body)", "font-size": "var(--bastionland-font-floor)", "font-weight": "normal", "text-transform": "uppercase" });
+		expect(disc.width).toBe(disc.height);
+		// Foundry rules each disc a pixel all round, in its writer's colour: the line fills what's left.
+		expect(pixels(disc["line-height"])).toBe(pixels(disc.height) - 2);
+		for (const laid of ["display", "align-items", "place-items", "padding", "top", "translate", "transform"]) expect(disc[laid], laid).toBeUndefined();
+		// The page laid over the disc's middle, its writer's colour left as a ring: black on a dark colour couldn't be read.
+		expect(disc.color).toBe("var(--bastionland-ink)");
+		expect(disc["background-image"]).toMatch(/^radial-gradient\(circle closest-side, var\(--bastionland-paper\) .+ !important$/);
+		// The icon beside them has a box as even as theirs, or the two round apart by where the menu lies.
+		expect(rule("mythic-bastionland.css", `${writers} > i`)).toMatchObject({ margin: "0", "font-size": "var(--bastionland-font-floor)" });
+		expect(pixels(disc.height) % 2).toBe(0);
+	});
+
 	it("raises the die of an inline roll to the figures beside it, in cards and windows", () => {
 		expect(rule("chat.css", ":is(.bastionland-card, .bastionland-page) a.inline-roll > i")).toEqual({ position: "relative", top: "-0.05em" });
 	});
