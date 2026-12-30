@@ -14,7 +14,6 @@ import { registerFeastPursuits } from "./module/actions/feast-pursuits.js";
 import { registerKnightlyGrind } from "./module/actions/knightly-grind.js";
 import { registerRaiders } from "./module/actions/raiders.js";
 import { registerBlogTables } from "./module/actions/blog-tables.js";
-import { registerBlogPreview } from "./module/blog-setting.js";
 import { registerBigCompanies } from "./module/actions/big-companies.js";
 import { registerMythicRivers } from "./module/actions/mythic-rivers.js";
 import { registerSceptres } from "./module/actions/sceptres.js";
@@ -176,7 +175,6 @@ import { TUTORIAL_MACRO_STEP, ensureTutorialHotbar, seedTutorialMacro } from "./
 import { listenForPlay } from "./module/actions/tutorial.js";
 import { openTutorial } from "./module/apps/Tutorial.js";
 import { registerPracticeGround } from "./module/tutorial/ground.js";
-import { registerTutorialPreview, tutorialOn } from "./module/tutorial/preview.js";
 import { TIMELINE_MACRO_STEP, ensureTimelineHotbar, seedTimelineMacro } from "./module/actions/timeline-macro.js";
 import { drawStraws, registerStrawDraw } from "./module/actions/straws.js";
 import { STRAWS_MACRO_STEP, ensureStrawsHotbar, seedStrawsMacro } from "./module/actions/straws-macro.js";
@@ -662,8 +660,6 @@ Hooks.once("init", () => {
 	registerAskReferee();
 	// The Tutorial's practice ground: its cards, and a player's asking for their practice Knight.
 	registerPracticeGround(openTutorial);
-	// And the hidden setting without which a world has no Tutorial, until it's finished.
-	registerTutorialPreview();
 	// A Courtier Start made before the Knights seats them at Court from the Referee's card later.
 	registerSeatingLater();
 	// The Season card's buttons that roll a new Myth for each resolved one (p27).
@@ -687,8 +683,6 @@ Hooks.once("init", () => {
 	registerDuplicateKnights();
 	// Squires are for a Company of 2 Knights or fewer (p7), unless the Referee says any may take them.
 	registerSquiresAnyCompany();
-	// The rules from the author's blog, most of them out of sight until they're ready: this says whether, so it comes first.
-	registerBlogPreview();
 	registerBlogLandmarks();
 	registerOneSessionRealms();
 	registerHoldingThreads();
@@ -801,8 +795,7 @@ const WORLD_SETUP = Object.freeze([
 	{ key: LUCK_MACRO_STEP, run: seedLuckMacro },
 	{ key: ATTACK_MACRO_STEP, run: seedAttackMacro },
 	{ key: PLACES_MACRO_STEP, run: seedPlacesMacro },
-	// Not done until the world has the Tutorial, so it's given the macro on the load after that.
-	{ key: TUTORIAL_MACRO_STEP, run: () => (tutorialOn() ? seedTutorialMacro() : false) },
+	{ key: TUTORIAL_MACRO_STEP, run: seedTutorialMacro },
 	{ key: TIMELINE_MACRO_STEP, run: seedTimelineMacro },
 	{ key: SITE_MACRO_STEP, run: seedSiteMacro },
 	{ key: TOOLKIT_MACRO_STEP, run: seedToolkitMacro },
@@ -951,7 +944,7 @@ Hooks.once("ready", async () => {
 	// A Knight given to this player while they were away opens for them to choose.
 	openOfferedKnights();
 	// What is played ticks the steps of whichever lesson the Tutorial has open.
-	if (tutorialOn()) listenForPlay();
+	listenForPlay();
 	// A Knight's table rolled again each Season, Night or Day is marked, and its player told, when that time comes.
 	watchCalendar();
 	watchTableRenewals();

@@ -670,7 +670,7 @@
       "play": "Play",
       "notNow": "Not Now",
       "isOff": "The game of Seerbones is off.",
-      "off": "Seerbones isn’t in use in this world.",
+      "off": "Seerbones isn’t in use in this world. The Referee can turn it on in the settings.",
       "nobody": "There’s nobody else here to play with.",
       "busy": "A game of Seerbones is already being got up or played.",
       "noReferee": "Seerbones needs a Referee to be connected.",
@@ -7895,7 +7895,6 @@
       "title": "Tutorial",
       "lessonsLabel": "Lessons",
       "open": "Open the Tutorial",
-      "notReady": "The Tutorial isn’t finished yet.",
       "macro": {
         "name": "Tutorial"
       },

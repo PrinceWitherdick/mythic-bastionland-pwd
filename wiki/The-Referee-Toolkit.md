@@ -97,6 +97,7 @@ Nothing on the page rolls, and every score is changed on that character's own sh
 
 > **Did you know?**
 > - With [Solo Play](Solo-Play) on, every Knight of yours rides with the Company unless you made them an NPC Knight, so all of them are listed.
+> - A Raider shows their Gold and their standing among Raiders in place of Glory and rank.
 
 ## Myths and Omens
 
@@ -179,11 +180,12 @@ Your own notes, kept on the Toolkit actor and seen only by Referees. Click the e
 
 ## Settings
 
-The sliders icon at the foot of the rail. The page has four groups, each folded under its heading. **Reading** starts open and the rest shut; click a heading to open or fold its group, and your browser remembers how you left them:
+The sliders icon at the foot of the rail. The page has five groups, each folded under its heading. **Reading** starts open and the rest shut; click a heading to open or fold its group, and your browser remembers how you left them:
 
 - **Reading** and **Windows**: your own settings, kept in this browser, the same as on a Knight sheet. See [Your Settings and Accessibility](Your-Settings-and-Accessibility).
 - **For the Referee**: world settings such as Solo Play, Attack Effects on the Map and showing the Timeline to players, plus buttons for the [Wilderness Roll](Exploring-the-Wilderness#your-own-wilderness-roll), Realm Appearance, the Welcome window, and **Company picture**, which changes the picture the Company's Token carries on the Realm on show, even before the Token is on the map.
 - **Weather on the Map**: whether the weather button shows, whether the weather is drawn at all, and **Types of Weather**, one dropdown of tick boxes to keep single parts (such as hail or a storm's grey light) off the map.
+- **From the Author's Blog**, last on the page: the optional rules from Chris McDowall's blog, each with its own tick, and **Turn All On** and **Turn All Off** for the lot. See [World Settings Reference](World-Settings-Reference#from-the-authors-blog).
 
 **All Settings...** opens Foundry's Configure Settings on the system's tab. Every world setting is listed on [World Settings Reference](World-Settings-Reference).
 

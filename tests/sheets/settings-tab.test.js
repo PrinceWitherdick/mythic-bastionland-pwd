@@ -130,23 +130,10 @@ describe("changeSetting", () => {
 	});
 });
 
-describe("the blog's rules while they're kept out of sight", () => {
-	it("have no group, and More Landmarks sits with the Referee's settings", async () => {
-		game.settings.settings.set(...setting("blogLandmarks", { name: "More Landmarks", type: Boolean, scope: "world", default: false }));
-		const groups = tab.settingGroupsView({ isGM: true });
-		expect(groups.map((group) => group.id)).not.toContain("blog");
-		expect(groups.find((group) => group.id === "referee").rows.map((row) => row.key)).toContain("blogLandmarks");
-		game.user.isGM = true;
-		expect(await tab.changeSetting("blogLandmarks", true)).toBe(true);
-		// A rule with no setting registered can't be written.
-		expect(await tab.changeSetting("seerbones", true)).toBe(false);
-	});
-});
-
 describe("a group turned on or off as a whole", () => {
 	beforeEach(() => {
 		for (const key of ["blogLandmarks", "seerbones", "sceptres"]) game.settings.settings.set(...setting(key, { name: key, type: Boolean, scope: "world", default: false }));
-		Object.assign(values, { blogRulesPreview: true, blogLandmarks: false, seerbones: true, sceptres: false });
+		Object.assign(values, { blogLandmarks: false, seerbones: true, sceptres: false });
 		game.i18n = { format: (key, data) => `${key} ${data.count}/${data.total}` };
 	});
 

@@ -14,7 +14,6 @@ import { openTutorial } from "./Tutorial.js";
 import { chooseLocalFiles, singletonOpener } from "./ui.js";
 import { SOLO_SETTING, isSolo } from "../actions/solo.js";
 import { newRealm } from "../actions/realm.js";
-import { tutorialOn } from "../tutorial/preview.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -157,7 +156,6 @@ export class Welcome extends HandlebarsApplicationMixin(ApplicationV2) {
 			// Until the world has a Realm, the Welcome ends by making one.
 			firstRealm: !worldHasRealm(),
 			skipTours: !toursShown(),
-			tutorial: tutorialOn(),
 			company: {
 				count: company,
 				fewest: company <= COMPANY_MIN,

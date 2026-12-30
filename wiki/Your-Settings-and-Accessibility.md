@@ -62,11 +62,11 @@ Every setting in these two groups changes only your browser. Hiding the Phase ba
 
 ## For the Referee
 
-The Toolkit's Settings tab has two more groups, shown to the Referee alone. Most of their settings change the game for everyone, and each such row says **For the whole table.** Their full descriptions are in the [World Settings Reference](World-Settings-Reference).
+The Toolkit's Settings tab has three more groups, shown to the Referee alone. Most of their settings change the game for everyone, and each such row says **For the whole table.** Their full descriptions are in the [World Settings Reference](World-Settings-Reference).
 
 **For the Referee**
 
-- **Solo Play**, **Allow the Same Knight Twice**, **Squires in Any Company**, **Reaching a New Hex** (yours alone), **Roll a New Hex's Land**, **Journal Entries for Hexes**, **Journal Entries for Sites**, **Show Hex Column and Row**, **Dire Weather**, **More Landmarks (Blog)**, **Let Players Open the Rulebook**, **Attack Effects on the Map** and **Campaign Timeline**. Changing **Campaign Timeline** asks to reload.
+- **Solo Play**, **Allow the Same Knight Twice**, **Squires in Any Company**, **Reaching a New Hex** (yours alone), **Roll a New Hex's Land**, **Journal Entries for Hexes**, **Journal Entries for Sites**, **Show Hex Column and Row**, **Dire Weather**, **Let Players Open the Rulebook**, **Attack Effects on the Map** and **Campaign Timeline**. Changing **Campaign Timeline** asks to reload.
 - **Choose the look** opens **Realm Appearance**. See [Realm Appearance and Skins](Realm-Appearance-and-Skins).
 - **Open the Welcome** opens the Welcome window again. See [Bringing In Your Rulebook](Bringing-In-Your-Rulebook).
 - **Company picture** changes the picture the Company's Token carries on the Realm, even before it is on the map.
@@ -76,3 +76,7 @@ The Toolkit's Settings tab has two more groups, shown to the Referee alone. Most
 - **Show the Weather Button** (yours alone): the weather button in the Toolkit's banner.
 - **Weather on the Map**: whether the weather is drawn on the players' Scene at all.
 - **Types of Weather**: one drop-down of tick boxes for Clouds, Fog, Rain, Hail, Snow, Blizzard Snow and Storm Light. Shut, it reads how many are on, such as **All 7 on** or **5 of 7 on**. Hover a type to see what it draws. It shuts on a click elsewhere on the sheet, or on `Esc`.
+
+**From the Author's Blog**, last on the page
+
+- The optional rules from Chris McDowall's blog, each with its own tick and each off until you turn it on. **Turn All On** and **Turn All Off** change the lot, and the line beside them says how many are on. See [World Settings Reference](World-Settings-Reference#from-the-authors-blog).

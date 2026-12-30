@@ -82,28 +82,10 @@ export const SETTING_GROUPS = Object.freeze([
 ]);
 
 /**
- * The blog's rules a release already has. The rest wait on the hidden setting
- * in module/blog-setting.js.
- */
-export const RELEASED_BLOG_RULES = Object.freeze(["blogLandmarks"]);
-
-/**
  * @param {boolean} isGM
  * @returns {typeof SETTING_GROUPS[number][]} The groups this person is offered.
  */
 export const groupsFor = (isGM) => SETTING_GROUPS.filter((group) => isGM || !group.gmOnly);
-
-/**
- * The groups as the page draws them. While the blog's rules are kept out of
- * sight they have no group, and those already released are the Referee's, last
- * among their rows.
- * @param {boolean} isGM
- * @param {boolean} blogRules Whether the world has the rules that aren't released yet.
- * @returns {typeof SETTING_GROUPS[number][]}
- */
-export const drawnGroups = (isGM, blogRules) => (blogRules ? groupsFor(isGM) : groupsFor(isGM)
-	.filter((group) => group.id !== "blog")
-	.map((group) => (group.id === "referee" ? { ...group, keys: [...group.keys, ...RELEASED_BLOG_RULES] } : group)));
 
 /**
  * Whether a group is drawn open: as its reader left it, or as the group starts

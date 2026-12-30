@@ -1,8 +1,8 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { SETTING_GROUPS, foldsAfter, formatRange, groupKeys, groupOpen, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../../module/rules/settings-tab.js";
 import { BLOG_POSTS } from "../../module/rules/blog-posts.js";
-import { RELEASED_BLOG_RULES, SETTING_GROUPS, drawnGroups, foldsAfter, formatRange, groupKeys, groupOpen, groupsFor, offersMenu, offersSetting, pickSummary, settingRow, settingValue, wholeGroupKeys } from "../../module/rules/settings-tab.js";
 import { WEATHER_PARTS } from "../../module/rules/weather.js";
 
 describe("the Settings page's groups", () => {
@@ -168,15 +168,6 @@ describe("the rules from the author's blog", () => {
 		expect(wholeGroupKeys("blog", false)).toEqual([]);
 	});
 
-	it("have no group while they're kept out of sight, the released ones being the Referee's", () => {
-		const hidden = drawnGroups(true, false);
-		expect(hidden.map((group) => group.id)).toEqual(["reading", "windows", "referee", "weather"]);
-		const shown = new Set(hidden.flatMap(groupKeys));
-		expect(blog.keys.filter((key) => shown.has(key))).toEqual([...RELEASED_BLOG_RULES]);
-		expect(drawnGroups(true, true)).toEqual(groupsFor(true));
-		expect(drawnGroups(false, false)).toEqual(groupsFor(false));
-	});
-
 	it("are the only group turned on or off as a whole", () => {
 		for (const id of ["reading", "windows", "referee", "weather", "none"]) expect(wholeGroupKeys(id, true)).toEqual([]);
 	});
@@ -192,22 +183,10 @@ describe("the rules from the author's blog", () => {
 		expect(blog.keys).toHaveLength(named.length);
 	});
 
-	it("each link the post they follow, as the wiki does for the released ones and its held-back page for the rest", () => {
+	it("each link the post they follow, as the wiki does", () => {
 		expect(Object.keys(BLOG_POSTS).sort()).toEqual([...blog.keys].sort());
-		const page = (file) => readFileSync(join(import.meta.dirname, "../..", file), "utf8");
-		const wiki = page("wiki/World-Settings-Reference.md");
-		const heldBack = page("docs/unreleased/The-Blog-Rules.md");
-		for (const [key, posts] of Object.entries(BLOG_POSTS)) {
-			for (const { title, url } of posts) expect(RELEASED_BLOG_RULES.includes(key) ? wiki : heldBack).toContain(`[${title}](${url})`);
-		}
-	});
-
-	it("are named in no released page while they're kept out of sight", () => {
-		const lang = JSON.parse(readFileSync(join(import.meta.dirname, "../../languages/en.json"), "utf8"));
-		const root = join(import.meta.dirname, "../..");
-		const pages = ["README.md", ...readdirSync(join(root, "wiki")).filter((file) => file.endsWith(".md")).map((file) => `wiki/${file}`)];
-		const named = pages.flatMap((file) => readFileSync(join(root, file), "utf8").match(/[^*|.]*\(Blog\)/g) ?? []);
-		expect(new Set(named)).toEqual(new Set([lang.bastionland.blogLandmarks.setting.name]));
+		const wiki = readFileSync(join(import.meta.dirname, "../../wiki/World-Settings-Reference.md"), "utf8");
+		for (const { title, url } of Object.values(BLOG_POSTS).flat()) expect(wiki).toContain(`[${title}](${url})`);
 	});
 
 	it("are each described in a line or two, with the rest left to the post and the wiki", () => {

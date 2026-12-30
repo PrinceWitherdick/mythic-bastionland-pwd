@@ -4,7 +4,6 @@ import { bringInRulebook } from "../rulebook/bring-in.js";
 import { hasRulebook } from "../rulebook/store.js";
 import { FXMASTER_IDS } from "../rules/weather.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { tutorialOn } from "../tutorial/preview.js";
 import { onCardClick, postCard, t } from "./cards.js";
 
 /**
@@ -55,7 +54,7 @@ const CARDS = {
 	import: { icon: "fa-solid fa-file-import", run: () => bringInRulebook(), wanted: () => !hasRulebook() },
 	realm: { icon: "fa-solid fa-map", run: newRealm },
 	// Through the system's own door, as its macro opens it, so the cards don't bring the window in with them.
-	tutorial: { icon: "fa-solid fa-graduation-cap", run: () => game.system.api.openTutorial(), wanted: tutorialOn },
+	tutorial: { icon: "fa-solid fa-graduation-cap", run: () => game.system.api.openTutorial() },
 	modules: {
 		icon: "fa-solid fa-puzzle-piece",
 		run: manageModules,
