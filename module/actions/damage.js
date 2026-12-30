@@ -31,6 +31,7 @@ import { giveScar, offerRevenge, rollScar } from "./scars.js";
 import { offerWitnessed } from "./passions.js";
 import { timelineMortalWound, timelineWarded } from "./timeline-events.js";
 import { paragraphs } from "../rules/text.js";
+import { addToSharedNote } from "../sheets/writing.js";
 import { keepsSeat } from "../rules/property.js";
 import { passionDue } from "../rules/passions.js";
 import { companyKnights, ofCompanyKind, playerCharacter, worldKnights } from "./knights.js";
@@ -1127,13 +1128,17 @@ const lingeringAfflictions = (lingers) => lingers
 const lastingMarkText = (actor, attacker) => t("damage.lastingMark", { name: actor.name, attacker });
 
 /**
+ * Made as the blow's own write is: whoever has the notes open to write in is given the mark then as well, their
+ * editor hearing nothing of a write made outside it.
  * @param {Actor} actor
  * @param {string} attacker
  * @returns {object} Their notes with the mark kept at the foot, where this user may write them.
  */
 function lastingMarkUpdate(actor, attacker) {
 	if (typeof actor.system.notes !== "string" || !actor.isOwner) return {};
-	return { "system.notes": `${actor.system.notes}${paragraphs(lastingMarkText(actor, attacker))}` };
+	const mark = paragraphs(lastingMarkText(actor, attacker));
+	addToSharedNote(actor, "system.notes", mark);
+	return { "system.notes": `${actor.system.notes}${mark}` };
 }
 
 /**

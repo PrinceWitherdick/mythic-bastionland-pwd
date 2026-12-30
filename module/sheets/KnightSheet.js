@@ -60,6 +60,7 @@ import { armsHeld, glanceView, ponyKind, steedBreed, styledKnightName, trampleOf
 import { SETTINGS_TAB_ENTRY, SettingsTabMixin, isOwnCharacter } from "./settings-tab.js";
 import { TabRailMixin } from "./tab-rail.js";
 import { TimelineTabMixin } from "./timeline-tab.js";
+import { canWriteTogether } from "./writing.js";
 import { isKnight, isNpcKnight } from "../rules/knight-types.js";
 
 /**
@@ -229,6 +230,8 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 			// The larger picture on hover is captioned as the title styles them, "Eve the Silk Knight".
 			portraitName: titleKnightType(system) ? this.title : this.actor.name,
 			isSquire: system.isSquire,
+			// The Chronicle is the one note a Knight's player and the Referee both write, at times at once.
+			writtenTogether: canWriteTogether(this.actor),
 			// A Knight has one Ability and one Passion; a Squire has neither until Knighted (p7).
 			canAddAbility: !system.isSquire && !abilities.length,
 			canAddPassion: !system.isSquire && !passions.length,

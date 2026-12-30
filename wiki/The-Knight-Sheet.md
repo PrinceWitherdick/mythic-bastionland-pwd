@@ -163,7 +163,7 @@ The **Ledger** button opens a list of every change made to this Knight, grouped 
 
 ## The Chronicle
 
-The **Chronicle** page is a rich-text page for your notes. Click the edit button in its corner to write. What you write saves itself as you go, and when you turn to another page or close the sheet, so there is nothing to press. The editor's save button also saves, and puts the editor away. The editor's font menu offers the system's own typefaces, and headings come out in the sheet's capitals unless you choose another font.
+The **Chronicle** page is a rich-text page for your notes. Click the edit button in its corner to write. What you write saves itself as you go, and when you turn to another page or close the sheet, so there is nothing to press. The editor's save button also saves, and puts the editor away. You and the Referee can write in it at the same time: each sees the other's words as they are typed, and a disc with their initial in the editor's toolbar shows who else is writing. The editor's font menu offers the system's own typefaces, and headings come out in the sheet's capitals unless you choose another font.
 
 ## Small things worth knowing
 

@@ -33,7 +33,7 @@
 		{{#unless pages}}<h2 class="bastionland-heading bastionland-heading--small">{{localize "bastionland.item.description"}}</h2>{{/unless}}
 		{{#if editable}}
 		{{!-- An item that hasn't been added yet has no uuid to enrich links against. --}}
-		<prose-mirror name="system.description" value="{{system.description}}" {{#if item.uuid}}document-uuid="{{item.uuid}}"{{/if}} toggled="true">{{{enrichedDescription}}}</prose-mirror>
+		<prose-mirror name="system.description" value="{{system.description}}" toggled="true">{{{enrichedDescription}}}</prose-mirror>
 		{{else}}
 		<div class="editor-content">{{{enrichedDescription}}}</div>
 		{{/if}}

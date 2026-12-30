@@ -414,7 +414,7 @@
 		<section class="bastionland-block bastionland-chronicle">
 			<h2 class="bastionland-heading bastionland-heading--small">{{localize "bastionland.seer.notes"}}</h2>
 			{{#if editable}}
-			<prose-mirror name="system.seerNotes" value="{{system.seerNotes}}" document-uuid="{{actor.uuid}}" toggled="true">{{{enrichedSeerNotes}}}</prose-mirror>
+			<prose-mirror name="system.seerNotes" value="{{system.seerNotes}}" toggled="true">{{{enrichedSeerNotes}}}</prose-mirror>
 			{{else}}
 			<div class="editor-content">{{{enrichedSeerNotes}}}</div>
 			{{/if}}

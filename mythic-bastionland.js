@@ -164,6 +164,7 @@ import { KnightSheet } from "./module/sheets/KnightSheet.js";
 import { NpcSheet } from "./module/sheets/NpcSheet.js";
 import { registerSettingsTabHooks } from "./module/sheets/settings-tab.js";
 import { StructureSheet } from "./module/sheets/StructureSheet.js";
+import { registerWritingHooks } from "./module/sheets/writing.js";
 import { registerRestorableWindow, registerSheetRestore, restoreOpenSheets } from "./module/sheets/restore-open-sheets.js";
 import { openRulebook, openRulebookOrSetup, reopenableReader, toggleRulebook } from "./module/rulebook/BookReader.js";
 import { adoptKeptRulebook, bringInRulebook, rereadOldImport } from "./module/rulebook/bring-in.js";
@@ -428,6 +429,9 @@ Hooks.once("init", () => {
 	// any window is drawn, and the Settings page on Knight sheets and the GM Toolkit.
 	registerClientSettings();
 	registerSettingsTabHooks();
+	// A Chronicle written together: a picture pasted by someone who may not upload files is left out, and what
+	// the system adds to one reaches the editors open on it.
+	registerWritingHooks();
 
 	registerBookArtSettings();
 

@@ -1149,6 +1149,7 @@
       "heraldry": "Heraldry",
       "portrait": "Portrait",
       "chronicle": "Chronicle",
+      "chroniclePictureLeftOut": "The picture was left out. Only someone allowed to upload files can add one to a Chronicle.",
       "tabs": {
         "label": "Sheet pages",
         "knight": "Knight",
