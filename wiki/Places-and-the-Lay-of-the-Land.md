@@ -123,7 +123,7 @@ Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows 
 | **The Land** | Everything rolled for the land, each go side by side with its date. **Roll the Land** rolls the land, its weather and one feature on the Nature Spark Tables, keeps them, and whispers you a short card of what they gave. Then **Wilderness Roll here**, **Ask Somebody**, **Search the Hex** and **Find a Vantage Point**. |
 | **Landmark** (named by its kind) | The Landmark's **Name**, with a die to rename it, and what the Landmark offers. A Sanctum also has its Seer. |
 | **Myth** | The Myth and its page, the Omens seen with **-** and **+**, its Cast, **Open in the Toolkit**, and **Revealed** or **Hidden**. |
-| **Holding** | Who rules it, how things stood when **Local Mood** was last rolled here and when that was (for the Referee only), the Holding's rolls, **Roll Up This Holding**, **Local Mood**, **Make a Domain** or **Open the Domain**, and **Grant to a Knight**. With **Holding Threads (Blog)** on, its Thread too: see [Holding Threads](Time-Phases-and-Seasons#holding-threads). |
+| **Holding** | Who rules it, how things stood when **Local Mood** was last rolled here and when that was (for the Referee only), the Holding's rolls, **Roll Up This Holding**, **Local Mood**, and **Make a Domain** or **Open the Domain**. With **Holding Threads (Blog)** on, its Thread too: see [Holding Threads](Time-Phases-and-Seasons#holding-threads). |
 
 **Roll a Person**, **Roll the Land** and **Roll Up This Holding** appear once Import PDF has read the Spark Tables from your book; until then a line says so.
 
@@ -152,7 +152,7 @@ The **Ruler** row names the Knight and the Domain that rule it; each opens its s
 
 **Open the Domain** opens the sheet of the Domain ruling the Holding, where its arms, Council, Court and Crises are kept. A Holding with none has **Make a Domain** instead: it makes one named for the Holding, with no Knight ruling it yet, and opens it. To change the arms a Holding flies on the map, click the shield at the head of that sheet.
 
-**Grant to a Knight** (or **Grant to Another Knight**) picks a Knight to rule it: one with a Domain has that Domain rule it, and one without takes on the Domain here if nobody rules it, or else founds one. **Knights in the World** lists the Knights already made, the Company's first. **All Knights** lists every Knight of the book, then the Referee's homebrew Knights: one already in the world says who they are and is granted it as they stand, and one not yet in the world is made as an NPC Knight with a Domain. See [Domains and Courts](Domains-and-Courts).
+To give the Holding a new ruler, open its Domain and press **Pass On** or **Seize by Force** at the foot of the sheet. See [Domains and Courts](Domains-and-Courts).
 
 ## Roll a Person
 

@@ -137,8 +137,6 @@ export const timelineKeys = Object.freeze({
 	tookUp: (fallenId) => `tookUp:${fallenId}`,
 	founded: (domainId = "") => (domainId ? `founded:${domainId}` : "founded"),
 	domain: (domainId) => `domain:${domainId}`,
-	// A Holding granted again, in another Season or to another Knight, is a row of its own.
-	holding: (sceneId, holdingId, season, knightId) => `holding:${sceneId}:${holdingId}:${season}:${knightId}`,
 	visit: (sceneId, hex) => hexRowKey("visit", sceneId, hexKey(hex)),
 	note: (sceneId, hex) => hexRowKey("note", sceneId, hexKey(hex)),
 	duel: (messageId) => `duel:${messageId}`,

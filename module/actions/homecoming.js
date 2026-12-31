@@ -227,8 +227,7 @@ function noticeMove(scene, move) {
  * A Domain given a Holding on its sheet becomes a Seat of Power when the
  * Holding is the Realm's Seat, and stops being one when it isn't, so it
  * musters as many Warbands as it should (p21). Changes that say for
- * themselves whether it's a Seat, as granting a Holding on the map does, are
- * left as they are.
+ * themselves whether it's a Seat are left as they are.
  * @param {Actor} actor
  * @param {object} changes As preUpdateActor hands them, which may still be changed.
  * @param {import("../rules/dominion.js").RealmHoldings[]} [realms]
@@ -254,8 +253,8 @@ export function seatWithHolding(actor, changes, realms) {
 
 /**
  * One Domain rules a Holding: another given it, on its sheet, has every
- * other Domain naming it give it up, as granting it on the map does. Heard on
- * the active GM's client alone, who can write every Domain.
+ * other Domain naming it give it up. Heard on the active GM's client alone,
+ * who can write every Domain.
  * @param {Actor} actor
  * @param {object} changes
  * @returns {Promise<Actor[]>} The Domains that gave it up.

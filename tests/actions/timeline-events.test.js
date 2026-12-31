@@ -132,26 +132,6 @@ describe("Domains", () => {
 		expect(ruler).toMatchObject({ source: "rules", about: [domain] });
 	});
 
-	it("writes a Holding granted on the Realm's thread unless no player can see who was granted it, or by whom", async () => {
-		const realm = { id: "s1", name: "The Vale" };
-		const rival = { id: "d2", name: "Rival", secret: true };
-		await events.timelineHoldingGranted(realm, { id: "h1" }, "Holt", rival, knight("a"));
-		await events.timelineHoldingGranted(realm, { id: "h2" }, "Fen", rival, { ...knight("n"), secret: true });
-		const [[first], [second]] = calls(record.recordOnTracks);
-		expect(first[0]).toBe(realm);
-		expect(second[0]).toBeNull();
-	});
-
-	it("gives a Holding granted again, in another Season or to another Knight, a row of its own", async () => {
-		const realm = { id: "s1", name: "The Vale" };
-		const domain = { id: "d1", name: "Holt" };
-		await events.timelineHoldingGranted(realm, { id: "h1" }, "Holt", domain, knight("a"));
-		await events.timelineHoldingGranted(realm, { id: "h1" }, "Holt", domain, knight("b"));
-		const [[, first], [, second]] = calls(record.recordOnTracks);
-		expect(first.key).toBe("holding:s1:h1:2-harvest:a");
-		expect(second.key).toBe("holding:s1:h1:2-harvest:b");
-	});
-
 	it("writes a new ruler on the Domain's thread and, when a Knight, on theirs", async () => {
 		const domain = { id: "d1", type: "domain" };
 		const now = vi.spyOn(Date, "now").mockReturnValue(7);

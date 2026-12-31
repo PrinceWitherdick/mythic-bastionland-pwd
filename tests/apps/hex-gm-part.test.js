@@ -108,11 +108,8 @@ vi.mock("../../module/apps/hex-edit.js", () => ({
 let heldActors = [];
 vi.mock("../../module/actions/myth-cast.js", () => ({ castActors: () => heldActors, castKey: () => "1-01" }));
 let heldRulers = [];
-const grantHolding = vi.fn();
 const openHoldingDomain = vi.fn();
 vi.mock("../../module/actions/holding-ruler.js", () => ({
-	grantHolding: (...args) => grantHolding(...args),
-	isVacant: ({ domain, knight }) => !knight && !domain.system.ruler.trim(),
 	openHoldingDomain: (...args) => openHoldingDomain(...args),
 	rulersOf: () => heldRulers
 }));
@@ -474,15 +471,13 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 			{ domain: { uuid: "Actor.d1", name: "Ashford" }, knight: { uuid: "Actor.k1", name: "Sir Brand" }, named: null },
 			{ domain: { uuid: "Actor.d2", name: "The Old Claim" }, knight: null, named: "Dame Wren" }
 		]);
-		expect(ruler.grant).toBe("hexGm.ruler.change");
 		expect(ruler.domain.label).toBe("hexGm.ruler.openDomain");
-		// A Domain nobody rules yet is there to open, and the Holding still to grant to a first Knight.
+		// A Domain nobody rules yet is there to open.
 		heldRulers = [{ domain: { uuid: "Actor.d1", name: "Ashford", system: { ruler: "" } }, knight: null }];
 		const vacant = hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler;
-		expect([vacant.domain.label, vacant.grant]).toEqual(["hexGm.ruler.openDomain", "hexGm.ruler.grant"]);
+		expect(vacant.domain.label).toBe("hexGm.ruler.openDomain");
 		heldRulers = [];
 		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler.domain.label).toBe("hexGm.ruler.makeDomain");
-		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler.grant).toBe("hexGm.ruler.grant");
 		// A Holding not yet drawn as a Tile has nothing a Domain can name.
 		heldRealm.holdings[0].id = null;
 		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler).toBeNull();
@@ -490,11 +485,11 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(hexGmContext({ scene, hex, view, index: null, state: hexGmState() }).ruler).toBeNull();
 	});
 
-	it("chooses a Sanctum's Seer and grants a Holding from the hex shown", () => {
+	it("chooses a Sanctum's Seer from the hex shown, and leaves a Holding's ruler to the Domain's sheet", () => {
 		HEX_GM_ACTIONS.chooseSeer({ scene, hex });
 		expect(openSeerChooser).toHaveBeenCalledWith({ scene, hex });
-		HEX_GM_ACTIONS.grantHolding({ scene, hex });
-		expect(grantHolding).toHaveBeenCalledWith(scene, hex);
+		expect(HEX_GM_ACTIONS).not.toHaveProperty("grantHolding");
+		expect(read("templates/apps/parts/hex-gm.hbs")).not.toContain("grantHolding");
 	});
 
 	it("opens the Holding's Domain, once for two clicks", async () => {

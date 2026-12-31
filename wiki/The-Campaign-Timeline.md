@@ -23,7 +23,7 @@ The Timeline journal is made the first time a Referee joins the world. Until the
 - **Company**: the story of the whole party. Season turns, sessions, Myths, Omens, arrivals, who joined, who fell.
 - **Knight**: one per Knight. Played Knights get a thread at once; a Knight nobody plays gets one the first time something is written about them. A Squire's thread carries on after they are Knighted.
 - **Domain**: one per Domain, with its Crises, Court, Council, rulers and Warbands.
-- **Realm**: one per Realm map, with Myths, Omens, places found and Holdings granted there.
+- **Realm**: one per Realm map, with Myths, Omens, and places found there.
 
 A Knight or Domain that no player can see (for example a rival's) has its thread kept for the Referee alone. Rows about anyone kept from the players stay off the threads the players read.
 
@@ -95,7 +95,7 @@ Each entry lands in the Season it happened, on every thread it concerns. The chi
 | | A Mortal Wound, or a Knight taking one in someone's place (**Mortal Wound**, **Ward**). | Those involved |
 | | A Knight falls (**Death**). | That Knight, Company |
 | Squires and Successors | A Knight joins the Company (**Joined**), takes a Squire (**Squire**), names a successor (**Successor**); a Squire is Knighted (**Knighted**); someone takes up a fallen Knight's journey (**Succeeded**, **Took Up**). | Those involved; joins also go on the Company's |
-| Domains and Holdings | A Domain is founded; its Crisis Roll, a Crisis resolved, Drama, a Council task settled, a Grand Design begun; a new ruler by succession or conquest; a Holding granted; Court and Circle joins and leaves; Warbands mustered and dismissed. | The Domain, plus the Knight or Realm concerned |
+| Domains and Holdings | A Domain is founded; its Crisis Roll, a Crisis resolved, Drama, a Council task settled, a Grand Design begun; a new ruler by succession or conquest; Court and Circle joins and leaves; Warbands mustered and dismissed. | The Domain, plus the Knight or Realm concerned |
 | Travels | The Company first reaches a hex with a Holding, a Landmark or a Myth, as the players know it (**Arrival**), or reveals a Landmark (**Found**). | Company, Realm |
 | | The players' own note on a hex (**Party Note**). Rewriting it updates the row; clearing it removes the row. | Company, Realm |
 

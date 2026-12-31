@@ -171,7 +171,7 @@ export async function foundDomain(knight, { holding = "", circle = [] } = {}) {
  * @param {string[]} [details.circle] The ids of the Knights in its Circle.
  * @returns {Promise<Actor|null>}
  */
-export async function createDomain(knight, { name, holding = "", seat = false, circle = [] }) {
+async function createDomain(knight, { name, holding = "", seat = false, circle = [] }) {
 	// Players who can see the Knight can see their Domain, and those whose Knights sit in its Circle look on.
 	// Only a GM may hand ownership to others, so a player gives it what everybody has of the Knight, and asks
 	// the Referee for the rest once it's made.
@@ -192,7 +192,7 @@ export async function createDomain(knight, { name, holding = "", seat = false, c
 
 /**
  * Make a Domain for a Holding nobody the Company knows of rules yet, the
- * Referee's to run until a Knight is granted it.
+ * Referee's to run until a Knight rules it.
  * @param {object} details
  * @param {string} details.name
  * @param {string} details.holding The Holding it rules, from holdingRef.

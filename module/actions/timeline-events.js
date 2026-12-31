@@ -226,27 +226,6 @@ export function timelineNewRuler(domain, how, ruler, said) {
 }
 
 /**
- * A Holding is granted to a Knight: on the Domain's thread and the Knight's,
- * and the Realm's unless the players can see neither.
- * @param {Scene} realm
- * @param {{id: string}} holding
- * @param {string} name The Holding's name, as the map shows it.
- * @param {Actor} domain
- * @param {Actor} knight
- */
-export function timelineHoldingGranted(realm, holding, name, domain, knight) {
-	// Not `about`, which keeps a row back when any one it tells of is hidden: the Realm's
-	// row names the Holding and the Knight alone, so it's kept back only when the players see neither.
-	const seen = !keptFromPlayers(domain) || !keptFromPlayers(knight);
-	return recordOnTracks([seen ? realm : null, domain, knight], {
-		source: "granted",
-		key: timelineKeys.holding(realm.id, holding.id, timelineNow(), knight.id),
-		title: t("timeline.auto.granted", { holding: name, name: knight.name }),
-		refresh: ["title"]
-	});
-}
-
-/**
  * @template T
  * @param {() => T} read
  * @returns {T|null} What it reads, or null where it can't be read.
