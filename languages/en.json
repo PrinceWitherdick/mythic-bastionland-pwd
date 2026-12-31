@@ -4289,6 +4289,18 @@
         "awardGloryTooltip": "Nobody was given this Myth’s Glory when it was resolved. Tick each Knight who played a part in it.",
         "alreadyResolved": "That Myth is resolved already, and its Glory was asked about then.",
         "gloryGiven": "That Myth’s Glory has been given already.",
+        "reveal": {
+          "tooltip": "Show it on the players’ map",
+          "title": "Reveal This Myth?",
+          "confirm": "Show {name} on the players’ map? They see where it lies, but only as Myth {number}, not its name.",
+          "yes": "Reveal"
+        },
+        "hide": {
+          "tooltip": "Hide it from the players’ map",
+          "title": "Hide This Myth?",
+          "confirm": "Take {name} (Myth {number}) off the players’ map?",
+          "yes": "Hide"
+        },
         "newMyth": "Roll the New Myth",
         "newMythTooltip": "Roll d6 and d12 on the Myths table for the Myth that replaces this one, in the same hex and under the same number.",
         "choose": "Choose the Myths",

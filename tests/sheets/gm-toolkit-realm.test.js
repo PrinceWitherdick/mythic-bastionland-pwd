@@ -15,6 +15,7 @@ vi.mock("../../module/actions/solo.js", async (original) => ({
 	mythKeptFromMe: () => false
 }));
 vi.mock("../../module/actions/omens.js", () => ({ markMythOmen: vi.fn() }));
+vi.mock("../../module/actions/myth-reveal.js", () => ({ askRevealMyth: vi.fn() }));
 vi.mock("../../module/actions/myth-resolve.js", () => ({ replaceMyth: vi.fn(), resolveMyth: vi.fn(), unresolveMyth: vi.fn() }));
 vi.mock("../../module/actions/myth-notes.js", async (original) => ({ ...(await original()), getMythNotes: () => ({ myths: {} }) }));
 vi.mock("../../module/actions/myth-cast.js", async (original) => ({ ...(await original()), castActors: () => [] }));
@@ -32,6 +33,7 @@ vi.mock("../../module/book-art/art-index.js", async (original) => ({
 vi.mock("../../module/book-art/myth-tables.js", async (original) => ({ ...(await original()), peekVerseForEntry: () => null, peekTable: () => null, canReadTablesFromRulebook: () => false }));
 vi.mock("../../module/sheets/timeline-tab.js", () => ({ TimelineTabMixin: (Base) => class extends Base { _drawsTimelineOnly() { return false; } } }));
 
+const { askRevealMyth } = await import("../../module/actions/myth-reveal.js");
 const { markMythOmen } = await import("../../module/actions/omens.js");
 const { replaceMyth } = await import("../../module/actions/myth-resolve.js");
 const { renderWhenIdle } = await import("../../module/apps/ui.js");
@@ -241,6 +243,15 @@ describe("the Referee Toolkit's Realm", () => {
 		const between = { target: { closest: (selector) => (selector === ".bastionland-omen-scenes" ? {} : null) } };
 		await GmToolkitSheet.DEFAULT_OPTIONS.actions.markOmen.call(sheet, between, onMyth(3, { omen: "2" }));
 		expect(markMythOmen).not.toHaveBeenCalled();
+	});
+
+	it("asks of the Myth whose chip was pressed, by name, and offers the chip only where it's on the map", async () => {
+		A.realm.myths = [{ ...myth(3, 1, 1), hex: { col: 2, row: 2 }, revealed: false }, { ...myth(4, 2, 2), hex: { col: 3, row: 3 } }, myth(5, 3, 3)];
+		const sheet = await openSheet();
+		const page = await drawMyths(sheet);
+		expect(page.myths.map(({ number, reveals, hidden }) => [number, reveals, hidden])).toEqual([[3, true, true], [4, true, false], [5, false, false]]);
+		await GmToolkitSheet.DEFAULT_OPTIONS.actions.revealMyth.call(sheet, {}, onMyth(3));
+		expect(askRevealMyth).toHaveBeenCalledExactlyOnceWith(A, A.realm.myths[0], "Myth 1-1");
 	});
 
 	it("leaves a Scene that isn't a Realm alone", async () => {

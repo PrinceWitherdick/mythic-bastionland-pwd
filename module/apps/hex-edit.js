@@ -7,6 +7,7 @@ import { freshRandom } from "../rules/random.js";
 import { oncePerKey } from "../rules/queue.js";
 import { offeredLandmarks } from "../actions/blog-landmarks.js";
 import { liveRealm } from "../actions/myth-notes.js";
+import { askRevealMyth } from "../actions/myth-reveal.js";
 import { ownKnightIndexEntries } from "../actions/own-knights.js";
 import { ownMythEntries } from "../actions/own-myths.js";
 import { spreads } from "../rules/book-art.js";
@@ -462,15 +463,21 @@ export async function stepHexOmen(scene, hex, step) {
 }
 
 /**
- * Reveal the Myth or Landmark in this hex to the players, or hide it again.
+ * Reveal the Myth or Landmark in this hex to the players, or hide it again. A
+ * Myth is asked about first, as in the Toolkit.
  * @param {Scene} scene
  * @param {{col: number, row: number}} hex
  */
 export async function toggleHexReveal(scene, hex) {
-	await editRealmByHand(scene, (realm) => {
-		const { myth, landmark } = featureAt(realm, hex);
-		const hidden = myth ?? landmark;
-		return hidden ? setRevealed(realm, hex, !hidden.revealed) : realm;
+	const realm = getRealm(scene)?.realm;
+	const myth = realm ? featureAt(realm, hex).myth : null;
+	if (myth) {
+		await askRevealMyth(scene, myth, mythLookup(await loadArtIndex(), myth).name);
+		return;
+	}
+	await editRealmByHand(scene, (current) => {
+		const { landmark } = featureAt(current, hex);
+		return landmark ? setRevealed(current, hex, !landmark.revealed) : current;
 	});
 }
 

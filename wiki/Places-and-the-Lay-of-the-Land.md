@@ -144,7 +144,7 @@ Lastly, a tab for each kind of thing that can be rolled in the hex. A tab shows 
 
 #### Myth
 
-The Omens seen, the current and next Omen, the Myth's Cast as pills (one already made opens its sheet), **Open in the Toolkit** for the Myth's full card, and **Revealed** or **Hidden** to show its hex to the players. Which Myth stands here is changed in Edit this hex. See [Myths and Omens](Myths-and-Omens).
+The Omens seen, the current and next Omen, the Myth's Cast as pills (one already made opens its sheet), **Open in the Toolkit** for the Myth's full card, and **Revealed** or **Hidden** to show its hex to the players or hide it again, which asks you to confirm first. Which Myth stands here is changed in Edit this hex. See [Myths and Omens](Myths-and-Omens).
 
 #### Holding
 

@@ -1086,6 +1086,15 @@ describe("centring the letters", () => {
 	});
 
 	/*
+	 * Pressed to reveal a Myth or hide it, so a button: it keeps the chips' classes, which make a block of
+	 * Foundry's flex box, and leads with its eye as the hex chip beside it does with its pin.
+	 */
+	it("draws a Myth's Hidden and Revealed chip as the hex chip beside it", () => {
+		const myths = readFileSync(join(root, "templates", "actor/gm-toolkit/myths.hbs"), "utf8");
+		expect(myths).toMatch(/<button type="button" class="bastionland-gm-toolkit__chip bastionland-pill bastionland-gm-toolkit__chip--button\{\{#if hidden\}\} is-hidden\{\{\/if\}\}" data-action="revealMyth"[^>]*><i class="fa-solid \{\{ifThen hidden 'fa-eye-slash' 'fa-eye'\}\}" inert><\/i> /);
+	});
+
+	/*
 	 * The Realm Key lists a hex in every row, and a chip in each made the card busy: each is the scope alone at the
 	 * row's right edge, the shared icon button. A headless render measured the glyph dead centre on a 24px disc and
 	 * the words' capitals no more than 0.8 off the glyph's middle at 1x, 1.25x and 1.5x, and flagged a scope put 3

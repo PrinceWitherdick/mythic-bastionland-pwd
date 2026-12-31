@@ -27,6 +27,7 @@ import { bringCast } from "../actions/muster.js";
 import { newBattlefield } from "../actions/battlefield.js";
 import { editMythNote, getMythNotes } from "../actions/myth-notes.js";
 import { awardMythGlory, replaceMyth, resolveMyth, unresolveMyth } from "../actions/myth-resolve.js";
+import { askRevealMyth } from "../actions/myth-reveal.js";
 import { markMythOmen } from "../actions/omens.js";
 import { activateOmenScene, linkOmenScene, linkableScene, omenSceneChips, omenSceneIds, unlinkOmenScene, viewOmenScene } from "../actions/omen-scenes.js";
 import { getRealm, isRealmScene, realmShown, sceneGeometry } from "../actions/realm.js";
@@ -202,6 +203,7 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			mythResolved: GmToolkitSheet.#onMythResolved,
 			mythUnresolved: GmToolkitSheet.#onMythUnresolved,
 			awardMythGlory: GmToolkitSheet.#onAwardMythGlory,
+			revealMyth: GmToolkitSheet.#onRevealMyth,
 			rollCityOmen: () => rollCityOmen(),
 			resetCityQuest: () => resetCityQuest(),
 			showHex: GmToolkitSheet.#onShowHex,
@@ -668,7 +670,9 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 			img: entry?.path ?? null,
 			hex: myth.hex ? hexLabel(myth.hex, data.scene) : null,
 			hexKey: myth.hex ? hexKey(myth.hex) : null,
-			hidden: !myth.revealed && !solo,
+			// On the players' map or not, pressed to change it. Played alone, there's nobody to keep it from.
+			reveals: Boolean(myth.hex) && !solo,
+			hidden: !myth.revealed,
 			seen: t("realm.panel.omensSeen", { omen: myth.omen, count: OMEN_COUNT }),
 			// On one line under the name, so it reads with the card folded.
 			verse: this.#verse(entry, page)?.join(" / ") ?? null,
@@ -1586,6 +1590,16 @@ export class GmToolkitSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMix
 		const myth = this.#mythFrom(target);
 		if (!myth) return;
 		await awardMythGlory(this.scene, myth);
+	}
+
+	/**
+	 * Show a Myth on the players' map, or hide it again, asking first.
+	 * @this {GmToolkitSheet}
+	 */
+	static async #onRevealMyth(_event, target) {
+		const myth = this.#mythFrom(target);
+		if (!myth) return;
+		await askRevealMyth(this.scene, myth, mythLookup(this.#index, myth).name);
 	}
 
 	/** @this {GmToolkitSheet} */

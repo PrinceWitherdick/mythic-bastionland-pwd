@@ -12,11 +12,13 @@ Each Myth is folded to one row, so all six fit without scrolling:
 
 - its picture, its number and name, and the book's verse for it run into one italic line (hover the line to read it whole);
 - six pips, filled for each Omen met, with the one playing out in red; hover them for "Omens seen: N of 6";
-- chips: the hex it lies in, **Hidden from players** while its hex is still hidden on the map, and **Resolved** once it is over.
+- chips: the hex it lies in, **Hidden from players** or **Revealed to players**, and **Resolved** once it is over.
 
 **Click a row** to open that Myth. Opening one folds whichever was open before.
 
 **Click the hex chip** (**Show on the Map**) to view the Realm, pan to the hex, ring it in green and ping it for you alone, and open that hex in Places. No player sees the ping, so a hidden Myth stays hidden.
+
+**Click Hidden from players** to show the Myth on the players' map, or **Revealed to players** to hide it again. You are asked to confirm first. Players see where it lies and its number, never its name or Omens. With the Fog of War on, it shows once the fog lifts from its hex. The Realm's **Undo** takes the change back. In [solo play](Solo-Play) the chip isn't there.
 
 Names, verses, Omens, tables and Casts come from your own rulebook through Import PDF (see [Bringing In Your Rulebook](Bringing-In-Your-Rulebook)). Until then a Myth goes by its roll and each Omen by its number, and the page says so.
 
@@ -129,7 +131,7 @@ Apart from renumbering, only which Myth it is changes: the number and hex stay t
 
 To move a Myth, open the hex you want it in with **Edit this hex** (from **Edit hex** in the Places title bar, or the Inspect tool while drawing) and set **In this hex** to **Myth**. If every Myth number is already on the map, a **Move a Myth Here** window asks which one to move. It keeps its roll and its Omens met. Close the window without choosing and nothing changes. A number left free (one taken out in The Realm's Myths, for example) is used instead, with no question.
 
-**Edit this hex** also sets a Myth's number and roll by hand. Choosing a number another Myth has trades the two, as dragging does in The Realm's Myths. Its **Hidden from players** / **Revealed to players** button shows or hides the Myth on the players' map.
+**Edit this hex** also sets a Myth's number and roll by hand. Choosing a number another Myth has trades the two, as dragging does in The Realm's Myths. Its **Hidden from players** / **Revealed to players** button shows or hides the Myth on the players' map, and asks you to confirm first.
 
 ## Homebrew Myths
 

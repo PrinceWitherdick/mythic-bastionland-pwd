@@ -43,8 +43,9 @@
 				{{#if hexKey}}
 				<button type="button" class="bastionland-gm-toolkit__chip bastionland-pill bastionland-gm-toolkit__chip--button" data-action="showHex" data-hex="{{hexKey}}" data-tooltip="{{localize 'bastionland.gmToolkit.showHex'}}"><i class="fa-solid fa-location-dot" inert></i> {{hex}}</button>
 				{{/if}}
-				{{#if hidden}}
-				<span class="bastionland-gm-toolkit__chip bastionland-pill is-hidden">{{localize "bastionland.realm.panel.hidden"}}</span>
+				{{#if reveals}}
+				{{!-- Whether the players' map shows it. Pressing it asks before changing that. --}}
+				<button type="button" class="bastionland-gm-toolkit__chip bastionland-pill bastionland-gm-toolkit__chip--button{{#if hidden}} is-hidden{{/if}}" data-action="revealMyth" data-tooltip="{{localize (ifThen hidden 'bastionland.gmToolkit.myths.reveal.tooltip' 'bastionland.gmToolkit.myths.hide.tooltip')}}"><i class="fa-solid {{ifThen hidden 'fa-eye-slash' 'fa-eye'}}" inert></i> {{localize (ifThen hidden "bastionland.realm.panel.hidden" "bastionland.realm.panel.revealed")}}</button>
 				{{/if}}
 				{{#if resolved}}
 				<span class="bastionland-gm-toolkit__chip bastionland-pill is-resolved"><i class="fa-solid fa-crown" inert></i> {{localize "bastionland.gmToolkit.myths.resolved"}}</span>
