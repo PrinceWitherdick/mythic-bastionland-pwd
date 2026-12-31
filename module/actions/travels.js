@@ -458,7 +458,7 @@ export function travelsListContext(chosen = null, { view = TRAVELS_VIEWS[0], fil
 	const chosenDetail = () => {
 		if (!picked) return { empty: forReader("travels.detail.empty") };
 		const one = viewOf(parseHexKey(picked));
-		return hexDetail(scene, one, onMap, gmPart?.(scene, one) ?? null);
+		return hexDetail(scene, one, gmPart?.(scene, one) ?? null);
 	};
 	// In the Places window, the one that builds a GM's part, a GM can narrow it to the hexes with People rolled up in them.
 	const people = gmPart ? hexesWithPeopleIn(scene) : null;
@@ -571,18 +571,17 @@ export function travelsHexDetail(sceneId, key, gmPart = null) {
 	const hex = parseHexKey(key);
 	if (!sources || !hex) return null;
 	const view = hexViews(sources)(hex);
-	return hexDetail(scene, view, canvas?.scene?.id === scene.id, gmPart?.(scene, view) ?? null);
+	return hexDetail(scene, view, gmPart?.(scene, view) ?? null);
 }
 
 /**
  * Everything the chosen hex shows beside the list.
  * @param {Scene} scene
  * @param {import("../rules/travels.js").PlayerHexView} view
- * @param {boolean} onMap Whether the Realm is the one on the canvas.
  * @param {object|null} [gm] What only a GM sees of it.
  * @returns {object}
  */
-function hexDetail(scene, view, onMap, gm = null) {
+function hexDetail(scene, view, gm = null) {
 	const words = wordsOf(view);
 	return {
 		hex: view.key,
@@ -606,7 +605,6 @@ function hexDetail(scene, view, onMap, gm = null) {
 		// A player's note goes through a GM, so with none here the box waits.
 		canWrite: view.openable && (Boolean(game.user?.isGM) || Boolean(game.users?.activeGM)),
 		noGM: !game.user?.isGM && !game.users?.activeGM,
-		onMap,
 		gm
 	};
 }

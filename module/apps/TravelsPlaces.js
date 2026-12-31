@@ -491,7 +491,6 @@ export class TravelsPlaces extends SaveAsTypedMixin(HandlebarsApplicationMixin(A
 			pickTravelsHex: TravelsPlaces.#onPick,
 			showTravelsHex: showTravelsRow,
 			forgetJourney: forgetJourneyLine,
-			pingHex: TravelsPlaces.#onPing,
 			openPicture: TravelsPlaces.#onOpenPicture,
 			openSite: TravelsPlaces.#onOpenSite,
 			// The GM's part of the chosen hex: each takes the hex shown.
@@ -529,15 +528,6 @@ export class TravelsPlaces extends SaveAsTypedMixin(HandlebarsApplicationMixin(A
 		if (!game.user?.isGM) return null;
 		if (this.#index === undefined) this.#index = await loadArtIndex();
 		return this.#index;
-	}
-
-	/**
-	 * Show the hex chosen on the map, ringed till the next click.
-	 * @this {TravelsPlaces}
-	 */
-	static #onPing() {
-		const at = this.chosen();
-		if (at) return showHexOnMap(at.scene, at.hex);
 	}
 
 	/**
@@ -712,13 +702,8 @@ export class TravelsPlaces extends SaveAsTypedMixin(HandlebarsApplicationMixin(A
 			const hex = parseHexKey(event.target.dataset.hex ?? "");
 			if (scene && hex) writePartyNote(scene, hex, event.target.value);
 		});
-		// A GM's Journal of the hex, then Ping, follow the hex chosen, in the title bar.
-		hangHeaderButtons(this.element, "bastionland-places-header", [
-			...(game.user.isGM ? hexGmHeaderButtons(this.element) : []),
-			...(this.element.querySelector(".bastionland-travels-detail[data-ping]")
-				? [{ action: "pingHex", icon: "fa-solid fa-location-crosshairs", label: t("travels.ping"), tooltip: t("travels.pingHint") }]
-				: [])
-		]);
+		// A GM's buttons for the hex chosen, in the title bar.
+		hangHeaderButtons(this.element, "bastionland-places-header", game.user.isGM ? hexGmHeaderButtons(this.element) : []);
 		// A GM names the chosen hex by clicking its heading.
 		const at = this.chosen();
 		if (!at) return;

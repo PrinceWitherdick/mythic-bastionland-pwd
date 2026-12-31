@@ -129,7 +129,7 @@ vi.mock("../../module/apps/hex-rename.js", () => ({ wirePersonRename: vi.fn() })
 vi.mock("../../module/apps/RollPerson.js", () => ({ openRollPerson: vi.fn() }));
 vi.mock("../../module/actions/calendar.js", () => ({ momentLabel: (when) => when.label }));
 
-const { HEX_GM_ACTIONS, hexGmContext, hexGmState, openingTab, sparkTab, writeHexGmField } = await import("../../module/apps/hex-gm-part.js");
+const { HEX_GM_ACTIONS, hexGmContext, hexGmHeaderButtons, hexGmState, openingTab, sparkTab, writeHexGmField } = await import("../../module/apps/hex-gm-part.js");
 
 const view = { openable: true, barriers: [], told: [] };
 
@@ -509,6 +509,19 @@ describe("the Lay of the Land, the GM's part of a hex in Places", () => {
 		expect(openHoldingDomain).toHaveBeenCalledWith(scene, hex);
 	});
 
+	it("hangs the Holding's Domain in the title bar, to open or to make, and only on a Holding's hex", () => {
+		const hung = (domain) => {
+			const part = { dataset: domain ? { domain } : {}, hasAttribute: () => true };
+			return hexGmHeaderButtons({ querySelector: () => part }).map(({ action, label, tooltip }) => [action, label, tooltip]);
+		};
+		expect(hung("open").map(([action]) => action)).toEqual(["editHex", "openDomain", "hexJournal"]);
+		expect(hung("open")[1]).toEqual(["openDomain", "domain.button", "hexGm.ruler.openDomainHint"]);
+		expect(hung("make")[1]).toEqual(["openDomain", "hexGm.ruler.makeDomain", "hexGm.ruler.makeDomainHint"]);
+		expect(hung(null).map(([action]) => action)).toEqual(["editHex", "hexJournal"]);
+		// The part says which, from who rules the Holding: no ruler context, no Domain to open.
+		expect(read("templates/apps/parts/hex-gm.hbs")).toContain('{{#with ruler}} data-domain="{{#if rulers.length}}open{{else}}make{{/if}}"{{/with}}>');
+	});
+
 	it("steps the Myth's Omens, rolls the Seer, and opens the Myth in the Toolkit", async () => {
 		HEX_GM_ACTIONS.omenStep({ scene, hex }, { dataset: { step: "-1" } });
 		expect(stepHexOmen).toHaveBeenCalledWith(scene, hex, "-1");
@@ -600,12 +613,10 @@ describe("Places, as a GM's one view of a hex", () => {
 		expect(detail).toMatch(/\{\{\/if\}\}\s*\{\{#with gm\}\}\{\{> "bastionland\.hex-gm"\}\}\{\{\/with\}\}\s*\{\{\/if\}\}\s*<\/aside>/);
 		expect(places).toContain("if (game.user.isGM) wireHexGmPart(detail, { scene, hex, state: this.hexGm });");
 		// The Journal hangs in the title bar, hung again whenever the hex is drawn; Tell the players ends the line under the note that says they're behind.
-		expect(places).toContain("...(game.user.isGM ? hexGmHeaderButtons(this.element) : []),");
-		// So does Ping, for anyone, after the Journal, where the hex is on the map: the detail no longer draws it.
-		expect(places).toMatch(/hexGmHeaderButtons\(this\.element\) : \[\]\),\s*\.\.\.\(this\.element\.querySelector\("\.bastionland-travels-detail\[data-ping\]"\)\s*\? \[\{ action: "pingHex"/);
-		expect(places).toContain("pingHex: TravelsPlaces.#onPing,");
+		expect(places).toContain('hangHeaderButtons(this.element, "bastionland-places-header", game.user.isGM ? hexGmHeaderButtons(this.element) : []);');
+		// No Ping beside them: the crosshair on a hex's row shows it on the map.
+		expect(places).not.toContain("pingHex");
 		expect(detail).not.toContain('data-action="showTravelsHex"');
-		expect(detail).toContain("{{#if onMap}}{{#if (or openable gm)}} data-ping{{/if}}{{/if}}");
 		const template = read("templates/apps/parts/hex-gm.hbs");
 		expect(template).not.toContain('data-action="hexJournal"');
 		// With, while the Fog of War lies over the hex, the box that lifts it as the players are told.

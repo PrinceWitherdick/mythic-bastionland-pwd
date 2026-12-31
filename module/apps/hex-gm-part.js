@@ -606,17 +606,26 @@ function wireToldState(part) {
 }
 
 /**
- * The hex's Journal, made on the click if it has none, as a button for the
- * title bar of a window showing the GM's part of a hex: none when the part
- * isn't shown or the setting makes no entries.
+ * What a window showing the GM's part of a hex hangs in its title bar: Edit
+ * hex, the Domain ruling the hex's Holding, and the hex's Journal, each of the
+ * last two made on the click if there's none. None when the part isn't shown,
+ * no Domain where no Holding stands, and no Journal when the setting makes no entries.
  * @param {HTMLElement|null|undefined} element The window.
  * @returns {{action: string, icon: string, label: string, tooltip: string}[]}
  */
 export function hexGmHeaderButtons(element) {
 	const part = element?.querySelector(".bastionland-travels-hex__gm");
 	if (!part) return [];
+	const { domain } = part.dataset;
 	return [
 		{ action: "editHex", icon: "fa-solid fa-pen-to-square", label: t("hexLore.editShort"), tooltip: t("hexLore.editHint") },
+		...(domain ? [{
+			action: "openDomain",
+			icon: "fa-solid fa-shield-halved",
+			// Named for what the click does: it makes a Domain where the Holding has none.
+			label: t(domain === "open" ? "domain.button" : "hexGm.ruler.makeDomain"),
+			tooltip: t(domain === "open" ? "hexGm.ruler.openDomainHint" : "hexGm.ruler.makeDomainHint")
+		}] : []),
 		...(part.hasAttribute("data-journal") ? [{ action: "hexJournal", icon: "fa-solid fa-book", label: t("hexJournal.open"), tooltip: t("hexJournal.openHint") }] : [])
 	];
 }

@@ -209,7 +209,7 @@ Every card that names a hex carries a chip for it: the Wilderness card, the Real
 
 ### The green ring
 
-**Ping** in the Places title bar, and the crosshair on a Places row, show a hex on the map ringed in green. The ring stays until your next click on the map.
+The crosshair on a Places row shows a hex on the map ringed in green. The ring stays until your next click on the map.
 
 ## See also
 

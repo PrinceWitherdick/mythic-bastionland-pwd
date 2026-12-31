@@ -49,7 +49,7 @@ On the **Journey** page, three or more hexes ridden through in one Phase are tol
 
 ## The chosen hex
 
-![The top of the Places hex pane with the pen beside the hex name on hover, the coordinates under it, the terrain and feature pills, the visits line with its eraser, and Edit hex, Journal and Ping in the window's title bar](images/places-and-the-lay-of-the-land-heading.webp)
+![The top of the Places hex pane with the pen beside the hex name on hover, the coordinates under it, the terrain and feature pills, the visits line with its eraser, and Edit hex and Journal in the window's title bar](images/places-and-the-lay-of-the-land-heading.webp)
 
 The right side shows the hex chosen, first as the players know it, then its Lay of the Land.
 
@@ -58,13 +58,13 @@ The right side shows the hex chosen, first as the players know it, then its Lay 
 - **The Company's Note** is the players' shared note on the hex. You can read and edit it. It saves when you pause typing and when you leave the box.
 - **Sites**, in the players' windows only, lists the Sites in the hex that you've shared with them. **Open** shows their map of one. Yours are in the Lay of the Land.
 
-Three buttons sit in the window's title bar:
+These buttons, for the Referee only, sit in the window's title bar:
 
 | Button | What it does |
 | --- | --- |
 | **Edit hex** | Opens Edit this hex, for the terrain, the Holding, Myth or Landmark in it, and its Barriers. See [Painting and Editing the Realm](Painting-and-Editing-the-Realm#edit-this-hex). |
+| **Domain** | On a Holding's hex: opens the sheet of the Domain ruling it. A Holding with none has **Make a Domain** instead. See [Holding](#holding). |
 | **Journal** | Opens the hex's Journal entry, making one if it has none. See [Hex journals](#hex-journals). |
-| **Ping** | Shows the hex on the map, ringed in green until your next click. |
 
 ### Forget What's Kept Here
 

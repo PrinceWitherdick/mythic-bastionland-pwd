@@ -49,7 +49,7 @@ describe("Edit this hex, opened from the pen beside a hex in Places", () => {
 		expect(detail).not.toContain('data-action="editHex"');
 		expect(detail).not.toContain("bastionland-reveal");
 		expect(gmPart).toMatch(/const part = element\?\.querySelector\("\.bastionland-travels-hex__gm"\);\s*if \(!part\) return \[\];/);
-		expect(gmPart).toMatch(/\{ action: "editHex", icon: "fa-solid fa-pen-to-square", label: t\("hexLore\.editShort"\), tooltip: t\("hexLore\.editHint"\) \},\s*\.\.\.\(part\.hasAttribute\("data-journal"\) \? \[\{ action: "hexJournal"/);
+		expect(gmPart).toMatch(/\{ action: "editHex", icon: "fa-solid fa-pen-to-square", label: t\("hexLore\.editShort"\), tooltip: t\("hexLore\.editHint"\) \},[\s\S]*?\.\.\.\(part\.hasAttribute\("data-journal"\) \? \[\{ action: "hexJournal"/);
 		expect(gmPart).toContain("editHex: ({ scene, hex }) => openHexEditor({ scene, hex }),");
 		expect(places).toContain("hexGm = hexGmState();");
 	});

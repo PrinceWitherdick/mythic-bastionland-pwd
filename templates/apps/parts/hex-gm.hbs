@@ -1,7 +1,8 @@
 {{!-- The Lay of the Land: the GM's own part of a hex in Places, under what the players know of it.
       Built by hexGmContext in module/apps/hex-gm-part.js; its buttons are HEX_GM_ACTIONS.
-      The hex's Journal hangs in the window's title bar (hexGmHeaderButtons), only where data-journal says it has one. --}}
-<section class="bastionland-travels-hex__gm"{{#if journal}} data-journal{{/if}}>
+      The hex's Journal hangs in the window's title bar (hexGmHeaderButtons), only where data-journal says it has one,
+      and so does its Holding's Domain, where data-domain says whether there's one to open or to make. --}}
+<section class="bastionland-travels-hex__gm"{{#if journal}} data-journal{{/if}}{{#with ruler}} data-domain="{{#if rulers.length}}open{{else}}make{{/if}}"{{/with}}>
 	<h3 class="bastionland-heading">{{localize "bastionland.hexGm.heading"}}</h3>
 	<p class="bastionland-hint">{{localize "bastionland.hexGm.hint"}}</p>
 

@@ -71,8 +71,6 @@ The right side shows the hex you chose:
 - **Pictures**: each picture of the hex the Referee has shown you, with its caption. Click one to open it larger. The heading is there only once you've been shown one.
 - **The Company's Note**.
 
-**Ping**, in the window's title bar, shows the hex on the map ringed in green until your next click.
-
 ### The Company's Note
 
 One note per hex, shared by the whole table. Anyone can write it: type in the box, and it is kept when you leave it. A line under it says who last wrote it, and when.
