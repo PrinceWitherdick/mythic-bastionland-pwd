@@ -3241,10 +3241,7 @@
       "lordship": "Lordship",
       "ruler": "Ruler",
       "rulerPlaceholder": "Who rules here",
-      "lands": {
-        "line": "Its rule reaches {count} hexes of wilderness around the Holding, the nearest Holding to each.",
-        "withLandmarks": "Its rule reaches {count} hexes of wilderness around the Holding, the nearest Holding to each, and the Landmarks in them:"
-      },
+      "lands": "Its rule reaches the {count} hexes of wilderness nearest to it. Point at the Holding on the Realm map to see its borders.",
       "unworthy": {
         "line": "{name} holds {post} before rising to {rank}, and is sure to face opposition until their worthiness is proven.",
         "provenLine": "{name} holds {post} before rising to {rank}, and has proven their worthiness of it.",

@@ -273,6 +273,46 @@ export function hexVertices(g, hex) {
 }
 
 /**
+ * The borders round some hexes, taken together: the edges none of them shares
+ * with another of them, joined end to end.
+ * @param {object} g
+ * @param {{col: number, row: number}[]} hexes
+ * @returns {{x: number, y: number}[][]} Each closed line's corners in order, without the first again at the end:
+ *   one line for hexes all joined, and one more for each part standing alone and each hole left in the middle.
+ */
+export function regionBorders(g, hexes) {
+	const within = new Set(hexes.map(hexKey));
+	// Corners stand whole halves of a radius along one way and of a hex's height along the other, so counted in
+	// those, one corner worked out from two hexes comes to the same place.
+	const [across, down] = g.columns === false ? [g.size, g.radius] : [g.radius, g.size];
+	const at = ({ x, y }) => `${Math.round((2 * x) / across)},${Math.round((2 * y) / down)}`;
+	// Each hex's corners go round the same way, so where two edges of the border meet, one leads into the
+	// other. Only three hexes meet at a corner, so no more than one leads out of it.
+	const edges = new Map();
+	for (const hex of hexes) {
+		const corners = hexVertices(g, hex);
+		for (let direction = 0; direction < 6; direction++) {
+			const next = neighbour(g, hex, direction);
+			if (next && within.has(hexKey(next))) continue;
+			edges.set(at(corners[direction]), { from: corners[direction], to: at(corners[(direction + 1) % 6]) });
+		}
+	}
+	const borders = [];
+	while (edges.size) {
+		const border = [];
+		let [key] = edges.keys();
+		while (edges.has(key)) {
+			const { from, to } = edges.get(key);
+			edges.delete(key);
+			border.push(from);
+			key = to;
+		}
+		borders.push(border);
+	}
+	return borders;
+}
+
+/**
  * The hex a point falls in.
  * @param {object} g
  * @param {{x: number, y: number}} point

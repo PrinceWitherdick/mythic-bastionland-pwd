@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { realmGeometry } from "../../module/rules/realm-geometry.js";
+import { hexKey, realmGeometry } from "../../module/rules/realm-geometry.js";
 
 const solo = { kept: false };
 let journeyHexes = {};
@@ -7,7 +7,9 @@ let journeyHexes = {};
 vi.mock("../../module/actions/realm.js", () => ({
 	isRealmScene: (scene) => Boolean(scene?.realm),
 	expansionUnderWay: (scene) => scene?.expanding ?? null,
-	sceneGeometry: () => realmGeometry({ cols: 3, rows: 3 })
+	sceneGeometry: () => realmGeometry({ cols: 3, rows: 3 }),
+	getRealm: (scene) => ({ realm: scene.whole }),
+	hexHiddenByHand: (scene, { col, row }) => ({ holding: scene.hidden === `${col}.${row}` })
 }));
 vi.mock("../../module/actions/solo.js", () => ({ secretsKeptOn: () => solo.kept }));
 vi.mock("../../module/actions/journey.js", () => ({ getJourney: () => ({ hexes: journeyHexes }) }));
@@ -24,6 +26,7 @@ const {
 	liftRealmFogBy,
 	realmFogLook,
 	realmFogOn,
+	realmSeen,
 	setRealmFogOptions,
 	toggleRealmFogAt,
 	veilAllRealmFog
@@ -78,6 +81,23 @@ describe("getRealmFog and realmFogOn", () => {
 		expect(realmFogOn(realmScene(undefined))).toBe(false);
 		expect(getRealmFog({ realm: false, getFlag: () => ({ on: true }) }).on).toBe(false);
 		expect(realmFogOn(realmScene({ on: true }))).toBe(true);
+	});
+});
+
+describe("realmSeen", () => {
+	const [west, east] = [{ id: "west", hex: { col: 1, row: 1 } }, { id: "east", hex: { col: 3, row: 3 } }];
+	const seen = (more) => realmSeen(Object.assign(realmScene(more.fog), { whole: { cols: 3, holdings: [west, east] }, ...more })).holdings.map(({ id }) => id);
+
+	it("leaves out the Holdings the fog or the Referee's hand keeps from a player, and none from the Referee", () => {
+		const hidden = `${east.hex.col}.${east.hex.row}`;
+		journeyHexes = { [hexKey(west.hex)]: visited(1) };
+		expect(seen({ hidden })).toEqual(["west", "east"]);
+		game.user.isGM = false;
+		expect(seen({})).toEqual(["west", "east"]);
+		expect(seen({ hidden })).toEqual(["west"]);
+		expect(seen({ fog: { on: true } })).toEqual(["west"]);
+		// Unless the Realm's Holdings show through it.
+		expect(seen({ fog: { on: true, holdings: true } })).toEqual(["west", "east"]);
 	});
 });
 

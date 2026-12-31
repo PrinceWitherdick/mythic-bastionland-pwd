@@ -654,21 +654,12 @@ describe("centring the letters", () => {
 	});
 
 	/*
-	 * The Domain's Landmarks, the Realm Appearance's arms tick and the Toolkit's
-	 * "isn't on this Realm's map" button were measured offline (bullets.mjs,
-	 * probe-radio-rows.mjs, probe-left-off.mjs: ≤0.8px at 1×, 1.25× and 1.5×,
-	 * 2026-10-29) as they are drawn: the browser's own disc beside IM Fell, the
-	 * shared tick row, and the banner's shared fact button. None may move its
-	 * words off what was measured.
+	 * The Realm Appearance's arms tick and the Toolkit's "isn't on this Realm's
+	 * map" button were measured offline (probe-radio-rows.mjs, probe-left-off.mjs:
+	 * ≤0.8px at 1×, 1.25× and 1.5×, 2026-10-29) as they are drawn: the shared tick
+	 * row, and the banner's shared fact button. Neither may move its words off
+	 * what was measured.
 	 */
-	it("keeps the Domain's Landmarks on the browser's own disc, down a column", () => {
-		const list = rule("mythic-bastionland.css", ".bastionland-domain__landmarks");
-		expect(list["list-style"]).toBe("disc");
-		expect(list.display).toBeUndefined();
-		const drawn = rules.filter(({ selectors }) => selectors.some((selector) => selector.includes("bastionland-domain__landmarks") && /::?(before|after|marker)/.test(selector)));
-		expect(drawn.map(({ selectors }) => selectors.join(", "))).toEqual([]);
-	});
-
 	it.each([
 		".bastionland-realm-appearance__arms",
 		".bastionland-gm-toolkit__fact--quiet",

@@ -29,6 +29,7 @@ A cheat sheet of the things you would never find by looking: keys, things you ca
 ## Chat cards
 
 - **`Shift`-click Apply Damage** on an Attack card to open the **Take Damage** window for each target, instead of taking the Damage as the card has it. [More](Running-Combat)
+- **Hover a Holding** on the Realm map to see the borders of the land it rules, in the main colour of its ruler's arms. [More](Domains-and-Courts#its-borders-on-the-realm-map)
 - **Hover a hex chip** on a card, such as a Wilderness Roll's, to ring that hex in green on the map. [More](Exploring-the-Wilderness)
 - **Click a hex chip** to take your own map to that Realm and hex. Nobody else's view moves. [More](Exploring-the-Wilderness)
 - **Click a page number** such as "(p16)" or "page 151" to open the rulebook there. [More](The-Rulebook-Reader#page-links)

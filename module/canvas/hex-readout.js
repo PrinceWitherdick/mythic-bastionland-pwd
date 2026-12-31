@@ -15,6 +15,7 @@ import { followMap, hotbarFloor, mapOnScreen, panelScreen } from "../apps/map-sc
 import { SYSTEM_ID } from "../system-id.js";
 import { landmarkLabelKey } from "../rules/landmarks.js";
 import { hexNumbering, hexPointWords } from "../rules/hex-numbers.js";
+import { watchPointer } from "./map-pointer.js";
 
 /** World setting: whether the readout leads with the hex's column and row, for everyone at the table. */
 const COORDINATES_SETTING = "hexCoordinates";
@@ -28,8 +29,8 @@ let chip = null;
 /** What the chip last showed, so moving within a hex doesn't redraw it. */
 let shown = null;
 
-/** Whether the pointer is over the canvas, where there may be a hex to name. */
-let pointer = false;
+/** The pointer over the canvas, where there may be a hex to name. */
+const pointer = watchPointer(() => updateHexReadout());
 
 /** The chip's size, measured when its words change, so following the map doesn't lay the page out every frame. */
 let size = null;
@@ -45,17 +46,6 @@ const NOTE_LENGTH = 140;
 
 /** How far below the map's foot the chip stands, and how far it keeps from the hotbar. */
 const GAP = 12;
-
-const onPointerMove = () => {
-	pointer = true;
-	updateHexReadout();
-};
-
-/** Off the map, such as onto the sidebar or a window, there's no hex to name. */
-const onPointerLeave = () => {
-	pointer = false;
-	updateHexReadout();
-};
 
 /**
  * Where the readout stands: centred under the map's foot, or under Finish
@@ -209,21 +199,18 @@ export function attachHexReadout() {
 	chip.className = "bastionland-hex-readout";
 	chip.hidden = true;
 	document.body.append(chip);
-	canvas.stage.on("pointermove", onPointerMove);
-	canvas.app?.view?.addEventListener("pointerleave", onPointerLeave);
+	pointer.attach();
 	unfollow = followMap(placeChip);
 }
 
 /** Take the readout down, as the canvas goes. */
 export function detachHexReadout() {
-	canvas?.stage?.off("pointermove", onPointerMove);
-	canvas?.app?.view?.removeEventListener("pointerleave", onPointerLeave);
+	pointer.detach();
 	unfollow?.();
 	unfollow = null;
 	chip?.remove();
 	chip = null;
 	shown = null;
-	pointer = false;
 	size = null;
 }
 
@@ -237,7 +224,7 @@ export function updateHexReadout({ force = false } = {}) {
 	const scene = canvas.scene;
 	const entry = getRealm(scene);
 	const g = entry && sceneGeometry(scene);
-	const hex = g && pointer && readoutShown ? hexAt(g, canvas.mousePosition) : null;
+	const hex = g && pointer.over() && readoutShown ? hexAt(g, canvas.mousePosition) : null;
 	if (!hex) {
 		// Every pointer move off the hexes comes here: hiding it again would style it again.
 		if (!chip.hidden) chip.hidden = true;

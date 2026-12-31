@@ -4,7 +4,7 @@ import { wallNow } from "../server-now.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { hexFlagEditor } from "./hex-flags.js";
 import { getJourney } from "./journey.js";
-import { isRealmScene, sceneGeometry } from "./realm.js";
+import { getRealm, hexHiddenByHand, isRealmScene, sceneGeometry } from "./realm.js";
 import { secretsKeptOn } from "./solo.js";
 
 /**
@@ -176,6 +176,20 @@ export const foggedForMe = (scene) => (realmFogLook(scene) === "full" ? foggedFo
  *   none where the Realm's Holdings show through it. Not to be changed.
  */
 export const holdingsFoggedForMe = (scene) => (realmFogHoldingsShow(scene) ? NONE : foggedForMe(scene));
+
+/**
+ * The Realm with only the Holdings this client can see: none the fog or the
+ * Referee's hand hides. What a Holding rules, worked out from it, gives no
+ * other away by where it stops.
+ * @param {Scene} scene A Realm Scene.
+ * @returns {object}
+ */
+export function realmSeen(scene) {
+	const { realm } = getRealm(scene);
+	const fogged = holdingsFoggedForMe(scene);
+	const seen = ({ hex }) => !fogged.has(hexKey(hex)) && (game.user.isGM || !hexHiddenByHand(scene, hex).holding);
+	return { ...realm, holdings: realm.holdings.filter(seen) };
+}
 
 /**
  * @param {Scene|null|undefined} scene

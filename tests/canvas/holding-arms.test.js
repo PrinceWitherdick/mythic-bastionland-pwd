@@ -115,9 +115,11 @@ vi.mock("../../module/actions/realm.js", () => ({
 vi.mock("../../module/actions/realm-fog.js", () => ({ holdingsFoggedForMe: () => (fog.on && fog.holdings ? new Set() : fogged) }));
 vi.mock("../../module/actions/homecoming.js", () => ({ realmHoldings: () => [] }));
 vi.mock("../../module/actions/dominion.js", () => ({ worldDomains: () => domains }));
-vi.mock("../../module/actions/domain-arms.js", () => ({ domainArmsView: (domain) => domain.shown, knightChangesArms: () => false }));
+vi.mock("../../module/actions/domain-arms.js", () => ({ domainArmsView: (domain) => domain.shown, knightChangesArms: () => true }));
+const updateHoldingBorders = vi.fn();
+vi.mock("../../module/canvas/holding-borders.js", () => ({ updateHoldingBorders: (...args) => updateHoldingBorders(...args) }));
 
-const { drawHoldingArms } = await import("../../module/canvas/holding-arms.js");
+const { drawHoldingArms, registerHoldingArmsHooks } = await import("../../module/canvas/holding-arms.js");
 
 /** A Realm Tile of a kind, 80 pixels square, placed by its middle: its icon spans 100 to 180 each way. */
 const tile = (id, kind, more = {}) => ({ id, x: 140, y: 140, width: 80, height: 80, alpha: 1, hidden: false, flags: { [SYSTEM_ID]: { [REALM_FLAG]: { kind } } }, ...more });
@@ -307,5 +309,20 @@ describe("drawHoldingArms", () => {
 		loads.shift().resolve(null);
 		await drawn;
 		expect(layer()?.children ?? []).toHaveLength(0);
+	});
+});
+
+describe("a Knight's arms or a Domain's Holding changed", () => {
+	it("draws the borders of the Holding pointed at again too", () => {
+		const hooks = {};
+		globalThis.Hooks = { on: (name, listener) => { hooks[name] = listener; } };
+		foundry.utils = { debounce: (run) => run, hasProperty: (changes, path) => path in changes };
+		canvas.ready = false;
+		registerHoldingArmsHooks();
+		hooks.updateActor({ type: "npc" }, { "system.heraldry": "new.webp" });
+		expect(updateHoldingBorders).not.toHaveBeenCalled();
+		hooks.updateActor({ type: "knight" }, { "system.heraldry": "new.webp" });
+		hooks.updateActor({ type: "domain" }, { "system.ruler": "Sir C" });
+		expect(updateHoldingBorders.mock.calls).toEqual([[{ force: true }], [{ force: true }]]);
 	});
 });

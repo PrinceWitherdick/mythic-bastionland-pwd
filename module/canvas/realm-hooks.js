@@ -42,7 +42,8 @@ import { allowRealmMove } from "./realm-move.js";
 import { forgetHexArrivals, offerWaitingArrival, registerHexPrompt } from "./hex-prompt.js";
 import { attachHexReadout, detachHexReadout, registerHexReadoutSetting, updateHexReadout } from "./hex-readout.js";
 import { drawSightedMarks } from "./sighted-marks.js";
-import { drawHoldingArms, drawHoldingArmsSoon, registerHoldingArmsHooks } from "./holding-arms.js";
+import { drawHoldingArms, drawHoldingMarksSoon, registerHoldingArmsHooks } from "./holding-arms.js";
+import { attachHoldingBorders, detachHoldingBorders } from "./holding-borders.js";
 import { clearRealmFog, drawRealmFog, refreshFoggedPlaceables } from "./realm-fog.js";
 import { registerTravelsClick } from "./travels-click.js";
 import { refreshTravelsButtons } from "./travels-controls.js";
@@ -103,8 +104,9 @@ function showChanges() {
 				canvas.realm?.constructor.refreshFogTool();
 			}
 			if (hiding || journey) drawVisitedMarks();
-			// The arms each Holding flies, which a Holding moved, hidden, faded, renamed or granted changes.
-			if (hiding) drawHoldingArmsSoon();
+			// The arms each Holding flies and the borders of the one pointed at, which a Holding moved, hidden,
+			// faded or renamed changes.
+			if (hiding) drawHoldingMarksSoon();
 		}
 	}
 	changedScenes.clear();
@@ -261,7 +263,7 @@ export function registerRealmHooks() {
 		// what the fog hides is refreshed here instead.
 		if (sceneId === canvas?.scene?.id && drawRealmFog()) {
 			refreshFoggedPlaceables();
-			drawHoldingArmsSoon();
+			drawHoldingMarksSoon();
 		}
 	});
 
@@ -274,6 +276,7 @@ export function registerRealmHooks() {
 	// `canvasReady` is what clears the rules away with the last Scene.
 	Hooks.on("canvasReady", () => {
 		attachHexReadout();
+		attachHoldingBorders();
 		drawRealmFog();
 		drawSightedMarks();
 		drawVisitedMarks();
@@ -298,6 +301,7 @@ export function registerRealmHooks() {
 	});
 	Hooks.on("canvasTearDown", () => {
 		detachHexReadout();
+		detachHoldingBorders();
 		clearRealmFog();
 		setTimeout(() => {
 			if (!isRealmScene(canvas?.scene)) {

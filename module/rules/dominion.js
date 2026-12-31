@@ -305,15 +305,13 @@ export function nearestHoldings(realm, g, hex) {
 
 /**
  * What a Holding rules beyond its walls (p20): the wilderness hexes nearer it
- * than any other Holding, and the Landmarks in them.
- * @param {{holdings: object[], landmarks: {hex: {col: number, row: number}}[]}} realm
+ * than any other Holding.
+ * @param {{holdings: object[]}} realm
  * @param {object} g
  * @param {string} holdingId The Holding's Tile id.
- * @returns {{hexes: {col: number, row: number}[], landmarks: object[]}} Empty for a Holding the Realm doesn't have.
+ * @returns {{col: number, row: number}[]} None for a Holding the Realm doesn't have.
  */
 export function holdingLands(realm, g, holdingId) {
 	const held = new Set(realm.holdings.map((holding) => hexKey(holding.hex)));
-	const hexes = allHexes(g).filter((hex) => !held.has(hexKey(hex)) && rulingHolding(realm, g, hex)?.id === holdingId);
-	const ruled = new Set(hexes.map(hexKey));
-	return { hexes, landmarks: realm.landmarks.filter((landmark) => ruled.has(hexKey(landmark.hex))) };
+	return allHexes(g).filter((hex) => !held.has(hexKey(hex)) && rulingHolding(realm, g, hex)?.id === holdingId);
 }

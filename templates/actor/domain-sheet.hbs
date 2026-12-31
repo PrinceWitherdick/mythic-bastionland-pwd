@@ -56,14 +56,7 @@
 							{{/each}}
 						</select>
 					</div>
-					{{#if lands}}
-					<p class="bastionland-hint bastionland-domain__lands">{{lands.line}}</p>
-					{{#if lands.landmarks.length}}
-					<ul class="bastionland-hint bastionland-domain__landmarks">
-						{{#each lands.landmarks}}<li>{{name}}{{#if kind}} – {{kind}}{{/if}}</li>{{/each}}
-					</ul>
-					{{/if}}
-					{{/if}}
+					{{#if lands}}<p class="bastionland-hint">{{lands}}</p>{{/if}}
 					{{!-- Rank alone grants no post, and a Knight holding one above it faces opposition (p6),
 					      until the Referee ticks their worthiness proven. --}}
 					{{#each unworthy}}

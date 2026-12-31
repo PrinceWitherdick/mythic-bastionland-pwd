@@ -10,6 +10,7 @@ import { isKnight } from "../rules/knight-types.js";
 import { realmFlag } from "../rules/realm-documents.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { marksLayer } from "./marks-layer.js";
+import { updateHoldingBorders } from "./holding-borders.js";
 import { drawShield } from "./shield-graphics.js";
 
 /**
@@ -126,11 +127,15 @@ const bearsArms = (actor) => actor?.type === "domain" || isKnight(actor);
 let drawSoon = null;
 
 /**
- * Draw the arms again shortly, so several changes at once, such as a Holding
- * granted with its Domain founded, or a look saved and its Scene redrawn, draw once.
+ * Draw the arms again shortly, and the borders of the Holding pointed at,
+ * which hang on the same Holdings, rulers and heraldry, so several changes at once, such as a Domain
+ * founded and given its ruler, or a look saved and its Scene redrawn, draw once.
  */
-export function drawHoldingArmsSoon() {
-	drawSoon ??= foundry.utils.debounce(drawHoldingArms, 50);
+export function drawHoldingMarksSoon() {
+	drawSoon ??= foundry.utils.debounce(() => {
+		drawHoldingArms();
+		updateHoldingBorders({ force: true });
+	}, 50);
 	drawSoon();
 }
 
@@ -139,16 +144,16 @@ export function registerHoldingArmsHooks() {
 	Hooks.on("updateActor", (actor, changes) => {
 		const touches = actor.type === "domain" ? DOMAIN_CHANGES.some((path) => foundry.utils.hasProperty(changes, path))
 			: isKnight(actor) && knightChangesArms(changes);
-		if (touches) drawHoldingArmsSoon();
+		if (touches) drawHoldingMarksSoon();
 	});
 	for (const name of ["createActor", "deleteActor"]) {
 		Hooks.on(name, (actor) => {
-			if (bearsArms(actor)) drawHoldingArmsSoon();
+			if (bearsArms(actor)) drawHoldingMarksSoon();
 		});
 	}
 	for (const name of [REALM_LOOK_HOOK, REALM_PREVIEW_HOOK]) {
 		Hooks.on(name, (sceneId) => {
-			if (sceneId && sceneId === canvas?.scene?.id) drawHoldingArmsSoon();
+			if (sceneId && sceneId === canvas?.scene?.id) drawHoldingMarksSoon();
 		});
 	}
 }

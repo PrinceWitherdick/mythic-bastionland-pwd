@@ -181,10 +181,6 @@ describe("rulingHolding and holdingLands", () => {
 		holdings: [
 			{ id: "west", hex: { col: 1, row: 1 } },
 			{ id: "east", hex: { col: 7, row: 1 }, seat: true }
-		],
-		landmarks: [
-			{ type: "ruin", hex: { col: 2, row: 1 } },
-			{ type: "sanctum", hex: { col: 4, row: 1 } }
 		]
 	};
 
@@ -201,13 +197,9 @@ describe("rulingHolding and holdingLands", () => {
 		expect(nearestHoldings({ holdings: [] }, g, { col: 4, row: 1 })).toEqual([]);
 	});
 
-	it("gives a Holding the wilderness nearer it than any other, without the Holdings' own hexes, and the Landmarks there", () => {
-		const west = holdingLands(realm, g, "west");
-		expect(west.hexes).toEqual([{ col: 2, row: 1 }, { col: 3, row: 1 }]);
-		expect(west.landmarks.map(({ type }) => type)).toEqual(["ruin"]);
-		const east = holdingLands(realm, g, "east");
-		expect(east.hexes).toHaveLength(3);
-		expect(east.landmarks.map(({ type }) => type)).toEqual(["sanctum"]);
-		expect(holdingLands(realm, g, "nowhere")).toEqual({ hexes: [], landmarks: [] });
+	it("gives a Holding the wilderness nearer it than any other, without the Holdings' own hexes", () => {
+		expect(holdingLands(realm, g, "west")).toEqual([{ col: 2, row: 1 }, { col: 3, row: 1 }]);
+		expect(holdingLands(realm, g, "east")).toHaveLength(3);
+		expect(holdingLands(realm, g, "nowhere")).toEqual([]);
 	});
 });

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { realmGeometry } from "../../module/rules/realm-geometry.js";
 
 /** What the next dialog answers, and every dialog asked. */
 let answer;
@@ -24,13 +25,15 @@ vi.mock("../../module/actions/company.js", () => ({
 vi.mock("../../module/actions/journey.js", () => ({ COMPANY_MOVED_HOOK: "mythic-bastionland.companyMoved", realmKnownToPlayers: (scene) => !scene?.unshown }));
 vi.mock("../../module/actions/realm.js", () => ({
 	isRealmScene: (scene) => Boolean(scene?.realm),
-	sceneGeometry: () => ({}),
+	sceneGeometry: () => realmGeometry({ cols: 5, rows: 1 }),
 	getRealm: (scene) => ({ realm: scene.realm })
 }));
+let unseen;
+vi.mock("../../module/actions/realm-fog.js", () => ({ realmSeen: ({ realm }) => ({ ...realm, holdings: realm.holdings.filter(({ id }) => id !== unseen) }) }));
 // A point is the hex it names.
 vi.mock("../../module/rules/realm-geometry.js", async (importOriginal) => ({ ...(await importOriginal()), hexAt: (_g, point) => point, tokenHex: (_g, token) => token.getCenterPoint() }));
 
-const { FOUNDED_OPTION, holdingChoices, holdingOptions, markLongAbsences, oneDomainPerHolding, registerHomecoming, seatFollowsCrown, seatWithHolding, welcomeHome } = await import("../../module/actions/homecoming.js");
+const { FOUNDED_OPTION, domainLands, holdingChoices, holdingOptions, markLongAbsences, oneDomainPerHolding, registerHomecoming, seatFollowsCrown, seatWithHolding, welcomeHome } = await import("../../module/actions/homecoming.js");
 const { crisisRoll } = await import("../../module/actions/dominion.js");
 const { SYSTEM_ID } = await import("../../module/system-id.js");
 
@@ -59,6 +62,7 @@ const eve = { type: "knight", name: "Eve", hasPlayerOwner: true, system: { domai
 beforeEach(() => {
 	answer = "roll";
 	asked = [];
+	unseen = null;
 	companyAt = { s1: { col: 6, row: 6 } };
 	vi.mocked(crisisRoll).mockClear();
 	globalThis.game = {
@@ -89,6 +93,22 @@ describe("markLongAbsences", () => {
 		const nowhere = Object.assign(makeDomain(), { name: "Nowhere" });
 		game.actors.push(npcRuled, nowhere);
 		expect(await markLongAbsences()).toEqual([]);
+	});
+});
+
+describe("domainLands", () => {
+	const wide = { id: "s2", realm: { holdings: [{ id: "west", hex: { col: 1, row: 1 } }, { id: "east", hex: { col: 5, row: 1 } }] } };
+	const realms = [{ sceneId: "s2", holdings: wide.realm.holdings }];
+	const count = (line) => JSON.parse(line.slice(line.indexOf("{"))).count;
+
+	it("counts only from the Holdings this client can see, so a hidden one isn't given away", () => {
+		game.scenes.get = () => wide;
+		const domain = makeDomain({ holding: "Scene.s2.Tile.west" });
+		const all = count(domainLands(domain, realms));
+		unseen = "east";
+		expect(count(domainLands(domain, realms))).toBeGreaterThan(all);
+		unseen = "west";
+		expect(domainLands(domain, realms)).toBeNull();
 	});
 });
 

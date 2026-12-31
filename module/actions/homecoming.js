@@ -4,20 +4,18 @@ import { t } from "../chat/cards.js";
 import { awayFromHome, cameHome, findDomainHolding, holdingLands, holdingRef, holdingRulers, isVacant, parseHoldingRef, rulingKnightOf } from "../rules/dominion.js";
 import { courtKnight, courtMembers } from "../rules/court.js";
 import { isCompanyKnight } from "../rules/knight-types.js";
-import { soloRealm } from "../rules/solo.js";
-import { realmKnown } from "./solo.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { escapeHTML } from "../rules/text.js";
 import { crisisRoll, worldDomains } from "./dominion.js";
 import { findCompany } from "./wilderness.js";
 import { hexesReached } from "./held-back.js";
 import { COMPANY_MOVED_HOOK, realmKnownToPlayers } from "./journey.js";
-import { getRealm, hexHiddenByHand, isRealmScene, sceneGeometry } from "./realm.js";
-import { OWN_LANDMARK, REALM_FLAG, TERRAIN, holdingName, terrainAt } from "../rules/realm.js";
+import { getRealm, isRealmScene, sceneGeometry } from "./realm.js";
+import { realmSeen } from "./realm-fog.js";
+import { REALM_FLAG, holdingName } from "../rules/realm.js";
 import { realmFlag } from "../rules/realm-documents.js";
 import { isPractice } from "../rules/tutorial.js";
 import { inCompany, worldKnights } from "./knights.js";
-import { landmarkName } from "../rules/landmarks.js";
 import { hexNumbering, hexPointWords } from "../rules/hex-numbers.js";
 
 /**
@@ -58,31 +56,19 @@ export function holdingChoices(domain, realms = realmHoldings()) {
 }
 
 /**
- * The lands a Domain rules beyond its Holding's walls (p20): how many hexes of
- * wilderness, and the Landmarks in them this user knows of. A player knows of
- * a Landmark once it's revealed; a Referee playing alone, once it's found.
+ * The lands a Domain rules beyond its Holding's walls (p20), counted from the
+ * Holdings this client can see, as the map's borders are drawn.
  * @param {Actor} domain
  * @param {import("../rules/dominion.js").RealmHoldings[]} [realms]
- * @returns {{line: string, landmarks: {name: string, kind: string}[]}|null} Its line on the sheet and the
- *   Landmarks listed under it, each with its kind and its hex's terrain, or null for a Domain ruling no Holding on a map.
+ * @returns {string|null} Its line on the sheet, saying how many hexes of wilderness, or null for a Domain ruling no
+ *   Holding this client can see on a map. Which hexes they are, the map shows (canvas/holding-borders.js).
  */
 export function domainLands(domain, realms = realmHoldings()) {
 	const found = domainHolding(domain, realms);
-	const realm = found ? getRealm(found.scene)?.realm : null;
-	if (!realm || !found.holding.id) return null;
-	const known = game.user.isGM ? realmKnown(realm, found.scene) : soloRealm(realm);
-	const g = sceneGeometry(found.scene);
-	const { hexes, landmarks: inLands } = holdingLands(known, g, found.holding.id);
-	const landmarks = inLands.map((landmark) => {
-		// A Landmark with no name of its own is already called by its kind, so the kind isn't said twice,
-		// and the Referee's own marker has no kind worth saying.
-		const type = landmark.name && landmark.type !== OWN_LANDMARK ? t(`realm.landmarks.${landmark.type}`) : null;
-		// Terrain the Referee has hidden on the map stays hidden from players here too.
-		const terrain = terrainAt(realm, g, landmark.hex);
-		const shown = terrain && (game.user.isGM || !hexHiddenByHand(found.scene, landmark.hex).terrain);
-		return { name: landmarkName(landmark, t), kind: [type, shown ? t(`realm.terrain.${TERRAIN[terrain - 1]}`) : null].filter(Boolean).join(", ") };
-	});
-	return { line: t(landmarks.length ? "domain.lands.withLandmarks" : "domain.lands.line", { count: hexes.length }), landmarks };
+	if (!found?.holding.id) return null;
+	const realm = realmSeen(found.scene);
+	if (!realm.holdings.some(({ id }) => id === found.holding.id)) return null;
+	return t("domain.lands", { count: holdingLands(realm, sceneGeometry(found.scene), found.holding.id).length });
 }
 
 /**

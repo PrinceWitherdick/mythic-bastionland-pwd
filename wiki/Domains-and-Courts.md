@@ -57,6 +57,14 @@ A Holding a Domain rules flies that Domain's arms on the Realm map, as a small s
 - The shield fades with the **Holdings and Seats** slider, and redraws by itself when a Holding changes hands, a Knight repaints their arms, or the Domain's choice changes.
 - Turn them off for one Realm with the **Rulers' arms on Holdings** tick in [Realm Appearance](Realm-Appearance-and-Skins#icons-and-hex-lines).
 
+### Its borders on the Realm map
+
+Point at a Holding on the Realm map to see the borders of the land it rules: its own hex, and every wilderness hex nearer to it than to any other Holding (p20). A hex as near to two Holdings is counted with the Seat of Power if either is one.
+
+- **The colour** is the one used most in the arms of the Knight ruling it. A Holding with no ruling Knight, or whose ruler has painted no arms, has its borders in plain ink.
+- **Everyone sees them**, for the Holdings they can see. A Holding you've hidden from the players, or one the [Fog of War](Painting-and-Editing-the-Realm#fog-of-war) hides from them, shows them no borders and isn't counted in anyone else's.
+- They go when the pointer leaves the hex, and stay away while you paint the Realm.
+
 ## Rule page
 
 ### Lordship
@@ -65,7 +73,7 @@ A Holding a Domain rules flies that Domain's arms on the Realm map, as a small s
 - **Successor**: whom the ruler names to follow them. Left blank, its placeholder shows the ruling Knight's own named successor from their sheet, and that is who Pass On offers.
 - **Holding**: which Holding on the Realm map this Domain rules. Until one is picked, a Holding with the Domain's exact name counts, and the blank option says so. A Holding is ruled by one Domain: picking one another Domain rules takes it from that Domain.
 
-Under these, a line says how many wilderness hexes the Holding's rule reaches (those nearer it than any other Holding) and names any Landmarks in them you know of. A warning line appears for any Knight holding a post here (ruler, Council seat or place at Court) that their Rank isn't worthy of yet. Under each, the Referee has a **Worthiness proven** tick: tick it once that Knight has proven themselves, and the line says so instead of warning.
+Under these, a line says how many wilderness hexes the Holding's rule reaches (those nearer it than any other Holding). To see which they are, [point at the Holding on the Realm map](#its-borders-on-the-realm-map). A warning line appears for any Knight holding a post here (ruler, Council seat or place at Court) that their Rank isn't worthy of yet. Under each, the Referee has a **Worthiness proven** tick: tick it once that Knight has proven themselves, and the line says so instead of warning.
 
 ### Authority: Warbands
 

@@ -29,6 +29,7 @@ import {
 	parseEdgeKey,
 	parseHexKey,
 	realmGeometry,
+	regionBorders,
 	tokenHex
 } from "../../module/rules/realm-geometry.js";
 
@@ -306,6 +307,30 @@ const FOUNDRY_GRIDS = Object.freeze({
 	oddColumns: { columns: true, even: false },
 	evenRows: { columns: false, even: true },
 	oddRows: { columns: false, even: false }
+});
+
+describe("regionBorders", () => {
+	it.each(LAID)("goes once round hexes that touch, whatever the layout (%s)", (_name, laid) => {
+		const home = { col: 3, row: 3 };
+		expect(regionBorders(laid, [home]).map((border) => border.length)).toEqual([6]);
+		const seven = [home, ...neighbours(laid, home).map(({ hex }) => hex)];
+		expect(regionBorders(laid, seven).map((border) => border.length)).toEqual([18]);
+		// Every hex: round the Realm's own edge, in one line.
+		expect(regionBorders(laid, allHexes(laid))).toHaveLength(1);
+	});
+
+	it("closes corners that fall on half pixels", () => {
+		const odd = realmGeometry({ size: 161 });
+		expect(regionBorders(odd, allHexes(odd))).toHaveLength(1);
+	});
+
+	it("goes round a hole left in the middle, and each part standing alone", () => {
+		const home = { col: 3, row: 3 };
+		const ring = neighbours(g, home).map(({ hex }) => hex);
+		expect(regionBorders(g, ring).map((border) => border.length).sort((a, b) => a - b)).toEqual([6, 18]);
+		expect(regionBorders(g, [{ col: 1, row: 1 }, { col: 9, row: 9 }])).toHaveLength(2);
+		expect(regionBorders(g, [])).toEqual([]);
+	});
 });
 
 describe.runIf(existsSync(hexagonal))("against Foundry's hex grids", () => {
