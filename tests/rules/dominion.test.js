@@ -151,22 +151,23 @@ describe("the Domain's arms", () => {
 	});
 
 	it("shows its ruler's arms by default", () => {
-		expect(domainArms({ arms: "ruler", img: "x.webp" }, { ruler: tal, knight: ash })).toEqual({ heraldry: tal.system.heraldry, bearer: "Tal" });
+		expect(domainArms({ arms: "ruler", img: "x.webp" }, { ruler: tal, knight: ash })).toEqual({ heraldry: tal.system.heraldry, shape: "", bearer: "Tal" });
 	});
 
 	it("shows another Knight's arms, or the ruler's when that Knight is gone", () => {
-		expect(domainArms({ arms: "knight", img: "" }, { ruler: tal, knight: ash })).toEqual({ heraldry: ash.system.heraldry, bearer: "Ash" });
-		expect(domainArms({ arms: "knight", img: "" }, { ruler: tal, knight: null })).toEqual({ heraldry: tal.system.heraldry, bearer: "Tal" });
+		expect(domainArms({ arms: "knight", img: "" }, { ruler: tal, knight: ash })).toEqual({ heraldry: ash.system.heraldry, shape: "", bearer: "Ash" });
+		expect(domainArms({ arms: "knight", img: "" }, { ruler: tal, knight: null })).toEqual({ heraldry: tal.system.heraldry, shape: "", bearer: "Tal" });
 	});
 
 	it("shows its picture, or the ruler's arms when it has none", () => {
 		expect(domainArms({ arms: "picture", img: "hall.webp" }, { ruler: tal })).toEqual({ picture: "hall.webp" });
-		expect(domainArms({ arms: "picture", img: "" }, { ruler: tal })).toEqual({ heraldry: tal.system.heraldry, bearer: "Tal" });
+		expect(domainArms({ arms: "picture", img: "" }, { ruler: tal })).toEqual({ heraldry: tal.system.heraldry, shape: "", bearer: "Tal" });
 	});
 
 	it("shows a blank shield with nobody to bear arms, or a ruler yet to paint them", () => {
-		expect(domainArms({ arms: "ruler", img: "" })).toEqual({ heraldry: "", bearer: "" });
-		expect(domainArms({ arms: "ruler", img: "" }, { ruler: knight("Bran") })).toEqual({ heraldry: "", bearer: "Bran" });
+		expect(domainArms({ arms: "ruler", img: "" })).toEqual({ heraldry: "", shape: "", bearer: "" });
+		expect(domainArms({ arms: "ruler", img: "" }, { ruler: { name: "Bran", system: { heraldry: "b.webp", heraldryShape: "kite" } } }).shape).toBe("kite");
+		expect(domainArms({ arms: "ruler", img: "" }, { ruler: knight("Bran") })).toEqual({ heraldry: "", shape: "", bearer: "Bran" });
 	});
 
 	it("keeps to its three choices", () => {

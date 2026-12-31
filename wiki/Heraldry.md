@@ -11,9 +11,17 @@ Every Knight and Squire has a shield in the top right of their sheet, and you pa
 The window has three parts:
 
 - **Along the top**: the tools (**Brush**, **Line**, **Fill**, **Eraser**, **Eyedropper**), then Undo, Redo and **Clear the shield**.
-- **In the middle**: the shield, with **Add a charge**, **Randomize** and the **Layers** list under it.
-- **Down the right**: the **Tinctures**, **Other colour**, **Recent colours**, **Divide the shield** and **Brush size**. This side changes to the charge gallery, the arms controls or the picture controls when you are working on one of those.
+- **In the middle**: the shield, with **Shield shape**, **Add a charge**, **Randomize** and the **Layers** list under it.
+- **Down the right**: the **Tinctures**, **Other colour**, **Recent colours**, **Divide the shield** and **Brush size**. This side changes to the shield shapes, the charge gallery, the arms controls or the picture controls when you are working on one of those.
 - **Along the bottom**: **Browse files**, **Download** and **Save**.
+
+## The shield's shape
+
+**Click Shield shape** to pick from twenty: the classic shield every Knight starts with, the heater, the Norman kite, the jouster's targe, the Hungarian horseman's shield, the round shield, the bronze Battersea shield of Iron Age Britain and more. Hover one to see when it was borne. The shapes stay open, so you can try one after another. **Click Back** or press `Esc` when you're done.
+
+- Charges, divisions and random arms fit themselves to the new shape. A picture stays where it was.
+- Paint done by hand stays where it was too, so a wider shape may show bare corners to fill in. This happens most with arms painted before shapes were added.
+- The shape is saved with the Knight and shows wherever their arms do: their sheet, their Token, their Domain, the Holdings they rule on the Realm map, and a Squire wearing their arms.
 
 ## Painting by hand
 

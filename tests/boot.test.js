@@ -800,6 +800,7 @@ describe("KnightModel", () => {
 	it("keeps painted heraldry as text that starts blank", () => {
 		const schema = CONFIG.Actor.dataModels.knight.defineSchema();
 		expect(schema.heraldry.options).toMatchObject({ blank: true, initial: "" });
+		expect(schema.heraldryShape.options).toMatchObject({ blank: true, initial: "" });
 	});
 
 	it("caps Virtues at 19 in the schema", () => {

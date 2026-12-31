@@ -65,11 +65,14 @@ class FakeBaseTexture {
 function fakeCanvas() {
 	const calls = [];
 	const context = new Proxy({}, {
-		get: (target, name) => (name in target ? target[name] : (...args) => calls.push([name, ...args, ...(name === "fill" ? [target.fillStyle] : [])])),
+		get: (target, name) => (name in target ? target[name] : (...args) => calls.push([name, ...args, ...(["fill", "fillRect"].includes(name) ? [target.fillStyle] : [])])),
 		set: (target, name, value) => { target[name] = value; return true; }
 	});
 	return { width: 0, height: 0, calls, getContext: () => context };
 }
+
+/** The clear pixels across a painted shield, both sides together. */
+const CLEAR = 4;
 
 /** Each picture's load, held back until a test lets it go. */
 let loads;
@@ -156,14 +159,16 @@ describe("drawHoldingArms", () => {
 		expect(layer().children).toHaveLength(1);
 		const [shield] = layer().children;
 		const [sprite] = shield.children;
-		// Painted once, smoothly, in a 2D canvas: its ink, then the arms cut to the field.
+		// Painted once, smoothly, in a 2D canvas: the arms, a ring of ink over them, then the whole shield cut out.
 		const { source, options } = sprite.texture.baseTexture;
 		expect(options).toEqual({ mipmap: "no mipmap", scaleMode: "linear" });
 		const names = source.calls.map(([name]) => name);
-		expect(names.indexOf("clip")).toBeGreaterThan(names.indexOf("fill"));
+		// Clipping the arms to the field lost the ink beside it on some graphics cards.
+		expect(names).not.toContain("clip");
 		const image = source.calls.find(([name]) => name === "drawImage");
 		expect(image[1]).toBe("image:arms.webp");
-		expect(names.indexOf("drawImage")).toBeGreaterThan(names.indexOf("clip"));
+		expect(names.slice(names.indexOf("drawImage"))).toEqual(["drawImage", "fill", "fill"]);
+		expect(source.getContext().globalCompositeOperation).toBe("destination-in");
 	});
 
 	it("lays paper under the arms, so what they leave unpainted isn't the border's ink", async () => {
@@ -172,10 +177,10 @@ describe("drawHoldingArms", () => {
 		await drawn;
 		const { calls } = layer().children[0].children[0].texture.baseTexture.source;
 		const names = calls.map(([name]) => name);
-		const paper = names.lastIndexOf("fill");
-		expect(calls.filter(([name]) => name === "fill").map((call) => call.at(-1))).toEqual([INK, PAGE_PAPER]);
-		expect(paper).toBeGreaterThan(names.indexOf("clip"));
-		expect(paper).toBeLessThan(names.indexOf("drawImage"));
+		const ground = names.indexOf("fillRect");
+		expect(calls[ground].at(-1)).toBe(PAGE_PAPER);
+		expect(ground).toBeLessThan(names.indexOf("drawImage"));
+		expect(calls[names.indexOf("fill")].at(-1)).toBe(INK);
 	});
 
 	it("flies none in a hex the Fog of War hides, unless the Holdings show through it", async () => {
@@ -220,10 +225,10 @@ describe("drawHoldingArms", () => {
 		for (const zoom of [0.3, 0.5, 1]) {
 			const { width } = seenAt(zoom);
 			expect(width).toBeGreaterThanOrEqual(badge.width * zoom);
-			expect(width).toBeLessThan(badge.width * zoom * 1.42 + 1);
-			// Over only by the clear pixels each canvas rounds up to: the painting's, 3 to a Scene pixel, then its own.
+			expect(width).toBeLessThan(badge.width * zoom * 1.42 + CLEAR + 1);
+			// Over only by the clear pixels left round it, and those each canvas rounds up to: the painting's, 3 to a Scene pixel, then its own.
 			expect(sprite.width).toBeGreaterThanOrEqual(badge.width - 1e-6);
-			expect(sprite.width - badge.width).toBeLessThan(1 / zoom + 1 / 3);
+			expect(sprite.width - badge.width).toBeLessThan((CLEAR + 1) / zoom + 1 / 3);
 		}
 		// Each size is painted once, and close up it's the painting itself.
 		expect(seenAt(0.5)).toBe(seenAt(0.5));
@@ -240,10 +245,12 @@ describe("drawHoldingArms", () => {
 		await drawn;
 		const [sprite] = layer().children[0].children;
 		const badge = holdingArmsBadge({ x: 100, y: 100, width: 80, height: 80 });
-		expect([sprite.x, sprite.y]).toEqual([badge.outline.x, badge.outline.y]);
+		// Out by the clear pixels left round the shield, 3 to a Scene pixel, so the shield itself lies on the badge.
+		expect(sprite.x + CLEAR / 2 / 3).toBeCloseTo(badge.outline.x, 6);
+		expect(sprite.y + CLEAR / 2 / 3).toBeCloseTo(badge.outline.y, 6);
 		// As large as the badge, give or take the canvas rounding up to whole pixels.
-		expect(sprite.width).toBeCloseTo(badge.width, 0);
-		expect(sprite.height).toBeCloseTo(badge.height, 0);
+		expect(sprite.width - CLEAR / 3).toBeCloseTo(badge.width, 0);
+		expect(sprite.height - CLEAR / 3).toBeCloseTo(badge.height, 0);
 		// Hanging a little past the icon's right edge, not half an icon beyond it.
 		expect(sprite.x + sprite.width).toBeLessThan(220);
 		expect(sprite.y).toBeLessThan(120);

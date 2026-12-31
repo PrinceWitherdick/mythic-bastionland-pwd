@@ -9,7 +9,7 @@ import { channels, contrast, HEX_COLOR } from "./colour.js";
 export const SHIELD_WIDTH = 136;
 export const SHIELD_HEIGHT = 162;
 
-/** The field's outline. The painter keeps paint inside it, and the border's ring (SHIELD_CLIPS) starts at it. */
+/** The field's outline, in the first of the shapes a shield can be (rules/shield-shapes.js). */
 export const SHIELD_PATH = "M0 7 Q68 -5 136 7 V68 C136 112 104 142 68 162 C32 142 0 112 0 68 Z";
 
 /** The ink border round the field, drawn as a shield this much larger all round, in CSS pixels. */
@@ -18,46 +18,35 @@ export const SHIELD_BORDER = 4;
 /** The border's outer edge, a shield SHIELD_BORDER larger than the field on every side. */
 export const SHIELD_OUTLINE_PATH = "M0 8 Q72 -6 144 8 V72 C144 118 110 150 72 170 C34 150 0 118 0 72 Z";
 
-/** SHIELD_PATH moved SHIELD_BORDER in and down, where the field sits inside the outline. */
-export const SHIELD_FIELD_IN_OUTLINE_PATH = "M4 11 Q72 -1 140 11 V72 C140 116 108 146 72 166 C36 146 4 116 4 72 Z";
+/** The whole shield's size, border and all. */
+export const OUTLINE_WIDTH = SHIELD_WIDTH + SHIELD_BORDER * 2;
+export const OUTLINE_HEIGHT = SHIELD_HEIGHT + SHIELD_BORDER * 2;
 
 /**
- * The shield's clip paths by element id, each drawn to fit whatever box it
- * clips, so the sheet's shield and the painter's larger one share them.
- * The stylesheet clips with `clip-path: url(#id)`, and each path fills even-odd.
- *
- * The border is a ring laid over the painting rather than ink showing round a
- * field clipped to shape. Two clips' soft edges side by side left a pale seam
- * between the paint and the ink; one ring on top has nothing pale beneath it.
- */
-export const SHIELD_CLIPS = Object.freeze({
-	"bastionland-shield-outline": { path: SHIELD_OUTLINE_PATH, width: SHIELD_WIDTH + SHIELD_BORDER * 2, height: SHIELD_HEIGHT + SHIELD_BORDER * 2 },
-	"bastionland-shield-border": {
-		path: `${SHIELD_OUTLINE_PATH} ${SHIELD_FIELD_IN_OUTLINE_PATH}`,
-		width: SHIELD_WIDTH + SHIELD_BORDER * 2,
-		height: SHIELD_HEIGHT + SHIELD_BORDER * 2
-	}
-});
-
-/**
- * A path drawn in a box, scaled to run from 0 to 1 across and down it, as an
- * SVG clip path in `objectBoundingBox` units wants. Arcs aren't supported.
+ * A path with each of its numbers changed. Arcs aren't supported.
  * @param {string} path
- * @param {number} width
- * @param {number} height
+ * @param {(value: number, down: boolean) => number} change Handed each number, and whether it's a distance down rather than across.
  * @returns {string}
  */
-export function boundingBoxPath(path, width, height) {
-	const round = (value) => Math.round(value * 1e5) / 1e5;
+export function mapPath(path, change) {
 	return path.replace(/([MLHVCSQTZ])([^MLHVCSQTZ]*)/gi, (_match, command, args) => {
 		const upright = command.toUpperCase() === "V";
 		const level = command.toUpperCase() === "H";
 		const numbers = args.trim() ? args.trim().split(/[\s,]+/).map(Number) : [];
 		// Coordinates run in x, y pairs, except for a vertical or horizontal line's one.
-		const scaled = numbers.map((value, index) => round(value / (upright || (!level && index % 2 === 1) ? height : width)));
-		return `${[command, ...scaled].join(" ")} `;
+		return `${[command, ...numbers.map((value, index) => change(value, upright || (!level && index % 2 === 1)))].join(" ")} `;
 	}).trim();
 }
+
+/**
+ * A path drawn in a box, scaled to run from 0 to 1 across and down it, as an
+ * SVG clip path in `objectBoundingBox` units wants.
+ * @param {string} path
+ * @param {number} width
+ * @param {number} height
+ * @returns {string}
+ */
+export const boundingBoxPath = (path, width, height) => mapPath(path, (value, down) => Math.round((value / (down ? height : width)) * 1e5) / 1e5);
 
 /** Heraldry is painted and saved at this multiple of the sheet's size, so it stays sharp on high-density screens. */
 export const PAINT_SCALE = 3;
@@ -214,6 +203,17 @@ export function paintReached(pixels, reached, color) {
 	for (let index = 0; index < reached.length; index++) {
 		if (reached[index]) pixels.set(color, index * 4);
 	}
+}
+
+/**
+ * A fill that covers the whole shield covers what lies outside it too, so a
+ * shield filled in one colour stays whole when it's given a wider shape.
+ * @param {Uint8Array} reached From floodReach. Changed in place.
+ * @param {Uint8Array} inside 1 for each pixel on the shield.
+ * @returns {Uint8Array} `reached`.
+ */
+export function spillFill(reached, inside) {
+	return inside.every((on, index) => !on || reached[index]) ? reached.fill(1) : reached;
 }
 
 /**
@@ -419,6 +419,9 @@ export function snapLine(from, to, step = LINE_SNAP) {
  * bottom of the shield, so its middle to the eye is above half way.
  */
 export const FESS_POINT = 0.45;
+
+/** How large a charge arrives on the first shape of shield, as a multiple of the size that fits all of it inside the painting. */
+export const CHARGE_SCALE = 0.7;
 
 /**
  * @param {number} count

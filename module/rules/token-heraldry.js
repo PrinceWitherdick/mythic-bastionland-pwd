@@ -3,7 +3,7 @@
  * sheet, painted with their heraldry. Only the geometry lives here, so it can
  * be tested without a canvas.
  */
-import { PAINT_MARGIN, PAINTING_HEIGHT, PAINTING_WIDTH, SHIELD_BORDER, SHIELD_HEIGHT, SHIELD_WIDTH } from "./heraldry.js";
+import { OUTLINE_HEIGHT, OUTLINE_WIDTH, PAINT_MARGIN, PAINTING_HEIGHT, PAINTING_WIDTH, SHIELD_BORDER } from "./heraldry.js";
 
 /** The shield's height, as a share of the Token's shorter side. */
 export const BADGE_SHARE = 0.36;
@@ -24,11 +24,9 @@ export const BADGE_OVERHANG = 0.1;
  *   outline's and the field's paths start, and the painting's box.
  */
 export function heraldryBadge(art, side = Math.min(art.width, art.height), { share = BADGE_SHARE } = {}) {
-	const outlineWidth = SHIELD_WIDTH + SHIELD_BORDER * 2;
-	const outlineHeight = SHIELD_HEIGHT + SHIELD_BORDER * 2;
-	const scale = (side * share) / outlineHeight;
-	const overhang = outlineWidth * scale * BADGE_OVERHANG;
-	const outline = { x: art.x + art.width - outlineWidth * scale + overhang, y: art.y - overhang };
+	const scale = (side * share) / OUTLINE_HEIGHT;
+	const overhang = OUTLINE_WIDTH * scale * BADGE_OVERHANG;
+	const outline = { x: art.x + art.width - OUTLINE_WIDTH * scale + overhang, y: art.y - overhang };
 	const field = { x: outline.x + SHIELD_BORDER * scale, y: outline.y + SHIELD_BORDER * scale };
 	const painting = {
 		x: field.x - PAINT_MARGIN * scale,
@@ -36,7 +34,7 @@ export function heraldryBadge(art, side = Math.min(art.width, art.height), { sha
 		width: PAINTING_WIDTH * scale,
 		height: PAINTING_HEIGHT * scale
 	};
-	return { scale, width: outlineWidth * scale, height: outlineHeight * scale, outline, field, painting };
+	return { scale, width: OUTLINE_WIDTH * scale, height: OUTLINE_HEIGHT * scale, outline, field, painting };
 }
 
 /** The most times a painted shield is shrunk: to a sixteenth, smaller than any zoom shows it. */

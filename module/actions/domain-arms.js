@@ -4,6 +4,7 @@ import { t } from "../chat/cards.js";
 import { domainArms, rulingKnightOf } from "../rules/dominion.js";
 import { seenOrChosen, worldKnights } from "./knights.js";
 import { isKnight } from "../rules/knight-types.js";
+import { ARMS_PATHS } from "../rules/squires.js";
 
 /**
  * @param {Actor} domain
@@ -22,16 +23,16 @@ function armsKnight(domain) {
 
 /**
  * @param {object} changes A Knight's update.
- * @returns {boolean} Whether it can change which arms a Domain shows: their painting, which Domain they rule, or their name.
+ * @returns {boolean} Whether it can change which arms a Domain shows: their painting, their shield's shape, which Domain they rule, or their name.
  */
 export function knightChangesArms(changes) {
-	return "name" in changes || foundry.utils.hasProperty(changes, "system.heraldry") || foundry.utils.hasProperty(changes, "system.domain");
+	return "name" in changes || [...ARMS_PATHS, "system.domain"].some((path) => foundry.utils.hasProperty(changes, path));
 }
 
 /**
  * What a Domain's sheet shows at its head, ready for the template.
  * @param {Actor} domain
- * @returns {{picture: string}|{heraldry: string, bearer: string, tooltip: string}}
+ * @returns {{picture: string}|{heraldry: string, shape: string, bearer: string, tooltip: string}}
  */
 export function domainArmsView(domain) {
 	const shown = domainArms({ arms: domain.system.arms, img: domain.img }, { ruler: domainRuler(domain), knight: armsKnight(domain) });

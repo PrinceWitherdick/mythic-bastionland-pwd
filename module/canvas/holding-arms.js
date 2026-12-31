@@ -105,7 +105,7 @@ export async function drawHoldingArms() {
 			for (const mark of drawn) {
 				const shield = layer.addChild(new PIXI.Container());
 				shield.alpha = mark.alpha;
-				drawShield(shield, textures.get(mark.src), mark.badge, { fit: mark.fit });
+				drawShield(shield, textures.get(mark.src), mark.badge, { fit: mark.fit, shape: mark.shape });
 			}
 		});
 	} catch (error) {

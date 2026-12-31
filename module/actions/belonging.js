@@ -49,13 +49,13 @@ export function livingSteedOf(actor) {
  * Token: their own, or, for a Squire who has painted none, those of the Knight
  * they serve (rules/squires.js armsBorne).
  * @param {Actor|null|undefined} actor
- * @returns {{src: string, master: Actor|null}} The painting, or "" for none, and the Knight it's borrowed from, if it is.
+ * @returns {{src: string, shape: string, master: Actor|null}} The painting, or "" for none, the shape of its shield, and the Knight they're borrowed from, if they are.
  */
 export function armsOf(actor) {
 	const system = actor?.system;
 	const master = system?.isSquire && !system.heraldry ? linkedActor(system.serves) : null;
-	const { src, inherited } = armsBorne(system, isKnight(master) ? master.system : null);
-	return { src, master: inherited ? master : null };
+	const { src, shape, inherited } = armsBorne(system, isKnight(master) ? master.system : null);
+	return { src, shape, master: inherited ? master : null };
 }
 
 /**

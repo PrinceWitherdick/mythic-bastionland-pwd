@@ -1,5 +1,6 @@
 import { INK, PAGE_PAPER } from "../rules/colour.js";
-import { PAINT_MARGIN, PAINTING_HEIGHT, PAINTING_WIDTH, SHIELD_BORDER, SHIELD_OUTLINE_PATH, SHIELD_PATH, coverFit } from "../rules/heraldry.js";
+import { OUTLINE_HEIGHT, OUTLINE_WIDTH, PAINT_MARGIN, PAINTING_HEIGHT, PAINTING_WIDTH, SHIELD_BORDER, coverFit } from "../rules/heraldry.js";
+import { shapeOf } from "../rules/shield-shapes.js";
 import { shrinkSteps } from "../rules/token-heraldry.js";
 
 /**
@@ -23,39 +24,62 @@ const PAINT_RESOLUTION = 3;
 const MAX_PAINT_HEIGHT = 1024;
 
 /**
+ * Kept off the graphics card, which smooths a path's edge more coarsely and
+ * not alike on every machine. It's drawn once and then only copied.
+ * @param {HTMLCanvasElement} canvas
+ * @returns {CanvasRenderingContext2D}
+ */
+const smoothContext = (canvas) => canvas.getContext("2d", { willReadFrequently: true });
+
+/**
+ * Clear pixels left round the painted shield at every size. The canvas doesn't
+ * smooth a picture's own edges, so a shield reaching right to them had hard
+ * sides; with these, every edge is inside the picture.
+ */
+const CLEAR = 2;
+
+/**
  * Paint a shield, its ink border and its field painted with a picture, into a 2D canvas.
- * What the picture leaves clear shows paper, as it does on the sheet, not the ink beneath.
+ * What the picture leaves clear shows paper, as it does on the sheet, not the ink.
+ *
+ * It's laid as the sheet lays it: the picture, a ring of ink over it, then all
+ * of it cut out at once. Clipping the picture to the field over a shield of ink
+ * lost the ink beside a curved field where the browser draws canvases on the
+ * graphics card.
  * @param {PIXI.Texture} texture The picture.
  * @param {ReturnType<import("../rules/token-heraldry.js").heraldryBadge>} badge Its size.
  * @param {"fill"|"cover"} fit
+ * @param {string} shape The shield's shape, by its key.
  * @returns {{canvas: HTMLCanvasElement, perPixel: number}} The canvas, and its pixels to each Scene pixel.
  */
-function paintShield(texture, badge, fit) {
+function paintShield(texture, badge, fit, shape) {
+	const drawn = shapeOf(shape);
 	const perPixel = Math.min(PAINT_RESOLUTION, MAX_PAINT_HEIGHT / badge.height);
 	// The shield's paths are in their own units, `badge.scale` Scene pixels each.
 	const perUnit = badge.scale * perPixel;
 	const canvas = document.createElement("canvas");
-	canvas.width = Math.ceil(badge.width * perPixel);
-	canvas.height = Math.ceil(badge.height * perPixel);
-	const context = canvas.getContext("2d");
+	canvas.width = Math.ceil(badge.width * perPixel) + CLEAR * 2;
+	canvas.height = Math.ceil(badge.height * perPixel) + CLEAR * 2;
+	const context = smoothContext(canvas);
 	context.imageSmoothingQuality = "high";
+	context.translate(CLEAR, CLEAR);
 	context.scale(perUnit, perUnit);
-	context.fillStyle = INK;
-	context.fill(new Path2D(SHIELD_OUTLINE_PATH));
 
 	const source = texture.baseTexture?.resource?.source;
 	if (source) {
-		context.translate(SHIELD_BORDER, SHIELD_BORDER);
-		const field = new Path2D(SHIELD_PATH);
-		context.clip(field);
 		context.fillStyle = PAGE_PAPER;
-		context.fill(field);
+		context.fillRect(0, 0, OUTLINE_WIDTH, OUTLINE_HEIGHT);
 		const area = { width: PAINTING_WIDTH, height: PAINTING_HEIGHT };
 		const box = fit === "cover" ? coverFit(texture, area) : { ...area, x: 0, y: 0 };
 		const frame = texture.frame ?? { x: 0, y: 0, width: texture.width, height: texture.height };
-		context.drawImage(source, frame.x, frame.y, frame.width, frame.height,
-			box.x - PAINT_MARGIN, box.y - PAINT_MARGIN, box.width, box.height);
+		const inset = SHIELD_BORDER - PAINT_MARGIN;
+		context.drawImage(source, frame.x, frame.y, frame.width, frame.height, box.x + inset, box.y + inset, box.width, box.height);
 	}
+	context.fillStyle = INK;
+	if (source) context.fill(new Path2D(drawn.ring), "evenodd");
+	else context.fillRect(0, 0, OUTLINE_WIDTH, OUTLINE_HEIGHT);
+	context.globalCompositeOperation = "destination-in";
+	context.fill(new Path2D(drawn.outline));
 	return { canvas, perPixel };
 }
 
@@ -67,11 +91,13 @@ function paintShield(texture, badge, fit) {
  */
 function shrinkPainting(painting, scale) {
 	const canvas = document.createElement("canvas");
-	canvas.width = Math.ceil(painting.width * scale);
-	canvas.height = Math.ceil(painting.height * scale);
-	const context = canvas.getContext("2d");
+	canvas.width = Math.ceil((painting.width - CLEAR * 2) * scale) + CLEAR * 2;
+	canvas.height = Math.ceil((painting.height - CLEAR * 2) * scale) + CLEAR * 2;
+	const context = smoothContext(canvas);
 	context.imageSmoothingQuality = "high";
-	context.drawImage(painting, 0, 0, painting.width * scale, painting.height * scale);
+	// The shield starts as far in as ever, though the clear pixels round it shrank too.
+	const start = CLEAR - CLEAR * scale;
+	context.drawImage(painting, start, start, painting.width * scale, painting.height * scale);
 	return canvas;
 }
 
@@ -83,9 +109,10 @@ function shrinkPainting(painting, scale) {
  * @param {object} [options]
  * @param {"fill"|"cover"} [options.fit="fill"] "fill" for heraldry painted to the shield's box; "cover" for
  *   any other picture, which keeps its shape and is cut to the shield.
+ * @param {string} [options.shape] The shield's shape, by its key in rules/shield-shapes.js.
  */
-export function drawShield(container, texture, badge, { fit = "fill" } = {}) {
-	const { canvas: painting, perPixel } = paintShield(texture, badge, fit);
+export function drawShield(container, texture, badge, { fit = "fill", shape = "" } = {}) {
+	const { canvas: painting, perPixel } = paintShield(texture, badge, fit, shape);
 	/** The painting at each size it's been seen at, by the steps it was shrunk. Made when first seen. */
 	const sizes = new Map();
 	const sized = (steps) => {
@@ -99,7 +126,6 @@ export function drawShield(container, texture, badge, { fit = "fill" } = {}) {
 	};
 
 	const shield = container.addChild(new PIXI.Sprite(sized(0).picture));
-	shield.position.set(badge.outline.x, badge.outline.y);
 	let shown = null;
 	const show = (steps) => {
 		if (steps === shown) return;
@@ -110,6 +136,7 @@ export function drawShield(container, texture, badge, { fit = "fill" } = {}) {
 		const pixels = perPixel * Math.SQRT1_2 ** steps;
 		shield.width = source.width / pixels;
 		shield.height = source.height / pixels;
+		shield.position.set(badge.outline.x - CLEAR / pixels, badge.outline.y - CLEAR / pixels);
 	};
 	show(0);
 

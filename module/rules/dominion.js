@@ -173,14 +173,14 @@ export const DOMAIN_ARMS = Object.freeze(["ruler", "knight", "picture"]);
  * What a Domain shows at the head of its sheet. A Knight it was set to who
  * is gone falls back to the ruler, as does a picture that's been cleared.
  * @param {{arms: string, img: string}} shown How the Domain is set, and its picture.
- * @param {{ruler?: {name: string, system: {heraldry: string}}|null, knight?: {name: string, system: {heraldry: string}}|null}} bearers
- * @returns {{picture: string}|{heraldry: string, bearer: string}} The picture,
- *   or the arms (the painting, "" when none is painted) and who bears them ("" for nobody).
+ * @param {{ruler?: {name: string, system: {heraldry: string, heraldryShape?: string}}|null, knight?: {name: string, system: {heraldry: string, heraldryShape?: string}}|null}} bearers
+ * @returns {{picture: string}|{heraldry: string, shape: string, bearer: string}} The picture,
+ *   or the arms (the painting, "" when none is painted), the shape of the shield they're on, and who bears them ("" for nobody).
  */
 export function domainArms({ arms, img }, { ruler = null, knight = null } = {}) {
 	if (arms === "picture" && img) return { picture: img };
 	const bearer = (arms === "knight" && knight) || ruler;
-	return { heraldry: bearer?.system.heraldry ?? "", bearer: bearer?.name ?? "" };
+	return { heraldry: bearer?.system.heraldry ?? "", shape: bearer?.system.heraldryShape ?? "", bearer: bearer?.name ?? "" };
 }
 
 /* -------------------------------------------- */

@@ -24,7 +24,7 @@
 				<input id="{{rootId}}-fate" class="bastionland-blank" type="text" name="system.fate" value="{{system.fate}}" autocomplete="off">
 			</p>
 		</div>
-		<figure class="bastionland-heraldry" data-tooltip="{{localize (ifThen editable 'bastionland.heraldry.paint' 'bastionland.sheet.heraldry')}}">
+		<figure class="bastionland-heraldry" data-shield-shape="{{arms.shape}}" data-tooltip="{{localize (ifThen editable 'bastionland.heraldry.paint' 'bastionland.sheet.heraldry')}}">
 			{{#if editable}}
 			<button type="button" class="bastionland-heraldry__field" data-action="paintHeraldry" aria-label="{{localize 'bastionland.heraldry.paint'}}">
 				{{#if system.heraldry}}<img src="{{system.heraldry}}" alt="">{{/if}}

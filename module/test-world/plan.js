@@ -6,8 +6,8 @@
  * "(TEST ONLY) Populate World" macro runs populate.js, which plays it out in
  * the world. Pure, so it can be tested without Foundry.
  */
-import { CHARGE_SCALE, tintCharge } from "../rules/heraldry-charges.js";
-import { FESS_POINT, SHIELD_HEIGHT, SHIELD_PATH, SHIELD_WIDTH, divisionOf, tinctureColor } from "../rules/heraldry.js";
+import { tintCharge } from "../rules/heraldry-charges.js";
+import { CHARGE_SCALE, FESS_POINT, SHIELD_HEIGHT, SHIELD_PATH, SHIELD_WIDTH, divisionOf, tinctureColor } from "../rules/heraldry.js";
 import { LAKE, featureAt, terrainAt } from "../rules/realm.js";
 import { barrierEdges, edgeKey, hexDistance, hexKey, neighbours, sameHex } from "../rules/realm-geometry.js";
 

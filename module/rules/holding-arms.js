@@ -34,6 +34,7 @@ export const HIDDEN_ALPHA = 0.5;
  * @typedef {object} HoldingArms What a Holding's shield is painted with.
  * @property {string} src The heraldry, or the Domain's picture.
  * @property {"fill"|"cover"} fit "fill" for heraldry, painted to the shield; "cover" for a picture.
+ * @property {string} shape The shield's shape (rules/shield-shapes.js): the bearer's, or "" for the first under a picture.
  */
 
 /**
@@ -41,6 +42,7 @@ export const HIDDEN_ALPHA = 0.5;
  * @property {string} id The Holding's Tile id.
  * @property {string} src
  * @property {"fill"|"cover"} fit
+ * @property {string} shape
  * @property {number} alpha
  * @property {ReturnType<typeof heraldryBadge>} badge Where the shield goes, in Scene pixels.
  */
@@ -63,12 +65,12 @@ export function holdingArmsBadge(box) {
 
 /**
  * The domain's arms as a Holding shows them.
- * @param {{picture: string}|{heraldry: string}} shown From domainArms or domainArmsView.
+ * @param {{picture: string}|{heraldry: string, shape?: string}} shown From domainArms or domainArmsView.
  * @returns {HoldingArms|null} Null where there's nothing painted.
  */
 export function holdingArmsOf(shown) {
-	if (shown?.picture) return { src: shown.picture, fit: "cover" };
-	if (shown?.heraldry) return { src: shown.heraldry, fit: "fill" };
+	if (shown?.picture) return { src: shown.picture, fit: "cover", shape: "" };
+	if (shown?.heraldry) return { src: shown.heraldry, fit: "fill", shape: shown.shape ?? "" };
 	return null;
 }
 
@@ -87,7 +89,7 @@ export function holdingArmsMarks({ tiles, armsFor, isGM }) {
 		const arms = armsFor(tile.id);
 		if (!arms) continue;
 		const alpha = tile.alpha * (tile.hidden ? HIDDEN_ALPHA : 1);
-		marks.push({ id: tile.id, src: arms.src, fit: arms.fit, alpha, badge: holdingArmsBadge(tile) });
+		marks.push({ id: tile.id, src: arms.src, fit: arms.fit, shape: arms.shape, alpha, badge: holdingArmsBadge(tile) });
 	}
 	return marks;
 }

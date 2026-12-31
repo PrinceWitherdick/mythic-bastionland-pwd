@@ -4,7 +4,7 @@
 		{{#if arms.picture}}
 		<img class="bastionland-npc-header__img" src="{{arms.picture}}" alt="{{actor.name}}" data-tooltip="{{arms.tooltip}}" {{#if editable}}data-action="chooseArms"{{/if}}>
 		{{else}}
-		<figure class="bastionland-heraldry bastionland-heraldry--header" data-tooltip="{{arms.tooltip}}">
+		<figure class="bastionland-heraldry bastionland-heraldry--header" data-shield-shape="{{arms.shape}}" data-tooltip="{{arms.tooltip}}">
 			{{#if editable}}
 			<button type="button" class="bastionland-heraldry__field" data-action="chooseArms" aria-label="{{localize 'bastionland.domain.arms.choose'}}">
 				{{#if arms.heraldry}}<img src="{{arms.heraldry}}" alt="">{{/if}}

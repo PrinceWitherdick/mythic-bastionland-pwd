@@ -43,7 +43,7 @@ import { knightToDo } from "../rules/knight-todo.js";
 import { CARRIER_ICONS, propertyTabIcon } from "../rules/property-tab.js";
 import { portraitStyle } from "../rules/portrait-frame.js";
 import { isDoomed, isScarPending, scarForRoll } from "../rules/scars.js";
-import { changesGlance, changesNaming, squireTabs } from "../rules/squires.js";
+import { ARMS_PATHS, changesGlance, changesNaming, squireTabs } from "../rules/squires.js";
 import { TRAVELS_CHANGED_HOOK } from "../actions/hex-shared.js";
 import { travelsListContext } from "../actions/travels.js";
 import { keptListChoices, openTravelsRow, restoreListChoices, showTravelsRow, travelsState, wireTravelsList } from "../apps/TravelsPlaces.js";
@@ -796,7 +796,7 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 		};
 		this._watchHooks(["updateActor"], (actor, changes) => {
 			// A Squire's shield shows their Knight's arms till they paint their own, so it follows the Knight's painting too.
-			const shown = shownOfLinked(changes) || ["slain", "heraldry"].some((key) => key in (changes.system ?? {}));
+			const shown = shownOfLinked(changes) || ["system.slain", ...ARMS_PATHS].some((path) => foundry.utils.hasProperty(changes, path));
 			// A follower made theirs now carries the flag; one let go no longer does, but was shown here.
 			const followChanged = changesFlag(changes, COMPANION_FLAG) && (follows(actor) || this.#shownCompanions.has(actor.uuid));
 			// A card shows more of whoever it's of: the scores, the Armour and what's on them.
@@ -853,15 +853,15 @@ export class KnightSheet extends TimelineTabMixin(TabRailMixin(SettingsTabMixin(
 	}
 
 	/**
-	 * The shield in the header: the painting, and what its tooltip says. A
+	 * The shield in the header: the painting, the shield's shape, and what its tooltip says. A
 	 * Squire who has painted none shows the arms of the Knight they serve.
-	 * @returns {{src: string, tooltip: string}}
+	 * @returns {{src: string, shape: string, tooltip: string}}
 	 */
 	#arms() {
-		const { src, master } = armsOf(this.actor);
+		const { src, shape, master } = armsOf(this.actor);
 		const own = t(this.isEditable ? "heraldry.paint" : "sheet.heraldry");
-		if (!master) return { src, tooltip: own };
-		return { src, tooltip: t(this.isEditable ? "squire.mastersArmsPaint" : "squire.mastersArms", { knight: master.name }) };
+		if (!master) return { src, shape, tooltip: own };
+		return { src, shape, tooltip: t(this.isEditable ? "squire.mastersArmsPaint" : "squire.mastersArms", { knight: master.name }) };
 	}
 
 	/**

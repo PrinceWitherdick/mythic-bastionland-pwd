@@ -1335,6 +1335,93 @@
         "armsCharge": "{name}, of the arms"
       },
       "layersTooLarge": "The layers were too large to keep on the Knight, so the heraldry was saved as one picture. Ask the Referee to let you upload files to keep them.",
+      "shape": {
+        "open": "Shield shape",
+        "openHint": "Give the shield another shape: a kite, a targe, a round shield and more.",
+        "title": "Shield shape"
+      },
+      "shapes": {
+        "classic": {
+          "label": "Classic",
+          "hint": "The shield every Knight starts with"
+        },
+        "heater": {
+          "label": "Heater",
+          "hint": "13th and 14th centuries"
+        },
+        "early": {
+          "label": "Early heater",
+          "hint": "13th century"
+        },
+        "kite": {
+          "label": "Norman kite",
+          "hint": "11th and 12th centuries"
+        },
+        "flatKite": {
+          "label": "Flat kite",
+          "hint": "Later 12th century"
+        },
+        "tudor": {
+          "label": "Tudor arch",
+          "hint": "Tudor England"
+        },
+        "roundBased": {
+          "label": "Rounded",
+          "hint": "15th century, Spain and Portugal"
+        },
+        "square": {
+          "label": "Square",
+          "hint": "Old French, shaped like a banner"
+        },
+        "french": {
+          "label": "French",
+          "hint": "17th century"
+        },
+        "eared": {
+          "label": "Eared",
+          "hint": "16th century"
+        },
+        "scalloped": {
+          "label": "Scalloped",
+          "hint": "About 1500"
+        },
+        "targe": {
+          "label": "Tilting targe",
+          "hint": "15th century, notched to rest a lance"
+        },
+        "horsehead": {
+          "label": "Horse-head",
+          "hint": "15th century, Italy"
+        },
+        "hungarian": {
+          "label": "Hungarian",
+          "hint": "Early 16th century, for light horse"
+        },
+        "pavise": {
+          "label": "Pavise",
+          "hint": "15th century, for crossbows and foot"
+        },
+        "adarga": {
+          "label": "Adarga",
+          "hint": "14th and 15th centuries, Moorish leather"
+        },
+        "battersea": {
+          "label": "Battersea",
+          "hint": "Iron Age Britain, from the Thames"
+        },
+        "round": {
+          "label": "Round",
+          "hint": "Early Middle Ages"
+        },
+        "oval": {
+          "label": "Oval",
+          "hint": "Borne by clergy and ladies"
+        },
+        "lozenge": {
+          "label": "Lozenge",
+          "hint": "From the 13th century, for ladies’ arms"
+        }
+      },
       "charges": {
         "open": "Add a charge",
         "openHint": "Place a lion, a tower, a star or another charge on the shield, in the colour in hand, on a layer of its own.",

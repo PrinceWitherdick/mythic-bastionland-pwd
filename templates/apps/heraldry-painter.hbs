@@ -11,13 +11,14 @@
 
 	<div class="bastionland-heraldry-painter__body">
 		<div class="bastionland-heraldry-painter__shield-column">
-			<div class="bastionland-heraldry-painter__shield">
+			<div class="bastionland-heraldry-painter__shield" data-shield-shape="{{shape}}">
 				<div class="bastionland-heraldry-painter__ground">
 					<canvas class="bastionland-heraldry-painter__canvas" width="{{width}}" height="{{height}}" tabindex="0" aria-label="{{localize 'bastionland.heraldry.canvas'}}"></canvas>
 					<svg class="bastionland-heraldry-painter__guides" viewBox="0 0 {{width}} {{height}}" preserveAspectRatio="none" aria-hidden="true" data-division-guides hidden></svg>
 					<svg class="bastionland-heraldry-painter__frame" viewBox="0 0 {{width}} {{height}}" preserveAspectRatio="none" aria-hidden="true" data-frame hidden><rect/><rect/></svg>
 				</div>
 			</div>
+			<button type="button" class="bastionland-button" data-action="browseShapes" data-tooltip="{{localize 'bastionland.heraldry.shape.openHint'}}" aria-pressed="false"><i class="fa-solid fa-shield-halved" inert></i> {{localize "bastionland.heraldry.shape.open"}}</button>
 			<button type="button" class="bastionland-button" data-action="browseCharges" data-tooltip="{{localize 'bastionland.heraldry.charges.openHint'}}" aria-pressed="false"><i class="fa-solid fa-dragon" inert></i> {{localize "bastionland.heraldry.charges.open"}}</button>
 			<button type="button" class="bastionland-button" data-action="randomize" data-tooltip="{{localize 'bastionland.heraldry.randomizeHint'}}"><i class="fa-solid fa-dice" inert></i> {{localize "bastionland.heraldry.randomize"}}</button>
 			<button type="button" class="bastionland-button" data-action="editArms" data-tooltip="{{localize 'bastionland.heraldry.arms.editHint'}}" hidden><i class="fa-solid fa-pen-to-square" inert></i> {{localize "bastionland.heraldry.arms.edit"}}</button>
@@ -84,6 +85,23 @@
 					<span>{{localize "bastionland.heraldry.size"}}</span>
 					<input type="range" min="{{brush.min}}" max="{{brush.max}}" step="1" value="{{brush.value}}" data-brush-size>
 				</label>
+			</div>
+
+			<div class="bastionland-heraldry-painter__controls" data-shape-controls hidden>
+				<div class="bastionland-heraldry-painter__title-row">
+					<h3 class="bastionland-heading bastionland-heading--small">{{localize "bastionland.heraldry.shape.title"}}</h3>
+					<button type="button" data-action="closeCharges"><i class="fa-solid fa-arrow-left" inert></i> {{localize "bastionland.heraldry.charges.back"}}</button>
+				</div>
+				<ul class="bastionland-heraldry-painter__divisions bastionland-heraldry-painter__shapes">
+					{{#each shapes}}
+					<li>
+						<button type="button" class="bastionland-heraldry-painter__division bastionland-heraldry-painter__shape{{#if active}} is-active{{/if}}" data-action="setShape" data-shape="{{key}}" data-tooltip="{{hint}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">
+							<svg viewBox="-4 -4 144 170" aria-hidden="true"><path d="{{path}}" stroke="currentColor" stroke-width="5"/></svg>
+							<span>{{label}}</span>
+						</button>
+					</li>
+					{{/each}}
+				</ul>
 			</div>
 
 			<div class="bastionland-heraldry-painter__controls" data-charge-controls hidden>

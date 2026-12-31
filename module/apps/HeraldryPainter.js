@@ -9,12 +9,12 @@ import {
 	IMAGE_SCALE,
 	IMAGE_ZOOM_STEP,
 	MAX_INLINE_LENGTH,
+	PAINT_MARGIN,
 	PAINT_SCALE,
 	PAINT_TOOLS,
 	PAINTING_HEIGHT,
 	PAINTING_WIDTH,
 	SHIELD_HEIGHT,
-	SHIELD_PATH,
 	SHIELD_WIDTH,
 	TINCTURES,
 	UNDO_LIMIT,
@@ -46,11 +46,13 @@ import {
 	retinctureArms,
 	rgbaToHex,
 	snapLine,
+	spillFill,
 	tinctureColor,
 	tinctureOf,
 	zoomPlacement
 } from "../rules/heraldry.js";
-import { CHARGES, CHARGE_GROUPS, chargePath, chargePlacement, tintCharge } from "../rules/heraldry-charges.js";
+import { CHARGES, CHARGE_GROUPS, chargePath, chargePlacement, reshapePlacement, tintCharge } from "../rules/heraldry-charges.js";
+import { SHIELD_SHAPES, fitDivision, shapeOf } from "../rules/shield-shapes.js";
 import { markActive, undoRedoKey } from "./ui.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 
@@ -114,12 +116,13 @@ const ARMS_CHARGE_LAYERS = Object.freeze([{ kind: "armsCharge" }]);
 /**
  * The painting as it was, to undo or redo back to: its layers, with each paint
  * layer's pixels as they were, the arms, the layer picked, and which parts of
- * the division in hand were painted.
+ * the division in hand were painted, and the shield's shape.
  * @typedef {{
  *   layers: (Layer|{id: number, kind: "paint", version: number, pixels: ImageData})[],
  *   arms: import("../rules/heraldry.js").Arms|null,
  *   selected: number|null,
- *   painted: Set<number>
+ *   painted: Set<number>,
+ *   shape: import("../rules/shield-shapes.js").ShieldShape
  * }} Snapshot
  */
 
@@ -242,41 +245,39 @@ function pictureCanvas(image) {
  */
 const softwareContext = (canvas) => canvas.getContext("2d", { willReadFrequently: true });
 
-/** @returns {Path2D} Where paint may go at painting size: the shield, stretched out to the painting's edges. */
-function shieldPath() {
-	// Stretched about its middle: a point on the outline lands at the same share of the painting.
-	const path = new Path2D();
-	path.addPath(new Path2D(SHIELD_PATH), new DOMMatrix().scale(PAINTING.width / SHIELD_WIDTH, PAINTING.height / SHIELD_HEIGHT));
-	return path;
-}
+/**
+ * Where paint shows on a shield: its field and the margin all round it, which
+ * lies under the border.
+ * @typedef {object} Paintable
+ * @property {HTMLCanvasElement} stencil Opaque there and clear elsewhere, smooth at the edge, at painting size.
+ * @property {Uint8Array} inside 1 for each pixel there, so a fill stops at the shield's edge.
+ */
+
+/** @type {Map<import("../rules/shield-shapes.js").ShieldShape, Paintable>} */
+const paintables = new Map();
 
 /**
- * Which pixels lie inside the shield, so a fill stops at its edge.
- * @param {Path2D} shield
- * @returns {Uint8Array}
+ * @param {import("../rules/shield-shapes.js").ShieldShape} shape
+ * @returns {Paintable} Worked out once for every painter.
  */
-function shieldMask(shield) {
-	const canvas = document.createElement("canvas");
-	canvas.width = PAINTING.width;
-	canvas.height = PAINTING.height;
-	const context = canvas.getContext("2d");
-	context.fill(shield);
-	const { data } = context.getImageData(0, 0, PAINTING.width, PAINTING.height);
-	const mask = new Uint8Array(PAINTING.width * PAINTING.height);
-	for (let index = 0; index < mask.length; index++) mask[index] = data[index * 4 + 3] >= 128 ? 1 : 0;
-	return mask;
-}
-
-/** @type {{path: Path2D, mask: Uint8Array}|null} */
-let shield = null;
-
-/** @returns {{path: Path2D, mask: Uint8Array}} The shield's path and mask, worked out once for every painter. */
-function paintableShield() {
-	if (!shield) {
-		const path = shieldPath();
-		shield = { path, mask: shieldMask(path) };
+function paintableShield(shape) {
+	if (!paintables.has(shape)) {
+		const stencil = document.createElement("canvas");
+		stencil.width = PAINTING.width;
+		stencil.height = PAINTING.height;
+		const context = softwareContext(stencil);
+		context.scale(PAINT_SCALE, PAINT_SCALE);
+		context.translate(PAINT_MARGIN, PAINT_MARGIN);
+		const field = new Path2D(shape.path);
+		context.fill(field);
+		context.lineWidth = PAINT_MARGIN * 2;
+		context.stroke(field);
+		const { data } = context.getImageData(0, 0, PAINTING.width, PAINTING.height);
+		const inside = new Uint8Array(PAINTING.width * PAINTING.height);
+		for (let index = 0; index < inside.length; index++) inside[index] = data[index * 4 + 3] >= 128 ? 1 : 0;
+		paintables.set(shape, { stencil, inside });
 	}
-	return shield;
+	return paintables.get(shape);
 }
 
 /**
@@ -305,48 +306,51 @@ function svgElement(name, attributes, ...children) {
 /**
  * A small shield with one group of a division's parts to fill in, showing where they lie.
  * The parts to fill carry `data-part`.
- * @param {typeof DIVISIONS[number]|undefined} division Undefined for a plain field.
+ * @param {import("../rules/shield-shapes.js").ShieldShape} shape
+ * @param {typeof DIVISIONS[number]|null} division Null for a plain field.
  * @param {number} group
  * @param {string} clipId
  * @returns {SVGSVGElement}
  */
-function partShield(division, group, clipId) {
+function partShield(shape, division, group, clipId) {
 	const parts = division
-		? division.parts
+		? fitDivision(division, shape).parts
 			.filter((part) => part.group === group)
 			.map(({ points }) => svgElement("polygon", { points: polygonPoints(points, SHIELD_WIDTH, SHIELD_HEIGHT), "data-part": "" }))
-		: [svgElement("path", { d: SHIELD_PATH, "data-part": "" })];
-	return smallShield(parts, clipId, { class: "bastionland-heraldry-painter__arms-part" });
+		: [svgElement("path", { d: shape.path, "data-part": "" })];
+	return smallShield(shape, parts, clipId, { class: "bastionland-heraldry-painter__arms-part" });
 }
 
 /**
  * A small shield showing the arms' field in its colours.
+ * @param {import("../rules/shield-shapes.js").ShieldShape} shape
  * @param {import("../rules/heraldry.js").Arms} arms
  * @param {string} clipId
  * @returns {SVGSVGElement}
  */
-function fieldShield(arms, clipId) {
+function fieldShield(shape, arms, clipId) {
 	const division = divisionOf(arms.division);
 	const parts = division
-		? division.parts.map(({ group, points }) => svgElement("polygon", { points: polygonPoints(points, SHIELD_WIDTH, SHIELD_HEIGHT), fill: arms.field[group] }))
-		: [svgElement("path", { d: SHIELD_PATH, fill: arms.field[0] })];
-	return smallShield(parts, clipId);
+		? fitDivision(division, shape).parts.map(({ group, points }) => svgElement("polygon", { points: polygonPoints(points, SHIELD_WIDTH, SHIELD_HEIGHT), fill: arms.field[group] }))
+		: [svgElement("path", { d: shape.path, fill: arms.field[0] })];
+	return smallShield(shape, parts, clipId);
 }
 
 /**
- * A small outlined shield with shapes clipped inside it.
+ * A small outlined shield with its field's parts clipped inside it.
+ * @param {import("../rules/shield-shapes.js").ShieldShape} shape
  * @param {SVGElement[]} parts
  * @param {string} clipId
  * @param {Record<string, string>} [attributes] More for the svg element.
  * @returns {SVGSVGElement}
  */
-function smallShield(parts, clipId, attributes = {}) {
+function smallShield(shape, parts, clipId, attributes = {}) {
 	return svgElement(
 		"svg",
 		{ ...attributes, viewBox: "-2 -6 140 170", "aria-hidden": "true" },
-		svgElement("clipPath", { id: clipId }, svgElement("path", { d: SHIELD_PATH })),
+		svgElement("clipPath", { id: clipId }, svgElement("path", { d: shape.path })),
 		svgElement("g", { "clip-path": `url(#${clipId})` }, ...parts),
-		svgElement("path", { d: SHIELD_PATH, fill: "none", stroke: "currentColor", "stroke-width": "8" })
+		svgElement("path", { d: shape.path, fill: "none", stroke: "currentColor", "stroke-width": "8" })
 	);
 }
 
@@ -364,7 +368,7 @@ function showColor(row, color) {
 }
 
 /**
- * @param {{parts: {group: number, points: number[][]}[]}} division
+ * @param {{parts: {group: number, points: number[][]}[]}} division Drawn to the shield's shape.
  * @param {number} group
  * @returns {Path2D} The parts of a division in one group, at painting size.
  */
@@ -424,6 +428,10 @@ function droppedImage(transfer) {
  * field and its charge lie on layers of their own, and picking either brings
  * back the arms' controls.
  *
+ * The shield can be given another shape at any time. What's painted is only cut
+ * to the shape as it's shown and kept, so each layer still holds whatever ran
+ * past the edge, and the arms and their divisions are drawn to the new shape.
+ *
  * The layers are kept on the Knight beside the heraldry, to take up again the
  * next time the painter opens.
  *
@@ -457,6 +465,8 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 			armsColor: HeraldryPainter.#onArmsColor,
 			armsCounterchange: HeraldryPainter.#onArmsCounterchange,
 			changeArmsCharge: HeraldryPainter.#onChangeArmsCharge,
+			browseShapes: HeraldryPainter.#onBrowseShapes,
+			setShape: HeraldryPainter.#onSetShape,
 			removeArmsCharge: HeraldryPainter.#onRemoveArmsCharge,
 			download: HeraldryPainter.#onDownload,
 			doneLayer: HeraldryPainter.#onDoneLayer,
@@ -514,11 +524,8 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @type {CanvasRenderingContext2D|null} */
 	#context = null;
 
-	/** @type {Path2D|null} */
-	#shield = null;
-
-	/** @type {Uint8Array|null} */
-	#inside = null;
+	/** @type {import("../rules/shield-shapes.js").ShieldShape} The shield's shape. */
+	#shape = shapeOf("");
 
 	/** @type {Layer[]} The painting's layers, back first. */
 	#layers = [];
@@ -581,9 +588,9 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	#stroke = null;
 
 	/**
-	 * Whether the gallery of charges shows in place of the other controls: to
-	 * add a charge on a layer of its own, or to give the arms another.
-	 * @type {"add"|"arms"|null}
+	 * Which gallery shows in place of the other controls: the charges, to add
+	 * one on a layer of its own or to give the arms another, or the shield's shapes.
+	 * @type {"add"|"arms"|"shape"|null}
 	 */
 	#browsing = null;
 
@@ -630,6 +637,8 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
+		// The window draws once, so this is the shape as it was last saved.
+		this.#shape = shapeOf(armsOf(this.#actor).shape);
 		const hints = { line: t("heraldry.lineHint"), eyedropper: t("heraldry.eyedropperHint") };
 		return Object.assign(context, {
 			width: PAINTING.width,
@@ -652,13 +661,21 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 				key,
 				label: t(`heraldry.divisions.${key}`),
 				clipId: `${this.id}-division-${key}`,
-				shield: SHIELD_PATH,
-				parts: parts.map(({ group, points }) => ({
+				shield: this.#shape.path,
+				parts: fitDivision({ parts }, this.#shape).parts.map(({ group, points }) => ({
 					points: polygonPoints(points, SHIELD_WIDTH, SHIELD_HEIGHT),
 					color: PREVIEW_TINCTURES[group]
 				}))
 			})),
-			plain: { shield: SHIELD_PATH, color: PREVIEW_TINCTURES[0] },
+			plain: { shield: this.#shape.path, color: PREVIEW_TINCTURES[0] },
+			shapes: SHIELD_SHAPES.map((shape) => ({
+				key: shape.key,
+				path: shape.path,
+				label: t(`heraldry.shapes.${shape.name}.label`),
+				hint: t(`heraldry.shapes.${shape.name}.hint`),
+				active: shape === this.#shape
+			})),
+			shape: this.#shape.key,
 			color: this.#color,
 			brush: { ...BRUSH, value: this.#size },
 			imageSize: {
@@ -728,7 +745,6 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		const canvas = this.element.querySelector(".bastionland-heraldry-painter__canvas");
 		this.#canvas = canvas;
 		this.#context = softwareContext(canvas);
-		({ path: this.#shield, mask: this.#inside } = paintableShield());
 
 		canvas.addEventListener("pointerdown", (event) => this.#onPointerDown(event));
 		canvas.addEventListener("pointermove", (event) => this.#onPointerMove(event));
@@ -1118,7 +1134,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		const onShield = event.target === this.#canvas;
 		const layer = this.#selectedLayer();
 		let handled = true;
-		if (this.#browsing && key === "Escape") this.#browse(false, { focus: true });
+		if (this.#browsing && key === "Escape") this.#browse(null, { focus: true });
 		else if (layer && layer.kind !== "paint" && (key === "Escape" || (key === "Enter" && onShield))) this.#select(null);
 		else if ((layer?.kind === "charge" || layer?.kind === "picture") && onShield && (key === "Delete" || key === "Backspace")) this.#removeLayer(layer.id);
 		else handled = this.#onMoveKey(event);
@@ -1199,7 +1215,8 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * Brush or erase from one point to another on a paint layer, inside the shield.
+	 * Brush or erase from one point to another on a paint layer. Paint past the
+	 * shield's edge is kept there, unseen, for a wider shape.
 	 * @param {PaintLayer} layer
 	 * @param {{x: number, y: number}} from
 	 * @param {{x: number, y: number}} to
@@ -1208,7 +1225,6 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		const { context } = layer;
 		const width = this.#size * PAINT_SCALE;
 		context.save();
-		context.clip(this.#shield);
 		context.globalCompositeOperation = this.#tool === "eraser" ? "destination-out" : "source-over";
 		context.fillStyle = this.#color;
 		context.strokeStyle = this.#color;
@@ -1236,13 +1252,14 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	 */
 	#fill(point) {
 		this.#compose();
+		const { inside } = paintableShield(this.#shape);
 		const shown = this.#context.getImageData(0, 0, PAINTING.width, PAINTING.height);
 		const color = hexToRgba(this.#color);
-		const reached = floodReach(shown.data, PAINTING.width, PAINTING.height, point.x, point.y, color, { inside: this.#inside });
+		const reached = floodReach(shown.data, PAINTING.width, PAINTING.height, point.x, point.y, color, { inside });
 		if (!reached) return;
 		const layer = this.#beginPaint();
 		const image = layer.context.getImageData(0, 0, PAINTING.width, PAINTING.height);
-		paintReached(image.data, reached, color);
+		paintReached(image.data, spillFill(reached, inside), color);
 		layer.context.putImageData(image, 0, 0);
 		this.#queueDraw();
 	}
@@ -1252,7 +1269,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @returns {number|null} The group of the division's part under the point.
 	 */
 	#groupAt(point) {
-		return this.#division ? divisionGroupAt(this.#division, point.x / PAINTING.width, point.y / PAINTING.height) : null;
+		return this.#division ? divisionGroupAt(fitDivision(this.#division, this.#shape), point.x / PAINTING.width, point.y / PAINTING.height) : null;
 	}
 
 	/**
@@ -1270,16 +1287,15 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * Paint every part of a division in one group, inside the shield.
+	 * Paint every part of a division in one group, its lines drawn to the shield's shape.
 	 * @param {CanvasRenderingContext2D} context
 	 * @param {typeof DIVISIONS[number]} division
 	 * @param {number} group
 	 * @param {string} color
 	 */
 	#fillGroup(context, division, group, color) {
-		const path = groupPath(division, group);
+		const path = groupPath(fitDivision(division, this.#shape), group);
 		context.save();
-		context.clip(this.#shield);
 		context.fillStyle = color;
 		context.strokeStyle = color;
 		context.lineWidth = DIVISION_OVERLAP * 2;
@@ -1292,7 +1308,8 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** Draw the division in hand's lines over the shield, or hide them when there's none. */
 	#renderGuides() {
 		const guides = this.element.querySelector("[data-division-guides]");
-		const polygons = (this.#division?.parts ?? []).map(({ group, points }) => {
+		const division = this.#division && fitDivision(this.#division, this.#shape);
+		const polygons = (division?.parts ?? []).map(({ group, points }) => {
 			const polygon = document.createElementNS(SVG_NS, "polygon");
 			polygon.setAttribute("points", polygonPoints(points, PAINTING.width, PAINTING.height));
 			polygon.dataset.group = String(group);
@@ -1325,11 +1342,15 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	/*  Drawing the shield                          */
 	/* -------------------------------------------- */
 
-	/** Draw every layer onto the shield, back to front. */
+	/** Draw every layer onto the shield, back to front, then cut them all to its shape. */
 	#compose() {
 		const context = this.#context;
 		context.clearRect(0, 0, PAINTING.width, PAINTING.height);
 		for (const layer of this.#layers) this.#drawLayer(context, layer);
+		context.save();
+		context.globalCompositeOperation = "destination-in";
+		context.drawImage(paintableShield(this.#shape).stencil, 0, 0);
+		context.restore();
 		this.#renderFrame();
 	}
 
@@ -1381,7 +1402,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		}
 		context.save();
 		context.fillStyle = arms.field[0];
-		context.fill(this.#shield);
+		context.fillRect(0, 0, PAINTING.width, PAINTING.height);
 		context.restore();
 	}
 
@@ -1399,7 +1420,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (!images.every(Boolean)) return;
 		const [first] = images;
 		const box = placementBox(first, PAINTING, charge.placement);
-		const division = divisionOf(arms.division);
+		const division = arms.division && fitDivision(divisionOf(arms.division), this.#shape);
 		this.#drawImage(context, first, box, { flip: charge.flip });
 		for (const [group, image] of images.entries()) {
 			if (image === first) continue;
@@ -1419,7 +1440,6 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	 */
 	#drawImage(context, image, box, { flip = false } = {}) {
 		context.save();
-		context.clip(this.#shield);
 		if (flip) {
 			context.translate(box.x + box.width, box.y);
 			context.scale(-1, 1);
@@ -1667,13 +1687,16 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	#showSide() {
 		const kind = this.#selectedLayer()?.kind;
 		const browsing = Boolean(this.#browsing);
+		const shaping = this.#browsing === "shape";
 		const arming = !browsing && this.#armsSelected();
 		const placing = !browsing && (kind === "charge" || kind === "picture");
 		this.element.querySelector("[data-paint-controls]").hidden = browsing || arming || placing;
 		this.element.querySelector("[data-place-controls]").hidden = !placing;
-		this.element.querySelector("[data-charge-controls]").hidden = !browsing;
+		this.element.querySelector("[data-charge-controls]").hidden = !browsing || shaping;
+		this.element.querySelector("[data-shape-controls]").hidden = !shaping;
 		this.element.querySelector("[data-arms-controls]").hidden = !arming;
 		markActive(this.element.querySelector('[data-action="browseCharges"]'), this.#browsing === "add");
+		markActive(this.element.querySelector('[data-action="browseShapes"]'), shaping);
 		this.#showGuides();
 		if (arming) this.#renderArms();
 		if (placing) this.#renderPlacing();
@@ -1724,9 +1747,8 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 			const { icon, name } = this.#describeLayer(layer, layer.kind === "paint" ? ++painted : 0);
 			row.querySelector("[data-layer-icon]").replaceChildren(icon);
 			row.querySelector("[data-layer-name]").textContent = name;
-			row.querySelector('[data-action="layerForward"]').disabled = this.#saving || index === this.#layers.length - 1;
-			row.querySelector('[data-action="layerBack"]').disabled = this.#saving || index === 0;
-			for (const button of row.querySelectorAll('[data-action="selectLayer"], [data-action="removeLayer"]')) button.disabled = this.#saving;
+			row.querySelector('[data-action="layerForward"]').disabled = index === this.#layers.length - 1;
+			row.querySelector('[data-action="layerBack"]').disabled = index === 0;
 			return row;
 		});
 		list.replaceChildren(...rows.reverse());
@@ -1766,7 +1788,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 				return { icon: picture(layer.key), name: chargeName(layer.key) };
 			case "field": {
 				const division = this.#arms.division ? t(`heraldry.divisions.${this.#arms.division}`) : t("heraldry.arms.plain");
-				return { icon: fieldShield(this.#arms, `${this.id}-layer-field`), name: t("heraldry.layers.field", { division }) };
+				return { icon: fieldShield(this.#shape, this.#arms, `${this.id}-layer-field`), name: t("heraldry.layers.field", { division }) };
 			}
 			default:
 				return { icon: picture(this.#arms.charge.key), name: t("heraldry.layers.armsCharge", { name: chargeName(this.#arms.charge.key) }) };
@@ -1774,18 +1796,62 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * Open the gallery of charges, or put it away.
-	 * @param {boolean} open
+	 * Open a gallery, or put away the one that's open.
+	 * @param {"add"|"arms"|"shape"|null} gallery See #browsing. Null puts it away.
 	 * @param {object} [options]
 	 * @param {boolean} [options.focus] Move focus into the gallery, or back to its button.
-	 * @param {boolean} [options.forArms] Pick a charge for the arms, rather than add one on a layer of its own.
 	 */
-	#browse(open, { focus = false, forArms = false } = {}) {
-		this.#browsing = open ? (forArms ? "arms" : "add") : null;
+	#browse(gallery, { focus = false } = {}) {
+		const from = this.#browsing;
+		this.#browsing = gallery;
 		this.#showSide();
 		if (!focus) return;
-		const target = open ? "[data-charge-group]" : '[data-action="browseCharges"]';
+		let target = from === "shape" ? '[data-action="browseShapes"]' : '[data-action="browseCharges"]';
+		if (gallery) target = gallery === "shape" ? '[data-action="setShape"].is-active' : "[data-charge-group]";
 		this.element.querySelector(target)?.focus({ preventScroll: true });
+	}
+
+	/* -------------------------------------------- */
+	/*  The shield's shape                          */
+	/* -------------------------------------------- */
+
+	/**
+	 * Give the shield another shape, as a step to undo. The arms and the lines of
+	 * the division in hand are drawn to it, and each charge keeps its place on it.
+	 * The division's lines show again, since parts painted by hand keep the old shape's.
+	 * @param {import("../rules/shield-shapes.js").ShieldShape} shape
+	 */
+	#changeShape(shape) {
+		const was = this.#shape;
+		if (shape === was) return;
+		const move = (charge) => {
+			const natural = this.#tintOf(charge.key);
+			const limits = natural ? placementLimits(natural, PAINTING) : IMAGE_SCALE;
+			return { ...charge, placement: keepOnPainting(reshapePlacement(charge.placement, PAINTING, was, shape, limits), PAINTING) };
+		};
+		this.#change(() => {
+			this.#shape = shape;
+			this.#layers = this.#layers.map((layer) => (layer.kind === "charge" ? move(layer) : layer));
+			if (this.#arms?.charge) this.#arms = { ...this.#arms, charge: move(this.#arms.charge) };
+			this.#painted.clear();
+			this.#showShape();
+		});
+	}
+
+	/** Show the shield's shape: on the shield, in the shapes' gallery, and on each small shield showing a division. */
+	#showShape() {
+		const shape = this.#shape;
+		this.element.querySelector(".bastionland-heraldry-painter__shield").dataset.shieldShape = shape.key;
+		for (const button of this.element.querySelectorAll('[data-action="setShape"]')) markActive(button, button.dataset.shape === shape.key);
+		for (const button of this.element.querySelectorAll('[data-action="setDivision"], [data-action="armsDivision"]')) {
+			for (const path of button.querySelectorAll("path")) path.setAttribute("d", shape.path);
+			const division = divisionOf(button.dataset.division);
+			const parts = division ? fitDivision(division, shape).parts : [];
+			for (const [index, polygon] of [...button.querySelectorAll("polygon")].entries()) {
+				polygon.setAttribute("points", polygonPoints(parts[index].points, SHIELD_WIDTH, SHIELD_HEIGHT));
+			}
+		}
+		this.#renderGuides();
 	}
 
 	/* -------------------------------------------- */
@@ -1800,7 +1866,8 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 				: layer)),
 			arms: this.#arms,
 			selected: this.#selected,
-			painted: new Set(this.#painted)
+			painted: new Set(this.#painted),
+			shape: this.#shape
 		};
 	}
 
@@ -1819,7 +1886,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * Put the painting back as it was. Paint layers whose pixels haven't changed since are left be.
 	 * @param {Snapshot} snapshot
 	 */
-	#restore({ layers, arms, selected, painted }) {
+	#restore({ layers, arms, selected, painted, shape }) {
 		const live = new Map(this.#layers.map((layer) => [layer.id, layer]));
 		this.#layers = layers.map((was) => {
 			if (was.kind !== "paint") return was;
@@ -1835,6 +1902,10 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.#arms = arms;
 		this.#selected = layers.some((layer) => layer.id === selected) ? selected : null;
 		this.#painted = new Set(painted);
+		if (shape !== this.#shape) {
+			this.#shape = shape;
+			this.#showShape();
+		}
 		this.#drag = null;
 		this.#showSide();
 		this.#queueDraw();
@@ -1858,6 +1929,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @param {Snapshot[]} to
 	 */
 	#step(from, to) {
+		if (this.#saving) return;
 		const snapshot = from.pop();
 		if (!snapshot) return;
 		to.push(this.#snapshot());
@@ -1944,14 +2016,14 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.#colorArms(part, target.value.toLowerCase(), { merge: `color-${part}` });
 	}
 
-	/** Show the arms in their controls. The rows of tinctures are only built again when the field's parts change. */
+	/** Show the arms in their controls. The rows of tinctures are only built again when the field's parts or the shield's shape change. */
 	#renderArms() {
 		const arms = this.#arms;
 		const panel = this.element.querySelector("[data-arms-controls]");
 		for (const button of panel.querySelectorAll('[data-action="armsDivision"]')) markActive(button, (button.dataset.division || null) === arms.division);
 
 		const rows = panel.querySelector("[data-arms-field]");
-		const layout = arms.division ?? "";
+		const layout = `${this.#shape.key} ${arms.division ?? ""}`;
 		if (rows.dataset.layout !== layout) {
 			rows.dataset.layout = layout;
 			const division = divisionOf(arms.division);
@@ -1959,7 +2031,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 				const row = document.createElement("div");
 				row.className = "bastionland-heraldry-painter__arms-row";
 				row.dataset.armsPart = String(group);
-				row.append(partShield(division, group, `${this.id}-arms-part-${group}`), this.#swatches());
+				row.append(partShield(this.#shape, division, group, `${this.id}-arms-part-${group}`), this.#swatches());
 				return row;
 			}));
 		}
@@ -2072,22 +2144,16 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	/*  Saving                                      */
 	/* -------------------------------------------- */
 
-	/** @param {boolean} saving */
+	/**
+	 * Hold every control on the page while the painting is stored, or let them go again. The window can still be closed.
+	 * @param {boolean} saving
+	 */
 	#setSaving(saving) {
 		this.#saving = saving;
-		const buttons = this.element?.querySelectorAll([
-			".bastionland-heraldry-painter__footer button",
-			"[data-arms-controls] :is(button, input)",
-			"[data-place-controls] :is(button, input)",
-			"[data-layers] button",
-			'[data-action="browseCharges"]',
-			'[data-action="randomize"]',
-			'[data-action="editArms"]'
-		].join(", ")) ?? [];
-		for (const button of buttons) button.disabled = saving;
-		// Counterchanging stays off for a plain field, and the ends of the layers can go no further. A save closes the window before this.
-		if (!saving && this.rendered) this.#showSide();
-		else this.#renderFrame();
+		// A save closes the window before it lets go.
+		const page = this.element?.querySelector(".bastionland-heraldry-painter");
+		if (page) page.inert = saving;
+		this.#renderFrame();
 	}
 
 	/** Draw the shield as it's kept, every charge in every colour it wants. */
@@ -2169,7 +2235,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @this {HeraldryPainter}
 	 */
 	static #onSetTool(_event, target) {
-		this.#browse(false);
+		this.#browse(null);
 		this.#takeUpPaint();
 		this.#pickTool(target.dataset.tool);
 	}
@@ -2210,7 +2276,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	 * @this {HeraldryPainter}
 	 */
 	static #onClear() {
-		if (this.#drag || this.#stroke || !this.#layers.length) return;
+		if (this.#saving || this.#drag || this.#stroke || !this.#layers.length) return;
 		this.#change(() => {
 			this.#layers = [];
 			this.#arms = null;
@@ -2235,7 +2301,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @this {HeraldryPainter} A charge fits clear of the shield's point, where it arrived. */
 	static #onFitImage() {
 		const layer = this.#movableLayer();
-		if (layer) this.#moveSelected(layer.kind === "picture" ? centredPlacement(PAINTING) : chargePlacement(PAINTING), { step: "fit" });
+		if (layer) this.#moveSelected(layer.kind === "picture" ? centredPlacement(PAINTING) : chargePlacement(PAINTING, this.#shape), { step: "fit" });
 	}
 
 	/** @this {HeraldryPainter} */
@@ -2256,12 +2322,35 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** @this {HeraldryPainter} The gallery's button opens it to add a charge, or puts it away again. */
 	static #onBrowseCharges() {
-		this.#browse(this.#browsing !== "add", { focus: true });
+		this.#browse(this.#browsing === "add" ? null : "add", { focus: true });
+	}
+
+	/** @this {HeraldryPainter} The shape's button opens the gallery of shapes, or puts it away again. */
+	static #onBrowseShapes() {
+		this.#browse(this.#browsing === "shape" ? null : "shape", { focus: true });
+	}
+
+	/** @this {HeraldryPainter} The gallery stays open, so shapes can be tried one after another. */
+	static #onSetShape(_event, target) {
+		if (!this.#saving && !this.#drag && !this.#stroke) this.#changeShape(shapeOf(target.dataset.shape));
 	}
 
 	/** @this {HeraldryPainter} */
 	static #onCloseCharges() {
-		this.#browse(false, { focus: true });
+		this.#browse(null, { focus: true });
+	}
+
+	/**
+	 * Put the first charge of arms that bore none where charges arrive on the
+	 * shield as it is now, since it may have taken another shape while the
+	 * charge loaded. A charge in another's stead keeps that one's place.
+	 * @param {import("../rules/heraldry.js").Arms} was The arms before.
+	 * @param {import("../rules/heraldry.js").Arms} next
+	 * @returns {import("../rules/heraldry.js").Arms}
+	 */
+	#placeFirstCharge(was, next) {
+		if (was.charge || !next.charge) return next;
+		return { ...next, charge: { ...next.charge, placement: chargePlacement(PAINTING, this.#shape) } };
 	}
 
 	/**
@@ -2274,11 +2363,11 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (!charge || this.#saving) return;
 		const arms = this.#arms;
 		if (this.#browsing === "arms" && arms) {
-			const next = armsWithCharge(arms, charge.key, chargePlacement(PAINTING));
+			const next = armsWithCharge(arms, charge.key, chargePlacement(PAINTING, this.#shape));
 			if (!(await this.#tintFor(this.#wantedTints(next, ARMS_CHARGE_LAYERS), () => Boolean(this.#arms)))) return;
 			this.#browsing = null;
 			// The arms may have changed while the charge loaded, so it joins them as they are now.
-			this.#changeArms(this.#arms === arms ? next : armsWithCharge(this.#arms, charge.key, chargePlacement(PAINTING)));
+			this.#changeArms(this.#arms === arms ? this.#placeFirstCharge(arms, next) : armsWithCharge(this.#arms, charge.key, chargePlacement(PAINTING, this.#shape)));
 			this.#canvas.focus({ preventScroll: true });
 			return;
 		}
@@ -2286,7 +2375,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		if (!(await this.#tintFor(new Map([[charge.key, new Set([color])]]), () => true))) return;
 		this.#browsing = null;
 		this.#change(() => {
-			const layer = { id: ++this.#layerIds, kind: "charge", key: charge.key, color: this.#color, placement: chargePlacement(PAINTING), flip: false };
+			const layer = { id: ++this.#layerIds, kind: "charge", key: charge.key, color: this.#color, placement: chargePlacement(PAINTING, this.#shape), flip: false };
 			this.#selected = this.#addLayer(layer, this.#selectedIndex()).id;
 		});
 		this.#canvas.focus({ preventScroll: true });
@@ -2301,12 +2390,15 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 	 */
 	static async #onRandomize() {
 		if (this.#saving) return;
-		const arms = editableArms(randomArms({ charges: CHARGE_KEYS }), chargePlacement(PAINTING));
+		const drawn = randomArms({ charges: CHARGE_KEYS });
+		const arrive = () => editableArms(drawn, chargePlacement(PAINTING, this.#shape));
 		// The charge is tinted before the arms show, so they arrive whole. One that won't load leaves the field bare.
-		const tinted = await this.#tintFor(this.#wantedTints(arms, ARMS_CHARGE_LAYERS), () => true, { quiet: true });
+		const tinted = await this.#tintFor(this.#wantedTints(arrive(), ARMS_CHARGE_LAYERS), () => true, { quiet: true });
 		if (tinted === null) return;
 		this.#browsing = null;
 		this.#stroke = null;
+		// The shield may have taken another shape while the charge loaded, so its place is only worked out now.
+		const arms = arrive();
 		this.#change(() => {
 			this.#putArms(tinted ? arms : { ...arms, charge: null });
 			this.#selected = this.#fieldLayer().id;
@@ -2351,10 +2443,10 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		let next = arms;
 		if (roll === "field") next = refieldArms(arms);
 		else if (roll === "tinctures") next = retinctureArms(arms);
-		else if (roll === "charge") next = rechargeArms(arms, CHARGE_KEYS, chargePlacement(PAINTING));
+		else if (roll === "charge") next = rechargeArms(arms, CHARGE_KEYS, chargePlacement(PAINTING, this.#shape));
 		if (next === arms) return;
 		if (!(await this.#tintFor(this.#wantedTints(next, ARMS_CHARGE_LAYERS), () => this.#arms === arms))) return;
-		this.#changeArms(next);
+		this.#changeArms(this.#placeFirstCharge(arms, next));
 	}
 
 	/**
@@ -2391,7 +2483,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	/** @this {HeraldryPainter} */
 	static #onChangeArmsCharge() {
-		this.#browse(true, { focus: true, forArms: true });
+		this.#browse("arms", { focus: true });
 	}
 
 	/** @this {HeraldryPainter} */
@@ -2464,6 +2556,8 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 		// A charge or random arms still loading would change the shield while it's being stored.
 		this.#pickRequest++;
 		this.#setSaving(true);
+		// The shape the picture is cut to, whatever happens to the shield while it uploads.
+		const shape = this.#shape.key;
 		try {
 			await this.#composeWhole();
 			const { data } = this.#context.getImageData(0, 0, PAINTING.width, PAINTING.height);
@@ -2473,6 +2567,7 @@ export class HeraldryPainter extends HandlebarsApplicationMixin(ApplicationV2) {
 			const layers = heraldry ? await this.#keepLayers(heraldry) : null;
 			await this.#actor.update({
 				"system.heraldry": heraldry,
+				"system.heraldryShape": shape,
 				[`flags.${SYSTEM_ID}.${LAYERS_FLAG}`]: layers,
 				[`flags.${SYSTEM_ID}.${ARMS_FLAG}`]: null
 			});

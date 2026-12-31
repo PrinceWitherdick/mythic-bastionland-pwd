@@ -10,6 +10,7 @@ import { STANDARD_KIT, STARTS } from "../module/rules/creation.js";
 import { GLORY_AWARDS, RANKS } from "../module/rules/glory.js";
 import { DIVISIONS, PAINT_TOOLS, TINCTURES } from "../module/rules/heraldry.js";
 import { CHARGE_GROUPS } from "../module/rules/heraldry-charges.js";
+import { SHIELD_SHAPES } from "../module/rules/shield-shapes.js";
 import { SQUIRE_EQUIPMENT } from "../module/rules/squires.js";
 import { HOLDING_STYLES, LANDMARK_TYPES, LANDMARK_VARIANTS, REALM_BRUSHES, REALM_PROBLEMS, REALM_TOOLS, RIVER_SHAPES, TERRAIN } from "../module/rules/realm.js";
 import { BARE_MAP, MAP_ROLES } from "../module/rules/realm-map.js";
@@ -105,6 +106,7 @@ describe("localization", () => {
 		...PAINT_TOOLS.map((tool) => `heraldry.tools.${tool}`),
 		...DIVISIONS.map(({ key }) => `heraldry.divisions.${key}`),
 		...CHARGE_GROUPS.map((group) => `heraldry.charges.groups.${group}`),
+		...partsOf("heraldry.shapes", SHIELD_SHAPES.map(({ name }) => name), ["label", "hint"]),
 		...SQUIRE_EQUIPMENT.map(({ key }) => `squire.equipment.${key}`),
 		...partsOf("conditions", [...MARKED_CONDITIONS, ...DERIVED_CONDITIONS], ["label", "hint"]),
 		...LINKED_ACTORS.map(({ label }) => label),

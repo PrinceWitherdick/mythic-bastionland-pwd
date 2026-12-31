@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { FESS_POINT, IMAGE_SCALE, TINCTURES, placementBox } from "../../module/rules/heraldry.js";
+import { CHARGE_SCALE, FESS_POINT, IMAGE_SCALE, TINCTURES, placementBox } from "../../module/rules/heraldry.js";
 import {
 	CHARGES,
 	CHARGE_GROUPS,
 	CHARGE_LICENCE,
-	CHARGE_SCALE,
 	HERALDIC_ART,
 	HERALDIC_ART_COPYRIGHT,
 	HERALDIC_ART_ILLUSTRATOR,
@@ -15,6 +14,7 @@ import {
 	tintCharge
 } from "../../module/rules/heraldry-charges.js";
 import { contrast } from "../../module/rules/colour.js";
+import { FIRST_SHAPE } from "../../module/rules/shield-shapes.js";
 import { PUBLIC_DOMAIN } from "../public-domain-sources.js";
 
 const color = (key) => TINCTURES.find((tincture) => tincture.key === key).color;
@@ -76,11 +76,14 @@ describe("chargePlacement", () => {
 	const painting = { width: 420, height: 498 };
 
 	it("puts a charge in the middle of the shield, on its fess point", () => {
-		expect(chargePlacement(painting)).toEqual({ x: 210, y: 498 * FESS_POINT, scale: CHARGE_SCALE });
+		const { x, y, scale } = chargePlacement(painting, FIRST_SHAPE);
+		expect(x).toBe(210);
+		expect(y).toBeCloseTo(498 * FESS_POINT, 10);
+		expect(scale).toBe(CHARGE_SCALE);
 	});
 
 	it("keeps a tall charge clear of the shield's top and point", () => {
-		const box = placementBox({ width: 279, height: 332 }, painting, chargePlacement(painting));
+		const box = placementBox({ width: 279, height: 332 }, painting, chargePlacement(painting, FIRST_SHAPE));
 		expect(box.y).toBeGreaterThan(0);
 		expect(box.y + box.height).toBeLessThan(painting.height * 0.85);
 	});

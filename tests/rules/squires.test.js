@@ -274,21 +274,28 @@ describe("armsBorne", () => {
 	const knight = { heraldry: "worlds/w/heraldry/knight.webp" };
 
 	it("shows a Squire who has painted none the arms of the Knight they serve", () => {
-		expect(armsBorne({ isSquire: true, heraldry: "" }, knight)).toEqual({ src: knight.heraldry, inherited: true });
+		expect(armsBorne({ isSquire: true, heraldry: "" }, knight)).toEqual({ src: knight.heraldry, shape: "", inherited: true });
+	});
+
+	it("shows the arms on the shield of whoever's they are", () => {
+		const kite = { ...knight, heraldryShape: "kite" };
+		expect(armsBorne({ isSquire: true, heraldry: "", heraldryShape: "round" }, kite).shape).toBe("kite");
+		expect(armsBorne({ isSquire: true, heraldry: "own.webp", heraldryShape: "round" }, kite).shape).toBe("round");
+		expect(armsBorne({ isSquire: true, heraldry: "", heraldryShape: "round" }, { heraldry: "", heraldryShape: "kite" }).shape).toBe("round");
 	});
 
 	it("shows a Squire's own arms once painted", () => {
-		expect(armsBorne({ isSquire: true, heraldry: "own.webp" }, knight)).toEqual({ src: "own.webp", inherited: false });
+		expect(armsBorne({ isSquire: true, heraldry: "own.webp" }, knight)).toEqual({ src: "own.webp", shape: "", inherited: false });
 	});
 
 	it("leaves a Squire blank when their Knight has painted none, or they serve nobody", () => {
-		expect(armsBorne({ isSquire: true, heraldry: "" }, { heraldry: "" })).toEqual({ src: "", inherited: false });
-		expect(armsBorne({ isSquire: true }, null)).toEqual({ src: "", inherited: false });
+		expect(armsBorne({ isSquire: true, heraldry: "" }, { heraldry: "" })).toEqual({ src: "", shape: "", inherited: false });
+		expect(armsBorne({ isSquire: true }, null)).toEqual({ src: "", shape: "", inherited: false });
 	});
 
 	it("never lends a Knight anyone's arms, so a Knighted Squire with none goes blank", () => {
-		expect(armsBorne({ isSquire: false, heraldry: "" }, knight)).toEqual({ src: "", inherited: false });
-		expect(armsBorne({ heraldry: "own.webp" }, knight)).toEqual({ src: "own.webp", inherited: false });
+		expect(armsBorne({ isSquire: false, heraldry: "" }, knight)).toEqual({ src: "", shape: "", inherited: false });
+		expect(armsBorne({ heraldry: "own.webp" }, knight)).toEqual({ src: "own.webp", shape: "", inherited: false });
 	});
 });
 

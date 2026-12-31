@@ -31,7 +31,7 @@
 			</p>
 		</div>
 		{{!-- Their own arms, or till they paint some, those of the Knight they serve. --}}
-		<figure class="bastionland-heraldry" data-tooltip="{{arms.tooltip}}">
+		<figure class="bastionland-heraldry" data-shield-shape="{{arms.shape}}" data-tooltip="{{arms.tooltip}}">
 			{{#if editable}}
 			<button type="button" class="bastionland-heraldry__field" data-action="paintHeraldry" aria-label="{{localize 'bastionland.heraldry.paint'}}">
 				{{#if arms.src}}<img src="{{arms.src}}" alt="">{{/if}}

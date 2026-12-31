@@ -55,6 +55,8 @@ export class KnightModel extends foundry.abstract.TypeDataModel {
 			fate: textField(),
 			// The shield painted at the top of the sheet: an uploaded file's path, or a data URL for users who can't upload.
 			heraldry: textField(),
+			// The shape of that shield, by its key in rules/shield-shapes.js; blank for the first.
+			heraldryShape: textField(),
 			age: new fields.StringField({ required: true, initial: AGES[0], choices: AGES }),
 			// The UUID of the NPC this Knight rides, whose trample joins a mounted charge.
 			steed: textField(),

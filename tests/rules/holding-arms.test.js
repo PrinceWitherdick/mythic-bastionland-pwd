@@ -9,8 +9,9 @@ const painted = { src: "arms.webp", fit: "fill" };
 
 describe("holdingArmsOf", () => {
 	it("flies a Domain's heraldry as painted, its picture cut to the shield, and nothing unpainted", () => {
-		expect(holdingArmsOf({ heraldry: "h.webp", bearer: "Sir A" })).toEqual({ src: "h.webp", fit: "fill" });
-		expect(holdingArmsOf({ picture: "p.webp" })).toEqual({ src: "p.webp", fit: "cover" });
+		expect(holdingArmsOf({ heraldry: "h.webp", bearer: "Sir A" })).toEqual({ src: "h.webp", fit: "fill", shape: "" });
+		expect(holdingArmsOf({ picture: "p.webp" })).toEqual({ src: "p.webp", fit: "cover", shape: "" });
+		expect(holdingArmsOf({ heraldry: "h.webp", shape: "kite", bearer: "Sir A" }).shape).toBe("kite");
 		expect(holdingArmsOf({ heraldry: "", bearer: "Sir A" })).toBeNull();
 		expect(holdingArmsOf(null)).toBeNull();
 	});

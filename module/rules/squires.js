@@ -227,20 +227,24 @@ export const changesGlance = (changes) => GLANCED.some((key) => key in (changes?
  */
 export const changesNaming = (changes) => ["name", "img", "ownership"].some((key) => key in changes);
 
+/** Where a Knight's own arms are kept: the painting, and the shape of the shield it's on. */
+export const ARMS_PATHS = Object.freeze(["system.heraldry", "system.heraldryShape"]);
+
 /**
  * The arms someone's shield shows. Their own, once painted; till then a Squire
  * shows the arms of the Knight they serve, as a retainer wore their lord's
  * livery, and follows them as that Knight repaints. A Knighted Squire shows
  * only their own, so one who never painted any goes blank, as their kneeling
  * portrait does.
- * @param {{isSquire?: boolean, heraldry?: string}|null|undefined} system Their system data.
- * @param {{heraldry?: string}|null|undefined} master The system data of the Knight they serve, if any.
- * @returns {{src: string, inherited: boolean}} The painting, or "" for none, and whether it's the Knight's.
+ * @param {{isSquire?: boolean, heraldry?: string, heraldryShape?: string}|null|undefined} system Their system data.
+ * @param {{heraldry?: string, heraldryShape?: string}|null|undefined} master The system data of the Knight they serve, if any.
+ * @returns {{src: string, shape: string, inherited: boolean}} The painting, or "" for none, the shape of the shield
+ *   it's on (rules/shield-shapes.js), and whether they're the Knight's.
  */
 export function armsBorne(system, master) {
 	const own = system?.heraldry || "";
-	if (own || !system?.isSquire || !master?.heraldry) return { src: own, inherited: false };
-	return { src: master.heraldry, inherited: true };
+	if (own || !system?.isSquire || !master?.heraldry) return { src: own, shape: system?.heraldryShape || "", inherited: false };
+	return { src: master.heraldry, shape: master.heraldryShape || "", inherited: true };
 }
 
 /**

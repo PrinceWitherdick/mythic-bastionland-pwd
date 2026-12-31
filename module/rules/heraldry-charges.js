@@ -5,7 +5,7 @@
  * in two colours, which the painter swaps for the tincture in hand and a line
  * colour that shows on it. Pure, so it can be tested without Foundry.
  */
-import { FESS_POINT, tinctureColor } from "./heraldry.js";
+import { IMAGE_SCALE, PAINT_MARGIN, PAINTING_HEIGHT, PAINTING_WIDTH, tinctureColor, zoomPlacement } from "./heraldry.js";
 import { contrast, HEX_COLOR, mix } from "./colour.js";
 import { SYSTEM_PATH } from "../system-id.js";
 
@@ -48,9 +48,6 @@ export const CHARGE_LINE = "#000";
 
 /** The longest side of a tinted charge, in pixels, so it's drawn sharp at any size it's placed at. */
 const CHARGE_RASTER = 1024;
-
-/** How large a charge arrives, as a multiple of the size that fits all of it inside the painting. */
-export const CHARGE_SCALE = 0.7;
 
 /** A charge whose tincture is this close to sable can't show sable lines, so its lines are lightened. */
 const LINE_CONTRAST_MIN = 1.5;
@@ -1403,10 +1400,33 @@ export function tintCharge(svg, color, size = CHARGE_RASTER) {
 
 /**
  * @param {{width: number, height: number}} box The painting.
+ * @param {import("./shield-shapes.js").ShieldShape} shape The shield's.
  * @returns {import("./heraldry.js").Placement} Where a charge arrives: in the middle of the shield, clear of its point.
  */
-export function chargePlacement(box) {
-	return { x: box.width / 2, y: box.height * FESS_POINT, scale: CHARGE_SCALE };
+export function chargePlacement(box, { charge: { x, y, scale } }) {
+	return { x: ((x + PAINT_MARGIN) / PAINTING_WIDTH) * box.width, y: ((y + PAINT_MARGIN) / PAINTING_HEIGHT) * box.height, scale };
+}
+
+/**
+ * Where a charge goes when the shield takes another shape: as far from where
+ * charges arrive, for the shape's size, and as large beside one that has just
+ * arrived. So a charge left where it arrived stays in the middle, and going
+ * back to the first shape puts it back, unless its size met a limit on the way.
+ * @param {import("./heraldry.js").Placement} placement
+ * @param {{width: number, height: number}} box The painting.
+ * @param {import("./shield-shapes.js").ShieldShape} from
+ * @param {import("./shield-shapes.js").ShieldShape} to
+ * @param {{min: number, max: number}} [limits] The sizes the charge may take.
+ * @returns {import("./heraldry.js").Placement}
+ */
+export function reshapePlacement(placement, box, from, to, limits = IMAGE_SCALE) {
+	const [was, now] = [chargePlacement(box, from), chargePlacement(box, to)];
+	const moved = {
+		...placement,
+		x: now.x + ((placement.x - was.x) * to.box.width) / from.box.width,
+		y: now.y + ((placement.y - was.y) * to.box.height) / from.box.height
+	};
+	return zoomPlacement(moved, (placement.scale * now.scale) / was.scale, limits);
 }
 
 /**

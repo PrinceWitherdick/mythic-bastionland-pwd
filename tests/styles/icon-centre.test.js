@@ -426,6 +426,8 @@ describe("centring the letters", () => {
 		expect(shared, "the shared rule for lists drawn across").not.toBeNull();
 		const named = new Set(shared[1].split(",").map((one) => one.trim().slice(1)));
 		expect(across.filter((name) => !named.has(name))).toEqual([]);
+		// A grid of named pictures, its last name level with the rest of its row.
+		expect(named).toContain("bastionland-heraldry-painter__shapes");
 	});
 
 	/*

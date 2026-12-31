@@ -130,7 +130,8 @@
 	.bastionland-timeline__axis,
 	.bastionland-omen-scenes,
 	.bastionland-hex-pictures,
-	.bastionland-person__traits
+	.bastionland-person__traits,
+	.bastionland-heraldry-painter__shapes
 ) > li {
 	margin: 0;
 }
@@ -850,29 +851,39 @@ a.button:focus:not(:focus-visible) {
 }
 
 /*
- * The border is a ring laid over the field (SHIELD_CLIPS in
- * module/rules/heraldry.js), so whatever lies at the paint's edge is under ink.
+ * A shield, on the sheet and in the painter at twice the size. The border is a
+ * ring laid over the field (cutOut in module/rules/shield-shapes.js), so
+ * whatever lies at the paint's edge is under ink. A shield of another shape
+ * than the first says so with data-shield-shape, which names its own clips and
+ * mask (module/apps/shield-clips.js). The mask draws the shield's edge,
+ * smoothly; its clip only keeps clicks to the shield.
  */
-.bastionland-heraldry {
+.bastionland-heraldry,
+.bastionland-heraldry-painter__shield {
 	position: relative;
+	background: var(--bastionland-paper);
+	clip-path: var(--bastionland-shield-outline);
+	mask: var(--bastionland-shield-mask) 0 0 / 100% 100% no-repeat;
+	--bastionland-shield-border: var(--bastionland-ink);
+}
+
+.bastionland-heraldry::after,
+.bastionland-heraldry-painter__shield::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--bastionland-shield-border);
+	clip-path: var(--bastionland-shield-ring);
+	pointer-events: none;
+}
+
+.bastionland-heraldry {
 	grid-area: heraldry;
 	justify-self: end;
 	width: 144px;
 	height: 170px;
 	margin: 0;
 	padding: 4px;
-	background: var(--bastionland-paper);
-	clip-path: url(#bastionland-shield-outline);
-	--bastionland-shield-border: var(--bastionland-ink);
-}
-
-.bastionland-heraldry::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background: var(--bastionland-shield-border);
-	clip-path: url(#bastionland-shield-border);
-	pointer-events: none;
 }
 
 .bastionland-heraldry__field {
@@ -946,21 +957,7 @@ a.button:focus:not(:focus-visible) {
 	flex: none;
 	width: 288px;
 	height: 340px;
-	position: relative;
 	padding: 8px;
-	background: var(--bastionland-paper);
-	clip-path: url(#bastionland-shield-outline);
-	--bastionland-shield-border: var(--bastionland-ink);
-}
-
-/* The border's ring over the painting, as on the sheet. */
-.bastionland-heraldry-painter__shield::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background: var(--bastionland-shield-border);
-	clip-path: url(#bastionland-shield-border);
-	pointer-events: none;
 }
 
 .bastionland-heraldry-painter__shield:has(canvas:focus-visible) {
@@ -1116,6 +1113,25 @@ a.button:focus:not(:focus-visible) {
 	display: block;
 	width: 100%;
 	height: auto;
+}
+
+/* The shapes a shield can be, each over its name. */
+.bastionland-heraldry-painter__shapes {
+	grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+}
+
+.bastionland-page .bastionland-heraldry-painter__shape {
+	height: 100%;
+	padding: 0.35rem 0.2rem 0.25rem;
+	font-size: var(--bastionland-font-note);
+	line-height: 1.1;
+	text-align: center;
+}
+
+.bastionland-heraldry-painter__shape svg {
+	width: 3rem;
+	margin: 0 auto 0.25rem;
+	fill: var(--bastionland-paper-deep);
 }
 
 .bastionland-heraldry-painter__field {
@@ -1498,7 +1514,9 @@ a.button:focus:not(:focus-visible) {
 	color: var(--bastionland-paper);
 }
 
-.bastionland-page .bastionland-button:disabled {
+/* A page is inert while what's on it is being saved (the heraldry painter). */
+.bastionland-page .bastionland-button:disabled,
+.bastionland-page[inert] button {
 	opacity: 0.5;
 }
 

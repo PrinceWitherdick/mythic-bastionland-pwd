@@ -6,6 +6,7 @@ import { t } from "../chat/cards.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { onCompanyDoubleClick } from "./travels-click.js";
 import { isKnight } from "../rules/knight-types.js";
+import { ARMS_PATHS } from "../rules/squires.js";
 import { armsOf } from "../actions/belonging.js";
 import { openRingOnClick } from "./combat-ring.js";
 import { tokenInFog } from "./realm-fog.js";
@@ -24,7 +25,7 @@ export class BastionlandToken extends foundry.canvas.placeables.Token {
 	 */
 	heraldry;
 
-	/** What the badge was last drawn for: the painting and the picture's box, or "" for nothing. */
+	/** What the badge was last drawn for: the painting, the shield's shape and the picture's box, or "" for nothing. */
 	#heraldryDrawn = "";
 
 	/** Counts draws, so a slow load that's been overtaken is dropped. */
@@ -77,14 +78,15 @@ export class BastionlandToken extends foundry.canvas.placeables.Token {
 	refreshHeraldry() {
 		if (!this.heraldry || this.heraldry.destroyed) return;
 		const src = this.heraldrySrc;
+		const { shape } = armsOf(this.actor);
 		const art = this.artBox;
-		const key = src && `${src} ${art.x} ${art.y} ${art.width} ${art.height}`;
+		const key = src && `${src} ${shape} ${art.x} ${art.y} ${art.width} ${art.height}`;
 		if (key === this.#heraldryDrawn) return;
 		this.#heraldryDrawn = key;
-		this.#drawHeraldry(src, art);
+		this.#drawHeraldry(src, shape, art);
 	}
 
-	async #drawHeraldry(src, art) {
+	async #drawHeraldry(src, shape, art) {
 		const draw = ++this.#heraldryDraws;
 		const texture = src ? await foundry.canvas.loadTexture(src) : null;
 		if (draw !== this.#heraldryDraws || this.destroyed || this.heraldry.destroyed) return;
@@ -93,7 +95,7 @@ export class BastionlandToken extends foundry.canvas.placeables.Token {
 		if (!texture) return;
 
 		const { width, height } = this.document.getSize();
-		drawShield(this.heraldry, texture, heraldryBadge(art, Math.min(width, height)));
+		drawShield(this.heraldry, texture, heraldryBadge(art, Math.min(width, height)), { shape });
 	}
 
 	/** Whether this is the one Token standing for the whole Company (p7). */
@@ -219,13 +221,13 @@ function addCompanyPictureButton(hud, element) {
  * so every Token on the Scene looks again: each draws only what has changed.
  */
 export function registerTokenHeraldryHooks() {
-	const touches = ["system.heraldry", "system.isSquire", "system.serves"];
+	const touches = [...ARMS_PATHS, "system.isSquire", "system.serves"];
 	Hooks.on("updateActor", (actor, changes) => {
 		if (!touches.some((path) => foundry.utils.hasProperty(changes, path))) return;
 		for (const token of canvas?.tokens?.placeables ?? []) token.refreshHeraldry?.();
 	});
 	Hooks.on("updateToken", (document, changes) => {
-		const touches = ["actorId", "delta.system.heraldry", `flags.${SYSTEM_ID}.${HIDE_HERALDRY_FLAG}`];
+		const touches = ["actorId", ...ARMS_PATHS.map((path) => `delta.${path}`), `flags.${SYSTEM_ID}.${HIDE_HERALDRY_FLAG}`];
 		if (touches.some((path) => foundry.utils.hasProperty(changes, path))) document.object?.refreshHeraldry?.();
 	});
 	Hooks.on("renderTokenHUD", addHeraldryButton);
