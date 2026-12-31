@@ -24,4 +24,10 @@ describe("the Domain sheet's pages", () => {
 		for (const block of ["domain__crisis-block", "domain__court\"", "domain__designs\""]) expect(court).toContain(block);
 		expect(court).not.toContain("domain__ruler");
 	});
+
+	it("begins a Grand Design from one dashed button, as somebody is added to the Court", () => {
+		const buttons = page("court").match(/<button[^>]*data-action="(?:addDesign|addCourtMember)"[^>]*>/g);
+		expect(buttons).toHaveLength(2);
+		for (const button of buttons) expect(button).toContain("bastionland-button--add");
+	});
 });

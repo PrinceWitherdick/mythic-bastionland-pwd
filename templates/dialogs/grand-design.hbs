@@ -1,0 +1,10 @@
+<div class="bastionland-dialog__body">
+	{{!-- Begin a Grand Design (askForDesign in module/actions/grand-designs.js): what it is, and how big. --}}
+	<div class="form-group">
+		<label for="bastionland-design-what">{{localize "bastionland.domain.designs.what"}}</label>
+		<div class="form-fields">
+			<input id="bastionland-design-what" type="text" name="what" placeholder="{{localize 'bastionland.domain.designs.whatPlaceholder'}}" autocomplete="off" autofocus>
+		</div>
+	</div>
+	{{> "bastionland.pick-list" name="scale" choices=scales legend=(localize "bastionland.domain.designs.scale") full=true}}
+</div>

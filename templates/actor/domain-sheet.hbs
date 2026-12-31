@@ -250,11 +250,7 @@
 					</ul>
 					{{/if}}
 					{{#if editable}}
-					<div class="bastionland-domain__design-adds">
-						{{#each designScales}}
-						<button type="button" class="bastionland-button" data-action="addDesign" data-scale="{{scale}}" data-tooltip="{{hint}}"><i class="{{icon}}" inert></i> {{label}}</button>
-						{{/each}}
-					</div>
+					<button type="button" class="bastionland-button bastionland-button--add bastionland-domain__design-add" data-action="addDesign"><i class="fa-solid fa-compass-drafting" inert></i> {{localize "bastionland.domain.designs.add"}}</button>
 					{{/if}}
 				</section>
 			</div>

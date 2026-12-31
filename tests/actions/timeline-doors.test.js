@@ -18,9 +18,9 @@ vi.mock("../../module/actions/timeline-events.js", () => ({
 	timelineJoined: vi.fn()
 }));
 
-const { confirmDelete } = await import("../../module/apps/ui.js");
+const { confirmDelete, inputDialog } = await import("../../module/apps/ui.js");
 const timeline = await import("../../module/actions/timeline-events.js");
-const { beginDesign, strikeOffDesign } = await import("../../module/actions/grand-designs.js");
+const { askForDesign, beginDesign, designReadyLine, strikeOffDesign } = await import("../../module/actions/grand-designs.js");
 const { nameSuccessor } = await import("../../module/actions/succession.js");
 const { knightJoined } = await import("../../module/actions/new-knight.js");
 const { UNCHOSEN_FLAG } = await import("../../module/rules/unchosen-knight.js");
@@ -33,7 +33,7 @@ beforeEach(() => {
 
 describe("Grand Designs", () => {
 	const domain = () => {
-		const actor = { system: { designs: {} }, update: vi.fn(async (changes) => {
+		const actor = { isOwner: true, system: { designs: {} }, update: vi.fn(async (changes) => {
 			for (const [key, value] of Object.entries(changes)) {
 				const id = key.split(".").at(-1);
 				if (key.includes("-=")) delete actor.system.designs[id.slice(2)];
@@ -49,6 +49,30 @@ describe("Grand Designs", () => {
 		expect(timeline.timelineDesignBegun).toHaveBeenCalledWith(actor, "g1", expect.objectContaining({ scale: "building" }));
 		expect(await beginDesign(actor, "palace")).toBeNull();
 		expect(timeline.timelineDesignBegun).toHaveBeenCalledTimes(1);
+	});
+
+	it("asks what's being created and how big, then begins it", async () => {
+		const actor = domain();
+		inputDialog.mockResolvedValueOnce({ what: "  A mill ", scale: "building" });
+		expect(await askForDesign(actor)).toBe("g1");
+		expect(inputDialog.mock.calls[0][0].context.scales.map(({ id }) => id)).toEqual(["works", "building", "grand"]);
+		expect(actor.system.designs.g1).toMatchObject({ what: "A mill", scale: "building" });
+		expect(timeline.timelineDesignBegun).toHaveBeenCalledTimes(1);
+	});
+
+	it("says a work ready in a later year of the same Age is ready by the next such Season", () => {
+		const begun = (started) => designReadyLine({ what: "", scale: "works", started, at: 0 }, started);
+		expect(begun({ ...calendar, season: "winter" })).toBe("domain.designs.readyByNext");
+		expect(begun(calendar)).toBe("domain.designs.readyBy");
+	});
+
+	it("begins nothing when the window is closed, or for somebody who doesn't own the Domain", async () => {
+		const actor = domain();
+		inputDialog.mockResolvedValueOnce(null);
+		expect(await askForDesign(actor)).toBeNull();
+		expect(await askForDesign({ ...actor, isOwner: false })).toBeNull();
+		expect(inputDialog).toHaveBeenCalledTimes(1);
+		expect(actor.update).not.toHaveBeenCalled();
 	});
 
 	it("takes the row back only for a work struck off unfinished in the Season it was begun", async () => {

@@ -157,15 +157,15 @@ The **Court** block lists everyone serving the ruler, grouped as **Retainer**, *
 
 ## Grand Designs
 
-The **Grand Designs** block holds works the Domain has in hand. Begin one with a button for its size:
+The **Grand Designs** block holds works the Domain has in hand. **Begin a Grand Design** asks what is being built and how big a work it is, and says when each size would be ready if begun now:
 
-| Button | Done by |
+| Size | Done by |
 | --- | --- |
-| **Works** | The next Season. |
-| **New building** | The next Season if begun on a Season's first Morning, otherwise the Season after. |
-| **Grand project** | The next Age if begun on the first Morning of an Age, otherwise the Age after. Only an Age's first Spring begins it, not each Spring in it. |
+| **Work on what stands** | The next Season. |
+| **A new building** | The next Season if begun on a Season's first Morning, otherwise the Season after. |
+| **A grand project** | The next Age if begun on the first Morning of an Age, otherwise the Age after. Only an Age's first Spring begins it, not each Spring in it. |
 
-Type what is being built into the row. Each row says when it will be ready, then **Done**, with its edge turned red, once its time has come; each Season card lists the works that are done. **The × icon** asks first, then strikes it off. A work struck off in the same Season it was begun, before it was done, is taken off the Timeline too, as a likely slip.
+Press **Begin It** to add it to the list. What is being built can be left blank and typed into its row later. Each row says when it will be ready, then **Done**, with its edge turned red, once its time has come; each Season card lists the works that are done. **The × icon** asks first, then strikes it off. A work struck off in the same Season it was begun, before it was done, is taken off the Timeline too, as a likely slip.
 
 ## Succession
 

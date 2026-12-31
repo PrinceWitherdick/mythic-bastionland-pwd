@@ -3400,6 +3400,10 @@
       "designs": {
         "label": "Grand Designs",
         "hint": "Works the Domain has in hand (p21). Each is marked done once its time has come, and the Season’s card says so; strike it off with ×.",
+        "add": "Begin a Grand Design",
+        "begin": "Begin It",
+        "scale": "How big a work is it?",
+        "scaleDetail": "{hint} {ready}.",
         "what": "What’s being built",
         "whatPlaceholder": "What’s being built…",
         "readyBy": "Ready by {season}, Age {age}",
@@ -3411,18 +3415,15 @@
         "scales": {
           "works": {
             "label": "Work on what stands",
-            "add": "Works",
-            "hint": "Repairs and additions to what already stands, usually done by the next Season."
+            "hint": "Repairs and additions."
           },
           "building": {
             "label": "A new building",
-            "add": "New building",
-            "hint": "New buildings or infrastructure, completed in a Season: the next one if begun as a Season begins, the one after that otherwise."
+            "hint": "Buildings or infrastructure."
           },
           "grand": {
             "label": "A grand project",
-            "add": "Grand project",
-            "hint": "Castles, roads and the like, a whole Age in the making: done as the next Age begins if begun as an Age begins, the one after that otherwise."
+            "hint": "Castles, roads and the like."
           }
         }
       },

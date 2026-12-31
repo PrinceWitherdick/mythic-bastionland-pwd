@@ -1,25 +1,64 @@
-import { confirmDelete } from "../apps/ui.js";
+import { confirmDelete, inputDialog } from "../apps/ui.js";
 import { t } from "../chat/cards.js";
 import { deletionUpdate } from "../compat.js";
-import { designDone, grandDesigns, newDesign } from "../rules/grand-designs.js";
+import { DESIGN_SCALES, designDone, designReady, grandDesigns, newDesign } from "../rules/grand-designs.js";
 import { escapeHTML } from "../rules/text.js";
-import { seasonKey } from "../rules/time.js";
+import { laterYearOfAge, seasonKey } from "../rules/time.js";
 import { getCalendar } from "./calendar.js";
 import { timelineDesignBegun, timelineDesignForgotten } from "./timeline-events.js";
 
 /**
- * A Domain's Grand Designs (p21), begun and struck off. What's being built is
- * written on the sheet afterwards, as any field is.
+ * A Domain's Grand Designs (p21), begun and struck off. What's being built can
+ * be written as it's begun, or on the sheet afterwards, as any field is.
  */
+
+/**
+ * @param {import("../rules/grand-designs.js").GrandDesign} design
+ * @param {import("../rules/time.js").Calendar} calendar Now.
+ * @returns {string} When it will be done, as "Ready by Harvest, Age 1".
+ */
+export function designReadyLine(design, calendar) {
+	const ready = designReady(design);
+	return t(laterYearOfAge(ready, calendar) ? "domain.designs.readyByNext" : "domain.designs.readyBy", { season: t(`time.seasons.${ready.season}`), age: ready.age });
+}
+
+/**
+ * Ask what the Domain is creating and how big a work it is, then begin it. Each
+ * size says when it would be ready if begun now.
+ * @param {Actor} domain
+ * @returns {Promise<string|null>} The work's id, or null where none was begun.
+ */
+export async function askForDesign(domain) {
+	if (!domain?.isOwner) return null;
+	const calendar = getCalendar();
+	const answers = await inputDialog({
+		title: t("domain.designs.add"),
+		icon: "fa-solid fa-compass-drafting",
+		template: "grand-design",
+		context: {
+			scales: DESIGN_SCALES.map((scale) => ({
+				id: scale,
+				name: t(`domain.designs.scales.${scale}.label`),
+				detail: t("domain.designs.scaleDetail", {
+					hint: t(`domain.designs.scales.${scale}.hint`),
+					ready: designReadyLine(newDesign(scale, calendar, 0), calendar)
+				})
+			}))
+		},
+		ok: { label: t("domain.designs.begin") }
+	});
+	return answers ? beginDesign(domain, answers.scale, answers.what) : null;
+}
 
 /**
  * Begin a work, now, and write it on the Domain's Timeline thread.
  * @param {Actor} domain
  * @param {string} scale One of DESIGN_SCALES.
+ * @param {string} [what] What's being built, if that's known yet.
  * @returns {Promise<string|null>} The work's id, or null for a scale the book doesn't give.
  */
-export async function beginDesign(domain, scale) {
-	const design = newDesign(scale, getCalendar(), Date.now());
+export async function beginDesign(domain, scale, what = "") {
+	const design = newDesign(scale, getCalendar(), Date.now(), what);
 	if (!design) return null;
 	const id = foundry.utils.randomID();
 	await domain.update({ [`system.designs.${id}`]: design });

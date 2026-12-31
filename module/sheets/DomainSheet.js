@@ -11,16 +11,16 @@ import {
 } from "../actions/dominion.js";
 import { assignTask, setTaskAside, settleTask, tasksBySeat } from "../actions/council-tasks.js";
 import { chooseDomainArms, domainArmsView, knightChangesArms } from "../actions/domain-arms.js";
-import { beginDesign, strikeOffDesign } from "../actions/grand-designs.js";
+import { askForDesign, designReadyLine, strikeOffDesign } from "../actions/grand-designs.js";
 import { domainLands, holdingChoices, realmHoldings } from "../actions/homecoming.js";
 import { worldKnights } from "../actions/knights.js";
 import { editCourtMember, knightChoices, removeCourtMember, seatCircle, seatLabel, setWorthinessProven, takeIntoCourt } from "../actions/court.js";
 import { dismissWarband, musterView, musterWarband } from "../actions/warbands.js";
 import { t } from "../chat/cards.js";
 import { RETAINER_SEATS, SERVES_A_SEAT, circleKnights, courtMembers, retainerChoices, seatHolder, seatOf, unworthyPosts } from "../rules/court.js";
-import { DESIGN_ICONS, DESIGN_SCALES, designDone, designReady, grandDesigns } from "../rules/grand-designs.js";
+import { DESIGN_ICONS, designDone, grandDesigns } from "../rules/grand-designs.js";
 import { COUNCIL_SEATS, crisisRolledThisSeason, emptySeats, isInTurmoil, namesItsDomain } from "../rules/dominion.js";
-import { laterYearOfAge, seasonKey } from "../rules/time.js";
+import { seasonKey } from "../rules/time.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { HeaderMenuMixin } from "./header-menu.js";
 import { TabRailMixin } from "./tab-rail.js";
@@ -134,7 +134,6 @@ export class DomainSheet extends TimelineTabMixin(TabRailMixin(HandlebarsApplica
 			emptySeats: DomainSheet.#emptySeatsNotice(system.council),
 			court: DomainSheet.#courtContext(system),
 			designs: DomainSheet.#designsContext(system.designs, calendar),
-			designScales: DESIGN_SCALES.map((scale) => ({ scale, icon: DESIGN_ICONS[scale], label: t(`domain.designs.scales.${scale}.add`), hint: t(`domain.designs.scales.${scale}.hint`) })),
 			crises: system.crises.map((key, index) => ({
 				index,
 				name: t(`domain.crises.${key}.name`),
@@ -176,7 +175,6 @@ export class DomainSheet extends TimelineTabMixin(TabRailMixin(HandlebarsApplica
 	 */
 	static #designsContext(designs, calendar) {
 		return grandDesigns(designs).map((design) => {
-			const ready = designReady(design);
 			const done = designDone(design, calendar);
 			return {
 				id: design.id,
@@ -184,7 +182,7 @@ export class DomainSheet extends TimelineTabMixin(TabRailMixin(HandlebarsApplica
 				icon: DESIGN_ICONS[design.scale],
 				scale: t(`domain.designs.scales.${design.scale}.label`),
 				done,
-				when: done ? t("domain.designs.done") : t(laterYearOfAge(ready, calendar) ? "domain.designs.readyByNext" : "domain.designs.readyBy", { season: t(`time.seasons.${ready.season}`), age: ready.age })
+				when: done ? t("domain.designs.done") : designReadyLine(design, calendar)
 			};
 		});
 	}
@@ -360,8 +358,8 @@ export class DomainSheet extends TimelineTabMixin(TabRailMixin(HandlebarsApplica
 	}
 
 	/** @this {DomainSheet} */
-	static #onAddDesign(_event, target) {
-		return beginDesign(this.actor, target.dataset.scale);
+	static #onAddDesign() {
+		return askForDesign(this.actor);
 	}
 
 	/** @this {DomainSheet} */

@@ -63,9 +63,10 @@ export function grandDesigns(designs) {
  * @param {string} scale One of DESIGN_SCALES.
  * @param {import("./time.js").Calendar} started Now.
  * @param {number} at Usually Date.now().
+ * @param {string} [what] What's being built, if that's known yet.
  * @returns {GrandDesign|null} Null for a scale the book doesn't give.
  */
-export const newDesign = (scale, started, at) => normalizeDesign({ what: "", scale, started, at });
+export const newDesign = (scale, started, at, what = "") => normalizeDesign({ what, scale, started, at });
 
 /**
  * When a work is done: the first Morning of the Season or Age it's finished by.

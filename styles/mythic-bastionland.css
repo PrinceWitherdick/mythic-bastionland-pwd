@@ -3654,12 +3654,9 @@ a.button:focus:not(:focus-visible) {
 	font-weight: bold;
 }
 
-/* The Grand Design buttons stand clear of the last work in hand and of each other. */
-.bastionland-domain__design-adds {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
-	margin-top: 0.75rem;
+/* Begin a Grand Design stands clear of the last work in hand, or of the hint before there is one. */
+.bastionland-domain__design-add {
+	margin-top: 0.6rem;
 }
 
 /*
