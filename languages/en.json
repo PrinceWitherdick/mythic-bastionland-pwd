@@ -3382,6 +3382,7 @@
       "rulerGone": "{name}, who ruled {domain}, is gone from this world. The Domain passes to their successor: {successor}.",
       "rulerGoneBare": "{name}, who ruled {domain}, is gone from this world.",
       "noLivingHeir": "{heir}, the successor they named, is Slain, so there is no living heir. The Referee says who takes up the Domain.",
+      "rulerShareNeedsReferee": "{name} has its new ruler, but only the Referee can share {names} with whoever plays them, and no Referee is here. Ask them to do it later, under Configure Ownership.",
       "rulerLinksNeedReferee": "{name} has its new ruler, but only the Referee can change the Knights you don’t own, so their sheets still name the Domain they ruled. Ask the Referee to Pass On again once they’re here.",
       "rulesAnother": "{name} already rules {other}. A Knight’s sheet keeps one Domain, so theirs opens {domain} now; {other} still names them its ruler.",
       "crisisRollAgain": "{name} has already made its Crisis Roll this Season. Roll again? Coming home from a long absence calls for another.",

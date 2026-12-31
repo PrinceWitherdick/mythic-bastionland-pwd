@@ -26,6 +26,7 @@ import {
 import { courtMembers, dramaCandidates } from "../rules/court.js";
 import { escapeHTML } from "../rules/text.js";
 import { seasonKey } from "../rules/time.js";
+import { belongsWith, isUnshared, sharedOwnership } from "./belonging.js";
 import { getCalendar } from "./calendar.js";
 import { knightsBesidesRuler, seatCircle } from "./court.js";
 import { drawOne } from "./draw-one.js";
@@ -474,35 +475,54 @@ async function chooseRuler(domain, { title, icon, intro, ok, name = "", hint = n
 const RULER_QUERY = `${SYSTEM_ID}.domainRuler`;
 
 /**
- * The Knights' side of a change of ruler: Knights who ruled the Domain no
- * longer do, and a Knight taking it over now rules it.
+ * What a Domain's new ruler takes on: the Domain, and the Warbands it has
+ * raised. It's the Holding that musters them (p21), so they stay with it
+ * whoever rules.
+ * @param {Actor} domain
+ * @returns {Actor[]}
+ */
+const ruledWith = (domain) => [domain, ...game.actors.filter((actor) => belongsWith(actor, domain))];
+
+/**
+ * What a change of ruler changes besides the Domain's own page: Knights who
+ * ruled it no longer do, a Knight taking it over now rules it, and whoever
+ * plays that Knight has the Domain and its Warbands as they have the Knight.
+ * Nobody loses either. Only a GM can hand ownership on, so a player's leave that out.
  * @param {Actor} domain
  * @param {Actor|null} knight The new ruler, where they're one of the world's Knights.
  * @returns {object[]} Updates for Actor.updateDocuments.
  */
 function rulerLinkUpdates(domain, knight) {
 	const updates = domainRulers(domain).filter((other) => other !== knight).map((other) => ({ _id: other.id, "system.domain": "" }));
-	if (knight && knight.system.domain !== domain.uuid) updates.push({ _id: knight.id, "system.domain": domain.uuid });
+	if (!knight) return updates;
+	if (knight.system.domain !== domain.uuid) updates.push({ _id: knight.id, "system.domain": domain.uuid });
+	for (const actor of ruledWith(domain)) {
+		const shared = sharedOwnership(actor, knight);
+		if (shared.ownership) updates.push({ _id: actor.id, ...shared });
+	}
 	return updates;
 }
 
 /**
- * Move the Knights' links to a Domain's new ruler. A player can't write
- * Knights they don't own, so where any is somebody else's the active GM is
- * asked to move them all, as joinCompany asks.
+ * Move the Knights' links to a Domain's new ruler, and share it with their
+ * players. A player can't write Knights they don't own, nor hand ownership on,
+ * so where either is wanted the active GM is asked to do it all, as joinCompany asks.
  * @param {Actor} domain
  * @param {Actor|null} knight
  * @returns {Promise<boolean>} Whether every link was moved.
  */
 async function moveRulerLinks(domain, knight) {
 	const updates = rulerLinkUpdates(domain, knight);
-	if (!updates.length) return true;
 	const owned = (update) => Boolean(game.actors.get(update._id)?.isOwner);
-	if (game.user.isGM || updates.every(owned)) {
-		await Actor.implementation.updateDocuments(updates);
+	const ownsAll = game.user.isGM || updates.every(owned);
+	const unshared = knight && !game.user.isGM ? ruledWith(domain).filter((actor) => isUnshared(actor, knight)) : [];
+	if (ownsAll && !unshared.length) {
+		if (updates.length) await Actor.implementation.updateDocuments(updates);
 		return true;
 	}
-	const notice = { absent: "domain.rulerLinksNeedReferee", data: { name: domain.name } };
+	const notice = ownsAll
+		? { absent: "domain.rulerShareNeedsReferee", data: { name: domain.name, names: unshared.map((actor) => actor.name).join(", ") } }
+		: { absent: "domain.rulerLinksNeedReferee", data: { name: domain.name } };
 	if (await askActiveGMOrWarn(RULER_QUERY, { domainId: domain.id, knightId: knight?.id ?? null }, `Couldn't move ${domain.name}'s ruler`, notice)) return true;
 	// With no Referee to ask, the Knights this user owns are moved, and the rest wait for the Referee.
 	const mine = updates.filter(owned);
@@ -511,8 +531,9 @@ async function moveRulerLinks(domain, knight) {
 }
 
 /**
- * A player's new ruler, linked by the GM who was asked: only for a Domain the
- * asker owns, and only to the Knight it now names as its ruler.
+ * A player's new ruler, linked by the GM who was asked, and the Domain and its
+ * Warbands shared with whoever plays them: only for a Domain the asker owns, and only to the
+ * Knight it now names as its ruler.
  * @param {{domainId?: string, knightId?: string|null}} data
  * @param {object} context
  * @returns {Promise<boolean>}
@@ -530,7 +551,8 @@ export async function onRulerQuery(data = {}, context = {}) {
 /**
  * Put a new ruler in charge of a Domain. Knights who ruled it no longer do,
  * a Knight taking it over now rules it, and no longer sits in its Circle,
- * since the Circle sits alongside its ruler (p20). A Knight's sheet keeps one
+ * since the Circle sits alongside its ruler (p20). Whoever plays that Knight
+ * is given the Domain and its Warbands as well. A Knight's sheet keeps one
  * Domain, so one who rules another already is warned that their sheet moves
  * here; the other still names them its ruler.
  * @param {Actor} domain

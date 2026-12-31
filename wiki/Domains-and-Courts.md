@@ -171,6 +171,7 @@ Type what is being built into the row. Each row says when it will be ready, then
 ## Succession
 
 - **Pass On** asks who succeeds the ruler. The named successor is filled in to start with, and the current ruler is left off the list of Knights. Pick a Knight or write a name, and press **Pass On**. The successor field is cleared, and the card reminds you the new ruler meets resistance.
+- **Their player gets the Domain too.** When **Pass On** or **Seize by Force** names a Knight, whoever owns that Knight becomes an owner of the Domain and of the Warbands it has raised, since it is the Holding that musters them. Nobody loses either: to take them from the last ruler's player, change it under **Configure Ownership**. **Disband** a Warband that won't serve the new ruler.
 - **A ruling Knight who is Slain** sends the Referee a whispered card naming the Domain and its successor, with a **Succession** button that opens Pass On.
 - When the new ruler is one of the world's Knights, the Domain becomes theirs: it is the **Ruler** line of their **Domain Posts**, and no longer of the old ruler's.
 

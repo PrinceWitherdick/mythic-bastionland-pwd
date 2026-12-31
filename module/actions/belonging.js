@@ -137,6 +137,20 @@ export function sharedOwnership(companion, knight) {
 }
 
 /**
+ * Whether any player who has the Knight has less of their companion, so
+ * there's something for the Referee to share. A Referee sees everything, and
+ * ownership still names users since deleted, so neither goes without.
+ * @param {Actor} companion
+ * @param {Actor} knight
+ * @returns {boolean}
+ */
+export function isUnshared(companion, knight) {
+	const isPlayer = (id) => game.users.get(id)?.isGM === false;
+	const players = Object.entries(knight.ownership ?? {}).filter(([id]) => id === "default" || isPlayer(id));
+	return raisedOwnership(companion.ownership, Object.fromEntries(players), true) !== null;
+}
+
+/**
  * Ownership raised so each user has at least what another gives them. Someone
  * already in the world has their default raised no further than a look: riding
  * with a Knight shows them to whoever can look at that Knight, and hands them

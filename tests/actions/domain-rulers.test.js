@@ -111,7 +111,7 @@ beforeEach(() => {
 	answered = true;
 	rolled = [];
 	updated = [];
-	globalThis.game = { user: { isGM: true }, users: { activeGM: { isSelf: true } }, actors: [] };
+	globalThis.game = { user: { isGM: true }, users: { activeGM: { isSelf: true }, get: (id) => ({ tal: { isGM: false }, wren: { isGM: false }, gm: { isGM: true } })[id] }, actors: [] };
 	globalThis.CONFIG = { queries: {} };
 	globalThis.Roll = class {
 		async evaluate() {
@@ -237,6 +237,63 @@ describe("a new ruler (p20–21)", () => {
 		expect(await dominion.onRulerQuery({ domainId: "d1", knightId: "k1" }, { user: { owns: ["d1"] } })).toBe(false);
 		expect(await dominion.onRulerQuery({ domainId: "d1", knightId: "k2" }, { user: { owns: ["d1"] } })).toBe(true);
 		expect([tal.system.domain, moss.system.domain]).toEqual(["", "Actor.d1"]);
+	});
+
+	/** An NPC a Domain mustered, or one it didn't. */
+	const warband = (id, name, by, ownership) => ({ ...makeActor({ id, type: "npc", name }), ownership, getFlag: (_scope, key) => (key === "musteredBy" ? by : undefined) });
+	/** Ash, its Militia, another Domain's Riders, and Eve, whom Wren plays and everyone can look at. */
+	const passing = () => {
+		const ash = Object.assign(domain("d1", "Ash", { ruler: "Eve" }), { ownership: { default: 0, tal: 3 } });
+		const eve = Object.assign(knight("k2", "Eve"), { ownership: { default: 2, wren: 3 } });
+		world(ash, eve, warband("w1", "Militia", "d1", { default: 0, tal: 3 }), warband("w2", "Riders", "d9", { default: 0 }));
+		return { ash, eve };
+	};
+	const raised = { default: 2, tal: 3, wren: 3 };
+
+	it("shares the Domain and the Warbands it raised with whoever plays its new ruler, and takes them from nobody", async () => {
+		const { ash, eve } = passing();
+		await dominion.changeRuler(ash, { name: "Eve", knight: eve });
+		expect(updated.filter((changes) => "ownership" in changes)).toEqual([{ _id: "d1", ownership: raised }, { _id: "w1", ownership: raised }]);
+	});
+
+	it("shares nothing with a Knight only the Referee sees, or a name written in", async () => {
+		const { ash, eve } = passing();
+		eve.ownership = { default: 0, gm: 0 };
+		await dominion.changeRuler(ash, { name: "Eve", knight: eve });
+		await dominion.changeRuler(ash, { name: "Old Hal", knight: null });
+		expect(updated.some((changes) => "ownership" in changes)).toBe(false);
+	});
+
+	it("has the Referee's client share them when a player passes it on, even one who owns every Knight", async () => {
+		const { ash, eve } = passing();
+		game.user.isGM = false;
+		await dominion.changeRuler(ash, { name: "Eve", knight: eve });
+		expect(updated.some((changes) => "ownership" in changes)).toBe(false);
+		expect(askActiveGM).toHaveBeenCalledWith(`${SYSTEM_ID}.domainRuler`, { domainId: "d1", knightId: "k2" }, expect.any(String));
+		game.user.isGM = true;
+		updated = [];
+		expect(await dominion.onRulerQuery({ domainId: "d1", knightId: "k2" }, { user: { owns: ["d1"] } })).toBe(true);
+		expect(updated).toEqual([{ _id: "k2", "system.domain": "Actor.d1" }, { _id: "d1", ownership: raised }, { _id: "w1", ownership: raised }]);
+	});
+
+	it("still links a player's own Knight with no Referee to ask, and says what's left to share", async () => {
+		const { ash, eve } = passing();
+		game.user.isGM = false;
+		game.users.activeGM = null;
+		await dominion.changeRuler(ash, { name: "Eve", knight: eve });
+		expect(eve.system.domain).toBe("Actor.d1");
+		expect(warn).toHaveBeenCalledWith("domain.rulerShareNeedsReferee", { name: "Ash", names: "Ash, Militia" });
+	});
+
+	it("says nothing is left to share where only a Referee, or a user since deleted, goes without", async () => {
+		const { ash, eve } = passing();
+		game.user.isGM = false;
+		game.users.activeGM = null;
+		eve.ownership = { default: 0, tal: 3, gm: 3, gone: 3 };
+		await dominion.changeRuler(ash, { name: "Eve", knight: eve });
+		expect(eve.system.domain).toBe("Actor.d1");
+		expect(askActiveGM).not.toHaveBeenCalled();
+		expect(warn).not.toHaveBeenCalled();
 	});
 
 	it("warns when the new ruler already rules another Domain, whose link their sheet gives up", async () => {
