@@ -90,6 +90,8 @@ describe("travelAtNight", () => {
 		expect(await travelAtNight()).toBe("sighted");
 		expect(await travelAtNight()).toBe("sighted");
 		expect(asked).toHaveLength(1);
+		// Its long answer needs the window's whole width to stay on one line.
+		expect(asked[0].classes).toEqual(["bastionland-stacked-dialog"]);
 		expect(rollRefereeTable).not.toHaveBeenCalled();
 		expect(companyMovedThisNight()).toBe(true);
 	});
@@ -222,6 +224,7 @@ describe("travelInFog", () => {
 		expect(await travelInFog()).toBe("course");
 		expect(asked).toHaveLength(1);
 		expect(asked[0].buttons.map(({ action }) => action)).toEqual(["course", "blind"]);
+		expect(asked[0].classes).toEqual(["bastionland-stacked-dialog"]);
 		expect(rollRefereeTable).not.toHaveBeenCalled();
 	});
 

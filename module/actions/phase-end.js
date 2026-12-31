@@ -341,7 +341,7 @@ export async function askPhaseEnd(ending, { scene = null, mode = null, atBarrier
 		},
 		// Wide enough that no heading wraps, the longest naming the Afternoon.
 		position: { width: 520 },
-		classes: ["bastionland-phase-end-window"],
+		classes: ["bastionland-stacked-dialog"],
 		...(first ? { buttons: [rollFirstButton(first)], render: wireRollFirst } : {})
 	});
 	if (!data) return null;

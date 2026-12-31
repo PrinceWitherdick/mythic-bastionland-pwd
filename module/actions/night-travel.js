@@ -74,7 +74,7 @@ export async function rollBlindMove(move) {
  * @param {string} options.due What the move calls for: "ask", "blind", `see`, or anything else for nothing.
  * @param {string} options.see The answer that sees the way.
  * @param {import("../rules/time.js").Calendar} options.now
- * @param {{title: string, icon: string, message: string, see: string, seeIcon: string, blind: string}} options.words The question.
+ * @param {{title: string, icon: string, question: string, hint: string, see: string, seeIcon: string, blind: string}} options.words The question, and what comes of a no.
  * @param {() => Promise<unknown>} [options.first] Written before asking.
  * @param {CompanyMove|null} [options.move] The move that called for it, where the roll may move the Company.
  * @returns {Promise<string|null>} "blind", `see`, or null when nothing was due or it went unanswered.
@@ -93,7 +93,8 @@ async function askTravelBlind({ setting, due, see, now, words, first, move = nul
 		const choice = await chooseDialog({
 			title: words.title,
 			icon: words.icon,
-			message: words.message,
+			message: [words.question, `<p class="hint">${words.hint}</p>`],
+			classes: ["bastionland-stacked-dialog"],
 			buttons: [
 				{ action: see, label: words.see, icon: words.seeIcon, default: true },
 				{ action: "blind", label: words.blind, icon: "fa-solid fa-eye-low-vision" }
@@ -129,7 +130,8 @@ export async function travelAtNight(move = null) {
 		words: {
 			title: t("time.nightTravel.title"),
 			icon: "fa-solid fa-moon",
-			message: t("time.nightTravel.text"),
+			question: t("time.nightTravel.question"),
+			hint: t("time.nightTravel.hint"),
 			see: t("time.nightTravel.sighted"),
 			seeIcon: "fa-solid fa-fire-flame-simple",
 			blind: t("time.nightTravel.blind")
@@ -158,7 +160,8 @@ export async function travelInFog(move = null) {
 		words: {
 			title: t("skyWeather.fog.travel.title"),
 			icon: "fa-solid fa-smog",
-			message: t("skyWeather.fog.travel.text"),
+			question: t("skyWeather.fog.travel.question"),
+			hint: t("skyWeather.fog.travel.hint"),
 			see: t("skyWeather.fog.travel.course"),
 			seeIcon: "fa-solid fa-compass",
 			blind: t("skyWeather.fog.travel.blind")

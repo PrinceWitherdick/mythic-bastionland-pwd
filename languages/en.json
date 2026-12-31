@@ -2381,7 +2381,8 @@
         "vantage": "Fog hides the land around, so from here the Company makes out nothing past this Hex (p197).",
         "travel": {
           "title": "Fog Hides the Way",
-          "text": "Fog hides the neighbouring hexes. Without a way to keep their course the Company is travelling blind, and rolls each time it moves to a new Hex this Phase (p197).",
+          "question": "Does the Company have a way to keep its course?",
+          "hint": "Without one, they roll Travelling Blind for every Hex they try to enter this Phase.",
           "course": "Keep your course",
           "blind": "Travelling blind"
         }
@@ -3072,7 +3073,8 @@
       },
       "nightTravel": {
         "title": "Travelling by Night",
-        "text": "The Company is on the move by night. With no guide and no light they’re travelling blind, rolling for every Hex they try to enter this Night. What the Night costs is taken as it ends.",
+        "question": "Does the Company have a guide and light?",
+        "hint": "Without them, they roll Travelling Blind for every Hex they try to enter this Night.",
         "sighted": "With a guide and light",
         "blind": "Travelling blind",
         "landed": "Travelling blind, the Company ends up at {hex}."

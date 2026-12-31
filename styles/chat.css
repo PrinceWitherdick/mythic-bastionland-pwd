@@ -942,14 +942,14 @@
 	--button-hover-border-color: var(--bastionland-blood);
 }
 
-/* The Phase's end: rolling first and moving on, one over the other, each label on one line.
+/* Buttons one over the other, each label on one line: the Phase's end, travelling by Night or in fog.
    In a column a button's basis would be its height, so it takes none. */
-.bastionland-phase-end-window .form-footer {
+.bastionland-stacked-dialog .form-footer {
 	flex-direction: column;
 	align-items: stretch;
 }
 
-.bastionland-phase-end-window .form-footer button {
+.bastionland-stacked-dialog .form-footer button {
 	flex: none;
 }
 
