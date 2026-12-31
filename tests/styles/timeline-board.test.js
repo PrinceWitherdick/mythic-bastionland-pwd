@@ -46,3 +46,11 @@ describe("the Down and Across buttons", () => {
 		expect(ruleOf(".bastionland-timeline__layout > .bastionland-button")).toMatch(/background: var\(--bastionland-paper\);/);
 	});
 });
+
+describe("what stands above the tabs", () => {
+	// User, 2026-12-30: the Domain sheet's action buttons jumped right on the Timeline page alone,
+	// as only a Knight's header kept the scrollbar's room the page gives up.
+	it("keeps the scrollbar's room on the Timeline page, whatever it is", () => {
+		expect(ruleOf("> :not(.tab),\n.bastionland-timeline--tab > .bastionland-timeline__toolbar")).toContain("margin-right: var(--bastionland-gutter, 0px);");
+	});
+});

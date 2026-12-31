@@ -44,7 +44,7 @@ function scrollbarWidth(page) {
 
 /**
  * Every other page keeps room for a scrollbar at the page's right; the Timeline
- * page gives it up, so its board runs to the window's side. The header above it,
+ * page gives it up, so its board runs to the window's side. All above it,
  * and the page's own toolbar, keep that room instead (styles/timeline.css), so
  * they sit where they sit on every other page. --bastionland-gutter is the room
  * a scrollbar would take less what the page's own scrollbar takes now, so a

@@ -1162,9 +1162,10 @@
 	scrollbar-gutter: auto;
 }
 
-/* The header and the tab's toolbar keep the scrollbar's room the page gave up, so they sit
-   where they do on every other page rather than spreading wider (module/sheets/timeline-tab.js). */
-.bastionland-page--tabbed:has(> .tab.active > .bastionland-timeline--tab) > .bastionland-header,
+/* All that stands above the tabs (a header, a row of buttons, a Knight's Still to do line) and
+   the tab's toolbar keep the scrollbar's room the page gave up, so they sit where they do on
+   every other page rather than spreading wider (module/sheets/timeline-tab.js). */
+.bastionland-page--tabbed:has(> .tab.active > .bastionland-timeline--tab) > :not(.tab),
 .bastionland-timeline--tab > .bastionland-timeline__toolbar {
 	margin-right: var(--bastionland-gutter, 0px);
 }
