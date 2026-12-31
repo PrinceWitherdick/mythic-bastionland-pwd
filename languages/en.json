@@ -1262,6 +1262,30 @@
         "murrey": {
           "label": "Murrey",
           "hint": "Mulberry"
+        },
+        "bleuCeleste": {
+          "label": "Bleu Celeste",
+          "hint": "Sky blue"
+        },
+        "carnation": {
+          "label": "Carnation",
+          "hint": "Flesh"
+        },
+        "cendree": {
+          "label": "Cendrée",
+          "hint": "Ash grey"
+        },
+        "brunatre": {
+          "label": "Brunâtre",
+          "hint": "Brown"
+        },
+        "orange": {
+          "label": "Orange",
+          "hint": "Bright orange"
+        },
+        "amaranth": {
+          "label": "Amaranth",
+          "hint": "Purplish red"
         }
       },
       "divisionsLabel": "Divide the shield",

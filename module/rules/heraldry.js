@@ -75,7 +75,11 @@ export const PAINT_MARGIN = 2;
 export const PAINTING_WIDTH = SHIELD_WIDTH + PAINT_MARGIN * 2;
 export const PAINTING_HEIGHT = SHIELD_HEIGHT + PAINT_MARGIN * 2;
 
-/** The tinctures of heraldry: two metals, five colours, then the three rarer stains. */
+/**
+ * The tinctures of heraldry: two metals, five colours, the three rarer stains,
+ * then six rarer still, borne mostly on the Continent. Those invented in modern
+ * times (rose, copper, buff, ochre) are left out.
+ */
 export const TINCTURES = Object.freeze([
 	{ key: "or", color: "#d9a92e" },
 	{ key: "argent", color: "#f4f0e6" },
@@ -86,7 +90,13 @@ export const TINCTURES = Object.freeze([
 	{ key: "sable", color: "#1d1a17" },
 	{ key: "tenne", color: "#a8571f" },
 	{ key: "sanguine", color: "#7a1d20" },
-	{ key: "murrey", color: "#6d2748" }
+	{ key: "murrey", color: "#6d2748" },
+	{ key: "bleuCeleste", color: "#7db4dc" },
+	{ key: "carnation", color: "#e8b594" },
+	{ key: "cendree", color: "#9a9a94" },
+	{ key: "brunatre", color: "#6b4a2b" },
+	{ key: "orange", color: "#df7420" },
+	{ key: "amaranth", color: "#b02a63" }
 ]);
 
 /**
@@ -512,7 +522,7 @@ export function divisionGroupAt(division, x, y) {
 /** The metals. Every other tincture counts as a colour, and heraldry sets metal against colour. */
 export const METALS = Object.freeze(["or", "argent"]);
 
-/** The tinctures random arms are drawn in: the metals and the five colours, leaving out the rarer stains. */
+/** The tinctures random arms are drawn in: the metals and the five colours, leaving out the stains and the rarer ones. */
 const RANDOM_TINCTURES = Object.freeze(["or", "argent", "gules", "azure", "vert", "purpure", "sable"]);
 
 const isMetal = (key) => METALS.includes(key);

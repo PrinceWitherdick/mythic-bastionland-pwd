@@ -1263,11 +1263,11 @@ a.button:focus:not(:focus-visible) {
 	stroke: none;
 }
 
-/* Every tincture and the picker on one line, shrinking a little rather than wrapping where the side is narrow. */
+/* Every tincture and the picker on two even lines, shrinking a little rather than taking a third where the side is narrow. */
 .bastionland-heraldry-painter__arms-swatches {
 	display: grid;
 	flex: 1;
-	grid-template-columns: repeat(11, minmax(0, 1.2rem));
+	grid-template-columns: repeat(9, minmax(0, 1.4rem));
 	gap: 0.2rem;
 	min-width: 0;
 	margin: 0;

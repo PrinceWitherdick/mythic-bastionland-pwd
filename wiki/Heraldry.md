@@ -17,7 +17,7 @@ The window has three parts:
 
 ## Painting by hand
 
-- **Pick a tincture** (Or, Argent, Gules, Azure, Vert, Purpure, Sable, Tenné, Sanguine, Murrey; hover one for its plain colour name), or any colour from **Other colour**. Colours you pick there are kept under **Recent colours**.
+- **Pick a tincture** (Or, Argent, Gules, Azure, Vert, Purpure, Sable, Tenné, Sanguine, Murrey, and the rarer Bleu Celeste, Carnation, Cendrée, Brunâtre, Orange and Amaranth; hover one for its plain colour name), or any colour from **Other colour**. Colours you pick there are kept under **Recent colours**.
 - **Brush** paints freehand, **Eraser** rubs out, and **Brush size** sets how wide both are.
 - **Line** draws a straight line: drag from one end to the other. Hold **Shift** to snap it level, upright or diagonal.
 - **Fill** pours the colour in hand into the area you click.
